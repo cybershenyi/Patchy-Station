@@ -714,7 +714,7 @@ StartPanel::StartPanel(QWidget* parent) : QWidget(parent) {
 #endif
   desktop_header_ = new QBoxLayout(QBoxLayout::LeftToRight);
   auto* notes = new WelcomeReleaseNotes(this);
-  desktop_header_->addWidget(column, kIntroWeight, Qt::AlignTop);
+  desktop_header_->addWidget(column, kIntroWeight, Qt::AlignVCenter);
   desktop_header_->addWidget(notes, kNotesWeight, Qt::AlignTop);
   desktop_header_->addLayout(right, kToolsWeight);
   desktop_header_->setSpacing(ui_text_length(16));
@@ -1871,6 +1871,7 @@ void StartPanel::update_buttons_placement() {
     const auto direction = stacked ? QBoxLayout::TopToBottom : QBoxLayout::LeftToRight;
     if (desktop_header_->direction() != direction) {
       desktop_header_->setDirection(direction);
+      desktop_header_->setAlignment(column_, stacked ? Qt::AlignTop : Qt::AlignVCenter);
       // Width weights must not dictate heights when the sections stack.
       desktop_header_->setStretch(0, stacked ? 0 : kIntroWeight);
       desktop_header_->setStretch(1, stacked ? 0 : kNotesWeight);
