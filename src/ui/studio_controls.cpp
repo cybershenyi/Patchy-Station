@@ -2,6 +2,8 @@
 #include <QFileInfo>
 #include <QDate>
 #include "ui/studio_controls.hpp"
+#include "ui/theme_qss.hpp"
+#include <QFrame>
 #include "ui/app_settings.hpp"
 #include "ui/main_window_shared.hpp"
 #include "ui/dialog_utils.hpp"
@@ -105,9 +107,16 @@ bool configure_studio_folders(QWidget* parent) {
   return true;
 }
 QWidget* studio_scale_control(QWidget* parent) {
-  auto* box = new QWidget(parent);
+  auto* box = new QFrame(parent);
+  box->setObjectName("welcomeScaleGroup");
+  box->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
+  set_themed_style(*box, QStringLiteral(
+      "QFrame#welcomeScaleGroup { background:@panel_inset_bg; border:1px solid @field_border; border-radius:8px; }"
+      "QFrame#welcomeScaleGroup QLabel { background:transparent; }"
+      "QFrame#welcomeScaleGroup QSpinBox:!focus { background:transparent; border:1px solid transparent; }"));
   auto* layout = new QHBoxLayout(box);
-  layout->setContentsMargins(4, 2, 4, 2);
+  layout->setContentsMargins(10, 2, 4, 2);
+  layout->setSpacing(2);
   auto* title = new QLabel(QObject::tr("Interface Scale"));
   bind_translated_text(title, "Interface Scale", "QObject");
   layout->addWidget(title);

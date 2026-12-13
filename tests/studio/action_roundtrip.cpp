@@ -65,6 +65,7 @@
 #include "ui/studio_workspace_backup.hpp"
 #include "ui/text_document.hpp"
 #include "ui/text_font_service.hpp"
+#include "ui/update_available_dialog.hpp"
 #include "ui/text_layout.hpp"
 #include <QRawFont>
 #include "ui/theme_manager.hpp"
@@ -713,7 +714,13 @@ public:
       ThemeManager::instance().set_preference(scheme, false);
       for (int width : {1240, 730}) {
         w.resize(width, 780);
-        QApplication::processEvents();
+        for (int i=0; i<6; ++i) QApplication::processEvents();
+        auto* feedback = w.findChild<QLabel*>("startPanelFeatureCounts");
+        auto* red = w.findChild<QToolButton*>("profile-rednote");
+        auto* create = w.findChild<QPushButton*>("startPanelNewButton");
+        require(feedback && feedback->isVisible() && red && red->isVisible() && create &&
+                feedback->mapTo(&w,QPoint(0,feedback->height())).y() <= red->mapTo(&w,QPoint()).y() &&
+                red->mapTo(&w,QPoint(0,red->height())).y() <= create->mapTo(&w,QPoint()).y(), "feedback, links, buttons");
         for (const auto* key : {"welcomeScratchSettings", "welcomePreferences", "welcomeHotkeys",
                                 "welcomeQuickLanguage", "homeInterfaceScale", "welcomeQuickTheme"}) {
           auto* control = w.findChild<QWidget*>(key);
@@ -723,6 +730,21 @@ public:
         if (!dir.isEmpty()) w.grab().save(dir + QString("/home-%1-%2.png").arg(width)
             .arg(scheme == ColorSchemePreference::Dark ? "dark" : "light"));
       }
+      auto settings = app_settings();
+      settings.setValue("updates/lastRunVersion", "1.52.85");
+      settings.setValue("updates/neverShowReleaseNotes", false);
+      QString text;
+      QTimer::singleShot(0, &w, [&] {
+        auto* dialog = w.findChild<QDialog*>("postUpgradeNotesDialog");
+        if (!dialog) return;
+        text = dialog->findChild<QTextBrowser*>()->toPlainText();
+        if (!dir.isEmpty()) dialog->grab().save(dir + (scheme == ColorSchemePreference::Dark ?
+            "/dialog-dark.png" : "/dialog-light.png"));
+        dialog->reject();
+      });
+      show_upgrade_notes_if_due(w, settings, "1.52.86.001");
+      require(text.contains("字体与颜色叠加") && text.indexOf("Fonts and color overlays") >
+              text.indexOf("字体与颜色叠加"), "upgrade notes Chinese before English");
       lang->click();
     }
     require(!library->isVisible(), "folders collapsed");
@@ -735,6 +757,32 @@ public:
     require(notes->isVisible() && heading && heading->isVisible() && heading->text().contains("1.52.86.001")
             && notes->findChild<QToolButton*>("welcomeReleaseDetails")->isVisible(), "offline notes expanded");
     if (!dir.isEmpty()) notes->grab().save(dir + "/notes.png");
+  }
+  static void check_startup_layers() {
+    auto settle = [] {
+      QEventLoop loop;
+      QTimer::singleShot(200, &loop, &QEventLoop::quit);
+      loop.exec();
+    };
+    auto active = [](MainWindow& w, const QString& id) {
+      auto* dock = w.findChild<QDockWidget*>(id);
+      return dock && dock->isVisible() && dock->geometry().intersects(w.rect());
+    };
+    for (int launch = 0; launch < 2; ++launch) {
+      MainWindow w;
+      w.resize(1400, 900);
+      w.show();
+      settle();
+      w.add_document_session(Document(64,64,PixelFormat::rgba8()), "First");
+      settle();
+      require(active(w, "studio.layersDock") && !active(w,"studio.channelsDock"), "Layers on startup");
+      w.findChild<QDockWidget*>("studio.channelsDock")->raise();
+      settle();
+      w.add_document_session(Document(64,64,PixelFormat::rgba8()), "Second");
+      settle();
+      require(active(w,"studio.channelsDock"), "keep manual Channels selection");
+      w.save_studio_workspace();
+    }
   }
   static void check_yahei() {
     for (const QString family : {"Microsoft YaHei", "Microsoft YaHei UI", "微软雅黑", "微软雅黑 UI"}) {
@@ -10574,6 +10622,10 @@ int main(int argc, char **argv) {
     if (argc == 3 && QByteArray(argv[1]) == "--time-export") {patchy::ui::StudioActionTest::time_export(tmp.path(),QString::fromLocal8Bit(argv[2]));return 0;}
     if (argc == 3 && QByteArray(argv[1]) == "--check-export-native") { patchy::ui::StudioActionTest::check_export_card(tmp.path(),QString::fromLocal8Bit(argv[2])); return 0; }
     if (argc == 2 && QByteArray(argv[1]) == "--check-selection-tasks") {patchy::ui::StudioActionTest::check_selection_tasks(tmp.path());return 0;}
+    if (argc == 2 && QByteArray(argv[1]) == "--check-startup-layers") {
+      patchy::ui::StudioActionTest::check_startup_layers();
+      return 0;
+    }
     if (argc == 2 && QByteArray(argv[1]) == "--check-compact-home") {
       patchy::ui::StudioActionTest::check_compact_home();
       return 0;

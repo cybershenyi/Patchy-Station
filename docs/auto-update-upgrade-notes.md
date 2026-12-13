@@ -8,6 +8,7 @@ Script, export, screenshot, connector, stress and startup benchmark runs leave t
 
 The build embeds the current README release entry and all entries in RELEASE-HISTORY.md
 in the executable, including the Flatpak. The build reads these entries before packaging,
-because the online manifest is announced afterward. Both dialogs use the same JSON format,
-language selection and Markdown browser. The post-upgrade dialog reads only its Qt resource
+because the online manifest is announced afterward. Both dialogs use the same JSON format and Markdown browser. For each version with
+both Chinese and English Studio notes, the offline startup dialog shows Chinese first,
+then English. Other versions keep the localized manifest entry. The post-upgrade dialog reads only its Qt resource
 and works with automatic update checks disabled.

@@ -8,6 +8,7 @@
 #include "ui/theme_palette.hpp"
 #include "ui/theme_qss.hpp"
 #include "ui/update_checker.hpp"
+#include "ui/welcome_release_notes.hpp"
 
 #include <QCheckBox>
 #include <QDesktopServices>
@@ -267,6 +268,10 @@ void show_upgrade_notes_if_due(QWidget& parent, QSettings& settings, const QStri
   auto selection = select_release_notes(sections, previous, running_version, static_cast<int>(sections.size()));
   if (selection.sections.empty()) {
     return;
+  }
+  for (auto& section : selection.sections) {
+    const auto body = bilingual_release_body(section.version);
+    if (!body.isEmpty()) section.markdown = body;
   }
   QDialog dialog(&parent);
   dialog.setObjectName(QStringLiteral("postUpgradeNotesDialog"));

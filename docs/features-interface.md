@@ -1,6 +1,6 @@
 # Platforms, privacy, and interface
 
-Desktop Home keeps recent files visible with a separate persistent toggle for pinned folders. Expand the version button to read release notes. The top row groups scratch space, shortcut profiles, scale, language, theme and preferences. After reducing a bitmap, enlarging it offers recovery as a Smart Object when the original is cached.
+Desktop Home keeps recent files visible with a separate persistent toggle for pinned folders. Expand the version button to read release notes. The top row groups scratch space, shortcut profiles, scale, language, theme and preferences. Feedback links sit below the invitation to comment. The Layers tab is selected on startup even when the saved layout last showed Channels. Manual tab changes persist across document switches. After reducing a bitmap, enlarging it offers recovery as a Smart Object when the original is cached.
 
 Character and both Properties inspectors offer Auto width, Auto height and Fixed size for horizontal text. Auto height keeps the line width and fits the frame to the wrapped text.
 

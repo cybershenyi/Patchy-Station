@@ -504,7 +504,20 @@ private:
     tabs->show();
     label->hide();
   }
+  bool startupLayersPending_ = true;
   void selectStartupTabs() {
+    // Restoring a saved workspace also restores the active dock. Wait for the
+    // Layers stack itself to be on screen, after Home has restored the layout.
+    if (startupLayersPending_) {
+      auto* layers = window_->findChild<QDockWidget*>("studio.layersDock", Qt::FindDirectChildrenOnly);
+      if (layers && !layers->isHidden() && !layers->isFloating() && !collapsed(layers)) {
+        const auto group = window_->tabifiedDockWidgets(layers);
+        if (onScreen(layers) || std::ranges::any_of(group, [this](auto* dock) { return onScreen(dock); })) {
+          startupLayersPending_ = false;
+          layers->raise();
+        }
+      }
+    }
     if (!window_->property("studioFirstTabsPending").toBool() || std::ranges::none_of(panels_, [this](auto* dock) { return onScreen(dock); }))
       return;
     window_->setProperty("studioFirstTabsPending",false);
@@ -523,7 +536,8 @@ private:
       const auto order = tabOrders_.value(ids.join(u',')).toStringList();
       const bool validOrder = order.size() == ids.size() &&
           QSet<QString>(order.begin(),order.end()) == QSet<QString>(ids.begin(),ids.end());
-      const auto first = validOrder ? order.front() : group.front()->objectName();
+      const auto first = ids.contains("studio.layersDock") ? QStringLiteral("studio.layersDock")
+                         : validOrder ? order.front() : group.front()->objectName();
       for (auto* member : group) if (member->objectName() == first) member->raise();
     }
   }

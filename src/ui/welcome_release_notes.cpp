@@ -46,10 +46,8 @@ struct Release {
   QString date;
 };
 
-Release read_release(const QString& version) {
-  const auto english = notes_root + version + "-en.md";
-  QFile file(!LocalizationManager::instance().current_language().startsWith("zh") && QFile::exists(english)
-             ? english : notes_root + version + ".md");
+Release read_release(const QString& version, bool chinese, bool load_figures = true) {
+  QFile file(notes_root + version + (chinese ? ".md" : "-en.md"));
   Release note;
   if (!file.open(QIODevice::ReadOnly)) return note;
   const QRegularExpression image(QStringLiteral(R"md(^!\[([^\]]+)\]\(([^ )]+)(?: "([^"]*)")?\)$)md"));
@@ -59,7 +57,7 @@ Release read_release(const QString& version) {
     if (match.hasMatch()) {
       // A release can ship relative illustrations. Offline browsing never fetches remote images.
       const auto path = QDir::cleanPath(match.captured(2));
-      if (!path.startsWith("images/")) continue;
+      if (!load_figures || !path.startsWith("images/")) continue;
       QPixmap picture(notes_root + path);
       if (!picture.isNull()) note.figures.append({picture, match.captured(1), match.captured(3)});
     } else if (line.startsWith(QStringLiteral("<!-- date: ")) && line.endsWith(QStringLiteral(" -->"))) {
@@ -73,6 +71,13 @@ Release read_release(const QString& version) {
   note.body = body.join('\n').trimmed();
   return note;
 }
+Release read_release(const QString& version) {
+  const bool chinese = LocalizationManager::instance().current_language().startsWith("zh");
+  auto note = read_release(version, chinese);
+  if (!chinese && note.body.isEmpty()) return read_release(version, true);
+  return note;
+}
+
 QString highlights(const QString& markdown) {
   QStringList sections;
   for (const auto& line : markdown.split('\n')) {
@@ -252,6 +257,22 @@ std::function<void()> add_gallery(QBoxLayout* row, const QList<Figure>& figures,
   return refresh;
 }
 } // namespace
+
+QString bilingual_release_body(const QString& version) {
+  // The dialog supplies the version and date. Keep the offline feature sections
+  // below that title, without loading the welcome page's gallery twice.
+  auto sections = [&](bool chinese) {
+    auto lines = read_release(version, chinese, false).body.split('\n');
+    if (!lines.isEmpty() && lines.front().startsWith("# ")) lines.removeFirst();
+    for (auto& line : lines)
+      if (line.startsWith("## ")) line.prepend("##");
+    return lines.join('\n').trimmed();
+  };
+  const auto zh = sections(true);
+  const auto en = sections(false);
+  if (zh.isEmpty() || en.isEmpty() || zh == en) return {};
+  return zh + QStringLiteral("\n\n---\n\n") + en;
+}
 
 WelcomeReleaseNotes::WelcomeReleaseNotes(QWidget* parent) : QFrame(parent) {
   setObjectName("welcomeReleaseNotes");

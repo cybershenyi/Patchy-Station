@@ -4,6 +4,8 @@
 
 class QBoxLayout;
 namespace patchy::ui {
+QString bilingual_release_body(const QString& version);
+
 class WelcomeReleaseNotes final : public QFrame {
  public:
   explicit WelcomeReleaseNotes(QWidget* parent);

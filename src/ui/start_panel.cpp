@@ -594,6 +594,7 @@ StartPanel::StartPanel(QWidget* parent) : QWidget(parent) {
 #endif
 #ifndef Q_OS_WASM
   auto* right = new QHBoxLayout;
+  right->setSpacing(ui_text_length(14));
   right->addStretch();
   auto* spaceLabel = new QLabel(this);
   spaceLabel->setObjectName("welcomeScratchCapacity");
@@ -610,7 +611,7 @@ StartPanel::StartPanel(QWidget* parent) : QWidget(parent) {
   scratch->setAccessibleName(QCoreApplication::translate("patchy::ui::MainWindow", "Scratch disk"));
   scratch->setCursor(Qt::PointingHandCursor);
   auto* capacity = new QVBoxLayout(scratch);
-  capacity->setContentsMargins(6,5,6,5);
+  capacity->setContentsMargins(6, 2, 6, 8);
   spaceLabel->setAttribute(Qt::WA_TransparentForMouseEvents);
   usage->setAttribute(Qt::WA_TransparentForMouseEvents);
   capacity->addWidget(spaceLabel);
@@ -645,7 +646,7 @@ StartPanel::StartPanel(QWidget* parent) : QWidget(parent) {
   auto* quick_row = new QHBoxLayout;
   quick_row->addWidget(studio_scale_control(this));
   quick_row->setAlignment(Qt::AlignRight);
-  quick_row->setSpacing(6);
+  quick_row->setSpacing(ui_text_length(10));
   auto* language_button = new QToolButton(this);
   language_button->setObjectName(QStringLiteral("welcomeQuickLanguage"));
   language_button->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
@@ -745,7 +746,7 @@ StartPanel::StartPanel(QWidget* parent) : QWidget(parent) {
   desktop_header_->setAlignment(Qt::AlignRight);
   desktop_header_->addLayout(right);
   desktop_header_->addLayout(quick_row);
-  desktop_header_->setSpacing(ui_text_length(10));
+  desktop_header_->setSpacing(ui_text_length(16));
   content_layout->addLayout(desktop_header_);
   content_layout->addSpacing(ui_text_length(24));
   content_layout->addWidget(column, 0, Qt::AlignHCenter);
@@ -868,13 +869,12 @@ StartPanel::StartPanel(QWidget* parent) : QWidget(parent) {
   set_themed_style(*feature_counts, QStringLiteral("color:@start_panel_muted_text;background:transparent;"));
   retranslation_callbacks_.push_back([feature_counts] {
     feature_counts->setText(LocalizationManager::instance().current_language().startsWith("zh")
-        ? QStringLiteral("相比原版新增数十项功能，解决了许多痛点，欢迎私信或留言，加速 Patchy Super 的迭代。")
-        : QStringLiteral("Dozens of new features over the original, many pain points solved. Send a message or leave a comment to speed up Patchy Super's iteration."));
+        ? QStringLiteral("相比原版新增数十项功能，解决了许多痛点。\n欢迎私信或留言，一起加速迭代。")
+        : QStringLiteral("Patchy Super adds dozens of features to the original.\nSend a message or leave a comment to help shape the next update."));
   });
-#ifdef Q_OS_WASM
+  feature_counts->setAlignment(Qt::AlignCenter);
   header_text->addWidget(feature_counts);
-#else
-  feature_counts->hide();
+#ifndef Q_OS_WASM
   home_row->hide();
   fork_credit->setAlignment(Qt::AlignCenter);
   retranslation_callbacks_.push_back([fork_credit, github_link, fork_link] {
@@ -896,7 +896,7 @@ StartPanel::StartPanel(QWidget* parent) : QWidget(parent) {
       // {"哔哩哔哩", "profile-bilibili", "https://space.bilibili.com/10446131"}, entry then.
   };
   auto* profiles = new QHBoxLayout;
-  profiles->setContentsMargins(0, 0, 0, 0);
+  profiles->setContentsMargins(0, 4, 0, 0);
   profiles->setSpacing(6);
   profiles->addStretch();
   for (const auto& [label, resource, address] : profile_links) {
@@ -919,9 +919,7 @@ StartPanel::StartPanel(QWidget* parent) : QWidget(parent) {
     profiles->addWidget(profile);
   }
   profiles->addStretch();
-#ifdef Q_OS_WASM
   header_text->addLayout(profiles);
-#endif
   header_text->setSpacing(3);
   header_text->addStretch(1);
   header_row->addLayout(header_text);
@@ -1300,7 +1298,7 @@ StartPanel::StartPanel(QWidget* parent) : QWidget(parent) {
     relabel();
   });
   auto* footer = new QHBoxLayout;
-  footer->addLayout(profiles);
+  footer->addStretch();
   footer->addWidget(toggle);
   content_layout->addLayout(footer);
   content_layout->addWidget(library);
