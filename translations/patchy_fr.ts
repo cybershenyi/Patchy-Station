@@ -38940,12 +38940,8 @@ Le réglage propre de chaque élément dans le menu Affichage s&apos;applique to
         <translation>Enregistrer le PSD, exporter et fermer</translation>
     </message>
     <message>
-        <source>Export preview</source>
-        <translation>Aperçu de l’exportation</translation>
-    </message>
-    <message>
-        <source>Quick export source format</source>
-        <translation>Export rapide au format source</translation>
+        <source>Quick export</source>
+        <translation>Export rapide</translation>
     </message>
     <message>
         <source>Default export folder</source>

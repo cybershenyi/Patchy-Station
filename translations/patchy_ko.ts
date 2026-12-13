@@ -38800,12 +38800,8 @@ Each item&apos;s own View setting still applies.</source>
         <translation>PSD 저장 후 내보내고 닫기</translation>
     </message>
     <message>
-        <source>Export preview</source>
-        <translation>내보내기 미리 보기</translation>
-    </message>
-    <message>
-        <source>Quick export source format</source>
-        <translation>원본 형식으로 빠르게 내보내기</translation>
+        <source>Quick export</source>
+        <translation>빠른 내보내기</translation>
     </message>
     <message>
         <source>Default export folder</source>

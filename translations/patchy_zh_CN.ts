@@ -38744,12 +38744,8 @@ Each item&apos;s own View setting still applies.</source>
         <translation>保存 PSD、导出并关闭</translation>
     </message>
     <message>
-        <source>Export preview</source>
-        <translation>导出前预览</translation>
-    </message>
-    <message>
-        <source>Quick export source format</source>
-        <translation>快速导出源格式</translation>
+        <source>Quick export</source>
+        <translation>快速导出</translation>
     </message>
     <message>
         <source>Selection Brush</source>

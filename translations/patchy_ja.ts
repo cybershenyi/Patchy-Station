@@ -38800,12 +38800,8 @@ Each item&apos;s own View setting still applies.</source>
         <translation>PSD を保存して書き出し、閉じる</translation>
     </message>
     <message>
-        <source>Export preview</source>
-        <translation>書き出しプレビュー</translation>
-    </message>
-    <message>
-        <source>Quick export source format</source>
-        <translation>元の形式でクイック書き出し</translation>
+        <source>Quick export</source>
+        <translation>クイック書き出し</translation>
     </message>
     <message>
         <source>Default export folder</source>

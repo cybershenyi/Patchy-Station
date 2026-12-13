@@ -39080,12 +39080,8 @@ Each item&apos;s own View setting still applies.</source>
         <translation>Сохранить PSD, экспортировать и закрыть</translation>
     </message>
     <message>
-        <source>Export preview</source>
-        <translation>Предпросмотр экспорта</translation>
-    </message>
-    <message>
-        <source>Quick export source format</source>
-        <translation>Быстрый экспорт в исходном формате</translation>
+        <source>Quick export</source>
+        <translation>Быстрый экспорт</translation>
     </message>
     <message>
         <source>Default export folder</source>

@@ -63,6 +63,9 @@ bool reserve_studio_file(QFile& file, const QString& directory, const QString& s
 QString studio_export_folder() {
   return app_settings().value("studio/imageExportRoot", QDir(desktop()).filePath("PS导出")).toString();
 }
+QString manual_export_folder() {
+  return app_settings().value("studio/manualExportRoot", studio_export_folder()).toString();
+}
 void set_studio_export_folder(const QString& directory) {
   app_settings().setValue("studio/imageExportRoot", QDir(directory).absolutePath());
 }

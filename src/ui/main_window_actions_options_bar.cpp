@@ -489,7 +489,13 @@ class ExportToolButton final : public QToolButton {
     updateGeometry();
   }
   QSize sizeHint() const override {
-    return layout() ? layout()->sizeHint() : QToolButton::sizeHint();
+    if (!layout()) return QToolButton::sizeHint();
+    QStyleOptionToolButton option;
+    initStyleOption(&option);
+    option.text.clear();
+    option.icon = {};
+    return style()->sizeFromContents(QStyle::CT_ToolButton, &option, layout()->sizeHint(), this)
+        .expandedTo(layout()->sizeHint() + QSize(16, 0));
   }
   QSize minimumSizeHint() const override { return sizeHint(); }
  protected:
@@ -1016,7 +1022,7 @@ void MainWindow::build_options_bar(ActionBuildContext& ctx) {
     button->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
     set_themed_style(*button, QStringLiteral(
         "QToolButton {background:@button_bg;color:@text_primary;border:1px solid @button_border;"
-        "border-radius:4px;padding:3px 5px;margin:0 1px;}"
+        "border-radius:4px;padding:0;margin:0;}"
         "QToolButton:hover {border-color:@button_hover_border_strong;}"
         "QToolButton:pressed {background:@button_hover_bg;}"));
     auto* action = new QAction(this);
@@ -1025,7 +1031,8 @@ void MainWindow::build_options_bar(ActionBuildContext& ctx) {
     register_document_action(action);
     if (command) register_hotkey(action, command, shortcut);
     auto* row = new QHBoxLayout(button);
-    row->setContentsMargins(6, 4, 6, 4);
+    // Keep the padding in one place so Qt does not subtract it twice.
+    row->setContentsMargins(9, 5, 9, 5);
     row->setSpacing(3);
     class Glyph final : public QLabel {
     public:
@@ -1043,6 +1050,7 @@ void MainWindow::build_options_bar(ActionBuildContext& ctx) {
     };
     auto* icon = new Glyph(button,themed_svg_icon(QString::fromLatin1(glyph)));
     auto* title = new QLabel(button);
+    title->setSizePolicy(QSizePolicy::Minimum, QSizePolicy::Preferred);
     auto* badge = new QLabel(button);
     badge->setObjectName("studioExportShortcut");
     badge->setStyleSheet("background:transparent;border:0;padding:0 3px;");
@@ -1055,6 +1063,7 @@ void MainWindow::build_options_bar(ActionBuildContext& ctx) {
     const auto refresh = [=] {
       const auto key = action->shortcut().toString(QKeySequence::NativeText);
       title->setText(action->text());
+      title->setMinimumWidth(title->sizeHint().width());
       badge->setText(key);
       badge->setVisible(!key.isEmpty());
       icon->update();
@@ -1614,8 +1623,8 @@ void MainWindow::build_options_bar(ActionBuildContext& ctx) {
   }
   export_button(QT_TR_NOOP("Save PSD, export and close"), "studio-export-archive", [this] { studio_quick_export(true); },
                 "file.archive_export_close", QKeySequence(Qt::Key_F10));
-  export_button(QT_TR_NOOP("Export preview"), "gear", [this] { export_for_web(); });
-  export_button(QT_TR_NOOP("Quick export source format"), "studio-export-quick", [this] { studio_quick_export(false); },
+  export_button(QT_TR_NOOP("Export"), "gear", [this] { export_for_web(); });
+  export_button(QT_TR_NOOP("Quick export"), "studio-export-quick", [this] { studio_quick_export(false); },
                 "file.quick_export_source", QKeySequence(Qt::Key_F12));
   new FeatureButtonLayout(toolbar);
   options_flow_container_ = options_content;

@@ -38914,12 +38914,8 @@ Each item&apos;s own View setting still applies.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Export preview</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Quick export source format</source>
-        <translation type="unfinished"></translation>
+        <source>Quick export</source>
+        <translation>Quick export</translation>
     </message>
     <message>
         <source>Default export folder</source>

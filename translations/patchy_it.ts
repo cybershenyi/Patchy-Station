@@ -38940,12 +38940,8 @@ L&apos;impostazione propria di ogni elemento nel menu Visualizza resta valida.</
         <translation>Salva PSD, esporta e chiudi</translation>
     </message>
     <message>
-        <source>Export preview</source>
-        <translation>Anteprima di esportazione</translation>
-    </message>
-    <message>
-        <source>Quick export source format</source>
-        <translation>Esportazione rapida nel formato originale</translation>
+        <source>Quick export</source>
+        <translation>Esportazione rapida</translation>
     </message>
     <message>
         <source>Default export folder</source>

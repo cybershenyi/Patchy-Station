@@ -39080,12 +39080,8 @@ Własne ustawienie każdego elementu w menu Widok nadal obowiązuje.</translatio
         <translation>Zapisz PSD, eksportuj i zamknij</translation>
     </message>
     <message>
-        <source>Export preview</source>
-        <translation>Podgląd eksportu</translation>
-    </message>
-    <message>
-        <source>Quick export source format</source>
-        <translation>Szybki eksport w formacie źródłowym</translation>
+        <source>Quick export</source>
+        <translation>Szybki eksport</translation>
     </message>
     <message>
         <source>Default export folder</source>

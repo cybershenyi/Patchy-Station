@@ -1869,7 +1869,10 @@ std::optional<WebExportDialogResult> request_web_export(QWidget* parent, std::sh
       animation_export_layers(*document).size() >= 2;
 
   auto settings = load_web_export_settings();
-  settings.proof = ProofWatermarks::instance().current();
+  // Manual export must never change the toolbar proof used by F12.
+  const auto manualProof = app_settings().value("exportForWeb/manualProof").toByteArray();
+  settings.proof = manualProof.isEmpty() ? ProofWatermarks::instance().current()
+                                         : ProofWatermark::from_json(QJsonDocument::fromJson(manualProof).object());
   auto proof = settings.proof;
   settings.metadata = default_export_metadata_policy();
   settings.width = document_size.width();
@@ -2521,7 +2524,7 @@ std::optional<WebExportDialogResult> request_web_export(QWidget* parent, std::sh
   folder->setObjectName(QStringLiteral("webExportOpenFolder"));
   folder->setAutoDefault(false);
   const auto refresh_folder = [folder] {
-    const auto path = QDir::toNativeSeparators(studio_export_folder());
+    const auto path = QDir::toNativeSeparators(manual_export_folder());
     const auto leaf = QFileInfo(path).fileName();
     folder->setText(folder->fontMetrics().elidedText(leaf.isEmpty() ? path : leaf, Qt::ElideMiddle, 155) +
                     QStringLiteral(" ↗"));
@@ -2536,14 +2539,14 @@ std::optional<WebExportDialogResult> request_web_export(QWidget* parent, std::sh
   footer->addWidget(folder);
   QObject::connect(choose_folder, &QPushButton::clicked, &dialog, [&dialog, refresh_folder] {
     const auto chosen = get_existing_directory(&dialog, QObject::tr("Default export folder"),
-                                               studio_export_folder(), QStringLiteral("webExportFolderPicker"));
+                                               manual_export_folder(), QStringLiteral("webExportFolderPicker"));
     if (!chosen.isEmpty()) {
-      set_studio_export_folder(chosen);
+      app_settings().setValue("studio/manualExportRoot", QDir(chosen).absolutePath());
       refresh_folder();
     }
   });
   QObject::connect(folder, &QPushButton::clicked, &dialog, [] {
-    const auto path = studio_export_folder();
+    const auto path = manual_export_folder();
     if (QDir().mkpath(path)) QDesktopServices::openUrl(QUrl::fromLocalFile(path));
   });
   footer->addStretch(1);
@@ -2553,7 +2556,6 @@ std::optional<WebExportDialogResult> request_web_export(QWidget* parent, std::sh
   reset_button->setAutoDefault(false);
   auto* apply_button = new QPushButton(metadataZh ? QStringLiteral("应用设置") : QStringLiteral("Apply settings"), &dialog);
   auto* save_button = new QPushButton(metadataZh ? QStringLiteral("导出图片…") : QStringLiteral("Export image…"), &dialog);
-  save_button->setShortcut(QKeySequence(Qt::Key_F12));
   save_button->setObjectName(QStringLiteral("webExportSaveButton"));
   save_button->setDefault(true);
   auto* cancel_button = new QPushButton(QObject::tr("Cancel"), &dialog);
@@ -3549,10 +3551,7 @@ std::optional<WebExportDialogResult> request_web_export(QWidget* parent, std::sh
   QObject::connect(cancel_button, &QPushButton::clicked, &dialog, &QDialog::reject);
   const auto remember = [&](const WebExportSettings& values) {
     save_web_export_settings(values);
-    const auto preset = make_web_export_preset("F12",values,document_size);
-    app_settings().setValue("studio/quickExportPreset",encode_web_action_preset(preset));
-    app_settings().setValue("studio/quickExportHeightScale",values.height / double(std::max(1,document_size.height())));
-    ProofWatermarks::instance().apply(values.proof);
+    app_settings().setValue("exportForWeb/manualProof", QJsonDocument(values.proof.json()).toJson(QJsonDocument::Compact));
   };
   QObject::connect(apply_button, &QPushButton::clicked, &dialog, [&] {
     remember(read_settings());
@@ -3667,7 +3666,6 @@ std::optional<WebExportDialogResult> request_web_export(QWidget* parent, std::sh
     result.bytes = cached->bytes;
     result.notices = cached->notices;
   }
-  ProofWatermarks::instance().apply(result.settings.proof);
   remember(result.settings);
   return result;
 }

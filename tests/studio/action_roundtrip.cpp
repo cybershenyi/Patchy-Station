@@ -222,6 +222,71 @@ public:
     require(first>=0 && landing>=0,"observed native flight and landing");
     std::cout<<"First observed flight "<<first<<" ms, landed "<<landing<<" ms, export returned "<<written<<" ms\n";
   }
+  static void check_quick_export_settings(const QString& dir) {
+    MainWindow window;
+    window.resize(1960, 850);
+    window.show();
+    const auto folder = dir + "/quick";
+    app_settings().setValue("studio/imageExportRoot", folder);
+    app_settings().setValue("studio/manualExportRoot", dir + "/manual");
+    app_settings().setValue("studio/defaultExportMetadata", "all");
+    for (const bool png : {false, true}) {
+      WebExportSettings manual;
+      manual.format = png ? WebExportFormat::Jpeg : WebExportFormat::Png;
+      manual.jpeg_quality = 12;
+      manual.fill_transparent = true;
+      manual.width = 80;
+      manual.height = 50;
+      save_web_export_settings(manual);
+      const QSize size(320, 200);
+      const auto legacy = encode_web_action_preset(make_web_export_preset("F12", manual, size));
+      app_settings().setValue("studio/quickExportPreset", legacy);
+      app_settings().setValue("studio/quickExportHeightScale", 0.25);
+      QImage input(size, QImage::Format_ARGB32);
+      input.fill(QColor("#198763"));
+      if (png) {
+        input.setPixelColor(0, 0, Qt::transparent);
+        input.setPixelColor(10, 10, QColor(0, 0, 255, 128));
+        input.setColorSpace(QColorSpace::SRgb);
+      }
+      const QString name = png ? "/alpha.png" : "/photo.jpg";
+      require(input.save(dir + name), "save F12 source");
+      window.open_document_path(dir + name);
+      window.studio_quick_export(false);
+      const QImage out(folder + name);
+      require(out.size() == size, "F12 uses source format and full canvas size");
+      if (png) {
+        require(out.pixelColor(0, 0).alpha() == 0 && out.pixelColor(10, 10).alpha() == 128,
+                "F12 keeps transparent and translucent PNG pixels");
+        require(out.colorSpace() == QColorSpace(QColorSpace::SRgb), "F12 preserves sRGB");
+      } else {
+        QFile file(folder + name);
+        require(file.open(QIODevice::ReadOnly), "read exported JPEG");
+        const auto bytes = file.readAll();
+        const auto dqt = bytes.indexOf(QByteArray::fromHex("ffdb"));
+        require(dqt >= 0 && bytes.mid(dqt + 5, 64) == QByteArray(64, 1), "JPEG quality 100 quantization");
+      }
+      const auto savedManual = load_web_export_settings();
+      require(savedManual.jpeg_quality == 12 && savedManual.format == manual.format, "F12 leaves manual settings alone");
+      bool foundProfile = false;
+      for (auto* card : window.findChildren<QFrame*>("quickExportCard")) {
+        if (card->accessibleName() != QFileInfo(name).fileName()) continue;
+        for (auto* label : card->findChildren<QLabel*>()) {
+          if (!label->text().contains("sRGB", Qt::CaseInsensitive)) continue;
+          const bool untagged = label->text().contains("未标记") || label->text().contains("Untagged");
+          foundProfile = (untagged == !out.colorSpace().isValid());
+        }
+      }
+      require(foundProfile, "F12 receipt distinguishes embedded and assumed sRGB");
+      for (const auto scheme : {ColorSchemePreference::Dark, ColorSchemePreference::Light}) {
+        ThemeManager::instance().set_preference(scheme, false);
+        QApplication::processEvents();
+        if (const auto root = qEnvironmentVariable("PATCHY_EXPORT_CAPTURE"); !root.isEmpty()) {
+          window.grab().save(root + name + QString::number(int(scheme)) + ".png");
+        }
+      }
+    }
+  }
   static void check_export_card(const QString& dir, const QString& nativeReceiver = {}) {
     MainWindow window;
     window.resize(1000,760);
@@ -10300,6 +10365,10 @@ int main(int argc, char **argv) {
     if (argc == 3 && QByteArray(argv[1]) == "--time-export") {patchy::ui::StudioActionTest::time_export(tmp.path(),QString::fromLocal8Bit(argv[2]));return 0;}
     if (argc == 3 && QByteArray(argv[1]) == "--check-export-native") { patchy::ui::StudioActionTest::check_export_card(tmp.path(),QString::fromLocal8Bit(argv[2])); return 0; }
     if (argc == 2 && QByteArray(argv[1]) == "--check-selection-tasks") {patchy::ui::StudioActionTest::check_selection_tasks(tmp.path());return 0;}
+    if (argc == 2 && QByteArray(argv[1]) == "--check-quick-export-settings") {
+      patchy::ui::StudioActionTest::check_quick_export_settings(tmp.path());
+      return 0;
+    }
     if (argc == 2 && QByteArray(argv[1]) == "--check-export-card") {patchy::ui::StudioActionTest::check_export_card(tmp.path());return 0;}
     if (argc == 2 && (QByteArray(argv[1]) == "--check-local-workspace" || QByteArray(argv[1]) == "--check-native-workspace")) { patchy::ui::StudioActionTest::check_local_workspace(tmp.path()); return 0; }
     if (argc == 2 && QByteArray(argv[1]) == "--check-result-masks") { patchy::ui::StudioActionTest::check_result_masks(tmp.path());return 0; }

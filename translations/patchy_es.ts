@@ -38940,12 +38940,8 @@ El ajuste propio de cada elemento en el menú Vista sigue aplicándose.</transla
         <translation>Guardar PSD, exportar y cerrar</translation>
     </message>
     <message>
-        <source>Export preview</source>
-        <translation>Vista previa de exportación</translation>
-    </message>
-    <message>
-        <source>Quick export source format</source>
-        <translation>Exportación rápida en formato original</translation>
+        <source>Quick export</source>
+        <translation>Exportación rápida</translation>
     </message>
     <message>
         <source>Default export folder</source>

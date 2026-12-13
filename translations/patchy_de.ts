@@ -38940,12 +38940,8 @@ Die eigene Ansicht-Einstellung jedes Elements gilt weiterhin.</translation>
         <translation>PSD speichern, exportieren und schließen</translation>
     </message>
     <message>
-        <source>Export preview</source>
-        <translation>Exportvorschau</translation>
-    </message>
-    <message>
-        <source>Quick export source format</source>
-        <translation>Schnellexport im Quellformat</translation>
+        <source>Quick export</source>
+        <translation>Schnellexport</translation>
     </message>
     <message>
         <source>Default export folder</source>

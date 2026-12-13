@@ -38920,12 +38920,8 @@ Each item&apos;s own View setting still applies.</source>
         <translation>Save PSD, export and close</translation>
     </message>
     <message>
-        <source>Export preview</source>
-        <translation>Export preview</translation>
-    </message>
-    <message>
-        <source>Quick export source format</source>
-        <translation>Quick export source format</translation>
+        <source>Quick export</source>
+        <translation>ייצוא מהיר</translation>
     </message>
     <message>
         <source>View preview</source>

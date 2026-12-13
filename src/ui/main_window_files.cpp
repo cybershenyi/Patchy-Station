@@ -7985,7 +7985,22 @@ class QuickExportCard final : public QFrame {
   void complete(const QImage& finalImage, int quality) {
     const auto metadata = patchy::metadata::extract_file_info_from_path(to_filesystem_path(path_));
     const bool zh = LocalizationManager::instance().current_language().startsWith("zh");
-    const auto gamut = finalImage.colorSpace().description();
+    const auto space = finalImage.colorSpace();
+    auto gamut = space.description();
+    // Scaled thumbnail decoders can drop the profile. Check the actual file, too.
+    if (gamut.isEmpty() && metadata.source_icc && !metadata.source_icc->empty()) {
+      gamut = QString::fromStdString(document_rgb_profile_name(*metadata.source_icc));
+    }
+    if (gamut.isEmpty() && std::ranges::any_of(metadata.png_color_chunks, [](const auto& chunk) {
+          return std::string_view(chunk.type.data(), chunk.type.size()) == "sRGB";
+        })) {
+      gamut = QStringLiteral("sRGB");
+    }
+    if (gamut.isEmpty()) {
+      if (finalImage.isNull()) gamut = zh ? "无法读取成品" : "Cannot read output";
+      else if (space.isValid()) gamut = zh ? "自定义色域" : "Custom color space";
+      else gamut = zh ? "未标记（按 sRGB 显示）" : "Untagged (assumed sRGB)";
+    }
     QString qualityLabel = quality >= 0 ? QString::number(quality) + "%" : QStringLiteral("—");
     if (QFileInfo(path_).suffix().compare("png",Qt::CaseInsensitive)==0) {
       QFile file(path_);
@@ -8001,7 +8016,7 @@ class QuickExportCard final : public QFrame {
     details_->setText(QStringLiteral("%1  %2\n%3  %4\n%5  %6")
         .arg(zh ? "品质" : "Quality", qualityLabel,
              zh ? "元数据" : "Metadata", metadata.has_metadata() ? (zh ? "有" : "Yes") : (zh ? "无" : "No"),
-             zh ? "导出色域" : "Color space", gamut.isEmpty() ? (zh ? "未读到颜色配置" : "No profile detected") : gamut));
+             zh ? "导出色域" : "Color space", gamut));
 
     if (!finalImage.isNull()) {
       rename_preview_ = finalImage;
@@ -8363,27 +8378,12 @@ void MainWindow::studio_quick_export(bool save_psd_and_close) {
   });
   if (!exportable || is_photoshop_document_extension(extension)) extension = "png";
 
-  const auto inputSuffix = source.suffix().toLower();
-  const bool preferPng = inputSuffix=="psb" || inputSuffix=="png" ||
-      QString::fromStdString(std::as_const(document()).file_info().source_format).toLower()=="png" ||
-      QString::fromStdString(std::as_const(document()).file_info().source_format).toLower()=="psb" ||
-      (session().smart_object_link && !session().smart_object_link->external) ||
-      session().title.contains(".psb",Qt::CaseInsensitive);
-  std::optional<WebExportSettings> webSettings;
-  if (!save_psd_and_close) {
-    const auto preset = decode_web_action_preset(app_settings().value("studio/quickExportPreset").toByteArray());
-    if (preset) {
-      const QSize size(document().width(),document().height());
-      webSettings = apply_web_export_preset(*preset,load_web_export_settings(),size);
-      webSettings->height = std::max(1,qRound(size.height()*app_settings().value("studio/quickExportHeightScale",1.).toDouble()));
-      if (preferPng) {
-        webSettings->format=WebExportFormat::Png;
-        webSettings->fill_transparent=false;
-      }
-      extension = web_export_extension(webSettings->format);
-    }
+  // Embedded PSBs may report the parent JPEG as their source.
+  if (!save_psd_and_close && (source.suffix().compare("psb", Qt::CaseInsensitive) == 0 ||
+                              (session().smart_object_link && !session().smart_object_link->external) ||
+                              session().title.contains(".psb", Qt::CaseInsensitive))) {
+    extension = "png";
   }
-  if (!save_psd_and_close && preferPng) extension="png";
   if (save_psd_and_close && !app_settings().contains("studio/archiveDaily") && !configure_studio_folders(this))
     return;
   const QString folder = studio_export_folder();
@@ -8438,15 +8438,17 @@ void MainWindow::studio_quick_export(bool save_psd_and_close) {
     const auto policy = copy ? SaveToPathPolicy{true, true, true} : SaveToPathPolicy{};
     std::optional<ImageSaveOptions> options;
     if (copy) {
-      options = image_save_defaults_for_document();
+      // F12 starts with full-size, non-quantized defaults, never a saved web preset.
+      if (save_psd_and_close) options = image_save_defaults_for_document();
+      else options.emplace();
       if (suffix == "jpg" || suffix == "jpeg") {
-        options->jpeg_quality = std::clamp(app_settings().value("exportForWeb/jpegQuality", 100).toInt(), 1, 100);
-      }
-      if (suffix == "jpg" || suffix == "jpeg") exportedQuality = options->jpeg_quality;
-      else if (suffix == "webp") exportedQuality = options->webp_quality;
+        options->jpeg_quality = save_psd_and_close
+            ? std::clamp(app_settings().value("exportForWeb/jpegQuality", 100).toInt(), 1, 100) : 100;
+        exportedQuality = options->jpeg_quality;
+      } else if (suffix == "webp") exportedQuality = options->webp_quality;
       else if (suffix == "avif") exportedQuality = options->avif_quality;
       else if (suffix == "jxl") exportedQuality = options->jxl_quality;
-      options->metadata_policy = default_export_metadata_policy();
+      options->metadata_policy = save_psd_and_close ? default_export_metadata_policy() : metadata::MetadataPolicy::None;
       options->jpeg_exif_thumbnail_without_metadata = false;
     }
     if (copy && !save_psd_and_close) {
@@ -8455,28 +8457,6 @@ void MainWindow::studio_quick_export(bool save_psd_and_close) {
         const auto [bounds, visible] = source_geometry();
         card = startCard(file.fileName(), QPixmap::fromImage(image.scaled(960,720,Qt::KeepAspectRatio,Qt::FastTransformation)),
                          bounds, visible, {});
-      }
-    }
-    if (copy && webSettings) {
-      const auto snapshot = std::make_shared<const Document>(std::as_const(document()));
-      const auto job = web_export_job(*webSettings,webSettings->format,QSize(snapshot->width(),snapshot->height()));
-      try {
-        run_save_write(file.fileName(),true,true,[&](SaveProgress& progress) {
-          const ScopedSaveProgress scope(progress);
-          std::optional<Document> narrowed;
-          const auto& source = document_for_8bit_writer(*snapshot,narrowed);
-          const auto prepared = job.animate ? nullptr : WebExportPreviewEngine::prepare(source,job.geometry,job.convert_to_srgb,nullptr,job.wide_gamut);
-          const auto result = WebExportPreviewEngine::encode(source,job,prepared);
-          if (!result.bytes) throw std::runtime_error(result.error.toStdString());
-          write_encoded_image_file(file.fileName(),*result.bytes);
-        });
-        paths.prepend(file.fileName());
-        return true;
-      } catch (const std::exception& error) {
-        if (card) card->retire();
-        file.remove();
-        show_status_error(translated_file_message(error.what()));
-        return false;
       }
     }
     if (save_document_to_path(file.fileName(), options, policy)) {
@@ -8611,7 +8591,7 @@ void MainWindow::export_for_web(const WebExportOpening* opening) {
   }
   if (choice->pdf_copy) {
     const auto base = suggested_file_base_name(session().title, tr("Untitled"));
-    const auto folder = studio_export_folder();
+    const auto folder = manual_export_folder();
     if (!QDir().mkpath(folder)) {
       show_status_error(QCoreApplication::translate("ThemeFile", "Could not create the folder \"%1\".").arg(folder));
       return;
@@ -8662,7 +8642,7 @@ void MainWindow::export_for_web(const WebExportOpening* opening) {
                           ? QStringLiteral("%1 (*.jpg *.jpeg)").arg(QCoreApplication::translate("QObject", filter_name))
                           : QStringLiteral("%1 (*.%2)").arg(QCoreApplication::translate("QObject", filter_name), extension);
   const auto base_name = suggested_file_base_name(session().title, tr("Untitled"));
-  const auto folder = studio_export_folder();
+  const auto folder = manual_export_folder();
   if (!QDir().mkpath(folder)) { show_status_error(QCoreApplication::translate("ThemeFile", "Could not create the folder \"%1\".").arg(folder)); return; }
   auto path = get_save_file_name(this, tr("Export for Web"), QDir(folder).filePath(base_name + '.' + extension), filter,
                                  nullptr, QStringLiteral("exportForWebFileDialog"));
