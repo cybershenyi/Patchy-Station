@@ -696,6 +696,117 @@ public:
     require(vault->load()==remembered, "programmatic loopback key never overwrites remembered credentials");
     std::cout<<"PASS independent selections, reversed replies, session isolation and prompt revision"<<std::endl;
   }
+  static void check_action_gestures() {
+    app_settings().setValue("customActions/library", QVariantMap{
+        {"Gesture", QVariantList{QVariantMap{{"kind","command"},{"id","select.all"}}}}});
+    app_settings().setValue("customActions/groups", QVariantMap{{"Group", QStringList{"Gesture"}}});
+    MainWindow w;
+    w.resize(1200, 800);
+    w.show();
+    Document doc(320, 240, PixelFormat::rgba8());
+    QImage image(320, 240, QImage::Format_RGBA8888);
+    image.fill(Qt::red);
+    const auto id = doc.add_pixel_layer("Box", pixels_from_image_native(image)).id();
+    w.add_document_session(std::move(doc), "Gestures");
+    auto* canvas = w.canvas_;
+    auto* tree = w.action_tree_;
+    auto* item = tree->findItems("Gesture", Qt::MatchExactly | Qt::MatchRecursive).front();
+    require(item->parent(), "group restored");
+    auto* record = w.findChild<QPushButton*>("actionRecordButton");
+    auto* stop = w.findChild<QPushButton*>("actionStopButton");
+    item->setExpanded(true);
+    for (auto theme : {ColorSchemePreference::Dark, ColorSchemePreference::Light}) {
+      ThemeManager::instance().set_preference(theme, false);
+      tree->setCurrentItem(item);
+      const auto initial = record->toolTip();
+      tree->setCurrentItem(item->child(0));
+      QApplication::processEvents();
+      require(record->isEnabled() && record->accessibleName() == record->toolTip() &&
+              record->toolTip() != initial && !record->grab().isNull(), "last step shows continue recording");
+    }
+    record->click();
+    require(w.recording_name_ == "Gesture", "resume grouped action");
+    auto steps = [&] { return w.recorded_actions_.value("Gesture").toList(); };
+    auto last = [&] { return steps().last().toMap(); };
+    w.hotkey_registry_.find_command("select.all")->action->trigger();
+    require(steps().size() == 2 && last().value("id") == "select.all", "record select all once");
+    w.hotkey_registry_.find_command("select.deselect")->action->trigger();
+    auto drag = [&](QPoint start, QPoint end) {
+      for (auto type : {QEvent::MouseButtonPress, QEvent::MouseMove, QEvent::MouseButtonRelease}) {
+        const auto pos = canvas->widget_position_for_document_point(type == QEvent::MouseButtonPress ? start : end);
+        QMouseEvent event(type, pos, canvas->mapToGlobal(pos), type == QEvent::MouseMove ? Qt::NoButton : Qt::LeftButton,
+                          type == QEvent::MouseButtonRelease ? Qt::NoButton : Qt::LeftButton, Qt::NoModifier);
+        QApplication::sendEvent(canvas, &event);
+      }
+    };
+    w.activate_tool(CanvasTool::Marquee);
+    drag({40,30},{230,170});
+    const auto rect = canvas->selection_readout_rect();
+    require(rect && last().value("kind") == "marquee", "record document rectangle");
+    const auto rectangle = last();
+    w.align_to_canvas_ = false;
+    require(w.align_selected_layers(AlignEdge::HorizontalCenter) && w.align_selected_layers(AlignEdge::VerticalCenter)
+            && last().value("kind") == "alignLayers", "record alignment");
+    w.hotkey_registry_.find_command("select.deselect")->action->trigger();
+    stop->click();
+    require(tree->currentItem() == item->child(item->childCount()-1), "follow last step");
+    record->click();
+    w.activate_tool(CanvasTool::Move);
+    auto bounds = [&] { return std::as_const(w).document().find_layer(id)->bounds(); };
+    const auto before = bounds();
+    const int count = steps().size();
+    drag({before.x+20,before.y+20}, {before.x+55,before.y+45});
+    require(last().value("kind") == "translateLayers" && steps().size() == count+1, "single drag step");
+    const auto after = bounds();
+    require(after.x-before.x == last().value("dx").toInt() && after.y-before.y == last().value("dy").toInt(),
+            "actual translation");
+    w.toggle_layer_effects_expanded(id);
+    w.toggle_layer_smart_filters_expanded(id);
+    stop->click();
+    const auto saved = steps();
+    require(saved.front().toMap().value("id") == "select.all" &&
+            app_settings().value("customActions/library").toMap().value("Gesture").toList() == saved, "append persisted");
+    require(w.replay_step(rectangle) && canvas->selection_readout_rect() == rect, "rectangle replay");
+    w.align_to_canvas_ = true;
+    for (int repeat = 0; repeat < 2; ++repeat) {
+      w.findChild<QPushButton*>("actionPlayButton")->click();
+      require(bounds() == after && w.align_to_canvas_ && !canvas->selection_readout_rect() &&
+              w.session().expanded_layer_effects.contains(id) && w.session().collapsed_smart_filters.contains(id) &&
+              steps() == saved, "repeatable playback without changing settings");
+    }
+    Document filters(90, 80, PixelFormat::rgba8());
+    PixelBuffer pixels(90, 80, PixelFormat::rgba8());
+    pixels.clear(255);
+    const auto source = filters.add_pixel_layer("Filtered", pixels).id();
+    const auto other = filters.add_pixel_layer("Other", pixels).id();
+    w.add_document_session(std::move(filters), "Filter visibility");
+    w.select_layers_in_layer_list({source}, source);
+    require(w.convert_layers_to_smart_object({source}), "create filter target");
+    const auto smart = w.document().active_layer_id().value();
+    SmartFilterEntry blur;
+    blur.kind = SmartFilterKind::GaussianBlur;
+    blur.parameters = GaussianBlurSmartFilter{3.5};
+    w.paste_smart_filters(smart, std::span(&blur, 1));
+    w.select_layers_in_layer_list({other}, other);
+    tree->setCurrentItem(item->child(item->childCount()-1));
+    record->click();
+    require(w.set_smart_filter_enabled(smart, 0, false), "hide one filter");
+    const auto eye = last();
+    require(w.set_smart_filter_stack_enabled(smart, false), "hide filter stack");
+    const auto stack = last();
+    stop->click();
+    require(eye.value("kind") == "smartFilterVisibility" && stack.value("kind") == "smartFilterStackVisibility",
+            "filter visibility steps");
+    require(w.set_smart_filter_stack_enabled(smart, true) && w.set_smart_filter_enabled(smart, 0, true),
+            "restore filters");
+    w.select_layers_in_layer_list({other}, other);
+    require(w.replay_step(eye) && w.replay_step(stack), "replay non-active filter target");
+    const auto* result = std::as_const(w).document().find_layer(smart)->smart_filter_stack();
+    require(result && !result->enabled && !result->entries.front().enabled, "filter states restored");
+    std::cout << "PASS non-active filter target and filter eyes" << std::endl;
+    std::cout << "PASS grouped resume, marquee, alignment, move and disclosure" << std::endl;
+  }
+
   static void check_composition() {
     app_settings().setValue("customActions/library", QVariantMap{
         {"Compose", QVariantList{QVariantMap{{"kind", "layer"}}}},
@@ -10365,6 +10476,11 @@ int main(int argc, char **argv) {
     if (argc == 3 && QByteArray(argv[1]) == "--time-export") {patchy::ui::StudioActionTest::time_export(tmp.path(),QString::fromLocal8Bit(argv[2]));return 0;}
     if (argc == 3 && QByteArray(argv[1]) == "--check-export-native") { patchy::ui::StudioActionTest::check_export_card(tmp.path(),QString::fromLocal8Bit(argv[2])); return 0; }
     if (argc == 2 && QByteArray(argv[1]) == "--check-selection-tasks") {patchy::ui::StudioActionTest::check_selection_tasks(tmp.path());return 0;}
+    if (argc == 2 && QByteArray(argv[1]) == "--check-action-gestures") {
+      patchy::ui::StudioActionTest::check_action_gestures();
+      patchy::ui::StudioActionTest::check_composition();
+      return 0;
+    }
     if (argc == 2 && QByteArray(argv[1]) == "--check-quick-export-settings") {
       patchy::ui::StudioActionTest::check_quick_export_settings(tmp.path());
       return 0;

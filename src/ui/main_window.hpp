@@ -2029,7 +2029,7 @@ private:
   bool set_smart_filter_stack_enabled(LayerId layer_id, bool enabled);
   bool set_smart_filter_enabled(LayerId layer_id, std::size_t execution_index,
                                 bool enabled);
-  bool replay_smart_filter_step(const QVariantMap& step);
+  bool replay_smart_filter_step(const QVariantMap& step, std::optional<LayerId> target = std::nullopt);
   bool apply_smart_filter_reorder(LayerId layer_id, std::size_t source_execution_index,
                                   std::size_t target_execution_index);
   void set_smart_filter_mask_enabled(LayerId layer_id, bool enabled);
@@ -3320,7 +3320,7 @@ private:
   // Layer > Arrange > Align / Distribute on the selected layers (a selected
   // folder moves as one unit); also the Move tool's options-bar buttons.
   // docs/alignment.md owns the Align To rule and the refusal set.
-  void align_selected_layers(AlignEdge edge);
+  bool align_selected_layers(AlignEdge edge);
   void distribute_selected_layers(DistributeMode mode);
   void set_align_to_canvas(bool align_to_canvas);
   [[nodiscard]] bool align_to_canvas() const noexcept { return align_to_canvas_; }

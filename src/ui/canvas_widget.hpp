@@ -130,6 +130,8 @@ inline constexpr char kMoveAutoSelectTargetSettingsKey[] = "tools/moveAutoSelect
 class CanvasWidget final : public QWidget {
   Q_OBJECT
 Q_SIGNALS:
+  void marqueeCommitted(const patchy::ui::MarqueeShape& shape, patchy::ui::SelectionMode mode);
+  void layersTranslated(QPoint delta);
   void idleCropExitRequested(CanvasTool previousTool);
 
 public:
@@ -936,6 +938,8 @@ public:
   // Combines a coverage mask (document coordinates, Grayscale8) with the selection by the
   // plain boolean as one undo entry, exactly as given: no Feather, no Anti-alias threshold
   // (Select > Color Range, docs/color-range.md). An empty mask selects nothing.
+  bool replay_marquee(const MarqueeShape& shape, SelectionMode operation);
+  bool replay_layer_move(QPoint delta);
   void apply_selection_mask(QRect bounds, QImage alpha, SelectionMode operation, QString history_label);
   // Select Object (selection right-click menu): the selection's bounding box as one Object
   // Selection box prompt; the object found replaces the selection. False on failure.
@@ -3932,6 +3936,7 @@ private:
   [[nodiscard]] QRegion marquee_shape_region(const MarqueeShape& shape) const;
   [[nodiscard]] QImage marquee_shape_mask(const MarqueeShape& shape, QRect& bounds) const;
   // Replaces the selection with `shape` and remembers it as resizable.
+  void combine_marquee_shape(const MarqueeShape& shape);
   void apply_marquee_shape(const MarqueeShape& shape);
   // The remembered marquee rect while a marquee tool can resize it (not in
   // Quick Mask, no gesture in flight); nullopt hides the handles.

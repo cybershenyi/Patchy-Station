@@ -80,6 +80,11 @@ bool is_action(const QTreeWidgetItem* item) {
   return item && item->type() != groupType && (!item->parent() || item->parent()->type() == groupType);
 }
 
+bool can_resume(const QTreeWidgetItem* item) {
+  const auto* action = item ? item->parent() : nullptr;
+  return is_action(action) && item == action->child(action->childCount() - 1);
+}
+
 class ActionTree final : public QTreeWidget {
 public:
   using QTreeWidget::QTreeWidget;
@@ -292,6 +297,23 @@ QString step_title(const QVariantMap &step) {
   const auto kind = step.value("kind").toString();
   if (kind == "command")
     return step.value("label", step.value("id")).toString();
+  if (kind == "marquee") {
+    const auto label = step.value("ellipse").toBool() ? caption("Ellipse", "椭圆选区") : caption("Rectangle", "矩形选区");
+    return label + QString(" (%1, %2) %3 × %4").arg(step.value("x").toInt()).arg(step.value("y").toInt())
+                      .arg(step.value("width").toInt()).arg(step.value("height").toInt());
+  }
+  if (kind == "translateLayers")
+    return caption("Move", "移动") + QString(" Δx %1, Δy %2 px").arg(step.value("dx").toInt()).arg(step.value("dy").toInt());
+  if (kind == "alignLayers") {
+    const QStringList labels{caption("Align left", "左对齐"), caption("Center horizontally", "水平居中对齐"),
+                             caption("Align right", "右对齐"), caption("Align top", "顶对齐"),
+                             caption("Center vertically", "垂直居中对齐"), caption("Align bottom", "底对齐")};
+    return labels.value(step.value("edge").toInt()) + (step.value("canvas").toBool() ? caption(" (canvas)", "（画布）") : QString());
+  }
+  if (kind == "layerEffectsExpanded")
+    return step.value("expanded").toBool() ? caption("Expand layer styles", "展开图层样式") : caption("Collapse layer styles", "收起图层样式");
+  if (kind == "smartFiltersExpanded")
+    return step.value("expanded").toBool() ? caption("Expand Smart Filters", "展开智能滤镜") : caption("Collapse Smart Filters", "收起智能滤镜");
   if (kind == "selectLayers") return caption("Select layers", "选择图层");
   if (kind == "moveLayer") {
     return step.value("direction").toInt() > 0 ? caption("Move layer up", "上移图层")
@@ -410,13 +432,20 @@ void MainWindow::create_action_panel() {
   });
   auto* remove = button({});
   remove->setIcon(style()->standardIcon(QStyle::SP_TrashIcon));
+  auto refreshRecord = [tree, record] {
+    const auto text = can_resume(tree->currentItem()) ? caption("Continue recording", "继续录制")
+                                                      : caption("Record", "录制");
+    record->setToolTip(text);
+    record->setAccessibleName(text);
+  };
+  connect(tree, &QTreeWidget::currentItemChanged, this, refreshRecord);
   auto translateButtons = [=] {
     const auto label = [](QPushButton* b, const QString& text) {
       b->setToolTip(text);
       b->setAccessibleName(text);
     };
     label(groupButton, caption("Create group", "创建分组"));
-    label(record, caption("Record", "录制"));
+    refreshRecord();
     label(stop, caption("Stop", "停止"));
     label(play, caption("Play", "播放"));
     label(options, caption("Options", "选项"));
@@ -461,7 +490,7 @@ void MainWindow::create_action_panel() {
       return;
     }
     auto* current = action_tree_->currentItem();
-    if (current && is_action(current->parent()) && current == current->parent()->child(current->parent()->childCount() - 1)) {
+    if (can_resume(current)) {
       recording_name_ = current->parent()->text(0);
       recording_ui(true);
       return;
@@ -486,6 +515,7 @@ void MainWindow::create_action_panel() {
     finish_active_text_editor();
     recording_name_.clear();
     recording_ui(false);
+    refreshRecord();
   });
   auto selected = [this]() {
     auto *item = action_tree_->currentItem();
@@ -1123,8 +1153,10 @@ void MainWindow::record_step(QString kind, QVariantMap values) {
   recorded_actions_.insert(recording_name_, steps);
   app_settings().setValue("customActions/library", recorded_actions_);
   if (auto* item = static_cast<ActionTree*>(action_tree_)->named(recording_name_)) {
-    new QTreeWidgetItem(item, {step_title(values)});
+    auto* added = new QTreeWidgetItem(item, {step_title(values)});
     item->setExpanded(true);
+    action_tree_->setCurrentItem(added);
+    action_tree_->scrollToItem(added);
   }
 }
 void MainWindow::record_layer_drop_move(const LayerDropRequest& request) {
@@ -1192,6 +1224,30 @@ void MainWindow::record_file_step(const QString &path,
 }
 bool MainWindow::replay_step(const QVariantMap &s) {
   const auto kind = s.value("kind").toString();
+  if (kind == "marquee" || kind == "translateLayers") {
+    if (refuse_layer_alignment_command()) return false;
+    auto coordinate = [&s](const char* key) {
+      bool ok = false;
+      const auto value = s.value(key).toInt(&ok);
+      return ok && value >= -1000000 && value <= 1000000 ? std::optional<int>(value) : std::nullopt;
+    };
+    if (kind == "translateLayers") {
+      const auto dx = coordinate("dx"), dy = coordinate("dy");
+      return dx && dy && canvas_->replay_layer_move({*dx, *dy});
+    }
+    const auto x = coordinate("x"), y = coordinate("y"), width = coordinate("width"), height = coordinate("height");
+    if (!x || !y || !width || !height || *width <= 0 || *height <= 0) return false;
+    return canvas_->replay_marquee({QRect(*x, *y, *width, *height), s.value("ellipse").toBool(),
+                                    s.value("radius").toInt(), s.value("feather").toInt(), s.value("antialias").toBool()},
+                                   SelectionMode(s.value("operation").toInt()));
+  }
+  if (kind == "alignLayers") {
+    bool ok = false;
+    const int edge = s.value("edge").toInt(&ok);
+    if (!ok || edge < int(AlignEdge::Left) || edge > int(AlignEdge::Bottom)) return false;
+    QScopedValueRollback reference(align_to_canvas_, s.value("canvas").toBool());
+    return align_selected_layers(AlignEdge(edge));
+  }
   if (const auto result = replay_smart_object_step(kind, s); result.has_value()) return *result;
   if (kind == "layer") {
     NewLayerSettings n;
@@ -1254,7 +1310,11 @@ bool MainWindow::replay_step(const QVariantMap &s) {
     return convert_to_smart_object();
   } else if (kind == "smartFilterAppend" || kind == "smartFilterStackVisibility" ||
              kind == "smartFilterVisibility" || kind == "smartFilterReorder") {
-    return replay_smart_filter_step(s);
+    if (!s.contains("target")) return replay_smart_filter_step(s);
+    const auto& doc = std::as_const(document());
+    const auto target = s.value("target").toMap();
+    const auto id = target.value("active").toBool() ? doc.active_layer_id() : resolve_action_layer(doc, target);
+    return id && replay_smart_filter_step(s, id);
   } else if (kind == "command") {
     const auto *command =
         hotkey_registry_.find_command(s.value("id").toString());
@@ -1312,13 +1372,24 @@ bool MainWindow::replay_step(const QVariantMap &s) {
       push_undo_snapshot(tr("Layer style"));
       document().set_global_light(light);
     }
-  } else if (kind == "setLayerStylesVisible" || kind == "setLayerEffectEnabled" ||
+  } else if (kind == "layerEffectsExpanded" || kind == "smartFiltersExpanded" ||
+             kind == "setLayerStylesVisible" || kind == "setLayerEffectEnabled" ||
              kind == "addLayerEffect" || kind == "editLayerEffect" || kind == "deleteLayerEffect" ||
              kind == "reorderLayerEffect" || kind == "setLayerStyleOptions") {
     const auto& doc = std::as_const(document());
     const auto target = s.value("target").toMap();
     const auto id = target.value("active").toBool() ? doc.active_layer_id() : resolve_action_layer(doc, target);
-    return id && replay_layer_style_action(*id, s);
+    if (!id) return false;
+    const bool expanded = s.value("expanded").toBool();
+    if (kind == "layerEffectsExpanded") {
+      if (session().expanded_layer_effects.contains(*id) != expanded) toggle_layer_effects_expanded(*id);
+      return true;
+    }
+    if (kind == "smartFiltersExpanded") {
+      if (session().collapsed_smart_filters.contains(*id) == expanded) toggle_layer_smart_filters_expanded(*id);
+      return true;
+    }
+    return replay_layer_style_action(*id, s);
   } else if (kind == "style" || kind == "text" || kind == "editText") {
     const auto data = s.value("data").toByteArray();
     const auto sample = psd::DocumentIo::read(

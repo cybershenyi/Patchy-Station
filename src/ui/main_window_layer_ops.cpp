@@ -4285,6 +4285,7 @@ void MainWindow::toggle_layer_effects_expanded(LayerId layer_id) {
   if (!expanded.erase(layer_id)) {
     expanded.insert(layer_id);
   }
+  record_layer_style_action(layer_id, "layerEffectsExpanded", {{"expanded", expanded.contains(layer_id)}});
   refresh_layer_list();  // a disclosure toggle is not an edit (the folder rule)
 }
 
@@ -4296,6 +4297,7 @@ void MainWindow::toggle_layer_smart_filters_expanded(LayerId layer_id) {
   if (!collapsed.erase(layer_id)) {
     collapsed.insert(layer_id);
   }
+  record_layer_style_action(layer_id, "smartFiltersExpanded", {{"expanded", !collapsed.contains(layer_id)}});
   refresh_layer_list();  // a disclosure toggle is not an edit (the folder rule)
 }
 
@@ -7959,22 +7961,23 @@ bool MainWindow::refuse_layer_alignment_command() {
   return false;
 }
 
-void MainWindow::align_selected_layers(AlignEdge edge) {
+bool MainWindow::align_selected_layers(AlignEdge edge) {
   if (refuse_layer_alignment_command()) {
-    return;
+    return false;
   }
   // Two or more shapes picked with Path Select or Direct Select align inside their layer (#555).
-  if (align_selected_path_components(edge)) {
-    return;
+  if (!playing_action_ && align_selected_path_components(edge)) {
+    return true;
   }
   const auto result = canvas_->align_layers(edge, align_to_canvas_, {});
   if (result.unit_count == 0) {
     show_status_error(tr("Select a movable layer to align"));
-    return;
+    return false;
   }
+  record_step("alignLayers", {{"edge", int(edge)}, {"canvas", align_to_canvas_}});
   if (result.moved_layers == 0) {
     statusBar()->showMessage(tr("The selected layers are already aligned"));
-    return;
+    return true;
   }
   canvas_->document_changed_effect_bounds(result.dirty);
   // The row rebuild collapses a multi-selection to the active row; put the
@@ -7987,6 +7990,7 @@ void MainWindow::align_selected_layers(AlignEdge edge) {
   }
   refresh_layer_controls();
   statusBar()->showMessage(tr("Aligned %n layer(s)", nullptr, result.moved_layers));
+  return true;
 }
 
 void MainWindow::distribute_selected_layers(DistributeMode mode) {

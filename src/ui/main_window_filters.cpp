@@ -2282,7 +2282,7 @@ bool MainWindow::set_smart_filter_stack_enabled(LayerId layer_id, bool enabled) 
     refresh_layer_list();
     return false;
   }
-  record_step("smartFilterStackVisibility", {{"enabled", enabled}});
+  record_layer_style_action(layer_id, "smartFilterStackVisibility", {{"enabled", enabled}});
   return true;
 }
 
@@ -2324,7 +2324,7 @@ bool MainWindow::set_smart_filter_enabled(LayerId layer_id,
     return false;
   }
   if (!selector.isEmpty()) {
-    record_step("smartFilterVisibility", {{"filter", selector}, {"enabled", enabled}});
+    record_layer_style_action(layer_id, "smartFilterVisibility", {{"filter", selector}, {"enabled", enabled}});
   }
   return true;
 }
@@ -2564,10 +2564,10 @@ bool MainWindow::apply_smart_filter_reorder(LayerId layer_id, std::size_t source
   return true;
 }
 
-bool MainWindow::replay_smart_filter_step(const QVariantMap& step) {
+bool MainWindow::replay_smart_filter_step(const QVariantMap& step, std::optional<LayerId> target) {
   if (!has_active_document() || canvas_ == nullptr || preview_dialog_edit_locked()) return false;
   const auto& doc = std::as_const(document());
-  const auto id = doc.active_layer_id();
+  const auto id = target ? target : doc.active_layer_id();
   const auto* layer = id ? doc.find_layer(*id) : nullptr;
   if (layer == nullptr || !layer_is_smart_object(*layer)) {
     show_status_error(tr("Select an editable Smart Object to replay this action"));

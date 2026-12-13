@@ -2207,6 +2207,44 @@ void CanvasWidget::finish_quick_mask_edit() {
   }
 }
 
+void CanvasWidget::combine_marquee_shape(const MarqueeShape& shape) {
+  if (shape.feather > 0 || (!shape.ellipse && shape.corner_radius > 0)) {
+    QRect bounds;
+    auto mask = marquee_shape_mask(shape, bounds);
+    combine_selection_from_mask(bounds, std::move(mask));
+  } else {
+    combine_selection_from_region(marquee_shape_region(shape));
+  }
+  if (selection_operation_ == SelectionMode::Replace && !selection_.isEmpty()) marquee_shape_ = shape;
+}
+
+bool CanvasWidget::replay_marquee(const MarqueeShape& shape, SelectionMode operation) {
+  if (!document_ || !shape.rect.intersects(QRect(0, 0, document_->width(), document_->height())) ||
+      shape.feather < 0 || shape.feather > kMaxSelectionFeatherRadius || shape.corner_radius < 0 ||
+      shape.corner_radius > 512 || operation < SelectionMode::Replace || operation > SelectionMode::Intersect)
+    return false;
+  selection_edges_visible_ = true;
+  capture_selection_before_edit();
+  const auto previous = selection_operation_;
+  selection_operation_ = operation;
+  combine_marquee_shape(shape);
+  selection_operation_ = previous;
+  record_selection_history(shape.ellipse ? tr("Elliptical Marquee") : tr("Rectangular Marquee"),
+                           selection_snapshot_before_edit());
+  clear_selection_before_edit();
+  refresh_info_display();
+  update();
+  return true;
+}
+
+bool CanvasWidget::replay_layer_move(QPoint delta) {
+  if (!document_ || delta.isNull()) return false;
+  const auto dirty = move_active_layer_by(delta);
+  if (dirty.isEmpty()) return false;
+  document_changed_effect_bounds(dirty);
+  return true;
+}
+
 void CanvasWidget::apply_selection_mask(QRect bounds, QImage alpha, SelectionMode operation, QString history_label) {
   if (document_ == nullptr) {
     return;

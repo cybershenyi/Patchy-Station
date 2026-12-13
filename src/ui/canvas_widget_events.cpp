@@ -4082,6 +4082,9 @@ void CanvasWidget::mouseReleaseEvent(QMouseEvent* event) {
     if (move_operation_active) {
       end_processing_operation();
     }
+    if (!move_rolled_back && !commit_delta.isNull() && !committed_move_ids.empty()) {
+      Q_EMIT layersTranslated(commit_delta);
+    }
     // The release re-nested layers into or out of artboards (docs/artboards.md): the
     // panels follow; the canvas is already patched.
     if (layers_moved_callback_ && nested_layers && !move_rolled_back) {
@@ -4195,22 +4198,10 @@ void CanvasWidget::mouseReleaseEvent(QMouseEvent* event) {
       update_marquee_from_center(event->modifiers());
       selection_current_ = snapped_marquee_current_point(selection_start_, document_point);
     }
-    // Rounded corners commit through the mask path too so the curved edges pick
-    // up the Anti-alias setting (the QRegion path is hard-edged).
-    if (selection_feather_radius_ > 0 ||
-        marquee_effective_corner_radius(marquee_selection_rect(selection_start_, selection_current_)) > 0.0) {
-      QRect mask_bounds;
-      auto mask = marquee_selection_mask(selection_start_, selection_current_, mask_bounds);
-      combine_selection_from_mask(mask_bounds, std::move(mask));
-    } else {
-      combine_selection_from_region(marquee_selection_region(selection_start_, selection_current_));
-    }
-    // Only a plain Replace commit leaves a shape whose edges can be dragged
-    // later; a combined result is no longer a rectangle or ellipse.
-    if (selection_operation_ == SelectionMode::Replace && !selection_.isEmpty()) {
-      marquee_shape_ = current_marquee_shape(marquee_selection_rect(selection_start_, selection_current_));
-    }
+    const auto shape = current_marquee_shape(marquee_selection_rect(selection_start_, selection_current_));
+    combine_marquee_shape(shape);
     record_selection_history(marquee_label, selection_snapshot_before_edit());
+    Q_EMIT marqueeCommitted(shape, selection_operation_);
     clear_selection_before_edit();
     marquee_from_center_ = false;
     emit_info_for_widget_position(event->pos());
@@ -5489,6 +5480,7 @@ void CanvasWidget::keyPressEvent(QKeyEvent* event) {
       begin_processing_operation();
       tick_processing_operation();
       const auto dirty = move_active_layer_by(delta, layer_nudge_hold_token_);
+      if (!dirty.isEmpty()) Q_EMIT layersTranslated(delta);
       if (!dirty.isEmpty() && !defer_nudge_patches(dirty, movable_ids)) {
         document_changed_effect_bounds(dirty);
       }

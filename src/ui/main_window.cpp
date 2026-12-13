@@ -8389,6 +8389,15 @@ void MainWindow::configure_canvas(CanvasWidget* canvas) {
       edit_active_shape_appearance();
     }
   });
+  connect(canvas, &CanvasWidget::marqueeCommitted, this, [this, canvas](const MarqueeShape& shape, SelectionMode mode) {
+    if (canvas != canvas_ || recording_name_.isEmpty() || playing_action_) return;
+    record_step("marquee", {{"x", shape.rect.x()}, {"y", shape.rect.y()}, {"width", shape.rect.width()},
+                            {"height", shape.rect.height()}, {"ellipse", shape.ellipse}, {"radius", shape.corner_radius},
+                            {"feather", shape.feather}, {"antialias", shape.antialias}, {"operation", int(mode)}});
+  });
+  connect(canvas, &CanvasWidget::layersTranslated, this, [this, canvas](QPoint delta) {
+    if (canvas == canvas_) record_step("translateLayers", {{"dx", delta.x()}, {"dy", delta.y()}});
+  });
   connect(canvas, &CanvasWidget::idleCropExitRequested, this, [this, canvas](CanvasTool previous) {
     if (canvas == canvas_) activate_tool(previous);
   });
