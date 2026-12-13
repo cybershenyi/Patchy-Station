@@ -25247,6 +25247,34 @@ Le réglage propre de chaque élément dans le menu Affichage s&apos;applique to
 <context>
     <name>patchy::ui::MainWindow</name>
     <message>
+        <source>This bitmap may look blurry</source>
+        <translation>Cette image risque de devenir floue</translation>
+    </message>
+    <message>
+        <source>Shrinking a bitmap loses detail. Convert it to a Smart Object before resizing.</source>
+        <translation>La réduction supprime des détails. Convertissez l’image en objet dynamique avant de la redimensionner.</translation>
+    </message>
+    <message>
+        <source>Restore original and convert to Smart Object</source>
+        <translation>Restaurer l’original et le convertir en objet dynamique</translation>
+    </message>
+    <message>
+        <source>Layer changed. Original not restored.</source>
+        <translation>Calque modifié. Original non restauré.</translation>
+    </message>
+    <message>
+        <source>Don&apos;t remind me</source>
+        <translation>Ne plus me le rappeler</translation>
+    </message>
+    <message>
+        <source>Got it</source>
+        <translation>Compris</translation>
+    </message>
+    <message>
+        <source>Could not restore the original bitmap</source>
+        <translation>Impossible de restaurer l’image d’origine</translation>
+    </message>
+    <message>
         <source>Replace layer mask?</source>
         <translation>Remplacer le masque de calque ?</translation>
     </message>

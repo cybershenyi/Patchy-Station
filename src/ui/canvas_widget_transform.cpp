@@ -5995,6 +5995,12 @@ void CanvasWidget::commit_free_transform() {
                        new_bounds.y != original_transform_bounds.y ||
                        new_bounds.width != original_transform_bounds.width ||
                        new_bounds.height != original_transform_bounds.height;
+  // A rotated bounding box is not a scale factor. Tracking starts only on
+  // whole-layer bitmap commits, never on intermediate drag previews.
+  const bool track_bitmap = changed && layer->kind() == LayerKind::Pixel && !layer_pixels_are_procedural(*layer) &&
+      layer_edit_target_ == LayerEditTarget::Content && !quick_mask_active_ && !orientation_changed &&
+      !transform_has_corner_edits() && std::abs(transform_angle_) < 0.00001 && !layer->vector_mask();
+  const auto previous_revision = layer->pixel_revision();
   const bool transactional_smart_filter =
       changed && move_layer_requires_smart_filter_rerender(*layer);
   std::optional<Document> rollback_document;
@@ -6085,6 +6091,10 @@ void CanvasWidget::commit_free_transform() {
 
   if (changed && !smart_filter_rerender_failed) {
     arm_transform_commit_hold();
+  }
+  if (track_bitmap && !smart_filter_rerender_failed) {
+    Q_EMIT bitmapScaleCommitted(*transform_layer_id_, previous_revision, transform_source_image_,
+                                transform_current_rect_.size().toSize());
   }
   reset_free_transform_session_state();
   update_tool_cursor();

@@ -4303,6 +4303,37 @@ PixelBuffer group_silhouette_for_render(const Layer& layer, Rect bounds,
   return *prepared.first->group_pixels;
 }
 
+// Normal children can be merged without changing their interaction with the
+// backdrop. Keep actual pass-through for adjustments, blending and knockouts.
+inline bool group_content_is_source_over(const Layer& group,
+                                         const std::vector<LayerBoundsOverride>* overrides) {
+  for (const auto& child : group.children()) {
+    if (!layer_visible_for_render(child, overrides) || child.opacity() <= 0.0F) continue;
+    const bool folder = child.kind() == LayerKind::Group;
+    if (child.kind() == LayerKind::Adjustment || child.artboard().has_value() ||
+        (child.blend_mode() != BlendMode::Normal && !(folder && child.blend_mode() == BlendMode::PassThrough)) ||
+        layer_clipped_for_render(child) || layer_has_rendered_blend_if(child) ||
+        layer_rendered_channel_restriction(child) != 0U || layer_knockout_mode(child) != 0U ||
+        (child.layer_style().effects_visible && !child.layer_style().empty()) ||
+        (folder && !group_content_is_source_over(child, overrides))) {
+      return false;
+    }
+  }
+  return true;
+}
+
+inline bool can_fold_group_color_overlay(const Layer& group,
+                                         const std::vector<LayerBoundsOverride>* overrides) {
+  const auto& style = group.layer_style();
+  bool active = false;
+  for (const auto& overlay : style.color_overlays) {
+    if (!overlay.enabled || overlay.opacity <= 0.0F) continue;
+    if (overlay.blend_mode != BlendMode::Normal) return false;
+    active = true;
+  }
+  return active && group_content_is_source_over(group, overrides);
+}
+
 template <typename Target>
 void composite_layer(Target& destination, const Layer& layer, Rect clip,
                      const std::vector<LayerBoundsOverride>* overrides,
@@ -4353,8 +4384,12 @@ void composite_layer(Target& destination, const Layer& layer, Rect clip,
     // merge within 1/255 (a plain fade is off by up to 69).
     // An artboard always isolates, even one a PSD marks Pass Through: its paper needs a
     // group buffer, and the merge then applies the group's masks and Blend If to both.
+    // Painting black glyphs and then their color overlay onto the backdrop
+    // would apply antialias coverage twice (a + a*(1-a)). Instead fold the
+    // color into the straight group pixels and composite their alpha once.
     if (knockout_mode != 0U || layer_has_rendered_blend_if(layer) || layer.blend_mode() != BlendMode::PassThrough ||
-        group_fill_factor_for_render(layer) < 1.0F || layer.artboard().has_value()) {
+        group_fill_factor_for_render(layer) < 1.0F || layer.artboard().has_value() ||
+        (styled && can_fold_group_color_overlay(layer, overrides))) {
       // Blend-if groups keep the calibrated full-clip buffer; the plain
       // isolated path bounds it by the children's render bounds instead,
       // override-aware since August 2026 (move/transform previews used to

@@ -25162,6 +25162,34 @@ Each item&apos;s own View setting still applies.</source>
 <context>
     <name>patchy::ui::MainWindow</name>
     <message>
+        <source>This bitmap may look blurry</source>
+        <translation>點陣圖放大後可能會模糊</translation>
+    </message>
+    <message>
+        <source>Shrinking a bitmap loses detail. Convert it to a Smart Object before resizing.</source>
+        <translation>縮小點陣圖會失去細節。建議在縮放前轉為智慧型物件。</translation>
+    </message>
+    <message>
+        <source>Restore original and convert to Smart Object</source>
+        <translation>還原原圖並轉為智慧型物件</translation>
+    </message>
+    <message>
+        <source>Layer changed. Original not restored.</source>
+        <translation>圖層已變更，未還原原圖。</translation>
+    </message>
+    <message>
+        <source>Don&apos;t remind me</source>
+        <translation>不再提醒</translation>
+    </message>
+    <message>
+        <source>Got it</source>
+        <translation>知道了</translation>
+    </message>
+    <message>
+        <source>Could not restore the original bitmap</source>
+        <translation>無法還原原始點陣圖</translation>
+    </message>
+    <message>
         <source>Replace layer mask?</source>
         <translation>取代圖層遮色片？</translation>
     </message>

@@ -25247,6 +25247,34 @@ Die eigene Ansicht-Einstellung jedes Elements gilt weiterhin.</translation>
 <context>
     <name>patchy::ui::MainWindow</name>
     <message>
+        <source>This bitmap may look blurry</source>
+        <translation>Die Bitmap kann unscharf werden</translation>
+    </message>
+    <message>
+        <source>Shrinking a bitmap loses detail. Convert it to a Smart Object before resizing.</source>
+        <translation>Beim Verkleinern gehen Details verloren. Vorher in ein Smartobjekt umwandeln.</translation>
+    </message>
+    <message>
+        <source>Restore original and convert to Smart Object</source>
+        <translation>Original wiederherstellen und in Smartobjekt umwandeln</translation>
+    </message>
+    <message>
+        <source>Layer changed. Original not restored.</source>
+        <translation>Ebene geändert. Original nicht wiederhergestellt.</translation>
+    </message>
+    <message>
+        <source>Don&apos;t remind me</source>
+        <translation>Nicht mehr erinnern</translation>
+    </message>
+    <message>
+        <source>Got it</source>
+        <translation>Verstanden</translation>
+    </message>
+    <message>
+        <source>Could not restore the original bitmap</source>
+        <translation>Originalbitmap konnte nicht wiederhergestellt werden</translation>
+    </message>
+    <message>
         <source>Replace layer mask?</source>
         <translation>Ebenenmaske ersetzen?</translation>
     </message>

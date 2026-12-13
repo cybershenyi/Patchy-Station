@@ -25247,6 +25247,34 @@ L&apos;impostazione propria di ogni elemento nel menu Visualizza resta valida.</
 <context>
     <name>patchy::ui::MainWindow</name>
     <message>
+        <source>This bitmap may look blurry</source>
+        <translation>L’immagine potrebbe apparire sfocata</translation>
+    </message>
+    <message>
+        <source>Shrinking a bitmap loses detail. Convert it to a Smart Object before resizing.</source>
+        <translation>Riducendo le dimensioni si perdono dettagli. Prima converti l’immagine in oggetto avanzato.</translation>
+    </message>
+    <message>
+        <source>Restore original and convert to Smart Object</source>
+        <translation>Ripristina l’originale e convertilo in oggetto avanzato</translation>
+    </message>
+    <message>
+        <source>Layer changed. Original not restored.</source>
+        <translation>Livello modificato. Originale non ripristinato.</translation>
+    </message>
+    <message>
+        <source>Don&apos;t remind me</source>
+        <translation>Non ricordarmelo più</translation>
+    </message>
+    <message>
+        <source>Got it</source>
+        <translation>Ho capito</translation>
+    </message>
+    <message>
+        <source>Could not restore the original bitmap</source>
+        <translation>Impossibile ripristinare la bitmap originale</translation>
+    </message>
+    <message>
         <source>Replace layer mask?</source>
         <translation>Sostituire la maschera di livello?</translation>
     </message>

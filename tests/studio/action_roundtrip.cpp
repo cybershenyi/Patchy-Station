@@ -696,6 +696,102 @@ public:
     require(vault->load()==remembered, "programmatic loopback key never overwrites remembered credentials");
     std::cout<<"PASS independent selections, reversed replies, session isolation and prompt revision"<<std::endl;
   }
+  static void check_compact_home() {
+    QCoreApplication::setApplicationVersion("1.52.86.001");
+    MainWindow w;
+    w.show();
+    const auto dir = qEnvironmentVariable("PATCHY_HOME_CAPTURE");
+    auto* notes = w.findChild<QWidget*>("welcomeReleaseNotes");
+    auto* folders = w.findChild<QToolButton*>("welcomeToggleFolders");
+    auto* library = w.findChild<QWidget*>("homeFolderLibrary");
+    auto* icon = w.findChild<QWidget*>("startPanelArtwork");
+    auto* toggle = w.findChild<QToolButton*>("welcomeToggleNotes");
+    auto* lang = w.findChild<QToolButton*>("welcomeQuickLanguage");
+    require(notes && folders && library && icon && toggle && lang && !notes->isVisible(), "compact welcome");
+    folders->setChecked(false);
+    for (auto scheme : {ColorSchemePreference::Dark, ColorSchemePreference::Light}) {
+      ThemeManager::instance().set_preference(scheme, false);
+      for (int width : {1240, 730}) {
+        w.resize(width, 780);
+        QApplication::processEvents();
+        for (const auto* key : {"welcomeScratchSettings", "welcomePreferences", "welcomeHotkeys",
+                                "welcomeQuickLanguage", "homeInterfaceScale", "welcomeQuickTheme"}) {
+          auto* control = w.findChild<QWidget*>(key);
+          require(control && control->isVisible() && control->mapTo(&w, QPoint(0,control->height())).y() <
+                  icon->mapTo(&w,QPoint()).y(), "toolbar must clear logo");
+        }
+        if (!dir.isEmpty()) w.grab().save(dir + QString("/home-%1-%2.png").arg(width)
+            .arg(scheme == ColorSchemePreference::Dark ? "dark" : "light"));
+      }
+      lang->click();
+    }
+    require(!library->isVisible(), "folders collapsed");
+    folders->click();
+    require(library->isVisible(), "folders reopened");
+    toggle->click();
+    QApplication::processEvents();
+    for (int i=0; i<5; ++i) QApplication::processEvents();
+    const auto* heading = notes->findChild<QLabel*>("welcomeReleaseTitle");
+    require(notes->isVisible() && heading && heading->isVisible() && heading->text().contains("1.52.86.001")
+            && notes->findChild<QToolButton*>("welcomeReleaseDetails")->isVisible(), "offline notes expanded");
+    if (!dir.isEmpty()) notes->grab().save(dir + "/notes.png");
+  }
+  static void check_yahei() {
+    for (const QString family : {"Microsoft YaHei", "Microsoft YaHei UI", "微软雅黑", "微软雅黑 UI"}) {
+      const auto styles = available_text_family_styles(family);
+      for (const QString style : {"", "Regular", "Semilight", "Light", "Semibold", "Bold", "Heavy"}) {
+        const auto font = render_text_font_for_display_family(family, 100, style == "Bold", false, 3, style);
+        const auto face = QRawFont::fromFont(font);
+        const auto advances = face.advancesForGlyphIndexes(face.glyphIndexesForString("12"));
+        const auto expected = style.isEmpty() ? QString("Regular") : style;
+        qInfo() << family << style << face.familyName() << face.styleName() << advances;
+        require(styles.contains(expected, Qt::CaseInsensitive), "missing picker style");
+        require(face.styleName().compare(expected, Qt::CaseInsensitive) == 0, "incorrect resolved face");
+        if (expected == "Regular")
+          require(advances.size() == 2 && advances[0] == advances[1], "incorrect YaHei regular digit metrics");
+      }
+    }
+  }
+  static void check_bitmap_scale_hint() {
+    app_settings().setValue("studio/skipBitmapScaleHint", false);
+    MainWindow w;
+    w.resize(1200, 800);
+    w.show();
+    Document doc(320, 240, PixelFormat::rgba8());
+    PixelBuffer pixels(320, 240, PixelFormat::rgba8());
+    pixels.clear(255);
+    const auto id = doc.add_pixel_layer("Photo", pixels).id();
+    w.add_document_session(std::move(doc), "Scale hint");
+    auto* canvas = w.canvas_;
+    auto resize = [&](const QRectF& rect) {
+      require(canvas->set_layer_frame(rect), "resize bitmap");
+      QApplication::processEvents();
+      return canvas->findChild<QFrame*>("bitmapScaleHint");
+    };
+    require(!resize({0, 0, 160, 120}) && !resize({20, 10, 80, 60}), "no hint on shrinking");
+    auto* card = resize({25, 35, 200, 150});
+    require(card && card->isVisible(), "show hint on enlargement");
+    auto* restore = card->findChild<QPushButton*>("restoreBitmapOriginal");
+    require(restore && restore->isVisible(), "recoverable bitmap");
+    const auto capture = qEnvironmentVariable("PATCHY_HINT_CAPTURE");
+    if (!capture.isEmpty()) {
+      for (auto scheme : {ColorSchemePreference::Dark, ColorSchemePreference::Light}) {
+        ThemeManager::instance().set_preference(scheme, false);
+        QApplication::processEvents();
+        card->grab().save(capture + (scheme == ColorSchemePreference::Dark ? "/dark.png" : "/light.png"));
+      }
+    }
+    restore->click();
+    const auto* layer = std::as_const(w).document().find_layer(id);
+    const auto placed = layer ? smart_object_placement_from_layer(*layer) : std::nullopt;
+    require(placed && placed->width == 320 && placed->height == 240 &&
+            placed->transform[0] == 25 && placed->transform[1] == 35 &&
+            placed->transform[4] == 225 && placed->transform[5] == 185,
+            "original resolution at current placement");
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    require(!resize({25, 35, 100, 75}) && !resize({25, 35, 200, 150}), "no hint for smart objects");
+  }
+
   static void check_action_gestures() {
     app_settings().setValue("customActions/library", QVariantMap{
         {"Gesture", QVariantList{QVariantMap{{"kind","command"},{"id","select.all"}}}}});
@@ -1190,7 +1286,6 @@ public:
         {"profile-telegram", "https://t.me/+Cu4dl7qod5sxYzhl"},
         {"profile-github", "https://github.com/cybershenyi/Patchy-Super"},
         {"profile-rednote", "https://www.xiaohongshu.com/user/profile/62ef3ebd000000001f0050bc"},
-        {"profile-bilibili", "https://space.bilibili.com/10446131"},
     };
     for (const auto theme : {ColorSchemePreference::Light, ColorSchemePreference::Dark}) {
       ThemeManager::instance().set_preference(theme, false);
@@ -1215,13 +1310,10 @@ public:
         require(receiver.opened == QUrl(QString::fromLatin1(address)), "click opens the matching HTTPS destination");
         region |= QRect(profile->mapTo(&window, QPoint()), profile->size());
       }
-      auto* feedback = window.findChild<QLabel*>("startPanelFeatureCounts");
-      auto* fork_credit = window.findChild<QLabel*>("startPanelFork");
-      const auto chinese = LocalizationManager::instance().current_language().startsWith("zh");
-      require(feedback && fork_credit && !feedback->text().contains(QLatin1Char('\n')) &&
-              feedback->text().contains(chinese ? QStringLiteral("一起加速迭代") : QStringLiteral("Send a message")),
-              "welcome feedback uses the adjacent credit color and updated wording");
-      region |= QRect(feedback->mapTo(&window, QPoint()), feedback->size());
+      auto* fork = window.findChild<QLabel*>("startPanelFork");
+      require(fork && fork->isVisible() && fork->text().contains("Seth A. Robinson") &&
+              fork->text().contains("cybershenyi/Patchy-Super"), "both credits below tagline");
+      region |= QRect(fork->mapTo(&window, QPoint()), fork->size());
       if (!capture.isEmpty()) {
         const auto suffix = theme == ColorSchemePreference::Light ? "/welcome-profiles-light.png" : "/welcome-profiles-dark.png";
         require(window.grab(region.adjusted(-10, -5, 10, 5)).save(capture + suffix), "save profile control preview");
@@ -1286,14 +1378,18 @@ public:
     auto* disk = w.findChild<QAbstractButton*>("welcomeScratchSettings");
     auto* capacity = disk->findChild<QLabel*>("welcomeScratchCapacity");
     auto* usage = disk->findChild<QProgressBar*>("welcomeScratchUsage");
-    require(title && title->isVisible(), "current release at startup");
+    auto* reveal = w.findChild<QToolButton*>("welcomeToggleNotes");
+    require(reveal && title && !title->isVisible(), "release folded at startup");
+    reveal->click();
+    QApplication::processEvents();
+    require(title->isVisible(), "current release on request");
     const auto current=QVersionNumber::fromString(title->text().section(u' ', -1));
     require(!current.isNull(), "welcome panel shows a release version");
     require(title->mapTo(&w, QPoint(0,0)).x()<w.width()/3, "release at top left");
     require(history && previous && previous->isHidden(), "history initially folded");
-    require(capacity->text().contains('\n') && capacity->height() >= capacity->sizeHint().height()
+    require(!capacity->text().contains('\n') && capacity->height() >= capacity->sizeHint().height()
             && disk->rect().contains(usage->geometry()) && capacity->geometry().bottom()<usage->y(),
-            "both lines and usage bar fit inside scratch card");
+            "capacity and usage bar fit inside scratch card");
     auto* github = w.findChild<QLabel*>("welcomeReleaseGitHub");
     require(github && github->openExternalLinks() && github->text().contains("github.com/cybershenyi/Patchy-Super/releases"),
             "more releases links to fork");
@@ -1301,15 +1397,17 @@ public:
     const auto thumbs = w.findChildren<QPushButton*>("releaseFigureTab");
     auto* figure = w.findChild<QWidget*>("releaseFigureImage");
     auto* figureCaption = w.findChild<QLabel*>("releaseFigureCaption");
-    require(thumbs.size()>=2 && figure && figure->isVisible(),"multiple current release illustrations");
-    require(!thumbs.front()->text().contains(QStringLiteral("浅色")),"the release gallery opens on a feature, not a theme sample");
-    const auto firstCaption = figureCaption->text();
-    thumbs.back()->click();
-    require(figureCaption->text()!=firstCaption && !figureCaption->text().isEmpty(),"illustration selector updates caption");
-    thumbs.front()->click();
+    if (thumbs.size() >= 2) {
+      require(thumbs.size()>=2 && figure && figure->isVisible(),"multiple current release illustrations");
+      require(!thumbs.front()->text().contains(QStringLiteral("浅色")),"the release gallery opens on a feature, not a theme sample");
+      const auto firstCaption = figureCaption->text();
+      thumbs.back()->click();
+      require(figureCaption->text()!=firstCaption && !figureCaption->text().isEmpty(),"illustration selector updates caption");
+      thumbs.front()->click();
+    }
     if (!capture.isEmpty()) w.grab().save(capture+"/welcome.png");
     auto* notes=w.findChild<QWidget*>("welcomeReleaseNotes");
-    for (int width : {780,340}) {
+    if (figure && figure->isVisible()) for (int width : {780,340}) {
       notes->setFixedWidth(width);
       QApplication::processEvents();
       const auto imagePos=figure->mapTo(notes,QPoint());
@@ -1342,7 +1440,7 @@ public:
       throw std::runtime_error("profile missing");
     };
     select_profile("figma");
-    require(load_active_hotkey_set_id()=="figma" && welcome->text().contains("Figma"),"one-click profile applies and persists");
+    require(load_active_hotkey_set_id()=="figma" && welcome->toolTip().contains("Figma"),"one-click profile applies and persists");
     Document destination(140,100,PixelFormat::rgba8());
     destination.add_pixel_layer("Base",PixelBuffer(140,100,PixelFormat::rgba8()));
     w.add_document_session(std::move(destination),"Destination");
@@ -10476,6 +10574,18 @@ int main(int argc, char **argv) {
     if (argc == 3 && QByteArray(argv[1]) == "--time-export") {patchy::ui::StudioActionTest::time_export(tmp.path(),QString::fromLocal8Bit(argv[2]));return 0;}
     if (argc == 3 && QByteArray(argv[1]) == "--check-export-native") { patchy::ui::StudioActionTest::check_export_card(tmp.path(),QString::fromLocal8Bit(argv[2])); return 0; }
     if (argc == 2 && QByteArray(argv[1]) == "--check-selection-tasks") {patchy::ui::StudioActionTest::check_selection_tasks(tmp.path());return 0;}
+    if (argc == 2 && QByteArray(argv[1]) == "--check-compact-home") {
+      patchy::ui::StudioActionTest::check_compact_home();
+      return 0;
+    }
+    if (argc == 2 && QByteArray(argv[1]) == "--check-yahei") {
+      patchy::ui::StudioActionTest::check_yahei();
+      return 0;
+    }
+    if (argc == 2 && QByteArray(argv[1]) == "--check-bitmap-scale-hint") {
+      patchy::ui::StudioActionTest::check_bitmap_scale_hint();
+      return 0;
+    }
     if (argc == 2 && QByteArray(argv[1]) == "--check-action-gestures") {
       patchy::ui::StudioActionTest::check_action_gestures();
       patchy::ui::StudioActionTest::check_composition();

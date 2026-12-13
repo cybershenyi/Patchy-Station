@@ -248,9 +248,7 @@ constexpr int kHeaderSpacing = 18;
 // translation or a larger text size wraps the tagline and folds the credit line at this cap
 // instead of widening the block further.
 constexpr int kColumnMaxWidth = 560;
-constexpr int kIntroWeight = 42;
-constexpr int kNotesWeight = 34;
-constexpr int kToolsWeight = 24;
+
 // Between the credit and the repository on the header's credit line, and between its two
 // lines when it folds.
 constexpr int kCreditLineGap = 14;
@@ -586,8 +584,8 @@ StartPanel::StartPanel(QWidget* parent) : QWidget(parent) {
 #else
   content_layout->addSpacing(ui_text_length(12));
 #endif
-  auto* center_row = new QHBoxLayout();
 #ifdef Q_OS_WASM
+  auto* center_row = new QHBoxLayout();
   center_row->addStretch(1);
 #endif
 #ifdef Q_OS_WASM
@@ -595,8 +593,8 @@ StartPanel::StartPanel(QWidget* parent) : QWidget(parent) {
   center_row->addStretch(1);
 #endif
 #ifndef Q_OS_WASM
-  auto* right = new QVBoxLayout;
-  right->addWidget(studio_scale_control(this), 0, Qt::AlignRight);
+  auto* right = new QHBoxLayout;
+  right->addStretch();
   auto* spaceLabel = new QLabel(this);
   spaceLabel->setObjectName("welcomeScratchCapacity");
   auto* usage = new QProgressBar(this);
@@ -606,6 +604,7 @@ StartPanel::StartPanel(QWidget* parent) : QWidget(parent) {
   usage->setRange(0, 100);
   auto* scratch = new ScratchCapacityButton(this);
   scratch->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
+  scratch->setMaximumWidth(ui_text_length(160));
   scratch->setFocusPolicy(Qt::StrongFocus);
   scratch->setObjectName("welcomeScratchSettings");
   scratch->setAccessibleName(QCoreApplication::translate("patchy::ui::MainWindow", "Scratch disk"));
@@ -617,7 +616,7 @@ StartPanel::StartPanel(QWidget* parent) : QWidget(parent) {
   capacity->addWidget(spaceLabel);
   capacity->addWidget(usage);
   right->addWidget(scratch);
-  right->addStretch();
+
   auto refreshSpace = [spaceLabel, usage] {
     const QString path = scratch_directory();
     const auto volume = scratch_volume(path);
@@ -631,8 +630,7 @@ StartPanel::StartPanel(QWidget* parent) : QWidget(parent) {
     spaceLabel->parentWidget()->setToolTip(path);
     if (!known) { spaceLabel->setText(label); return; }
     const QLocale locale;
-    spaceLabel->setText(label + "\n" + (zh ? QStringLiteral("%1 可用，共 %2") : QStringLiteral("%1 free of %2"))
-        .arg(locale.formattedDataSize(free, 2, QLocale::DataSizeSIFormat), locale.formattedDataSize(total, 2, QLocale::DataSizeSIFormat)));
+    spaceLabel->setText(label + " " + locale.formattedDataSize(free, 1, QLocale::DataSizeSIFormat));
     usage->setValue(qRound(100.0 * (total - free) / total));
   };
   refreshSpace();
@@ -644,24 +642,47 @@ StartPanel::StartPanel(QWidget* parent) : QWidget(parent) {
 #ifdef Q_OS_WASM
   content_layout->addLayout(center_row);
 #else
-  // Layout: software intro (left) → release notes (middle) → scratch/scale (right).
-#ifdef Q_OS_WIN32
-  // Windows has no system menu-bar language/theme toggles, so expose them on the welcome
-  // page just above the interface-scale control. macOS intentionally omits both.
   auto* quick_row = new QHBoxLayout;
+  quick_row->addWidget(studio_scale_control(this));
   quick_row->setAlignment(Qt::AlignRight);
   quick_row->setSpacing(6);
   auto* language_button = new QToolButton(this);
   language_button->setObjectName(QStringLiteral("welcomeQuickLanguage"));
-  language_button->setToolButtonStyle(Qt::ToolButtonTextOnly);
+  language_button->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
   const auto refresh_language_button = [language_button] {
     const bool zh = LocalizationManager::instance().current_language().startsWith("zh");
-    language_button->setText(zh ? QStringLiteral("中 / EN") : QStringLiteral("EN / 中"));
+    language_button->setText(zh ? QStringLiteral("简中") : QStringLiteral("EN"));
+    // Draw flags because Windows may display regional indicators as two letters.
+    QPixmap flag(60, 40);
+    flag.fill(zh ? QColor("#de2910") : QColor("#fff"));
+    QPainter paint(&flag);
+    paint.setRenderHint(QPainter::Antialiasing);
+    paint.setPen(Qt::NoPen);
+    if (zh) {
+      paint.setBrush(QColor("#ffde00"));
+      for (const QPoint center : {QPoint(10,10), QPoint(20,4), QPoint(24,8), QPoint(24,14), QPoint(20,18)}) {
+        QPolygonF star;
+        for (int n = 0; n < 10; ++n) {
+          const double radius = (center.x() == 10 ? 6.0 : 2.0) * (n % 2 ? 0.382 : 1.0);
+          star << QPointF(center) + QLineF::fromPolar(radius, 90 + n * 36).p2();
+        }
+        paint.drawPolygon(star);
+      }
+    } else {
+      for (int i = 0; i < 13; i += 2) paint.fillRect(QRectF(0, i*40./13, 60, 40./13), QColor("#b22234"));
+      paint.fillRect(0,0,26,22,QColor("#3c3b6e"));
+      paint.setBrush(Qt::white);
+      for (int y = 0; y < 9; ++y)
+        for (int x = y % 2; x < 11; x += 2) paint.drawEllipse(QPointF(2+x*2.2,2+y*2.25),.8,.8);
+    }
+    paint.end();
+    language_button->setIcon(QIcon(flag));
+    language_button->setIconSize({21,14});
     language_button->setToolTip(zh ? QStringLiteral("切换语言（当前：简体中文）")
                                    : QStringLiteral("Switch language (current: English)"));
   };
   refresh_language_button();
-  connect(language_button, &QToolButton::clicked, language_button, [this, refresh_language_button] {
+  connect(language_button, &QToolButton::clicked, language_button, [refresh_language_button] {
     const bool zh = LocalizationManager::instance().current_language().startsWith("zh");
     LocalizationManager::instance().set_language(zh ? QStringLiteral("en") : QStringLiteral("zh_CN"));
     refresh_language_button();
@@ -698,7 +719,7 @@ StartPanel::StartPanel(QWidget* parent) : QWidget(parent) {
                                   : QStringLiteral("切换到深色主题"));
   };
   refresh_theme_button();
-  connect(theme_button, &QToolButton::clicked, theme_button, [theme_button, refresh_theme_button] {
+  connect(theme_button, &QToolButton::clicked, theme_button, [refresh_theme_button] {
     using patchy::ui::ColorSchemePreference;
     auto& manager = patchy::ui::ThemeManager::instance();
     const auto next = manager.preference() == ColorSchemePreference::Dark
@@ -710,15 +731,26 @@ StartPanel::StartPanel(QWidget* parent) : QWidget(parent) {
   QObject::connect(&patchy::ui::ThemeManager::instance(), &patchy::ui::ThemeManager::color_scheme_changed,
                    theme_button, refresh_theme_button);
   quick_row->addWidget(theme_button);
-  right->insertLayout(0, quick_row);
-#endif
+  auto* prefs = new QToolButton(this);
+  prefs->setObjectName("welcomePreferences");
+  prefs->setIcon(themed_svg_icon("gear"));
+  connect(&ThemeManager::instance(), &ThemeManager::color_scheme_changed, prefs, [prefs] {
+    prefs->setIcon(themed_svg_icon("gear"));
+  });
+  retranslation_callbacks_.push_back([prefs] {
+    prefs->setToolTip(project_ledger::label("设置", "Settings"));
+  });
+  quick_row->addWidget(prefs);
   desktop_header_ = new QBoxLayout(QBoxLayout::LeftToRight);
-  auto* notes = new WelcomeReleaseNotes(this);
-  desktop_header_->addWidget(column, kIntroWeight, Qt::AlignVCenter);
-  desktop_header_->addWidget(notes, kNotesWeight, Qt::AlignTop);
-  desktop_header_->addLayout(right, kToolsWeight);
-  desktop_header_->setSpacing(ui_text_length(16));
+  desktop_header_->setAlignment(Qt::AlignRight);
+  desktop_header_->addLayout(right);
+  desktop_header_->addLayout(quick_row);
+  desktop_header_->setSpacing(ui_text_length(10));
   content_layout->addLayout(desktop_header_);
+  content_layout->addSpacing(ui_text_length(24));
+  content_layout->addWidget(column, 0, Qt::AlignHCenter);
+  auto* notes = new WelcomeReleaseNotes(this);
+  notes->hide();
   retranslation_callbacks_.push_back([notes] { notes->retranslate(); });
 #endif
 #ifndef Q_OS_WASM
@@ -736,7 +768,11 @@ StartPanel::StartPanel(QWidget* parent) : QWidget(parent) {
   artwork->setObjectName(QStringLiteral("startPanelArtwork"));
   artwork->setFixedSize(kArtworkSize, kArtworkSize);
   header_row->addStretch(1);
+#ifdef Q_OS_WASM
   header_row->addWidget(artwork);
+#else
+  artwork->setFixedSize(116,116);
+#endif
   auto* header_text = new QVBoxLayout();
   header_text_ = header_text;
   header_text->setSpacing(4);
@@ -805,6 +841,13 @@ StartPanel::StartPanel(QWidget* parent) : QWidget(parent) {
   });
 
   header_text->addStretch(1);
+#ifndef Q_OS_WASM
+  header_text->addWidget(artwork, 0, Qt::AlignHCenter);
+  header_text->addSpacing(ui_text_length(7));
+  title->setAlignment(Qt::AlignCenter);
+  tagline->setAlignment(Qt::AlignCenter);
+  version->hide();
+#endif
   header_text->addWidget(title);
   header_text->addWidget(version);
   header_text->addSpacing(2);
@@ -828,7 +871,18 @@ StartPanel::StartPanel(QWidget* parent) : QWidget(parent) {
         ? QStringLiteral("相比原版新增数十项功能，解决了许多痛点，欢迎私信或留言，加速 Patchy Super 的迭代。")
         : QStringLiteral("Dozens of new features over the original, many pain points solved. Send a message or leave a comment to speed up Patchy Super's iteration."));
   });
+#ifdef Q_OS_WASM
   header_text->addWidget(feature_counts);
+#else
+  feature_counts->hide();
+  home_row->hide();
+  fork_credit->setAlignment(Qt::AlignCenter);
+  retranslation_callbacks_.push_back([fork_credit, github_link, fork_link] {
+    set_themed_label_text(*fork_credit, project_ledger::label("原版 ", "Original ") +
+        QString(github_link).replace(">SethRobinson/Patchy<", ">Seth A. Robinson<") +
+        project_ledger::label("　·　定制分支 ", "  ·  Studio fork ") + fork_link);
+  });
+#endif
   struct ProfileLink {
     const char* label;
     const char* icon;
@@ -844,6 +898,7 @@ StartPanel::StartPanel(QWidget* parent) : QWidget(parent) {
   auto* profiles = new QHBoxLayout;
   profiles->setContentsMargins(0, 0, 0, 0);
   profiles->setSpacing(6);
+  profiles->addStretch();
   for (const auto& [label, resource, address] : profile_links) {
     auto* profile = new QToolButton(column);
     const auto icon_name = QLatin1String(resource);
@@ -864,7 +919,9 @@ StartPanel::StartPanel(QWidget* parent) : QWidget(parent) {
     profiles->addWidget(profile);
   }
   profiles->addStretch();
+#ifdef Q_OS_WASM
   header_text->addLayout(profiles);
+#endif
   header_text->setSpacing(3);
   header_text->addStretch(1);
   header_row->addLayout(header_text);
@@ -930,51 +987,24 @@ StartPanel::StartPanel(QWidget* parent) : QWidget(parent) {
 #ifdef Q_OS_WASM
   column_layout->addWidget(shortcuts, 0, Qt::AlignHCenter);
 #else
-  right->insertSpacing(right->count()-1, ui_text_length(6));
-  right->insertWidget(right->count()-1, shortcuts, 0, Qt::AlignLeft);
-#endif
-#ifndef Q_OS_WASM
-  auto* guide = new QWidget(column);
-  guide->setObjectName("welcomeSetupGuide");
-  auto* guideRow = new QHBoxLayout(guide);
-  guideRow->setContentsMargins(0, 0, 0, 0);
-  auto* guideText = new QLabel(guide);
-  guideText->setWordWrap(true);
-  auto* folders = new QPushButton(guide);
-  auto* skip = new QPushButton(guide);
-  auto* replay = new QToolButton(column);
-  const auto translateGuide = [=] {
-    const bool zh = LocalizationManager::instance().current_language().startsWith("zh");
-    guideText->setText(zh ? QStringLiteral("欢迎使用。可先选择每日 PSD 和导出目录，也可以直接打开文件。右上方可调整界面缩放、切换快捷键。")
-                          : QStringLiteral("Choose your daily PSD and export folders, or open a file to get started. Interface scale and keyboard shortcuts are at the top right."));
-    folders->setText(zh ? QStringLiteral("设置文件夹") : QStringLiteral("Choose folders"));
-    skip->setText(zh ? QStringLiteral("跳过") : QStringLiteral("Skip"));
-    replay->setText(zh ? QStringLiteral("使用指引") : QStringLiteral("Quick guide"));
-  };
-  translateGuide();
-  retranslation_callbacks_.push_back(translateGuide);
-  guideRow->addWidget(guideText, 1);
-  guideRow->addWidget(folders);
-  guideRow->addWidget(skip);
-  column_layout->addWidget(guide);
-  right->insertWidget(right->count()-1, replay, 0, Qt::AlignLeft);
-  replay->setAutoRaise(true);
-  const auto dismissGuide = [guide] {
-    guide->hide();
-    app_settings().setValue("studio/welcomeGuideSeen", true);
-  };
-  connect(skip, &QPushButton::clicked, guide, dismissGuide);
-  connect(replay, &QToolButton::clicked, guide, [guide] { guide->setVisible(!guide->isVisible()); });
-  for (auto* button : {new_button, clipboard_button_, open_button})
-    connect(button, &QPushButton::clicked, guide, dismissGuide);
-  connect(folders, &QPushButton::clicked, guide, [=,this] {
-    if (configure_studio_folders(this)) {
-      if (rebuild_folder_cards_) rebuild_folder_cards_();
-      dismissGuide();
-    }
+  shortcuts->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
+  right->addWidget(shortcuts);
+  auto* updates = new QToolButton(column);
+  updates->setObjectName("welcomeToggleNotes");
+  updates->setCheckable(true);
+  updates->setAutoRaise(true);
+  updates->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+  updates->setArrowType(Qt::RightArrow);
+  retranslation_callbacks_.push_back([updates] {
+    updates->setText(QStringLiteral(PATCHY_VERSION) + project_ledger::label("  ·  更新日志", "  ·  Release notes"));
   });
-  guide->setVisible(!app_settings().value("studio/welcomeGuideSeen", false).toBool()
-                    && !app_settings().contains("studio/archiveDaily"));
+  connect(updates, &QToolButton::toggled, notes, [notes, updates](bool show) {
+    updates->setArrowType(show ? Qt::DownArrow : Qt::RightArrow);
+    notes->setVisible(show);
+  });
+  column_layout->addWidget(updates, 0, Qt::AlignHCenter);
+  content_layout->addWidget(notes);
+  content_layout->addSpacing(ui_text_length(14));
 #endif
 #ifdef Q_OS_WASM
   constexpr auto drop_hint_text = QT_TR_NOOP("Drop images anywhere on this page to open them.");
@@ -1240,7 +1270,9 @@ StartPanel::StartPanel(QWidget* parent) : QWidget(parent) {
   column_layout->addWidget(wasm_note);
 #else
   section_layout->setSpacing(5);
-  section_layout->addWidget(new HomeHeightGrip(recent_list_, "studio/home/recent/height"));
+  auto* grip = new HomeHeightGrip(recent_list_, "studio/home/recent/height");
+  grip->setObjectName("recentHeightGrip");
+  section_layout->addWidget(grip);
   auto* ledger=project_ledger::dashboard(this);
   content_layout->addSpacing(ui_text_length(10));
   content_layout->addWidget(ledger);
@@ -1252,7 +1284,27 @@ StartPanel::StartPanel(QWidget* parent) : QWidget(parent) {
   cards->setContentsMargins(0, 10, 0, 0);
   cards->setSpacing(10);
   for (int column = 0; column < 2; ++column) cards->setColumnStretch(column, 1);
+  auto* toggle = new QToolButton(this);
+  toggle->setObjectName("welcomeToggleFolders");
+  toggle->setCheckable(true);
+  toggle->setAutoRaise(true);
+  toggle->setChecked(app_settings().value("studio/home/showFolders", true).toBool());
+  auto relabel = [toggle] {
+    toggle->setText(toggle->isChecked() ? project_ledger::label("收起常驻文件夹", "Hide pinned folders")
+                                        : project_ledger::label("显示常驻文件夹", "Show pinned folders"));
+  };
+  retranslation_callbacks_.push_back(relabel);
+  connect(toggle, &QToolButton::toggled, library, [library,relabel](bool show) {
+    app_settings().setValue("studio/home/showFolders", show);
+    library->setVisible(show);
+    relabel();
+  });
+  auto* footer = new QHBoxLayout;
+  footer->addLayout(profiles);
+  footer->addWidget(toggle);
+  content_layout->addLayout(footer);
   content_layout->addWidget(library);
+  library->setVisible(toggle->isChecked());
   library->setObjectName("homeFolderLibrary");
   library->installEventFilter(this);
   const auto folder_locations = std::make_shared<QHash<QString, QString>>();
@@ -1833,17 +1885,7 @@ int StartPanel::buttons_column_width() const {
 }
 
 bool StartPanel::buttons_fit_beside_header() const {
-#ifdef Q_OS_WASM
-  return false;  // the browser build keeps its row, over the desktop card
-#else
-  // Beside the header when the panel holds the header at its one-line width (or at the
-  // block's cap, where a long translation or a large text size wraps it anyway), the gap and
-  // the column. Otherwise (a narrow window, a larger text size) the buttons are a row under it.
-  const int header = std::min(kArtworkSize + kHeaderSpacing + header_text_->sizeHint().width(),
-                              ui_text_length(kColumnMaxWidth));
-  const int needed = header + kButtonColumnGap + buttons_column_width();
-  return width() - 2 * kPanelMargin >= needed;
-#endif
+  return false;
 }
 
 void StartPanel::pin_recent_header_buttons() {
@@ -1862,21 +1904,10 @@ void StartPanel::pin_recent_header_buttons() {
 void StartPanel::update_buttons_placement() {
   if (desktop_header_) {
     // The translated shortcut button can be wider than its share at high UI scale.
-    const int available = width() - 2 * (kPanelMargin + desktop_header_->spacing());
-    const int tools_min = desktop_header_->itemAt(2)->minimumSize().width();
-    const int intro_min = kArtworkSize + kHeaderSpacing + header_text_->minimumSize().width() +
-                          kButtonColumnGap + buttons_column_width();
-    const int notes_min = desktop_header_->itemAt(1)->minimumSize().width();
-    const bool stacked = width() < ui_text_length(930) || available < intro_min + notes_min + tools_min;
-    const auto direction = stacked ? QBoxLayout::TopToBottom : QBoxLayout::LeftToRight;
-    if (desktop_header_->direction() != direction) {
-      desktop_header_->setDirection(direction);
-      desktop_header_->setAlignment(column_, stacked ? Qt::AlignTop : Qt::AlignVCenter);
-      // Width weights must not dictate heights when the sections stack.
-      desktop_header_->setStretch(0, stacked ? 0 : kIntroWeight);
-      desktop_header_->setStretch(1, stacked ? 0 : kNotesWeight);
-      desktop_header_->setStretch(2, stacked ? 0 : kToolsWeight);
-    }
+    const int needed = desktop_header_->itemAt(0)->sizeHint().width() +
+                       desktop_header_->itemAt(1)->sizeHint().width() + desktop_header_->spacing();
+    desktop_header_->setDirection(width() - 2*kPanelMargin < needed ? QBoxLayout::TopToBottom
+                                                                   : QBoxLayout::LeftToRight);
   }
   pin_recent_header_buttons();
   const bool beside = buttons_fit_beside_header();
@@ -2092,8 +2123,15 @@ void StartPanel::rebuild_recent_rows() {
     // hidden control while a dialog is closing and the window is not active yet.
     setFocus(Qt::OtherFocusReason);
   }
+#ifdef Q_OS_WASM
   recent_section_->setVisible(has_entries);
   recent_label_->setVisible(has_entries);
+#else
+  recent_section_->show();
+  recent_label_->show();
+  if (recent_zoom_) recent_zoom_->setVisible(has_entries);
+  if (auto* grip = recent_section_->findChild<QWidget*>("recentHeightGrip")) grip->setVisible(has_entries);
+#endif
   recent_filter_edit_->setVisible(has_entries);
 #ifdef Q_OS_WASM
   const bool view_buttons = false;
@@ -2221,6 +2259,7 @@ void StartPanel::pin_folders(const QStringList& folders) {
   }
   if (changed) {
     app_settings().setValue("studio/pinnedFolders", paths);
+    if (auto* toggle = findChild<QToolButton*>("welcomeToggleFolders")) toggle->setChecked(true);
     if (rebuild_folder_cards_) rebuild_folder_cards_();
   }
 

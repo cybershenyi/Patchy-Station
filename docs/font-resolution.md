@@ -1,5 +1,7 @@
 # Text font resolution
 
+On macOS a static TrueType Regular face can disappear when Qt assigns it the same weight slot as another face. For missing Regular styles, verify the family, subfamily and PostScript name in CoreText before registering a private render alias. Preserve the original PostScript name in PSD output. The studio test --check-yahei requires both installed Microsoft YaHei families with all six weights.
+
 The text engine's font lookup and the PSD reader's naming rules. The session machinery is in [text-tool.md](text-tool.md), the Character panel in [text-tool-panels.md](text-tool-panels.md); the Photoshop layout model in [text-render-calibration.md](text-render-calibration.md).
 
 Related documents:

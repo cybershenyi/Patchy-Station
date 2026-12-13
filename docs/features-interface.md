@@ -1,5 +1,7 @@
 # Platforms, privacy, and interface
 
+Desktop Home keeps recent files visible with a separate persistent toggle for pinned folders. Expand the version button to read release notes. The top row groups scratch space, shortcut profiles, scale, language, theme and preferences. After reducing a bitmap, enlarging it offers recovery as a Smart Object when the original is cached.
+
 Character and both Properties inspectors offer Auto width, Auto height and Fixed size for horizontal text. Auto height keeps the line width and fits the frame to the wrapped text.
 
 In Character, Paragraph, Properties and Figma Properties, click a right-aligned Line height or Tracking field to adjust it with the wheel in pixels or percentage points. Otherwise the wheel scrolls the panel.

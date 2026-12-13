@@ -25221,6 +25221,34 @@ Each item&apos;s own View setting still applies.</source>
 <context>
     <name>patchy::ui::MainWindow</name>
     <message>
+        <source>This bitmap may look blurry</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Shrinking a bitmap loses detail. Convert it to a Smart Object before resizing.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Restore original and convert to Smart Object</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Layer changed. Original not restored.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Don&apos;t remind me</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Got it</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Could not restore the original bitmap</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Replace layer mask?</source>
         <translation>Replace layer mask?</translation>
     </message>

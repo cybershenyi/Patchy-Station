@@ -25247,6 +25247,34 @@ A configuração própria de cada item no menu Visualizar continua valendo.</tra
 <context>
     <name>patchy::ui::MainWindow</name>
     <message>
+        <source>This bitmap may look blurry</source>
+        <translation>O bitmap pode ficar desfocado</translation>
+    </message>
+    <message>
+        <source>Shrinking a bitmap loses detail. Convert it to a Smart Object before resizing.</source>
+        <translation>Reduzir o bitmap causa perda de detalhes. Converta-o em objeto inteligente antes de redimensionar.</translation>
+    </message>
+    <message>
+        <source>Restore original and convert to Smart Object</source>
+        <translation>Restaurar original e converter em objeto inteligente</translation>
+    </message>
+    <message>
+        <source>Layer changed. Original not restored.</source>
+        <translation>Camada alterada. Original não restaurado.</translation>
+    </message>
+    <message>
+        <source>Don&apos;t remind me</source>
+        <translation>Não lembrar novamente</translation>
+    </message>
+    <message>
+        <source>Got it</source>
+        <translation>Entendi</translation>
+    </message>
+    <message>
+        <source>Could not restore the original bitmap</source>
+        <translation>Não foi possível restaurar o bitmap original</translation>
+    </message>
+    <message>
         <source>Replace layer mask?</source>
         <translation>Substituir máscara de camada?</translation>
     </message>

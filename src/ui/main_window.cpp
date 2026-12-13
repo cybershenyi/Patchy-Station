@@ -6380,6 +6380,9 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
       show_preferences(PreferencesPage::Last);
     });
   }
+  if (auto* settings = start_panel_->findChild<QToolButton*>("welcomePreferences")) {
+    connect(settings, &QToolButton::clicked, this, [this] { show_preferences(PreferencesPage::Last); });
+  }
   auto* welcome = start_panel_->findChild<QPushButton*>("welcomeHotkeys");
   auto refreshProfile = [this,welcome] {
     const bool zh = LocalizationManager::instance().current_language().startsWith("zh");
@@ -6400,7 +6403,8 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
         break;
       }
     if (title.isEmpty()) title=id.isEmpty()?(zh?QStringLiteral("自定义"):QStringLiteral("Custom")):name(id);
-    welcome->setText(tr("Hotkeys")+"  ·  "+title);
+    welcome->setText(QStringLiteral("⌨  ") + tr("Hotkeys"));
+    welcome->setToolTip(title);
   };
   QTimer::singleShot(0, welcome, refreshProfile);
   register_retranslation(refreshProfile);
@@ -8787,6 +8791,7 @@ void MainWindow::configure_canvas(CanvasWidget* canvas) {
       update_undo_redo_actions();
     }
   });
+  install_bitmap_scale_hint(canvas);
   canvas->set_smart_object_transform_render_callback([this, canvas](LayerId id) -> bool {
     auto* owner_session = session_for_canvas(canvas);
     if (owner_session == nullptr) {
@@ -13093,6 +13098,10 @@ void MainWindow::fill_text_style_combo(const QString& family, const QString& pre
       }
     }
 #ifdef Q_OS_MACOS
+    if (style.compare("Regular", Qt::CaseInsensitive) == 0) {
+      const auto exact = regular_render_family(query_family);
+      if (!exact.isEmpty()) item_font.setFamilies({exact});
+    }
     if (query_family.compare("MiSans", Qt::CaseInsensitive) == 0) {
       const auto exact = misans_render_family(style);
       if (!exact.isEmpty()) item_font.setFamilies({exact});

@@ -25162,6 +25162,34 @@ Each item&apos;s own View setting still applies.</source>
 <context>
     <name>patchy::ui::MainWindow</name>
     <message>
+        <source>This bitmap may look blurry</source>
+        <translation>비트맵이 흐려질 수 있습니다</translation>
+    </message>
+    <message>
+        <source>Shrinking a bitmap loses detail. Convert it to a Smart Object before resizing.</source>
+        <translation>비트맵을 축소하면 세부 정보가 손실됩니다. 크기를 조정하기 전에 고급 개체로 변환하세요.</translation>
+    </message>
+    <message>
+        <source>Restore original and convert to Smart Object</source>
+        <translation>원본 복원 후 고급 개체로 변환</translation>
+    </message>
+    <message>
+        <source>Layer changed. Original not restored.</source>
+        <translation>레이어가 변경되어 원본을 복원하지 않았습니다.</translation>
+    </message>
+    <message>
+        <source>Don&apos;t remind me</source>
+        <translation>다시 알리지 않기</translation>
+    </message>
+    <message>
+        <source>Got it</source>
+        <translation>확인</translation>
+    </message>
+    <message>
+        <source>Could not restore the original bitmap</source>
+        <translation>원본 비트맵을 복원할 수 없습니다</translation>
+    </message>
+    <message>
         <source>Replace layer mask?</source>
         <translation>레이어 마스크를 교체할까요?</translation>
     </message>

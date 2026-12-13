@@ -3,6 +3,16 @@
 Older Patchy release notes are collected here. The most recent release
 remains in [README.md](https://github.com/SethRobinson/Patchy#whats-new).
 
+## 1.52.86.001 - December 13, 2026
+
+macOS test build
+
+- Resolve missing Regular faces, including Microsoft YaHei and Microsoft YaHei UI.
+- Preserve antialiased text edges under group color overlays.
+- Resume recording at the last action step and replay selections, alignment, movement and layer panel states.
+- Warn when enlarging a previously reduced bitmap and offer original-resolution Smart Object recovery when available.
+- Keep Quick Export independent of manual Export settings.
+
 ## 1.52.85 - December 13, 2026
 
 Ultimate Big Bang · Beta

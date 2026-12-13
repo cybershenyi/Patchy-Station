@@ -25162,6 +25162,34 @@ Each item&apos;s own View setting still applies.</source>
 <context>
     <name>patchy::ui::MainWindow</name>
     <message>
+        <source>This bitmap may look blurry</source>
+        <translation>拡大すると画像がぼやける場合があります</translation>
+    </message>
+    <message>
+        <source>Shrinking a bitmap loses detail. Convert it to a Smart Object before resizing.</source>
+        <translation>縮小すると細部が失われます。サイズ変更の前にスマートオブジェクトに変換してください。</translation>
+    </message>
+    <message>
+        <source>Restore original and convert to Smart Object</source>
+        <translation>元の画像を復元してスマートオブジェクトに変換</translation>
+    </message>
+    <message>
+        <source>Layer changed. Original not restored.</source>
+        <translation>レイヤーが変更されたため復元できませんでした。</translation>
+    </message>
+    <message>
+        <source>Don&apos;t remind me</source>
+        <translation>次回から表示しない</translation>
+    </message>
+    <message>
+        <source>Got it</source>
+        <translation>了解</translation>
+    </message>
+    <message>
+        <source>Could not restore the original bitmap</source>
+        <translation>元の画像を復元できませんでした</translation>
+    </message>
+    <message>
         <source>Replace layer mask?</source>
         <translation>レイヤーマスクを置き換えますか？</translation>
     </message>

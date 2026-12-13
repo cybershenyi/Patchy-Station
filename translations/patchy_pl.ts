@@ -25332,6 +25332,34 @@ Własne ustawienie każdego elementu w menu Widok nadal obowiązuje.</translatio
 <context>
     <name>patchy::ui::MainWindow</name>
     <message>
+        <source>This bitmap may look blurry</source>
+        <translation>Bitmapa może być rozmyta</translation>
+    </message>
+    <message>
+        <source>Shrinking a bitmap loses detail. Convert it to a Smart Object before resizing.</source>
+        <translation>Zmniejszenie bitmapy powoduje utratę szczegółów. Przed zmianą rozmiaru przekonwertuj ją na obiekt inteligentny.</translation>
+    </message>
+    <message>
+        <source>Restore original and convert to Smart Object</source>
+        <translation>Przywróć oryginał i zamień na obiekt inteligentny</translation>
+    </message>
+    <message>
+        <source>Layer changed. Original not restored.</source>
+        <translation>Warstwa zmieniona. Nie przywrócono oryginału.</translation>
+    </message>
+    <message>
+        <source>Don&apos;t remind me</source>
+        <translation>Nie przypominaj</translation>
+    </message>
+    <message>
+        <source>Got it</source>
+        <translation>Rozumiem</translation>
+    </message>
+    <message>
+        <source>Could not restore the original bitmap</source>
+        <translation>Nie udało się przywrócić oryginalnej bitmapy</translation>
+    </message>
+    <message>
         <source>Replace layer mask?</source>
         <translation>Zastąpić maskę warstwy?</translation>
     </message>

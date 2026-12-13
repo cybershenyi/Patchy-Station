@@ -7,6 +7,8 @@
 #ifdef Q_OS_MACOS
 #include <CoreFoundation/CoreFoundation.h>
 #include <CoreText/CoreText.h>
+#include "ui/font_face_name_index.hpp"
+#include <QtEndian>
 #endif
 #include <QMutex>
 #include <QMutexLocker>
@@ -330,6 +332,73 @@ static QString misans_face_path(const QString& style) {
   if (matched) CFRelease(matched);
   if (url) CFRelease(url);
   return path;
+}
+
+// Qt can collapse two faces with the same weight into one slot (YaHei
+// Semilight and Regular). Read the individual face, even inside a collection.
+static QByteArray native_face_table(CTFontRef font, const char* tag) {
+  auto data = CTFontCopyTable(font, qFromBigEndian<quint32>(tag), kCTFontTableOptionNoOptions);
+  if (!data) return {};
+  auto bytes = QByteArray::fromCFData(data);
+  CFRelease(data);
+  return bytes;
+}
+
+static QString find_missing_regular(const QString& family) {
+  const auto styles = QFontDatabase::styles(family);
+  if (styles.isEmpty() || styles.contains("Regular", Qt::CaseInsensitive) ||
+      family.startsWith(kLanguageFamilyPrefix) || family.compare("MiSans", Qt::CaseInsensitive) == 0)
+    return {};
+  const auto base = family.simplified().remove(' ');
+  for (const auto& ps : {base, base + "-Regular", base + "Regular"}) {
+    auto name = ps.toCFString();
+    auto face = CTFontCreateWithName(name, 16, nullptr);
+    CFRelease(name);
+    if (!face) continue;
+    const auto names = parse_opentype_face_names(native_face_table(face, "name"));
+    const bool match = names && names->postscript_name.compare(ps, Qt::CaseInsensitive) == 0 &&
+        (names->typographic_family.isEmpty() ? names->family : names->typographic_family)
+            .compare(family, Qt::CaseInsensitive) == 0 &&
+        (names->typographic_subfamily.isEmpty() ? names->subfamily : names->typographic_subfamily)
+            .compare("Regular", Qt::CaseInsensitive) == 0 &&
+        native_face_table(face, "fvar").isEmpty() && !native_face_table(face, "loca").isEmpty();
+    CFRelease(face);
+    if (match) return names->postscript_name;
+  }
+  return {};
+}
+
+QString missing_regular_postscript(const QString& family) {
+  static QMutex mutex;
+  static QHash<QString, QString> cache;
+  QMutexLocker guard(&mutex);
+  if (!cache.contains(family)) cache.insert(family, find_missing_regular(family));
+  return cache.value(family);
+}
+
+QString regular_render_family(const QString& family) {
+  const auto ps = missing_regular_postscript(family);
+  if (ps.isEmpty()) return {};
+  static QMutex mutex;
+  static QHash<QString, QString> aliases;
+  QMutexLocker guard(&mutex);
+  if (aliases.contains(ps)) return aliases.value(ps);
+  auto name = ps.toCFString();
+  auto face = CTFontCreateWithName(name, 16, nullptr);
+  CFRelease(name);
+  if (!face) return {};
+  std::map<QByteArray, QByteArray> tables;
+  for (const auto* tag : kFaceTables) {
+    auto data = native_face_table(face, tag);
+    if (!data.isEmpty()) tables.emplace(QByteArray(tag, 4), std::move(data));
+  }
+  CFRelease(face);
+  if (tables["head"].size() < 54 || !tables.contains("glyf")) return {};
+  const auto alias = kLanguageFamilyPrefix + "Regular " + ps;
+  tables["name"] = language_copy_name_table(alias, "Regular");
+  if (QFontDatabase::addApplicationFontFromData(sfnt_from_tables(tables)) < 0) return {};
+  aliases.insert(ps, alias);
+  return alias;
 }
 
 QStringList installed_misans_styles() {

@@ -1314,6 +1314,44 @@ void compositor_renders_layer_style_color_overlay() {
   CHECK(px[2] == 20);
 }
 
+void compositor_group_color_overlay_preserves_glyph_coverage() {
+  using namespace patchy;
+  // A ramp models every possible antialiased edge of a black glyph. Compare
+  // with the same glyph painted directly in the intended color.
+  for (const auto mode : {BlendMode::PassThrough, BlendMode::Normal}) {
+    for (const bool opaque : {false, true}) {
+      for (const float strength : {0.5F, 1.0F}) {
+        for (const float opacity : {0.5F, 1.0F}) {
+          Document doc(256, 1, PixelFormat::rgb8());
+          if (opaque) doc.add_pixel_layer("Paper", solid_rgb(256, 1, 229, 243, 247));
+          auto ink = solid_rgba(256, 1, 0, 0, 0, 255);
+          for (int x = 0; x < 256; ++x) ink.pixel(x, 0)[3] = static_cast<std::uint8_t>(x);
+          Layer group(doc.allocate_layer_id(), "Text", LayerKind::Group);
+          group.set_blend_mode(mode);
+          group.set_opacity(opacity);
+          group.layer_style().color_overlays.push_back({true, BlendMode::Normal, {255, 0, 0}, strength});
+          group.add_child(Layer(doc.allocate_layer_id(), "Glyph", std::move(ink)));
+          doc.add_layer(std::move(group));
+          std::vector<std::uint8_t> alpha;
+          const auto result = Compositor{}.flatten_rgb8(doc, &alpha);
+          CHECK(alpha.size() == 256);
+          for (int x = 0; x < 256; ++x) {
+            const float coverage = opacity * static_cast<float>(x) / 255.0F;
+            const float backdrop = opaque ? 1.0F - coverage : 0.0F;
+            const auto* px = result.pixel(x, 0);
+            CHECK(std::abs(alpha[x] - (opaque ? 255.0F : coverage * 255.0F)) <= 1.0F);
+            if (!alpha[x]) continue;
+            const float red = 255.0F * strength * (opaque ? coverage : 1.0F);
+            CHECK(std::abs(px[0] - (red + 229.0F * backdrop)) <= 1.1F);
+            CHECK(std::abs(px[1] - 243.0F * backdrop) <= 1.1F);
+            CHECK(std::abs(px[2] - 247.0F * backdrop) <= 1.1F);
+          }
+        }
+      }
+    }
+  }
+}
+
 void compositor_interior_overlay_covers_fill_under_partial_layer_opacity() {
   // Photoshop resolves interior overlays INTO the layer's own color and applies
   // layer Opacity once to that result, so a 100%/Normal overlay hides the
@@ -2242,6 +2280,7 @@ std::vector<patchy::test::TestCase> compositor_layer_styles_tests() {
       {"compositor_renders_sparse_drop_shadow_from_visible_alpha_bounds",
        compositor_renders_sparse_drop_shadow_from_visible_alpha_bounds},
       {"compositor_renders_layer_style_color_overlay", compositor_renders_layer_style_color_overlay},
+      {"compositor_group_color_overlay_preserves_glyph_coverage", compositor_group_color_overlay_preserves_glyph_coverage},
       {"compositor_interior_overlay_covers_fill_under_partial_layer_opacity",
        compositor_interior_overlay_covers_fill_under_partial_layer_opacity},
       {"compositor_interior_overlay_knocks_out_semi_transparent_fill",

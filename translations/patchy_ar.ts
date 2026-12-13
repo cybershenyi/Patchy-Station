@@ -25587,6 +25587,34 @@ Each item&apos;s own View setting still applies.</source>
 <context>
     <name>patchy::ui::MainWindow</name>
     <message>
+        <source>This bitmap may look blurry</source>
+        <translation>قد تبدو الصورة ضبابية</translation>
+    </message>
+    <message>
+        <source>Shrinking a bitmap loses detail. Convert it to a Smart Object before resizing.</source>
+        <translation>يؤدي تصغير الصورة إلى فقدان التفاصيل. حوّلها إلى كائن ذكي قبل تغيير حجمها.</translation>
+    </message>
+    <message>
+        <source>Restore original and convert to Smart Object</source>
+        <translation>استعادة الأصل وتحويله إلى كائن ذكي</translation>
+    </message>
+    <message>
+        <source>Layer changed. Original not restored.</source>
+        <translation>تغيّرت الطبقة. لم تتم استعادة الأصل.</translation>
+    </message>
+    <message>
+        <source>Don&apos;t remind me</source>
+        <translation>لا تذكرني مجددًا</translation>
+    </message>
+    <message>
+        <source>Got it</source>
+        <translation>فهمت</translation>
+    </message>
+    <message>
+        <source>Could not restore the original bitmap</source>
+        <translation>تعذرت استعادة الصورة الأصلية</translation>
+    </message>
+    <message>
         <source>Replace layer mask?</source>
         <translation>استبدال قناع الطبقة؟</translation>
     </message>

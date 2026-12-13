@@ -42,6 +42,13 @@
 #include "ui/update_checker.hpp"
 
 #include <QBuffer>
+#include <QFrame>
+#include <QLabel>
+#include <QTimer>
+#include <QVBoxLayout>
+#include <QHBoxLayout>
+#include <QPointer>
+#include <map>
 #include <QByteArray>
 #include <QFile>
 #include <QFileInfo>
@@ -1658,7 +1665,117 @@ bool MainWindow::convert_to_smart_object() {
   return true;
 }
 
-bool MainWindow::convert_layers_to_smart_object(const std::vector<LayerId>& selected_ids) {
+void MainWindow::install_bitmap_scale_hint(CanvasWidget* canvas) {
+  struct Reduction {
+    LayerId layer;
+    QSize size;
+    QImage original;
+  };
+  // Pixel revisions follow Undo/Redo and survive moves. Keep history local to
+  // this canvas, with at most one original image shared across its revisions.
+  connect(canvas, &CanvasWidget::bitmapScaleCommitted, this,
+          [this, canvas, history = std::map<quint64, Reduction>{}, hint = QPointer<QFrame>{}]
+          (quint64 id, quint64 previous, const QImage& source, QSize size) mutable {
+    if (hint) {
+      hint->hide();
+      hint->deleteLater();
+      hint.clear();
+    }
+    if (app_settings().value("studio/skipBitmapScaleHint").toBool()) {
+      history.clear();
+      return;
+    }
+    if (canvas != canvas_ || !has_active_document()) return;
+    const auto* layer = std::as_const(document()).find_layer(id);
+    if (!layer || source.isNull() || size.isEmpty()) return;
+    const auto revision = layer->pixel_revision();
+    const auto it = history.find(previous);
+    const bool known = it != history.end() && it->second.layer == id;
+    const bool grew = size.width() > source.width() || size.height() > source.height();
+    const bool shrank = size.width() < source.width() || size.height() < source.height();
+    if (!known && !shrank) return;
+    QImage original;
+    if (known && it->second.size == source.size()) {
+      original = it->second.original;
+    } else if (!known && source.sizeInBytes() <= 64 * 1024 * 1024 &&
+               document().format() == PixelFormat::rgba8() && !document().palette_editing()) {
+      for (auto& entry : history) entry.second.original = {};
+      original = source;
+    }
+    history.insert_or_assign(revision, Reduction{id, size, original});
+    while (history.size() > 128) history.erase(history.begin());
+    if (!known || !grew || playing_action_ || !recording_name_.isEmpty()) return;
+
+    const auto valid = [this, canvas, id, revision] {
+      if (canvas_ != canvas || !has_active_document() || document().active_layer_id() != id ||
+          canvas->free_transform_active() || canvas->warp_transform_active() || canvas->pointer_gesture_active() ||
+          canvas->quick_mask_active() || canvas->layer_edit_target() != CanvasWidget::LayerEditTarget::Content ||
+          preview_dialog_edit_locked() || playing_action_ || !recording_name_.isEmpty()) return false;
+      const auto* current = std::as_const(document()).find_layer(id);
+      return current && current->pixel_revision() == revision && current->kind() == LayerKind::Pixel &&
+             !layer_pixels_are_procedural(*current) && current->lock_flags() == kLayerLockNone &&
+             !current->vector_mask() && !current->smart_filter_stack() && !document().palette_editing() &&
+             document().format() == PixelFormat::rgba8();
+    };
+    auto* card = new QFrame(canvas);
+    hint = card;
+    card->setObjectName("bitmapScaleHint");
+    card->setFrameShape(QFrame::StyledPanel);
+    card->setAutoFillBackground(true);
+    auto* layout = new QVBoxLayout(card);
+    auto* title = new QLabel(tr("This bitmap may look blurry"), card);
+    auto font = title->font();
+    font.setBold(true);
+    title->setFont(font);
+    layout->addWidget(title);
+    auto* text = new QLabel(tr("Shrinking a bitmap loses detail. Convert it to a Smart Object before resizing."), card);
+    text->setWordWrap(true);
+    layout->addWidget(text);
+    auto button = [card](const QString& label) {
+      auto* b = new QPushButton(label, card);
+      b->setFocusPolicy(Qt::NoFocus);
+      return b;
+    };
+    if (!original.isNull()) {
+      auto* restore = button(tr("Restore original and convert to Smart Object"));
+      restore->setObjectName("restoreBitmapOriginal");
+      layout->addWidget(restore);
+      connect(restore, &QPushButton::clicked, card, [this, card, valid, id, original] {
+        card->hide();
+        card->deleteLater();
+        if (!valid()) {
+          show_status_error(tr("Layer changed. Original not restored."));
+          return;
+        }
+        convert_layers_to_smart_object({id}, &original);
+      });
+    }
+    auto* actions = new QHBoxLayout;
+    layout->addLayout(actions);
+    auto* skip = button(tr("Don't remind me"));
+    auto* close = button(tr("Got it"));
+    actions->addWidget(skip);
+    actions->addStretch();
+    actions->addWidget(close);
+    connect(skip, &QPushButton::clicked, card, [card] {
+      app_settings().setValue("studio/skipBitmapScaleHint", true);
+      card->deleteLater();
+    });
+    connect(close, &QPushButton::clicked, card, &QObject::deleteLater);
+    // Wait until the transform session is closed. Never steal keyboard focus.
+    QTimer::singleShot(0, card, [card, canvas, valid] {
+      if (auto* b = card->findChild<QPushButton*>("restoreBitmapOriginal")) b->setVisible(valid());
+      card->setFixedWidth(std::min(30 * card->fontMetrics().height(), std::max(1, canvas->width() - 24)));
+      card->adjustSize();
+      card->move((canvas->width() - card->width()) / 2, 16);
+      card->show();
+      card->raise();
+    });
+    QTimer::singleShot(8500, card, &QObject::deleteLater);
+  });
+}
+
+bool MainWindow::convert_layers_to_smart_object(const std::vector<LayerId>& selected_ids, const QImage* original) {
   auto& target_document = document();
   auto doc = target_document;
   if (selected_ids.empty()) {
@@ -1707,13 +1824,23 @@ bool MainWindow::convert_layers_to_smart_object(const std::vector<LayerId>& sele
 
   // Move copies of the selected trees into the child document, translated so the
   // union origin becomes the child origin.
-  Document child(content.width, content.height, doc.format());
+  // Recovery embeds the pre-resize pixels at native resolution, leaving the
+  // current position, effects, blend settings and masks on the outer layer.
+  if (original) {
+    if (ids.size() != 1 || original->isNull()) return false;
+    content = std::as_const(doc).find_layer(top_id)->bounds();
+  }
+  Document child(original ? original->width() : content.width, original ? original->height() : content.height, doc.format());
   child.print_settings() = doc.print_settings();
   const int dx = -content.x;
   const int dy = -content.y;
   for (const auto id : ids) {
     const auto* layer = doc.find_layer(id);
     if (layer == nullptr) {
+      continue;
+    }
+    if (original) {
+      child.add_pixel_layer(top_name, pixels_from_image_native(*original));
       continue;
     }
     auto copy = *layer;
@@ -1764,8 +1891,8 @@ bool MainWindow::convert_layers_to_smart_object(const std::vector<LayerId>& sele
                          static_cast<double>(content.y + content.height),
                          static_cast<double>(content.x),
                          static_cast<double>(content.y + content.height)};
-  placement.width = content.width;
-  placement.height = content.height;
+  placement.width = child.width();
+  placement.height = child.height();
   placement.resolution = doc.print_settings().horizontal_ppi;
 
   const auto target_location = find_layer_location(doc.layers(), top_id);
@@ -1780,7 +1907,21 @@ bool MainWindow::convert_layers_to_smart_object(const std::vector<LayerId>& sele
     if (auto it = source.metadata().find(kLayerMetadataCustomLabel); it != source.metadata().end())
       replacement.metadata()[kLayerMetadataCustomLabel] = it->second;
   }
-  replacement.set_bounds(content);
+  if (original) {
+    auto rendered = render_smart_object_image_preview(preview, placement, std::nullopt,
+        CanvasWidget::TransformInterpolation::Bicubic, nullptr, doc);
+    if (!rendered) {
+      show_status_error(tr("Could not restore the original bitmap"));
+      return false;
+    }
+    replacement = *std::as_const(doc).find_layer(top_id);
+    if (!install_smart_object_layer_preview(doc, replacement, std::move(*rendered), false)) {
+      show_status_error(tr("Could not restore the original bitmap"));
+      return false;
+    }
+  } else {
+    replacement.set_bounds(content);
+  }
   const auto placed_instance = generate_smart_object_uuid();
   set_layer_smart_object_metadata(replacement, placement, placed_instance, "SoLd", "",
                                   kSmartObjectRasterStatusPatchy);

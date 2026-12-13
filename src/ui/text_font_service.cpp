@@ -110,6 +110,11 @@ std::optional<QString> available_text_family_match(const QString& family) {
     return match;
   }
   const auto compactName=compact_text_family_key(requested).toLower();
+  if (compactName == QStringLiteral("微软雅黑") || compactName == QStringLiteral("微软雅黑ui")) {
+    const auto target = compactName.endsWith("ui") ? QStringLiteral("Microsoft YaHei UI")
+                                                   : QStringLiteral("Microsoft YaHei");
+    if (auto match = indexed_text_family_match(families, target)) return match;
+  }
   if (compactName=="ocrb10pitchbt" || compactName=="ocrb10pitchbtregular" || compactName=="ocrb10btregular") {
     if(auto bt=indexed_text_family_match(families,QStringLiteral("OCR-B 10 BT"))) return bt;
   }
@@ -401,6 +406,7 @@ QStringList available_text_family_styles(const QString& family) {
   const auto query_family = text_style_query_family(resolved);
   auto styles = QFontDatabase::styles(query_family);
 #ifdef Q_OS_MACOS
+  if (!missing_regular_postscript(query_family).isEmpty()) styles.prepend("Regular");
   if (query_family.compare("MiSans", Qt::CaseInsensitive) == 0) {
     const auto installed = installed_misans_styles();
     for (const auto& face : installed)
@@ -1300,6 +1306,17 @@ QFont render_text_font_for_display_family(const QString& family, int pixel_size,
     }
   }
 #ifdef Q_OS_MACOS
+  if (!bold && !italic && font.styleName().isEmpty() &&
+      (requested_style.isEmpty() || requested_style.compare("Regular", Qt::CaseInsensitive) == 0 ||
+       requested_style == QStringLiteral("常规"))) {
+    auto families = font.families();
+    const auto alias = regular_render_family(families.value(0));
+    if (!alias.isEmpty()) {
+      families.prepend(alias);
+      font.setFamilies(families);
+      font.setStyleName("Regular");
+    }
+  }
   if (family.compare("MiSans", Qt::CaseInsensitive) == 0 && !italic) {
     const auto face = requested_style.isEmpty() ? QString(bold ? "Bold" : "Regular") : requested_style;
     const auto alias = misans_render_family(face);
@@ -1399,6 +1416,12 @@ void install_font_database_psd_font_resolver() {
     const auto systems = QFontDatabase::writingSystems(font.family());
     const auto raw = QRawFont::fromFont(font, systems.isEmpty() ? QFontDatabase::Any : systems.front());
     if (!raw.isValid()) return std::nullopt;
+#ifdef Q_OS_MACOS
+    if (raw.familyName().startsWith("PatchyLang Regular ")) {
+      const auto ps = missing_regular_postscript(font.families().value(1));
+      if (!ps.isEmpty() && raw.familyName() == "PatchyLang Regular " + ps) return ps.toStdString();
+    }
+#endif
     const auto names = parse_opentype_face_names(raw.fontTable("name"));
     if (!names || names->postscript_name.isEmpty()) return std::nullopt;
     const auto requested = QString::fromStdString(psd::family_name_for_photoshop_fallback(family));

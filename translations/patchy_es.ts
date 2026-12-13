@@ -25247,6 +25247,34 @@ El ajuste propio de cada elemento en el menú Vista sigue aplicándose.</transla
 <context>
     <name>patchy::ui::MainWindow</name>
     <message>
+        <source>This bitmap may look blurry</source>
+        <translation>El mapa de bits podría verse borroso</translation>
+    </message>
+    <message>
+        <source>Shrinking a bitmap loses detail. Convert it to a Smart Object before resizing.</source>
+        <translation>Al reducir la imagen se pierden detalles. Conviértela en objeto inteligente antes de cambiar su tamaño.</translation>
+    </message>
+    <message>
+        <source>Restore original and convert to Smart Object</source>
+        <translation>Restaurar el original y convertirlo en objeto inteligente</translation>
+    </message>
+    <message>
+        <source>Layer changed. Original not restored.</source>
+        <translation>La capa cambió. No se restauró el original.</translation>
+    </message>
+    <message>
+        <source>Don&apos;t remind me</source>
+        <translation>No volver a avisar</translation>
+    </message>
+    <message>
+        <source>Got it</source>
+        <translation>Entendido</translation>
+    </message>
+    <message>
+        <source>Could not restore the original bitmap</source>
+        <translation>No se pudo restaurar el mapa de bits original</translation>
+    </message>
+    <message>
         <source>Replace layer mask?</source>
         <translation>¿Reemplazar la máscara de capa?</translation>
     </message>

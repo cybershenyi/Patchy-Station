@@ -25,6 +25,8 @@
 namespace patchy::ui {
 
 #ifdef Q_OS_MACOS
+QString missing_regular_postscript(const QString& family);
+QString regular_render_family(const QString& family);
 QStringList installed_misans_styles();
 QString misans_render_family(const QString& style);
 #endif

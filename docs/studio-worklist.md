@@ -1,5 +1,7 @@
 # Patchy Super 需求与交接清单
 
+macOS 内测 [1.52.86.001](releases/studio-v1.52.86.001-zh-CN.md) 以 1.52.85 为基线。验收雅黑常规与细体切换、组颜色叠加、位图恢复、动作续录、独立快速导出及欢迎页折叠。未发布。
+
 本清单维护在 `studio` 分支。开工前看本页和根目录 [AGENTS.md](../AGENTS.md)，从远端最新的 `studio` 开任务分支。本次版本为 [1.52.85](releases/studio-v1.52.85-zh-CN.md)，回退基线为 [1.51.84](releases/studio-v1.51.84-zh-CN.md)。完整已交付能力见[分支功能清单](studio-feature-inventory.md)。
 
 1.52.85 验收范围包括究极大爆炸 Beta、通道抠图画笔、蒙版配色、透明导出、混排选字、工具栏与欢迎页。

@@ -132,6 +132,7 @@ class CanvasWidget final : public QWidget {
 Q_SIGNALS:
   void marqueeCommitted(const patchy::ui::MarqueeShape& shape, patchy::ui::SelectionMode mode);
   void layersTranslated(QPoint delta);
+  void bitmapScaleCommitted(quint64 id, quint64 previousRevision, const QImage& source, QSize result);
   void idleCropExitRequested(CanvasTool previousTool);
 
 public:

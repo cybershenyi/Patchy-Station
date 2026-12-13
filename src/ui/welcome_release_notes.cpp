@@ -283,7 +283,7 @@ void WelcomeReleaseNotes::build_content() {
   });
   const auto running_version = QVersionNumber::fromString(QCoreApplication::applicationVersion());
   if (running_version.isNull() && versions.isEmpty()) return;
-  const auto current = running_version.isNull() ? versions.takeFirst() : running_version.toString();
+  const auto current = running_version.isNull() ? versions.takeFirst() : QCoreApplication::applicationVersion();
   if (!running_version.isNull()) {
     versions.removeIf([&running_version](const QString& version) {
       return QVersionNumber::fromString(version) >= running_version;
@@ -390,6 +390,7 @@ void WelcomeReleaseNotes::retranslate() {
     delete content_;
     chinese_content_ = chinese;
     build_content();
+    content_->show();
     if (details || history) {
       if (auto* button = content_->findChild<QToolButton*>(details ? "welcomeReleaseDetails" : "welcomeReleaseHistory"))
         button->setChecked(true);

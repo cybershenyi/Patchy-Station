@@ -3002,7 +3002,8 @@ private:
   // The conversion core: wraps exactly these layers (a root-dropped selection)
   // into one embedded smart object. Returns false when refused or the child
   // write fails; every failure path reports its own error.
-  bool convert_layers_to_smart_object(const std::vector<LayerId>& selected_ids);
+  void install_bitmap_scale_hint(CanvasWidget* canvas);
+  bool convert_layers_to_smart_object(const std::vector<LayerId>& selected_ids, const QImage* original = nullptr);
   void new_smart_object_via_copy();
   // Layer > Smart Objects > Convert to Layers: replaces the active embedded Smart
   // Object with a folder holding its contents' layers, mapped through the

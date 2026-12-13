@@ -637,8 +637,15 @@ void install_title_language_button(QWidget* owner) {
         }
         return;
       }
+      auto* start = owner_->findChild<QWidget*>("startPanel");
+      if (start && !trackingStart_) {
+        start->installEventFilter(this);
+        trackingStart_ = true;
+      }
+      const bool welcomeVisible = start && start->isVisible();
       for (NSTitlebarAccessoryViewController* accessory in window.titlebarAccessoryViewControllers) {
         if ([accessory.view isKindOfClass:[PatchyTitleControls class]]) {
+          accessory.view.hidden = welcomeVisible;
           [(PatchyTitleControls*)accessory.view refresh];
           return;
         }
@@ -646,18 +653,20 @@ void install_title_language_button(QWidget* owner) {
       auto* accessory = [[[NSTitlebarAccessoryViewController alloc] init] autorelease];
       auto* controls = [[[PatchyTitleControls alloc] initWithFrame:NSMakeRect(0, 0, 239, 24)] autorelease];
       controls->owner = owner_;
+      controls.hidden = welcomeVisible;
       accessory.view = controls;
       accessory.layoutAttribute = NSLayoutAttributeRight;
       [window addTitlebarAccessoryViewController:accessory];
     }
   protected:
     bool eventFilter(QObject*, QEvent* e) override {
-      if (e->type() == QEvent::Show || e->type() == QEvent::WinIdChange || e->type() == QEvent::LanguageChange ||
+      if (e->type() == QEvent::Hide || e->type() == QEvent::Show || e->type() == QEvent::WinIdChange || e->type() == QEvent::LanguageChange ||
           e->type() == QEvent::WindowTitleChange || e->type() == QEvent::WindowStateChange || e->type() == QEvent::WindowActivate)
         QTimer::singleShot(0, this, [this] { apply(); });
       return false;
     }
   private:
+    bool trackingStart_{false};
     QWidget* owner_;
   };
   (new TitleStyle(owner))->apply();
