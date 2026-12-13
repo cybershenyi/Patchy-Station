@@ -1710,14 +1710,14 @@ QPixmap base_content_thumbnail(const Layer& layer, int document_width, int docum
     back.lineTo(25,21);
     back.closeSubpath();
     painter.setPen(Qt::NoPen);
-    painter.fillPath(back,QColor(191,139,71));
-    painter.setBrush(QColor(250,235,204));
+    painter.fillPath(back,QColor(191,139,71));  // color-literal-ok: gold folder artwork in the layer thumbnail
+    painter.setBrush(QColor(250,235,204));  // color-literal-ok: gold folder artwork in the layer thumbnail
     painter.drawRoundedRect(QRectF(5,10,18,7),1,1);
     QLinearGradient cover(0,11,0,23);
-    cover.setColorAt(0,QColor(248,206,133));
-    cover.setColorAt(1,QColor(219,169,95));
+    cover.setColorAt(0,QColor(248,206,133));  // color-literal-ok: gold folder artwork in the layer thumbnail
+    cover.setColorAt(1,QColor(219,169,95));  // color-literal-ok: gold folder artwork in the layer thumbnail
     painter.setBrush(cover);
-    painter.setPen(QPen(QColor(116,85,49,150),.8));
+    painter.setPen(QPen(QColor(116,85,49,150),.8));  // color-literal-ok: gold folder artwork in the layer thumbnail
     painter.drawRoundedRect(QRectF(2.5,11.5,23,12),2.1,2.1);
     return pixmap;
   }

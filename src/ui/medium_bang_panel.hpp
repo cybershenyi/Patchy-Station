@@ -93,7 +93,7 @@ public:
   QCheckBox *overlay=new QCheckBox("整组颜色叠加 / Color overlay");
   QPushButton *generate=nullptr;
   QLabel *scope=new QLabel;
-  QColor tint=Qt::red;
+  QColor tint=Qt::red;  // color-literal-ok: initial color overlay applied to the document
   QPointer<QAction> scanner;
   bool searching=false;
   bool hasText()const{return !data.entries.empty();}

@@ -655,12 +655,12 @@ StartPanel::StartPanel(QWidget* parent) : QWidget(parent) {
     language_button->setText(zh ? QStringLiteral("简中") : QStringLiteral("EN"));
     // Draw flags because Windows may display regional indicators as two letters.
     QPixmap flag(60, 40);
-    flag.fill(zh ? QColor("#de2910") : QColor("#fff"));
+    flag.fill(zh ? QColor("#de2910") : QColor("#fff"));  // color-literal-ok: national flag artwork
     QPainter paint(&flag);
     paint.setRenderHint(QPainter::Antialiasing);
     paint.setPen(Qt::NoPen);
     if (zh) {
-      paint.setBrush(QColor("#ffde00"));
+      paint.setBrush(QColor("#ffde00"));  // color-literal-ok: national flag artwork
       for (const QPoint center : {QPoint(10,10), QPoint(20,4), QPoint(24,8), QPoint(24,14), QPoint(20,18)}) {
         QPolygonF star;
         for (int n = 0; n < 10; ++n) {
@@ -670,9 +670,9 @@ StartPanel::StartPanel(QWidget* parent) : QWidget(parent) {
         paint.drawPolygon(star);
       }
     } else {
-      for (int i = 0; i < 13; i += 2) paint.fillRect(QRectF(0, i*40./13, 60, 40./13), QColor("#b22234"));
-      paint.fillRect(0,0,26,22,QColor("#3c3b6e"));
-      paint.setBrush(Qt::white);
+      for (int i = 0; i < 13; i += 2) paint.fillRect(QRectF(0, i*40./13, 60, 40./13), QColor("#b22234"));  // color-literal-ok: national flag artwork
+      paint.fillRect(0,0,26,22,QColor("#3c3b6e"));  // color-literal-ok: national flag artwork
+      paint.setBrush(Qt::white);  // color-literal-ok: national flag artwork
       for (int y = 0; y < 9; ++y)
         for (int x = y % 2; x < 11; x += 2) paint.drawEllipse(QPointF(2+x*2.2,2+y*2.25),.8,.8);
     }
@@ -704,11 +704,11 @@ StartPanel::StartPanel(QWidget* parent) : QWidget(parent) {
     QPainter tp(&theme_pm);
     tp.setRenderHint(QPainter::Antialiasing);
     const QRectF disc(1, 1, 18, 18);
-    tp.setPen(QPen(QColor(120, 120, 120), 1));
-    tp.setBrush(QColor(245, 245, 245));
+    tp.setPen(QPen(QColor(120, 120, 120), 1));  // color-literal-ok: split light and dark disc depicts both themes at once
+    tp.setBrush(QColor(245, 245, 245));  // color-literal-ok: split light and dark disc depicts both themes at once
     tp.drawEllipse(disc);
     tp.setPen(Qt::NoPen);
-    tp.setBrush(QColor(40, 40, 45));
+    tp.setBrush(QColor(40, 40, 45));  // color-literal-ok: split light and dark disc depicts both themes at once
     tp.drawPie(disc, 90 * 16, 180 * 16);
   }
   theme_button->setIcon(QIcon(theme_pm));

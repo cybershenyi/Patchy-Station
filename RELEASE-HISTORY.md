@@ -3,10 +3,13 @@
 Older Patchy release notes are collected here. The most recent release
 remains in [README.md](https://github.com/SethRobinson/Patchy#whats-new).
 
-## 1.53.86.002 - December 13, 2026
+## 1.53.86 - December 13, 2026
 
-- Merge Patchy 1.53, add icon strips for collapsed dock columns and start in Layers.
-- Group the scale controls and show Chinese and English upgrade notes.
+- Collapse panel columns into interactive icons, start on Layers and keep recent files visible on the redesigned welcome screen.
+- Resume action recording, replay selections, alignment, movement and panel states, and recover original bitmap detail as a Smart Object when available.
+- Separate Quick Export from Export settings and report output color profiles.
+- Improve Regular font matching on macOS and remove dark fringes on text with group color overlays.
+- Merge Patchy 1.53 improvements to shapes, selection brushes, PSD compatibility and canvas navigation.
 
 ## 1.53 - December 13, 2026
 

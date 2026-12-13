@@ -698,7 +698,7 @@ public:
     std::cout<<"PASS independent selections, reversed replies, session isolation and prompt revision"<<std::endl;
   }
   static void check_compact_home() {
-    QCoreApplication::setApplicationVersion("1.53.86.002");
+    QCoreApplication::setApplicationVersion("1.53.86");
     MainWindow w;
     w.show();
     const auto dir = qEnvironmentVariable("PATCHY_HOME_CAPTURE");
@@ -742,7 +742,7 @@ public:
             "/dialog-dark.png" : "/dialog-light.png"));
         dialog->reject();
       });
-      show_upgrade_notes_if_due(w, settings, "1.53.86.002", true);
+      show_upgrade_notes_if_due(w, settings, "1.53.86", true);
       require(text.contains("面板图标栏") && text.indexOf("Panel icon strip") >
               text.indexOf("面板图标栏"), "upgrade notes Chinese before English");
       lang->click();
@@ -754,7 +754,7 @@ public:
     QApplication::processEvents();
     for (int i=0; i<5; ++i) QApplication::processEvents();
     const auto* heading = notes->findChild<QLabel*>("welcomeReleaseTitle");
-    require(notes->isVisible() && heading && heading->isVisible() && heading->text().contains("1.53.86.002")
+    require(notes->isVisible() && heading && heading->isVisible() && heading->text().contains("1.53.86")
             && notes->findChild<QToolButton*>("welcomeReleaseDetails")->isVisible(), "offline notes expanded");
     if (!dir.isEmpty()) notes->grab().save(dir + "/notes.png");
   }

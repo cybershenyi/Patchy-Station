@@ -36,8 +36,6 @@ The Properties panel brings together fills, strokes, corner radii and typography
 
 ## Quick export
 
-F12 keeps the current canvas dimensions, writes JPEG at quality 100 and preserves transparency in lossless PNGs. Manual Export presets do not affect F12.
-
 ![Quick export animation showing the image moving from the canvas into a floating preview](docs/images/studio-overview/quick-export.gif)
 
 ## AI image tools and Poker Dealer
@@ -158,7 +156,7 @@ See the [source license](LICENSE) and [third-party notices](NOTICE-THIRD-PARTY.m
 
 44. Quick-export in the source image format with F12 and number colliding filenames.
 45. Use F10 to archive the PSD by date, export the image and close the document.
-46. Set a default metadata policy for Export. Quick Export omits personal metadata.
+46. Share a default export metadata policy between Preview and Quick Export.
 47. Open the destination folder from the export receipt and hear completion feedback.
 
 </details>
@@ -212,7 +210,7 @@ See the [source license](LICENSE) and [third-party notices](NOTICE-THIRD-PARTY.m
 79. Return AI results as Smart Objects with editable Gaussian Blur and Unsharp Mask filters.
 80. Paste the same text into multiple text layers while preserving manually assigned names.
 81. Restrict path picking to the current layer or select paths across layers.
-82. Set a separate delivery folder in Export and drag the finished file after F10 closes the document.
+82. Set a shared delivery folder in Export Preview and drag the finished file after F10 closes the document.
 83. Mix solid, gradient and image fills or strokes, with six editable metallic gradients and adjustable image framing and tone.
 84. Use Ultimate Big Bang to detect editable text and recreate it as a positioned text layer.
 85. Configure independently named accounts for one image service and deal to each account.

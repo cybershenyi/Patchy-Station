@@ -204,12 +204,12 @@ enum class CutoutView { Source, Transparent, Mask };
     return {};
   }
   QImage out(viewport, QImage::Format_ARGB32);
-  out.fill(QColor(58, 58, 58));
+  out.fill(QColor(58, 58, 58));  // color-literal-ok: neutral matte and transparency grid in the cutout preview bitmap
   const int w = std::max(1, static_cast<int>(std::lround(source_rgba.width() * zoom)));
   const int h = std::max(1, static_cast<int>(std::lround(source_rgba.height() * zoom)));
   const int ox = (viewport.width() - w) / 2 + offset.x();
   const int oy = (viewport.height() - h) / 2 + offset.y();
-  const auto checker = [](int x, int y) { return ((x / 8) + (y / 8)) % 2 == 0 ? QColor(220, 220, 220) : QColor(160, 160, 160); };
+  const auto checker = [](int x, int y) { return ((x / 8) + (y / 8)) % 2 == 0 ? QColor(220, 220, 220) : QColor(160, 160, 160); };  // color-literal-ok: neutral matte and transparency grid in the cutout preview bitmap
   const auto* src = source_rgba.data().data();
   for (int y = std::max(0,-oy); y < std::min(h,viewport.height()-oy); ++y) {
     const int dy = oy + y;
@@ -1492,7 +1492,7 @@ void MainWindow::one_click_channel_cutout() {
   fill_check->setObjectName(QStringLiteral("channelCutoutFillCheck"));
   fill_check->setChecked(false);
   right->addWidget(fill_check);
-  QColor fill_color(0, 0, 0);  // default: pure black
+  QColor fill_color(0, 0, 0);  // default: pure black  // color-literal-ok: ink written to the extracted image
   auto* fill_swatch = new QLabel(&dialog);
   fill_swatch->setObjectName(QStringLiteral("channelCutoutFillSwatch"));
   fill_swatch->setFixedSize(22, 22);
@@ -1556,7 +1556,7 @@ void MainWindow::one_click_channel_cutout() {
   left->addLayout(bottom);
   QImage strokes;
   QList<QImage> history;
-  QColor chosenInk(Qt::white);
+  QColor chosenInk(Qt::white);  // color-literal-ok: ink written to the extracted image
   connect(paintColor,&QPushButton::clicked,&dialog,[&]{
     if(auto c=request_patchy_color(&dialog,chosenInk,chinese?"局部补色":"Paint color",[](QColor){})){
       chosenInk=*c;paintColor->setText(c->name());mode->setCurrentIndex(1);
@@ -1690,13 +1690,13 @@ void MainWindow::one_click_channel_cutout() {
   connect(output_combo, QOverload<int>::of(&QComboBox::currentIndexChanged), &dialog, [&] { refresh(); });
   connect(fill_check, &QCheckBox::toggled, &dialog, [&] { refresh(); });
   connect(fill_pure_black, &QPushButton::clicked, &dialog, [&] {
-    fill_color = QColor(0, 0, 0);
+    fill_color = QColor(0, 0, 0);  // color-literal-ok: ink written to the extracted image
     fill_check->setChecked(true);
     update_fill_swatch();
     refresh();
   });
   connect(fill_red, &QPushButton::clicked, &dialog, [&] {
-    fill_color = QColor(220, 38, 38);
+    fill_color = QColor(220, 38, 38);  // color-literal-ok: ink written to the extracted image
     fill_check->setChecked(true);
     update_fill_swatch();
     refresh();

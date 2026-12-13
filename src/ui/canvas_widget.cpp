@@ -1107,8 +1107,8 @@ void CanvasWidget::sync_mask_colors() {
   if (mask == mask_colors_locked()) return;
   if (mask) {
     before_mask_colors_ = MaskColorBackup{primary_color_, secondary_color_, paint_intensity_};
-    primary_color_ = Qt::black;
-    secondary_color_ = Qt::white;
+    primary_color_ = Qt::black;  // color-literal-ok: mask paint values are document data
+    secondary_color_ = Qt::white;  // color-literal-ok: mask paint values are document data
     paint_intensity_ = {};
   } else {
     primary_color_ = before_mask_colors_->foreground;
@@ -1125,8 +1125,8 @@ bool CanvasWidget::set_mask_paint_color(QColor color, bool background) {
     return false;
   }
   const bool black_foreground = (color.red() == 0) != background;
-  primary_color_ = black_foreground ? Qt::black : Qt::white;
-  secondary_color_ = black_foreground ? Qt::white : Qt::black;
+  primary_color_ = black_foreground ? Qt::black : Qt::white;  // color-literal-ok: mask paint values are document data
+  secondary_color_ = black_foreground ? Qt::white : Qt::black;  // color-literal-ok: mask paint values are document data
   paint_intensity_ = {};
   invalidate_brush_overlay();
   return true;

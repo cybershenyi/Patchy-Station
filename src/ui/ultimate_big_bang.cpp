@@ -561,8 +561,8 @@ protected:
         QRectF area(canvas_->widget_position_f({b.x,b.y}),canvas_->widget_position_f({b.x+b.width,b.y+b.height}));
         const bool on=checked.contains(int(&line-fields.lines.data()));
         painter.save();
-        painter.setPen(QPen(on?QColor("#52f3ce"):QColor("#bab0f0"),1.4));
-        if(on)painter.setBrush(QColor(54,233,190,55));
+        painter.setPen(QPen(on?QColor("#52f3ce"):QColor("#bab0f0"),1.4));  // color-literal-ok: recognition marks drawn over the source image for comparison
+        if(on)painter.setBrush(QColor(54,233,190,55));  // color-literal-ok: recognition marks drawn over the source image for comparison
         painter.drawRoundedRect(area.normalized().adjusted(-2,-2,2,2),4,4);
         painter.restore();
         continue;
