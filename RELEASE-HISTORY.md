@@ -3,6 +3,14 @@
 Older Patchy release notes are collected here. The most recent release
 remains in [README.md](https://github.com/SethRobinson/Patchy#whats-new).
 
+## 1.53.87.001 - December 14, 2026
+
+- 修复中西文间距在部分字体下偏向汉字一侧的问题，改善日期混排。
+- 应用和欢迎页换用黑鹅图标。
+
+- Keep spacing on both sides of Chinese characters in dates when OpenType features are active.
+- Updated the app and welcome screen icon.
+
 ## 1.53.86 - December 13, 2026
 
 - Collapse panel columns into interactive icons, start on Layers and keep recent files visible on the redesigned welcome screen.
