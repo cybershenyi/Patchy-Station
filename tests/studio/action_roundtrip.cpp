@@ -698,7 +698,7 @@ public:
     std::cout<<"PASS independent selections, reversed replies, session isolation and prompt revision"<<std::endl;
   }
   static void check_compact_home() {
-    QCoreApplication::setApplicationVersion("1.52.86.001");
+    QCoreApplication::setApplicationVersion("1.53.86.002");
     MainWindow w;
     w.show();
     const auto dir = qEnvironmentVariable("PATCHY_HOME_CAPTURE");
@@ -731,7 +731,7 @@ public:
             .arg(scheme == ColorSchemePreference::Dark ? "dark" : "light"));
       }
       auto settings = app_settings();
-      settings.setValue("updates/lastRunVersion", "1.52.85");
+      settings.setValue("updates/lastRunVersion", "1.52.86.001");
       settings.setValue("updates/neverShowReleaseNotes", false);
       QString text;
       QTimer::singleShot(0, &w, [&] {
@@ -742,9 +742,9 @@ public:
             "/dialog-dark.png" : "/dialog-light.png"));
         dialog->reject();
       });
-      show_upgrade_notes_if_due(w, settings, "1.52.86.001");
-      require(text.contains("字体与颜色叠加") && text.indexOf("Fonts and color overlays") >
-              text.indexOf("字体与颜色叠加"), "upgrade notes Chinese before English");
+      show_upgrade_notes_if_due(w, settings, "1.53.86.002", true);
+      require(text.contains("面板图标栏") && text.indexOf("Panel icon strip") >
+              text.indexOf("面板图标栏"), "upgrade notes Chinese before English");
       lang->click();
     }
     require(!library->isVisible(), "folders collapsed");
@@ -754,9 +754,64 @@ public:
     QApplication::processEvents();
     for (int i=0; i<5; ++i) QApplication::processEvents();
     const auto* heading = notes->findChild<QLabel*>("welcomeReleaseTitle");
-    require(notes->isVisible() && heading && heading->isVisible() && heading->text().contains("1.52.86.001")
+    require(notes->isVisible() && heading && heading->isVisible() && heading->text().contains("1.53.86.002")
             && notes->findChild<QToolButton*>("welcomeReleaseDetails")->isVisible(), "offline notes expanded");
     if (!dir.isEmpty()) notes->grab().save(dir + "/notes.png");
+  }
+  static void check_panel_rail() {
+    MainWindow w;
+    w.resize(1500,920);
+    w.show();
+    auto settle = [] { QEventLoop l; QTimer::singleShot(180,&l,&QEventLoop::quit); l.exec(); };
+    settle();
+    Document data(120,120,PixelFormat::rgba8());
+    data.add_pixel_layer("Sample", PixelBuffer(120,120,PixelFormat::rgba8()));
+    w.add_document_session(std::move(data),"Rail");
+    settle();
+    auto* layers=w.findChild<QDockWidget*>("studio.layersDock");
+    auto* original=layers->widget();
+    auto* fold=w.character_dock_->findChild<QToolButton*>("studioColumnFold");
+    fold->click();
+    settle();
+    QToolButton *icon=nullptr,*other=nullptr;
+    for (auto* i:w.findChildren<QToolButton*>("studioPanelIcon")) {
+      if (i->property("panelId").toString()==layers->objectName()) icon=i;
+      if (i->property("panelId").toString()==w.character_dock_->objectName()) other=i;
+    }
+    require(icon && other && icon->isVisible() && w.character_dock_->width()<=35,"rail icons");
+    const bool hit = w.childAt(icon->mapTo(&w,icon->rect().center()))==icon;
+    if (!hit) {
+      for (QWidget* v=icon; v && v!=&w; v=v->parentWidget())
+        qWarning()<<"RAIL" << v->objectName()<<v->geometry()<<v->visibleRegion().boundingRect();
+      qWarning()<<"RAIL hit"<<w.childAt(icon->mapTo(&w,icon->rect().center()));
+    }
+    icon->click();
+    settle();
+    auto* card=w.findChild<QFrame*>("studioPanelCard");
+    require(card && card->isAncestorOf(original) && original->isVisible() && layers->isHidden(),"live card");
+    const auto dir=qEnvironmentVariable("PATCHY_HOME_CAPTURE");
+    for (auto scheme : {ColorSchemePreference::Dark,ColorSchemePreference::Light}) {
+      ThemeManager::instance().set_preference(scheme,false);
+      settle();
+      if (!dir.isEmpty()) w.grab().save(dir+(scheme==ColorSchemePreference::Dark?"/rail-dark.png":"/rail-light.png"));
+    }
+    require(hit,"rail accepts mouse clicks");
+    other->click();
+    settle();
+    require(card->isVisible() && layers->widget()==original && !icon->isChecked(),"switch card");
+    QKeyEvent esc(QEvent::KeyPress,Qt::Key_Escape,Qt::NoModifier);
+    QApplication::sendEvent(&w,&esc);
+    require(!card->isVisible(),"escape card");
+    icon->click();
+    icon->click();
+    require(!card->isVisible(),"toggle card");
+    icon->click();
+    QMouseEvent outside(QEvent::MouseButtonPress,QPointF(1,1),QPointF(1,1),Qt::LeftButton,Qt::LeftButton,Qt::NoModifier);
+    QApplication::sendEvent(&w,&outside);
+    require(!card->isVisible(),"outside click");
+    fold->click();
+    settle();
+    require(original->isVisible() && layers->widget()==original && layers->width()>100,"restore column");
   }
   static void check_startup_layers() {
     auto settle = [] {
@@ -2337,7 +2392,7 @@ public:
     require(stamp->toolButtonStyle()==Qt::ToolButtonIconOnly && !stamp->toolTip().isEmpty(),"icon-only watermark settings");
     auto* dealer=window.findChild<QToolButton*>("studioPokerDealer");
     auto* one=window.findChild<QToolButton*>("studioOneStep");
-    require(dealer && one && !dealer->icon().pixmap(20,20).isNull() && dealer->x()<one->x(),"dealer icon and order");
+    require(dealer && one && !dealer->icon().pixmap(20,20).isNull() && one->x()<dealer->x(),"OneStep precedes the dealer icon");
     auto* jpegCopy=window.findChild<QToolButton*>("studioAreaCompression");
     auto* jpegCopyC=window.findChild<QToolButton*>("studioAreaCompressionC");
     auto* jpegAction=window.findChild<QAction*>("filterQualityCopyAction");
@@ -10622,6 +10677,10 @@ int main(int argc, char **argv) {
     if (argc == 3 && QByteArray(argv[1]) == "--time-export") {patchy::ui::StudioActionTest::time_export(tmp.path(),QString::fromLocal8Bit(argv[2]));return 0;}
     if (argc == 3 && QByteArray(argv[1]) == "--check-export-native") { patchy::ui::StudioActionTest::check_export_card(tmp.path(),QString::fromLocal8Bit(argv[2])); return 0; }
     if (argc == 2 && QByteArray(argv[1]) == "--check-selection-tasks") {patchy::ui::StudioActionTest::check_selection_tasks(tmp.path());return 0;}
+    if (argc == 2 && QByteArray(argv[1]) == "--check-panel-rail") {
+      patchy::ui::StudioActionTest::check_panel_rail();
+      return 0;
+    }
     if (argc == 2 && QByteArray(argv[1]) == "--check-startup-layers") {
       patchy::ui::StudioActionTest::check_startup_layers();
       return 0;

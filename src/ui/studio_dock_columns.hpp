@@ -23,6 +23,7 @@
 #include <QToolButton>
 #include <algorithm>
 
+#include "ui/studio_panel_rail.hpp"
 namespace patchy::ui {
 
 // Center the ink on the clickable rectangle independently of the UI font baseline.
@@ -302,7 +303,7 @@ private:
     d->installEventFilter(this);
     if (d->widget()) {
       d->widget()->installEventFilter(this);
-      if (d->objectName() == "studio.propertiesDock" || d->objectName() == "studio.openAiToolsDock")
+      if (!collapsed(d) && (d->objectName() == "studio.propertiesDock" || d->objectName() == "studio.openAiToolsDock"))
         for (auto* child : d->widget()->findChildren<QWidget*>()) child->installEventFilter(this);
     }
   }
@@ -568,7 +569,7 @@ private:
         continue;
       if ((d == character_ || d == paragraph_) && !collapsed(d))
         capHeight(d);
-      if (d->objectName() == "studio.propertiesDock" || d->objectName() == "studio.openAiToolsDock")
+      if (!collapsed(d) && (d->objectName() == "studio.propertiesDock" || d->objectName() == "studio.openAiToolsDock"))
         fitStackedInspector(d);
       auto *fold =
           d->titleBarWidget()->findChild<QToolButton *>("studioColumnFold");
@@ -579,6 +580,7 @@ private:
           top = false;
       fold->setVisible(top || collapsed(d));
     }
+    if (card_ && card_->isVisible()) card_->position();
   }
   void setCollapsed(QDockWidget *d, const QStringList &members) {
     d->setProperty("foldMembers", members);
@@ -591,11 +593,56 @@ private:
       w->setVisible(w->objectName() == "studioColumnFold");
     bar->findChild<QToolButton *>("studioColumnFold")
         ->setText(QStringLiteral("«"));
+    if (collapsedBodies_.contains(d)) return;
+    collapsedBodies_[d] = d->widget();
     d->widget()->hide();
-    d->setFixedWidth(30);
-    window_->resizeDocks({d}, {30}, Qt::Horizontal);
+    d->setProperty("expandedWidth", app_settings().value(key(d)+"/width",preferredWidth));
+    d->setMinimumHeight(0);
+    d->setMaximumHeight(QWIDGETSIZE_MAX);
+    auto* rail = new QScrollArea(d);
+    rail->setObjectName("studioIconRail");
+    rail->setFrameShape(QFrame::NoFrame);
+    rail->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    rail->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    auto* body = new QWidget;
+    auto* layout = new QVBoxLayout(body);
+    layout->setContentsMargins(0,3,0,2);
+    layout->setSpacing(1);
+    const auto active = app_settings().value(key(d)+"/active").toStringList();
+    for (const auto& name : members) {
+      auto* panel = window_->findChild<QDockWidget*>(name);
+      if (!panel) continue;
+      if (layout->count() && active.contains(name)) {
+        auto* line = new QFrame(body);
+        line->setFrameShape(QFrame::HLine);
+        line->setFixedHeight(5);
+        layout->addWidget(line);
+      }
+      auto* icon = new StudioPanelIcon(panel,body);
+      layout->addWidget(icon,0,Qt::AlignHCenter);
+      connect(icon,&QToolButton::clicked,this,[this,d,icon,p=QPointer<QDockWidget>(panel)] {
+        if (!card_) card_ = new StudioPanelCard(window_);
+        card_->activate(d,p,icon,collapsedBodies_.value(d));
+      });
+    }
+    layout->addStretch();
+    const int stripHeight = std::min(340,layout->sizeHint().height()+18);
+    rail->setWidget(body);
+    rail->setWidgetResizable(true);
+    d->setWidget(rail);
+    rail->show();
+    // Resize only after the new content is visible. Otherwise Qt caches the
+    // title-only maximum height and clips the entire strip.
+    d->setFixedWidth(34);
+    d->setMinimumHeight(stripHeight+bar->sizeHint().height());
+    d->updateGeometry();
+    window_->resizeDocks({d}, {34}, Qt::Horizontal);
+    window_->resizeDocks({d}, {window_->height()}, Qt::Vertical);
   }
+  QHash<QDockWidget*, QPointer<QWidget>> collapsedBodies_;
+  QPointer<StudioPanelCard> card_;
   void toggle(QDockWidget *d) {
+    if (card_) card_->dismiss();
     auto members = d->property("foldMembers").toStringList();
     QList<ColumnWidth> held;
     auto hold = [&held](QDockWidget* panel, int width) {
@@ -635,6 +682,13 @@ private:
       const auto active =
           app_settings().value(key(d) + "/active").toStringList();
       int expandedWidth = app_settings().value(key(d) + "/width", d->property("expandedWidth")).toInt();
+      if (auto* rail = d->findChild<QScrollArea*>("studioIconRail",Qt::FindDirectChildrenOnly)) {
+        d->setMinimumHeight(0);
+        rail->hide();
+        d->setWidget(collapsedBodies_.take(d));
+        rail->setObjectName({});
+        rail->deleteLater();
+      }
       app_settings().remove(key(d));
       d->setProperty("foldMembers", QStringList{});
       d->setMaximumWidth(QWIDGETSIZE_MAX);

@@ -966,6 +966,13 @@ public:
   [[nodiscard]] bool selection_brush_stroke_active() const noexcept;
   // Allocated overlay tile pixels, including the committed selection.
   [[nodiscard]] std::int64_t selection_brush_overlay_pixels() const noexcept;
+  // Whole overlay tiles built so far, and tile rows a stroke's moves redrew in place.
+  [[nodiscard]] int selection_brush_tile_builds_for_testing() const noexcept { return selection_brush_tile_builds_; }
+  [[nodiscard]] int selection_brush_tile_patches_for_testing() const noexcept {
+    return selection_brush_tile_patches_;
+  }
+  // Drops the overlay tiles, so the next paint builds each from the selection and the stroke.
+  void clear_selection_brush_tiles_for_testing() { selection_brush_tiles_.clear(); }
   // Magnetic Lasso options (Photoshop parity): Width = edge search diameter in document px,
   // Edge Contrast = minimum gradient percentage that counts as an edge, Frequency = how
   // eagerly anchors drop while tracing.
@@ -1140,6 +1147,12 @@ public:
   // Pins the marching-ants dash phase and stops its animation timer so tests
   // can grab deterministic frames at chosen phases.
   void set_selection_dash_offset_for_testing(int offset);
+  // Leaves the committed selection's marching ants out of the frame, so a test can compare
+  // what is under them (the Selection Brush tint across a release).
+  void set_selection_outline_hidden_for_testing(bool hidden) {
+    selection_outline_hidden_for_testing_ = hidden;
+    update();
+  }
   // Marching-ants outline traces so far (document or device space; GitHub issue 603).
   [[nodiscard]] int selection_outline_trace_count_for_testing() const noexcept { return selection_outline_trace_count_; }
   // Off: selection commits, Quick Mask and its overlay take the reference paths (whole-mask
@@ -2114,14 +2127,16 @@ public:
   // during drags"). The canvas's own drags join by themselves (edge_scroll_drag_active). A drag
   // another object runs over the canvas (the Type tool's selection drags inside an open line,
   // which MainWindow's event filter handles) calls track_external_drag_edge_scroll with the
-  // pointer of each move it applied; `reapply` applies the drag again at a global position
-  // after each scroll step and returns false once the drag is over. The release, or whatever
-  // else ends the drag, calls end_external_drag_edge_scroll.
-  void track_external_drag_edge_scroll(QPointF global_position,
+  // pointer of each move it applied and how far out it scrolls (`reach`: a text selection
+  // drag scrolls wherever the pointer is outside the view); `reapply` applies the drag again at
+  // a global position after each scroll step and returns false once the drag is over. The
+  // release, or whatever else ends the drag, calls end_external_drag_edge_scroll.
+  void track_external_drag_edge_scroll(QPointF global_position, DragEdgeScrollReach reach,
                                        std::function<bool(QPointF global_position)> reapply);
   void end_external_drag_edge_scroll();
   [[nodiscard]] DragEdgeScroller::State drag_edge_scroll_state() const noexcept;
-  // The viewport and the strips beside it that scroll, in widget coordinates.
+  // The viewport and the strips beside it that scroll, in widget coordinates, with the reach
+  // of the drag that is tracked now.
   [[nodiscard]] DragEdgeScrollArea drag_edge_scroll_area() const;
   // Tests: with the timer off the view scrolls only through step_drag_edge_scroll_for_testing,
   // which does what one timer shot would and reports whether the view scrolled.
@@ -2339,6 +2354,9 @@ protected:
   // a line. Each maps its pointer through the view, so a replayed move after a scroll step
   // carries it along.
   [[nodiscard]] bool edge_scroll_drag_active() const noexcept;
+  // How far out the tracked drag scrolls: anywhere outside the view for a text selection drag,
+  // the rulers and scroll bars only for the others.
+  [[nodiscard]] DragEdgeScrollReach drag_edge_scroll_reach() const noexcept;
   // Scrolls by `step` widget pixels; false when the view did not move.
   bool scroll_view_for_drag(QPointF step);
   // After a handled move, a release or a cancel: tracks the canvas drag that is running, or
@@ -3553,7 +3571,12 @@ private:
   void cancel_selection_brush_stroke();
   void stamp_selection_brush_segment(QPoint from, QPoint to);
   void invalidate_selection_brush_tiles(QRect dirty);
-  QImage selection_brush_tile(QRect bounds, const std::array<QRgb, 256>& colors) const;
+  void patch_selection_brush_tiles();
+  [[nodiscard]] double selection_brush_overlay_scale() const;
+  [[nodiscard]] std::array<QRgb, 256> selection_brush_overlay_colors() const;
+  void render_selection_brush_tint(QImage& tile, QPoint tile_origin, QRect area, const std::array<QRgb, 256>& colors,
+                                   const PixelBuffer& base, QRect base_rect) const;
+  [[nodiscard]] QImage selection_brush_tile(QPoint tile_origin, const std::array<QRgb, 256>& colors) const;
   void draw_selection_brush_overlay(QPainter& painter, const QRectF& target_rect, QRect exposed);
   [[nodiscard]] QCursor selection_brush_cursor(SelectionMode mode) const;
   // Object Selection gesture (canvas_widget_object_select.cpp, docs/ai-selection.md). The
@@ -4314,6 +4337,14 @@ private:
   [[nodiscard]] static bool hand_click_zooms(Qt::KeyboardModifiers modifiers) noexcept;
   // The open hand, or the Zoom tool's magnifier while hand_click_zooms (Alt shows the minus).
   void apply_hand_cursor(Qt::KeyboardModifiers modifiers);
+  // Space held with no button down makes the hover the Hand's (GitHub issue 825): the move
+  // keeps the hand cursor, the tool's hover feedback goes, and this returns true. False when
+  // the move is the tool's: no Space, a button down, or a lasso trace following the pointer.
+  bool space_hand_hover(QMouseEvent* event);
+  // The tool's hover highlights and hints (not its cursor), cleared while the Hand has the hover.
+  void clear_tool_hover_feedback();
+  // Space released: the tool's hover cursor and feedback at the pointer, without a move.
+  void restore_tool_hover(Qt::KeyboardModifiers modifiers);
   void begin_brush_adjust_drag(QPoint widget_position, bool from_tablet = false);
   void update_brush_adjust_drag(QPoint widget_position);
   // Mouse motion during the drag: absolute widget positions from mouse events, relative
@@ -4474,6 +4505,8 @@ private:
   QPoint last_mouse_position_{};
   // The pointer's last move was over the rulers or their corner (GitHub issue 472).
   bool ruler_hover_{false};
+  // The pointer is over the canvas: a move or an enter arrived and no leave since.
+  bool pointer_inside_{false};
   QPoint last_document_position_{};
   QPointF last_document_position_f_{};
   QPointF stroke_constraint_start_{};
@@ -4943,6 +4976,7 @@ private:
   DragEdgeScrollOwner drag_edge_scroll_owner_{DragEdgeScrollOwner::None};
   PendingDragMove drag_edge_scroll_move_;
   QPointF drag_edge_scroll_external_pointer_;
+  DragEdgeScrollReach drag_edge_scroll_external_reach_{DragEdgeScrollReach::Band};
   std::function<bool(QPointF)> drag_edge_scroll_external_reapply_;
   DragMoveCoalescing drag_move_coalescing_mode_{DragMoveCoalescing::Default};
   bool color_picking_{false};
@@ -4974,7 +5008,12 @@ private:
   bool selection_brushing_{false};
   std::optional<patchy::SelectionBrushStroke> selection_brush_stroke_;
   QPoint selection_brush_last_document_point_;
+  // Keyed by a tile's origin in tile space: document pixels times selection_brush_tile_scale_
+  // (screen pixels below 100%, document pixels from 100% up).
   QHash<QPoint, QImage> selection_brush_tiles_;
+  double selection_brush_tile_scale_{1.0};
+  mutable int selection_brush_tile_builds_{0};
+  int selection_brush_tile_patches_{0};
   bool committing_selection_brush_{false};
   bool object_selecting_{false};
   QPoint object_select_press_widget_{};
@@ -5531,6 +5570,7 @@ private:
   SelectionMode selection_operation_{SelectionMode::Replace};
   QBasicTimer selection_timer_;
   int selection_dash_offset_{0};
+  bool selection_outline_hidden_for_testing_{false};
   // Marching-ants caches, rebuilt lazily inside const paint code (same pattern
   // as the mutable brush-outline caches above): document-space contour loops
   // (stale when selection_outline_dirty_; only used at zoom >= 1 — below that

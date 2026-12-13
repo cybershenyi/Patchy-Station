@@ -24375,6 +24375,10 @@ Each item&apos;s own View setting still applies.</source>
         <source>Choose which areas Quick Mask tints, and the tint&apos;s color and opacity</source>
         <translation>בחירת האזורים שהמסכה המהירה מגוונת, וכן צבע הגיוון והאטימות שלו</translation>
     </message>
+    <message>
+        <source>Read the release notes of this version and the ones before it</source>
+        <translation>קריאת הערות הגרסה של גרסה זו ושל הגרסאות שקדמו לה</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CompanionMenu</name>
@@ -29332,10 +29336,6 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Reset View</source>
         <translation>איפוס התצוגה</translation>
-    </message>
-    <message>
-        <source>Turn the view upright again (View &gt; Reset View Rotation)</source>
-        <translation>החזרת התצוגה למצב ישר (תצוגה &gt; איפוס סיבוב התצוגה)</translation>
     </message>
     <message>
         <source>Font:</source>
@@ -38606,10 +38606,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>ערכת קו מתאר: %1</translation>
     </message>
     <message>
-        <source>Inside keeps this stroke within the line&apos;s Weight. Choose Center or Outside under Align in Shape Appearance to make the line thicker.</source>
-        <translation>האפשרות פנימי שומרת את קו המתאר הזה בתוך העובי של הקו. כדי לעבות את הקו יש לבחור מרכז או חיצוני תחת יישור במראה הצורה.</translation>
-    </message>
-    <message>
         <source>No Fill</source>
         <translation>ללא מילוי</translation>
     </message>
@@ -40065,6 +40061,22 @@ Y: %2
     <message>
         <source>Bows the side on the right of every star point; below 0 it curves inward</source>
         <translation>מקמר את הצלע הימנית של כל חוד בכוכב; מתחת ל-0 היא מתעקלת פנימה</translation>
+    </message>
+    <message>
+        <source>Turn the view upright again (View &gt; Rotate View &gt; Reset View Rotation)</source>
+        <translation>החזרת התצוגה למצב ישר (תצוגה &gt; סיבוב תצוגה &gt; איפוס סיבוב התצוגה)</translation>
+    </message>
+    <message>
+        <source>What&apos;s &amp;New</source>
+        <translation>מה חדש (&amp;N)</translation>
+    </message>
+    <message>
+        <source>Show What&apos;s New after an update</source>
+        <translation>הצגת &quot;מה חדש&quot; לאחר עדכון</translation>
+    </message>
+    <message>
+        <source>Shows the release notes once, the first time a newer version of Patchy starts. Help &gt; What&apos;s New opens them at any time.</source>
+        <translation>מציג את הערות הגרסה פעם אחת, בהפעלה הראשונה של גרסה חדשה יותר של Patchy. עזרה &gt; מה חדש פותח אותן בכל עת.</translation>
     </message>
 </context>
 <context>

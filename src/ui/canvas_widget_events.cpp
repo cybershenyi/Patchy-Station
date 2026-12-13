@@ -245,6 +245,11 @@ QRegion stroke_samples_dirty_region(const std::vector<QRect>& rects) {
 }  // namespace
 
 bool CanvasWidget::eventFilter(QObject* watched, QEvent* event) {
+  if (event->type() == QEvent::ApplicationDeactivate) {
+    // Another application took over mid-drag, and the release may never arrive here: stop
+    // scrolling for the drag (GitHub issue 809). Its next move tracks it again.
+    end_drag_edge_scroll();
+  }
   if (event->type() == QEvent::UpdateRequest && !navigation_frame_window_.isNull() &&
       watched == navigation_frame_window_.data()) {
     // Service the newest pan or the next wheel step. Widgets schedule their paints
@@ -2009,6 +2014,12 @@ void CanvasWidget::mousePressEvent(QMouseEvent* event) {
     if (document_ == nullptr || event->button() != Qt::LeftButton) {
       return;
     }
+    if (!selection_edges_visible_) {
+      // Edges hidden with Ctrl+H come back at the press, as on the other selection tools:
+      // the tint and the ants are how this stroke shows at all.
+      selection_edges_visible_ = true;
+      update();
+    }
     begin_selection_brush_stroke(document_point, event->modifiers());
     emit_info_for_widget_position(event->pos());
     update_tool_cursor();
@@ -2373,11 +2384,13 @@ void CanvasWidget::mouseMoveEvent(QMouseEvent* event) {
     return;
   }
   // Edge scrolling (GitHub issue 809): once this move is handled, the drag it belongs to
-  // scrolls the view while the pointer is over the rulers or the scroll bars.
+  // scrolls the view while the pointer is over the rulers or the scroll bars (a text selection
+  // drag: anywhere outside the view).
   const auto edge_scroll = qScopeGuard([this, event] { sync_canvas_drag_edge_scroll(event); });
   if (!handling_tablet_event_) {
     active_pen_input_sample_.reset();
   }
+  pointer_inside_ = true;
   if (preview_point_drag_ >= 0 && move_preview_point_handle(event, false)) {
     event->accept();
     return;
@@ -2541,6 +2554,12 @@ void CanvasWidget::mouseMoveEvent(QMouseEvent* event) {
     // The position readout anchors on the pointer, so record it first.
     last_mouse_position_ = event->pos();
     update_guide_drag(event->pos(), event->modifiers());
+    return;
+  }
+
+  // Space held is the Hand (GitHub issue 825): a press here pans, so the hover shows the hand
+  // and none of the tool's hover cursors or highlights, which every branch below sets itself.
+  if (space_hand_hover(event)) {
     return;
   }
 
@@ -3331,6 +3350,7 @@ void CanvasWidget::enterEvent(QEnterEvent* event) {
   // mouse the cursor is refreshed by the steady stream of move events, but a
   // pen only emits events once it moves, so without this the brush cursor can
   // lag behind the pen when it first comes into proximity over the canvas.
+  pointer_inside_ = true;
   refresh_tool_cursor();
   QWidget::enterEvent(event);
 }
@@ -3351,6 +3371,7 @@ void CanvasWidget::hideEvent(QHideEvent* event) {
 
 void CanvasWidget::leaveEvent(QEvent* event) {
   ruler_hover_ = false;
+  pointer_inside_ = false;
   clear_move_hover_outline();
   hide_stroke_connect_preview();
   hide_eyedropper_sample_outline();
@@ -5350,6 +5371,7 @@ void CanvasWidget::keyPressEvent(QKeyEvent* event) {
       spacebar_panning_ = true;
       apply_hand_cursor(event->modifiers());
       invalidate_brush_overlay();  // the hand replaces the dab preview
+      clear_tool_hover_feedback();  // and the tool's hover highlights (GitHub issue 825)
     }
     event->accept();
     return;
@@ -5534,8 +5556,13 @@ void CanvasWidget::keyReleaseEvent(QKeyEvent* event) {
   }
   if (event->key() == Qt::Key_Space && !event->isAutoRepeat()) {
     spacebar_repositioning_drag_rect_ = false;
+    const bool was_hand = spacebar_panning_;
     spacebar_panning_ = false;
     set_tool(tool_);
+    if (was_hand) {
+      // The tool's hover cursor comes back with the key, the pointer still (GitHub issue 825).
+      restore_tool_hover(event->modifiers());
+    }
     event->accept();
     return;
   }
@@ -6090,9 +6117,8 @@ void CanvasWidget::timerEvent(QTimerEvent* event) {
   }
   if (event->timerId() == selection_timer_.timerId()) {
     selection_dash_offset_ = (selection_dash_offset_ + 1) % 8;
-    if (((tool_ != CanvasTool::SelectionBrush || free_transform_targets_selection()) &&
-         !quick_mask_active_ && !selection_.isEmpty() && selection_edges_drawn()) ||
-        lassoing_ || magnetic_lassoing_ || polygon_lassoing_ || (zooming_ && !zoom_scrubbing_)) {
+    if ((!quick_mask_active_ && !selection_.isEmpty() && selection_edges_drawn()) || lassoing_ ||
+        magnetic_lassoing_ || polygon_lassoing_ || (zooming_ && !zoom_scrubbing_)) {
       update();
     }
     event->accept();

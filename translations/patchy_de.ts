@@ -24375,6 +24375,10 @@ Die eigene Ansicht-Einstellung jedes Elements gilt weiterhin.</translation>
         <source>Choose which areas Quick Mask tints, and the tint&apos;s color and opacity</source>
         <translation>Wählen, welche Bereiche die Schnellmaske einfärbt, sowie Farbe und Deckkraft der Tönung</translation>
     </message>
+    <message>
+        <source>Read the release notes of this version and the ones before it</source>
+        <translation>Versionshinweise dieser und der vorherigen Versionen lesen</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CompanionMenu</name>
@@ -37556,10 +37560,6 @@ Die eigene Ansicht-Einstellung jedes Elements gilt weiterhin.</translation>
         <translation>Ansicht zurücksetzen</translation>
     </message>
     <message>
-        <source>Turn the view upright again (View &gt; Reset View Rotation)</source>
-        <translation>Die Ansicht wieder gerade ausrichten (Ansicht &gt; Ansichtsdrehung zurücksetzen)</translation>
-    </message>
-    <message>
         <source>Drag to turn the view, Shift snaps to 15 degrees. Esc or Reset View turns it upright. The image does not change.</source>
         <translation>Ziehen dreht die Ansicht, Umschalt rastet in 15-Grad-Schritten ein. Esc oder Ansicht zurücksetzen richtet sie wieder gerade aus. Das Bild ändert sich nicht.</translation>
     </message>
@@ -38112,10 +38112,6 @@ Die eigene Ansicht-Einstellung jedes Elements gilt weiterhin.</translation>
     <message>
         <source>Finishing page %1 of %2...</source>
         <translation>Seite %1 von %2 wird fertiggestellt...</translation>
-    </message>
-    <message>
-        <source>Inside keeps this stroke within the line&apos;s Weight. Choose Center or Outside under Align in Shape Appearance to make the line thicker.</source>
-        <translation>Innen hält diese Kontur innerhalb der Stärke der Linie. Wählen Sie unter Ausrichten in der Formdarstellung Mitte oder Außen, um die Linie dicker zu machen.</translation>
     </message>
     <message>
         <source>Width of the layer</source>
@@ -40065,6 +40061,22 @@ Y: %2
     <message>
         <source>Bows the side on the right of every star point; below 0 it curves inward</source>
         <translation>Wölbt die rechte Seite jeder Sternzacke; unter 0 wölbt sie sich nach innen</translation>
+    </message>
+    <message>
+        <source>Turn the view upright again (View &gt; Rotate View &gt; Reset View Rotation)</source>
+        <translation>Die Ansicht wieder gerade ausrichten (Ansicht &gt; Ansicht drehen &gt; Ansichtsdrehung zurücksetzen)</translation>
+    </message>
+    <message>
+        <source>What&apos;s &amp;New</source>
+        <translation>&amp;Neuerungen</translation>
+    </message>
+    <message>
+        <source>Show What&apos;s New after an update</source>
+        <translation>Neuerungen nach einem Update anzeigen</translation>
+    </message>
+    <message>
+        <source>Shows the release notes once, the first time a newer version of Patchy starts. Help &gt; What&apos;s New opens them at any time.</source>
+        <translation>Zeigt die Versionshinweise einmal an, wenn eine neuere Version von Patchy zum ersten Mal startet. Hilfe &gt; Neuerungen öffnet sie jederzeit.</translation>
     </message>
 </context>
 <context>

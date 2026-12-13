@@ -24292,6 +24292,10 @@ Each item&apos;s own View setting still applies.</source>
         <source>Choose which areas Quick Mask tints, and the tint&apos;s color and opacity</source>
         <translation>빠른 마스크가 색조를 표시할 영역과 색조의 색상 및 불투명도 선택</translation>
     </message>
+    <message>
+        <source>Read the release notes of this version and the ones before it</source>
+        <translation>이 버전과 이전 버전의 릴리스 노트 읽기</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CompanionMenu</name>
@@ -37433,10 +37437,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>보기 초기화</translation>
     </message>
     <message>
-        <source>Turn the view upright again (View &gt; Reset View Rotation)</source>
-        <translation>보기를 다시 똑바로 세웁니다(보기 &gt; 보기 회전 초기화)</translation>
-    </message>
-    <message>
         <source>Drag to turn the view, Shift snaps to 15 degrees. Esc or Reset View turns it upright. The image does not change.</source>
         <translation>드래그하여 보기를 회전하고 Shift는 15도 단위로 맞춥니다. Esc 또는 보기 초기화로 똑바로 세웁니다. 이미지는 바뀌지 않습니다.</translation>
     </message>
@@ -37982,10 +37982,6 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Finishing page %1 of %2...</source>
         <translation>페이지 %1/%2 마무리 중...</translation>
-    </message>
-    <message>
-        <source>Inside keeps this stroke within the line&apos;s Weight. Choose Center or Outside under Align in Shape Appearance to make the line thicker.</source>
-        <translation>안쪽은 이 획을 선 두께 안에 유지합니다. 선을 더 두껍게 하려면 모양 외형의 정렬에서 중앙 또는 바깥쪽을 선택하세요.</translation>
     </message>
     <message>
         <source>Width of the layer</source>
@@ -39918,6 +39914,22 @@ Y: %2
     <message>
         <source>Bows the side on the right of every star point; below 0 it curves inward</source>
         <translation>별의 각 꼭짓점 오른쪽 변을 볼록하게 합니다. 0보다 작으면 안쪽으로 휩니다</translation>
+    </message>
+    <message>
+        <source>Turn the view upright again (View &gt; Rotate View &gt; Reset View Rotation)</source>
+        <translation>보기를 다시 똑바로 세웁니다(보기 &gt; 보기 회전 &gt; 보기 회전 초기화)</translation>
+    </message>
+    <message>
+        <source>What&apos;s &amp;New</source>
+        <translation>새로운 기능(&amp;N)</translation>
+    </message>
+    <message>
+        <source>Show What&apos;s New after an update</source>
+        <translation>업데이트 후 새로운 기능 표시</translation>
+    </message>
+    <message>
+        <source>Shows the release notes once, the first time a newer version of Patchy starts. Help &gt; What&apos;s New opens them at any time.</source>
+        <translation>새 버전의 Patchy를 처음 시작할 때 릴리스 노트를 한 번 표시합니다. 도움말 &gt; 새로운 기능에서 언제든지 열 수 있습니다.</translation>
     </message>
 </context>
 <context>

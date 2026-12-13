@@ -3215,7 +3215,9 @@ std::vector<std::uint8_t> DocumentIo::write_layered_rgb8(const Document& documen
     // verbatim bytes), and an emptied block is not written at all. Fully
     // referenced blocks stay verbatim. Any placed layer whose source is unknown
     // (an unparsed SoLd, or a placed block that never became metadata) turns the
-    // pruning off, since it might reference any element.
+    // pruning off, since it might reference any element. A smart object layer with no
+    // placed block writes no reference, so its source is an orphan too (GitHub #828:
+    // the PDF import made such layers, and their saves would not open).
     std::set<std::string> referenced_sources;
     bool sources_fully_known = true;
     for (const auto& encoded : encoded_layers) {

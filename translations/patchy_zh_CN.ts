@@ -24292,6 +24292,10 @@ Each item&apos;s own View setting still applies.</source>
         <source>Choose which areas Quick Mask tints, and the tint&apos;s color and opacity</source>
         <translation>选择快速蒙版为哪些区域着色，以及着色的颜色和不透明度</translation>
     </message>
+    <message>
+        <source>Read the release notes of this version and the ones before it</source>
+        <translation>阅读此版本及更早版本的发行说明</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CompanionMenu</name>
@@ -37433,10 +37437,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>复位视图</translation>
     </message>
     <message>
-        <source>Turn the view upright again (View &gt; Reset View Rotation)</source>
-        <translation>将视图转回正向 (视图 &gt; 复位视图旋转)</translation>
-    </message>
-    <message>
         <source>Drag to turn the view, Shift snaps to 15 degrees. Esc or Reset View turns it upright. The image does not change.</source>
         <translation>拖动以旋转视图，Shift 以 15 度为步长。Esc 或“复位视图”将其转回正向。图像不变。</translation>
     </message>
@@ -37982,10 +37982,6 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Finishing page %1 of %2...</source>
         <translation>正在完成第 %1 页，共 %2 页...</translation>
-    </message>
-    <message>
-        <source>Inside keeps this stroke within the line&apos;s Weight. Choose Center or Outside under Align in Shape Appearance to make the line thicker.</source>
-        <translation>“内部”会将此描边限制在线条粗细之内。在“形状外观”的“对齐”中选择“居中”或“外部”可使线条变粗。</translation>
     </message>
     <message>
         <source>Width of the layer</source>
@@ -39918,6 +39914,22 @@ Y: %2
     <message>
         <source>Bows the side on the right of every star point; below 0 it curves inward</source>
         <translation>使每个星角右侧的边向外弯曲；小于 0 时向内弯曲</translation>
+    </message>
+    <message>
+        <source>Turn the view upright again (View &gt; Rotate View &gt; Reset View Rotation)</source>
+        <translation>将视图转回正向 (视图 &gt; 旋转视图 &gt; 复位视图旋转)</translation>
+    </message>
+    <message>
+        <source>What&apos;s &amp;New</source>
+        <translation>新功能(&amp;N)</translation>
+    </message>
+    <message>
+        <source>Show What&apos;s New after an update</source>
+        <translation>更新后显示“新功能”</translation>
+    </message>
+    <message>
+        <source>Shows the release notes once, the first time a newer version of Patchy starts. Help &gt; What&apos;s New opens them at any time.</source>
+        <translation>首次启动较新版本的 Patchy 时显示一次发行说明。可随时通过“帮助 &gt; 新功能”打开。</translation>
     </message>
 </context>
 <context>

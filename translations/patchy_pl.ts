@@ -24458,6 +24458,10 @@ Własne ustawienie każdego elementu w menu Widok nadal obowiązuje.</translatio
         <source>Choose which areas Quick Mask tints, and the tint&apos;s color and opacity</source>
         <translation>Wybierz, które obszary zabarwia szybka maska, oraz kolor i krycie zabarwienia</translation>
     </message>
+    <message>
+        <source>Read the release notes of this version and the ones before it</source>
+        <translation>Przeczytaj informacje o wydaniu tej wersji i wcześniejszych</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CompanionMenu</name>
@@ -37679,10 +37683,6 @@ Własne ustawienie każdego elementu w menu Widok nadal obowiązuje.</translatio
         <translation>Wyzeruj widok</translation>
     </message>
     <message>
-        <source>Turn the view upright again (View &gt; Reset View Rotation)</source>
-        <translation>Wyprostuj widok z powrotem (Widok &gt; Wyzeruj obrót widoku)</translation>
-    </message>
-    <message>
         <source>Drag to turn the view, Shift snaps to 15 degrees. Esc or Reset View turns it upright. The image does not change.</source>
         <translation>Przeciągnij, aby obrócić widok, Shift przyciąga co 15 stopni. Esc lub Wyzeruj widok go prostuje. Obraz się nie zmienia.</translation>
     </message>
@@ -38242,10 +38242,6 @@ Własne ustawienie każdego elementu w menu Widok nadal obowiązuje.</translatio
     <message>
         <source>Finishing page %1 of %2...</source>
         <translation>Kończenie strony %1 z %2...</translation>
-    </message>
-    <message>
-        <source>Inside keeps this stroke within the line&apos;s Weight. Choose Center or Outside under Align in Shape Appearance to make the line thicker.</source>
-        <translation>Wewnątrz utrzymuje ten obrys w granicach Grubości linii. Wybierz Środek lub Na zewnątrz w polu Wyrównanie w oknie Wygląd kształtu, aby pogrubić linię.</translation>
     </message>
     <message>
         <source>Width of the layer</source>
@@ -40212,6 +40208,22 @@ Y: %2
     <message>
         <source>Bows the side on the right of every star point; below 0 it curves inward</source>
         <translation>Wygina prawy bok każdego ramienia gwiazdy; poniżej 0 wygina go do środka</translation>
+    </message>
+    <message>
+        <source>Turn the view upright again (View &gt; Rotate View &gt; Reset View Rotation)</source>
+        <translation>Wyprostuj widok z powrotem (Widok &gt; Obrót widoku &gt; Wyzeruj obrót widoku)</translation>
+    </message>
+    <message>
+        <source>What&apos;s &amp;New</source>
+        <translation>Co &amp;nowego</translation>
+    </message>
+    <message>
+        <source>Show What&apos;s New after an update</source>
+        <translation>Pokazuj „Co nowego” po aktualizacji</translation>
+    </message>
+    <message>
+        <source>Shows the release notes once, the first time a newer version of Patchy starts. Help &gt; What&apos;s New opens them at any time.</source>
+        <translation>Pokazuje informacje o wydaniu jeden raz, przy pierwszym uruchomieniu nowszej wersji Patchy. Pomoc &gt; Co nowego otwiera je w dowolnej chwili.</translation>
     </message>
 </context>
 <context>

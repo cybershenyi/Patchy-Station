@@ -24292,6 +24292,10 @@ Each item&apos;s own View setting still applies.</source>
         <source>Choose which areas Quick Mask tints, and the tint&apos;s color and opacity</source>
         <translation>クイックマスクで色を付ける範囲と、その色と不透明度を選択</translation>
     </message>
+    <message>
+        <source>Read the release notes of this version and the ones before it</source>
+        <translation>このバージョンとそれ以前のバージョンのリリースノートを読む</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CompanionMenu</name>
@@ -37433,10 +37437,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>ビューをリセット</translation>
     </message>
     <message>
-        <source>Turn the view upright again (View &gt; Reset View Rotation)</source>
-        <translation>ビューの回転を元に戻します (表示 &gt; ビューの回転をリセット)</translation>
-    </message>
-    <message>
         <source>Drag to turn the view, Shift snaps to 15 degrees. Esc or Reset View turns it upright. The image does not change.</source>
         <translation>ドラッグでビューを回転、Shift で 15 度刻み。Esc または「ビューをリセット」で元に戻します。画像は変わりません。</translation>
     </message>
@@ -37982,10 +37982,6 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Finishing page %1 of %2...</source>
         <translation>ページ %1 / %2 を仕上げ中...</translation>
-    </message>
-    <message>
-        <source>Inside keeps this stroke within the line&apos;s Weight. Choose Center or Outside under Align in Shape Appearance to make the line thicker.</source>
-        <translation>「内側」では、この境界線は直線の太さの範囲内に収まります。直線を太くするには、シェイプの外観の「位置」で「中央」または「外側」を選択してください。</translation>
     </message>
     <message>
         <source>Width of the layer</source>
@@ -39918,6 +39914,22 @@ Y: %2
     <message>
         <source>Bows the side on the right of every star point; below 0 it curves inward</source>
         <translation>星の各頂点の右側の辺を膨らませます。0 未満では内側に曲がります</translation>
+    </message>
+    <message>
+        <source>Turn the view upright again (View &gt; Rotate View &gt; Reset View Rotation)</source>
+        <translation>ビューの回転を元に戻します (表示 &gt; 回転ビュー &gt; ビューの回転をリセット)</translation>
+    </message>
+    <message>
+        <source>What&apos;s &amp;New</source>
+        <translation>新機能(&amp;N)</translation>
+    </message>
+    <message>
+        <source>Show What&apos;s New after an update</source>
+        <translation>更新後に「新機能」を表示する</translation>
+    </message>
+    <message>
+        <source>Shows the release notes once, the first time a newer version of Patchy starts. Help &gt; What&apos;s New opens them at any time.</source>
+        <translation>新しいバージョンの Patchy を初めて起動したときに、リリースノートを一度だけ表示します。「ヘルプ &gt; 新機能」からいつでも開けます。</translation>
     </message>
 </context>
 <context>

@@ -21,6 +21,14 @@ Every entry below is API 1.
 `trackingPx` (local pixels before glyph scaling) and `baselineShift` (local pixels, positive up).
 These permanent fields default to zero. Pinned by `ui_script_text_runs_create_and_read_back`.
 
+2026-12-12 (behavior): the `polygon` geometry's `leftCurve` / `rightCurve` take -200..200 (was -100..100; a
+value past the range is still refused), and `innerRadius` stops at the whole indent on straight sides (was
+three quarters of it), with a curved side keeping part of its length: three quarters of the way at a 100
+percent curve, as before, more below that (GitHub issue 824,
+[vector-tools-polygons.md](vector-tools-polygons.md#limits-of-the-inner-radius-and-the-curves)). A star in a
+stretched box no longer lets a bowed side cross another. Pinned by
+`ui_script_vector_star_inner_radius_and_curves` and
+`live_star_inner_radius_ceiling_and_curve_range_keep_the_outline_clean`.
 
 2026-12-12 (addition): the `polygon` shape geometry takes `innerRadius` (px, 0..30000, default 0), one radius
 for every inner corner of a star, and `leftCurve` / `rightCurve` (-100..100 percent of half a side's length,

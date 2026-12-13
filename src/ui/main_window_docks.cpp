@@ -3021,6 +3021,11 @@ void MainWindow::create_docks() {
   for (auto* spin : {properties_shape_x_spin_, properties_shape_y_spin_}) {
     connect(spin, &QDoubleSpinBox::valueChanged, this, [this] { schedule_vector_shape_size_apply(); });
   }
+  // A scrub's release, Enter or leaving the field ends the size gesture (one undo step).
+  for (auto* spin : {properties_shape_width_spin_, properties_shape_height_spin_, properties_shape_x_spin_,
+                     properties_shape_y_spin_}) {
+    connect(spin, &QAbstractSpinBox::editingFinished, this, [this] { finish_pending_shape_appearance_edit(); });
+  }
 
   // The same rows for pixel, text and smart object layers and folders (GitHub issue 693):
   // the frame Free Transform would start on, edited through the same session.
@@ -3079,6 +3084,8 @@ void MainWindow::create_docks() {
     properties_shape_radius_spin_->setRange(0.0, 30000.0);
     properties_shape_radius_spin_->setDecimals(1);
     properties_shape_radius_spin_->setKeyboardTracking(false);
+    // Its maximum follows the shape (refresh_properties_live_shape_panel, GitHub #824).
+    properties_shape_radius_spin_->set_typed_value_clamps_to_maximum(true);
     properties_shape_radius_spin_->set_context_provider(document_unit_context_provider(true));
     register_ruler_unit_field(properties_shape_radius_spin_);
     // A live rectangle's corners, or a live polygon's Corner radius (GitHub #798).
@@ -3100,7 +3107,7 @@ void MainWindow::create_docks() {
         const double radius = std::clamp(value, 0.0, std::max(0.0, limit));
         params.kind = radius > 0.0 ? LiveShapeKind::RoundedRectangle : LiveShapeKind::Rectangle;
         params.corner_radii = {radius, radius, radius, radius};
-      });
+      }, properties_shape_radius_spin_);
     });
   }
   {
@@ -3129,14 +3136,14 @@ void MainWindow::create_docks() {
         if (params.kind == LiveShapeKind::Polygon) {
           params.polygon_sides = value;
         }
-      });
+      }, properties_polygon_sides_spin_);
     });
     connect(properties_polygon_star_inset_spin_, &QSpinBox::valueChanged, this, [this](int value) {
       apply_live_shape_component_edit([value](LiveShapeParams& params) {
         if (params.kind == LiveShapeKind::Polygon) {
           params.polygon_star_inset = value;
         }
-      });
+      }, properties_polygon_star_inset_spin_);
     });
   }
   // A star's Inner radius and the Left / Right curve of its sides (GitHub #820): generator
@@ -3153,6 +3160,7 @@ void MainWindow::create_docks() {
     properties_polygon_inner_radius_spin_->setRange(0.0, 30000.0);
     properties_polygon_inner_radius_spin_->setDecimals(1);
     properties_polygon_inner_radius_spin_->setKeyboardTracking(false);
+    properties_polygon_inner_radius_spin_->set_typed_value_clamps_to_maximum(true);
     properties_polygon_inner_radius_spin_->set_context_provider(document_unit_context_provider(true));
     register_ruler_unit_field(properties_polygon_inner_radius_spin_);
     bind_tooltip(properties_polygon_inner_radius_spin_,
@@ -3168,7 +3176,7 @@ void MainWindow::create_docks() {
       }
       apply_live_shape_component_edit([value](LiveShapeParams& params) {
         set_live_polygon_inner_radius(params, value);
-      });
+      }, properties_polygon_inner_radius_spin_);
       refresh_properties_live_shape_panel();  // the field settles on the stored (limited) value
     });
   }
@@ -3213,7 +3221,7 @@ void MainWindow::create_docks() {
             (right ? params.polygon_right_curve : params.polygon_left_curve) =
                 std::clamp(value, kPolygonCurveMin, kPolygonCurveMax);
           }
-        });
+        }, right ? properties_polygon_right_curve_spin_ : properties_polygon_left_curve_spin_);
       });
     }
   }

@@ -24349,6 +24349,10 @@ Each item&apos;s own View setting still applies.</source>
         <source>Choose which areas Quick Mask tints, and the tint&apos;s color and opacity</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>Read the release notes of this version and the ones before it</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CompanionMenu</name>
@@ -37530,10 +37534,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Turn the view upright again (View &gt; Reset View Rotation)</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Drag to turn the view, Shift snaps to 15 degrees. Esc or Reset View turns it upright. The image does not change.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -38085,10 +38085,6 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Finishing page %1 of %2...</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Inside keeps this stroke within the line&apos;s Weight. Choose Center or Outside under Align in Shape Appearance to make the line thicker.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -39970,6 +39966,22 @@ Y: %2
     </message>
     <message>
         <source>Bows the side on the right of every star point; below 0 it curves inward</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Turn the view upright again (View &gt; Rotate View &gt; Reset View Rotation)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>What&apos;s &amp;New</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Show What&apos;s New after an update</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Shows the release notes once, the first time a newer version of Patchy starts. Help &gt; What&apos;s New opens them at any time.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

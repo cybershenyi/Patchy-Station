@@ -24458,6 +24458,10 @@ Each item&apos;s own View setting still applies.</source>
         <source>Choose which areas Quick Mask tints, and the tint&apos;s color and opacity</source>
         <translation>Выбрать, какие области тонирует быстрая маска, а также цвет и непрозрачность тонировки</translation>
     </message>
+    <message>
+        <source>Read the release notes of this version and the ones before it</source>
+        <translation>Прочитать список изменений этой и предыдущих версий</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CompanionMenu</name>
@@ -37679,10 +37683,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>Сбросить вид</translation>
     </message>
     <message>
-        <source>Turn the view upright again (View &gt; Reset View Rotation)</source>
-        <translation>Вернуть вид в прямое положение (Вид &gt; Сбросить поворот вида)</translation>
-    </message>
-    <message>
         <source>Drag to turn the view, Shift snaps to 15 degrees. Esc or Reset View turns it upright. The image does not change.</source>
         <translation>Перетащите, чтобы повернуть вид, Shift задаёт шаг 15 градусов. Esc или «Сбросить вид» выпрямляет его. Изображение не меняется.</translation>
     </message>
@@ -38242,10 +38242,6 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Finishing page %1 of %2...</source>
         <translation>Завершение страницы %1 из %2...</translation>
-    </message>
-    <message>
-        <source>Inside keeps this stroke within the line&apos;s Weight. Choose Center or Outside under Align in Shape Appearance to make the line thicker.</source>
-        <translation>«Внутри» удерживает эту обводку в пределах толщины линии. Выберите «По центру» или «Снаружи» в поле «Выровнять» окна «Внешний вид фигуры», чтобы сделать линию толще.</translation>
     </message>
     <message>
         <source>Width of the layer</source>
@@ -40212,6 +40208,22 @@ Y: %2
     <message>
         <source>Bows the side on the right of every star point; below 0 it curves inward</source>
         <translation>Изгибает правую сторону каждого луча звезды; ниже 0 она прогибается внутрь</translation>
+    </message>
+    <message>
+        <source>Turn the view upright again (View &gt; Rotate View &gt; Reset View Rotation)</source>
+        <translation>Вернуть вид в прямое положение (Вид &gt; Поворот вида &gt; Сбросить поворот вида)</translation>
+    </message>
+    <message>
+        <source>What&apos;s &amp;New</source>
+        <translation>&amp;Что нового</translation>
+    </message>
+    <message>
+        <source>Show What&apos;s New after an update</source>
+        <translation>Показывать «Что нового» после обновления</translation>
+    </message>
+    <message>
+        <source>Shows the release notes once, the first time a newer version of Patchy starts. Help &gt; What&apos;s New opens them at any time.</source>
+        <translation>Показывает список изменений один раз, при первом запуске более новой версии Patchy. Справка &gt; Что нового открывает его в любое время.</translation>
     </message>
 </context>
 <context>

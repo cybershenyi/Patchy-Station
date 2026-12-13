@@ -24375,6 +24375,10 @@ El ajuste propio de cada elemento en el menú Vista sigue aplicándose.</transla
         <source>Choose which areas Quick Mask tints, and the tint&apos;s color and opacity</source>
         <translation>Elegir qué áreas tiñe la máscara rápida, y el color y la opacidad del tinte</translation>
     </message>
+    <message>
+        <source>Read the release notes of this version and the ones before it</source>
+        <translation>Leer las notas de versión de esta versión y de las anteriores</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CompanionMenu</name>
@@ -37556,10 +37560,6 @@ El ajuste propio de cada elemento en el menú Vista sigue aplicándose.</transla
         <translation>Restablecer vista</translation>
     </message>
     <message>
-        <source>Turn the view upright again (View &gt; Reset View Rotation)</source>
-        <translation>Volver a poner la vista derecha (Vista &gt; Restablecer rotación de la vista)</translation>
-    </message>
-    <message>
         <source>Drag to turn the view, Shift snaps to 15 degrees. Esc or Reset View turns it upright. The image does not change.</source>
         <translation>Arrastre para girar la vista; Mayús ajusta en pasos de 15 grados. Esc o Restablecer vista la pone derecha. La imagen no cambia.</translation>
     </message>
@@ -38112,10 +38112,6 @@ El ajuste propio de cada elemento en el menú Vista sigue aplicándose.</transla
     <message>
         <source>Finishing page %1 of %2...</source>
         <translation>Finalizando la página %1 de %2...</translation>
-    </message>
-    <message>
-        <source>Inside keeps this stroke within the line&apos;s Weight. Choose Center or Outside under Align in Shape Appearance to make the line thicker.</source>
-        <translation>Interior mantiene este trazo dentro del Grosor de la línea. Elija Centro o Exterior en Alinear, en Aspecto de la forma, para que la línea sea más gruesa.</translation>
     </message>
     <message>
         <source>Width of the layer</source>
@@ -40065,6 +40061,22 @@ Y: %2
     <message>
         <source>Bows the side on the right of every star point; below 0 it curves inward</source>
         <translation>Curva el lado derecho de cada punta de la estrella; por debajo de 0 se curva hacia dentro</translation>
+    </message>
+    <message>
+        <source>Turn the view upright again (View &gt; Rotate View &gt; Reset View Rotation)</source>
+        <translation>Volver a poner la vista derecha (Vista &gt; Rotar vista &gt; Restablecer rotación de la vista)</translation>
+    </message>
+    <message>
+        <source>What&apos;s &amp;New</source>
+        <translation>&amp;Novedades</translation>
+    </message>
+    <message>
+        <source>Show What&apos;s New after an update</source>
+        <translation>Mostrar Novedades después de una actualización</translation>
+    </message>
+    <message>
+        <source>Shows the release notes once, the first time a newer version of Patchy starts. Help &gt; What&apos;s New opens them at any time.</source>
+        <translation>Muestra las notas de versión una vez, la primera vez que se inicia una versión más reciente de Patchy. Ayuda &gt; Novedades las abre en cualquier momento.</translation>
     </message>
 </context>
 <context>

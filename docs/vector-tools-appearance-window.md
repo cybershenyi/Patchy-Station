@@ -36,7 +36,10 @@ Rules, each pinned in `tests/ui/shape_appearance_panel_tests.cpp`:
   `refresh_color_buttons` calls `sync()` too, after a Color panel drag ends); a changed key builds a
   new page from the layers (the rows depend on the target: gradient rows, a line's rows, the
   batch summary, the Fill Layer Settings title), keeps the scroll position, and grows the window
-  only when the page needs it. Fields are never refilled in place.
+  only when the page needs it. Fields are never refilled in place by the window; the one row
+  that sets fields itself is the Polygon section's Radius and Inner radius, whose maximum and
+  shown value follow the shape after each of the page's own edits
+  ([vector-tools-polygons.md](vector-tools-polygons.md#radius-fields-show-what-is-drawn)).
 - **Row styles never name the host.** The rows are built into the modal dialog and into the
   window's page, so a style rule for a row selects the row's own widget (a property or its
   object name) and is appended to the host's sheet. A rule that begins
@@ -74,6 +77,10 @@ Rules, each pinned in `tests/ui/shape_appearance_panel_tests.cpp`:
   `finish_pending_shape_appearance_edit()`, which every history, selection, document and tab
   transition already calls; the edit lock and the first preview of a gradient handle drag end it
   too. The document never holds a change that is not in history, so there is nothing to restore.
+  The options bar's number fields run the same way with a run of their own
+  (`queue_shape_appearance_edit`, GitHub #822,
+  [options-bar-shape-rows.md](options-bar-shape-rows.md#shape-tool-rows)); starting either
+  run ends the other first.
 - **Each run carries its own edits.** When a run ends the page is rebased
   (`ShapeAppearanceBody::rebase`): the edits captured so far are dropped and later ones are
   captured against the layers as they are now, so a run replays only its own operations.

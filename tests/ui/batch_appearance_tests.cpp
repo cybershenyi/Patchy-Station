@@ -17,6 +17,7 @@
 #include <QCheckBox>
 #include <QDialog>
 #include <QDoubleSpinBox>
+#include <QElapsedTimer>
 #include <QComboBox>
 #include <QGroupBox>
 #include <QItemSelectionModel>
@@ -39,6 +40,7 @@
 #include <atomic>
 #include <array>
 #include <cstdint>
+#include <cstdio>
 #include <cmath>
 #include <numbers>
 #include <chrono>
@@ -1785,7 +1787,7 @@ void ui_star_inner_radius_and_curves_edit_in_properties_and_shape_appearance() {
     if (inner == nullptr || left == nullptr || right == nullptr || inner_row == nullptr || curve_row == nullptr) return;
     CHECK(!inner_row->isHidden() && inner_row->isEnabled() && !curve_row->isHidden() && curve_row->isEnabled());
     CHECK(inner->value() == 0.0 && left->value() == 0 && right->value() == 0);
-    CHECK(left->minimum() == -100 && left->maximum() == 100 && right->minimum() == -100 && right->maximum() == 100);
+    CHECK(left->minimum() == -200 && left->maximum() == 200 && right->minimum() == -200 && right->maximum() == 200);
     // The Polygon bar keeps its three fields: the new values have none there.
     CHECK(window.findChild<QWidget*>(QStringLiteral("polygonInnerRadiusSpin")) == nullptr);
 
@@ -3027,6 +3029,704 @@ void ui_shape_appearance_preview_shows_only_finished_renders() {
   canvas->set_vector_preview_enabled(false);
 }
 
+// A label of the options bar (they show without their colon).
+QLabel* options_bar_label(MainWindow& window, const QString& text) {
+  for (auto* label : window.findChildren<QLabel*>()) {
+    if (label->isVisible() && label->text() == text && label->property("optionLabel").toBool()) return label;
+  }
+  CHECK(false);
+  return nullptr;
+}
+
+// GitHub #822: a scrub of the Line bar's Weight label changed the field at once, but the
+// selected line kept its old thickness until the drag paused for a quarter second. Every
+// value now shows on the line as it arrives, and the whole scrub is still one undo step.
+void ui_options_bar_line_weight_scrub_updates_the_line_live() {
+  SettingsValueRestorer arrow_start_setting(QStringLiteral("tools/lineArrowStart"));
+  SettingsValueRestorer arrow_end_setting(QStringLiteral("tools/lineArrowEnd"));
+  VectorSettingsGuard guard;
+  MainWindow window; show_window(window);
+  auto* canvas = require_canvas(window);
+  auto& doc = MainWindowTestAccess::document(window);
+  const auto id = doc.allocate_layer_id();
+  const double y = doc.height() / 2.0;
+  doc.add_layer(stroked_line_layer(id, doc, doc.width() * 0.25, doc.width() * 0.75, y, 4, false, 0,
+                                   VectorStrokeAlignment::Center));
+  require_action_by_text(window, QStringLiteral("Line"))->trigger();
+  select_batch_layers(window, {id});
+  canvas->zoom_to_document_rect(QRect(static_cast<int>(doc.width() * 0.2), static_cast<int>(y) - 90,
+                                      static_cast<int>(doc.width() * 0.6), 180));
+  QApplication::processEvents();
+  auto* weight = field<QDoubleSpinBox>(window, "vectorLineWeightSpin");
+  auto* label = options_bar_label(window, QStringLiteral("Weight"));
+  if (weight == nullptr || label == nullptr) return;
+  CHECK(weight->value() == 4);
+  int finished = 0;
+  QObject::connect(weight, &QAbstractSpinBox::editingFinished, weight, [&finished] { ++finished; });
+
+  std::vector<std::pair<QImage, QString>> frames;
+  // What a repaint shows from the layers the document holds right now.
+  const auto frame = [&](const QString& what) {
+    canvas->document_changed();
+    frames.emplace_back(canvas->grab().toImage(),
+                        QStringLiteral("%1\nWeight field %2, line %3 px")
+                            .arg(what)
+                            .arg(weight->value())
+                            .arg(line_params(doc, id).line_weight));
+  };
+  const auto before = MainWindowTestAccess::active_session_undo_depth(window);
+  const int drag_start = QApplication::startDragDistance();
+  const auto origin = label->rect().center();
+  std::vector<double> field_values, line_weights;
+  std::vector<std::size_t> depths;
+  QElapsedTimer scrub_timer;
+  frame(QStringLiteral("before the scrub"));
+  send_mouse(*label, QEvent::MouseButtonPress, origin, Qt::LeftButton, Qt::LeftButton);
+  scrub_timer.start();
+  for (const int travel : {8, 16, 26, 38, 30, 18}) {
+    // One pointer move of the drag; the events it queued run, and nothing waits.
+    send_mouse(*label, QEvent::MouseMove, origin + QPoint(drag_start + travel, 0), Qt::NoButton, Qt::LeftButton);
+    field_values.push_back(weight->value());
+    line_weights.push_back(line_params(doc, id).line_weight);
+    depths.push_back(MainWindowTestAccess::active_session_undo_depth(window));
+    frame(QStringLiteral("mid-drag"));
+  }
+  const auto scrub_ms = scrub_timer.elapsed();
+  send_mouse(*label, QEvent::MouseButtonRelease, origin + QPoint(drag_start + 18, 0), Qt::LeftButton, Qt::NoButton);
+  frame(QStringLiteral("released"));
+  // Saved before any check, so a run on code without the fix still shows the drag.
+  save_frame_strip("ui_822_line_weight_scrub_frames", frames);
+  std::printf("[INFO] #822 scrub: 6 moves in %lld ms; field / line:", static_cast<long long>(scrub_ms));
+  for (std::size_t step = 0; step < field_values.size(); ++step) {
+    std::printf(" %.1f/%.1f", field_values[step], line_weights[step]);
+  }
+  std::printf("; undo depth %zu -> %zu\n", before, MainWindowTestAccess::active_session_undo_depth(window));
+
+  // The field followed the pointer, up and back down, and the line followed the field at
+  // every move: no pause was needed.
+  CHECK(field_values.size() == 6);
+  CHECK(field_values[0] > 4 && field_values[3] > field_values[0] && field_values[5] < field_values[3]);
+  for (std::size_t step = 0; step < field_values.size(); ++step) {
+    CHECK(line_weights[step] == field_values[step]);
+    CHECK(depths[step] == before + 1);  // the step is recorded with the first value, once
+  }
+  CHECK(raster_matches_vector(doc, id));
+  // The release ends the gesture: one editingFinished, one undo step for the whole drag.
+  CHECK(finished == 1);
+  const double scrubbed = weight->value();
+  CHECK(line_params(doc, id).line_weight == scrubbed);
+  CHECK(MainWindowTestAccess::active_session_undo_depth(window) == before + 1);
+  process_events_for(400);  // nothing lands later
+  CHECK(line_params(doc, id).line_weight == scrubbed);
+  CHECK(MainWindowTestAccess::active_session_undo_depth(window) == before + 1);
+  MainWindowTestAccess::undo(window);
+  QApplication::processEvents();
+  CHECK(line_params(doc, id).line_weight == 4 && weight->value() == 4);
+  CHECK(raster_matches_vector(doc, id));
+  MainWindowTestAccess::redo(window);
+  QApplication::processEvents();
+  CHECK(line_params(doc, id).line_weight == scrubbed && weight->value() == scrubbed);
+
+  // A pause in the middle of a drag does not split it: the button is still down.
+  const auto paused_before = MainWindowTestAccess::active_session_undo_depth(window);
+  send_mouse(*label, QEvent::MouseButtonPress, origin, Qt::LeftButton, Qt::LeftButton);
+  send_mouse(*label, QEvent::MouseMove, origin + QPoint(drag_start + 10, 0), Qt::NoButton, Qt::LeftButton);
+  const double paused_at = weight->value();
+  CHECK(line_params(doc, id).line_weight == paused_at);
+  process_events_for(450);
+  CHECK(MainWindowTestAccess::active_session_undo_depth(window) == paused_before + 1);
+  send_mouse(*label, QEvent::MouseMove, origin + QPoint(drag_start + 24, 0), Qt::NoButton, Qt::LeftButton);
+  CHECK(weight->value() > paused_at && line_params(doc, id).line_weight == weight->value());
+  send_mouse(*label, QEvent::MouseButtonRelease, origin + QPoint(drag_start + 24, 0), Qt::LeftButton, Qt::NoButton);
+  CHECK(MainWindowTestAccess::active_session_undo_depth(window) == paused_before + 1);
+  MainWindowTestAccess::undo(window);
+  QApplication::processEvents();
+  CHECK(line_params(doc, id).line_weight == scrubbed);
+
+  // Arrow steps and typed digits (values set one after another, no events in between): the
+  // first shows at once, the rest by the end of the event-loop pass, and they are one step
+  // once no value has arrived for a quarter second.
+  const auto stepped_before = MainWindowTestAccess::active_session_undo_depth(window);
+  weight->setValue(20);
+  CHECK(line_params(doc, id).line_weight == 20);
+  weight->setValue(21);
+  weight->setValue(22);
+  CHECK(line_params(doc, id).line_weight == 20);  // one bake an event-loop pass: 21 is skipped
+  QApplication::processEvents();
+  CHECK(line_params(doc, id).line_weight == 22);
+  CHECK(MainWindowTestAccess::active_session_undo_depth(window) == stepped_before + 1);
+  process_events_for(400);
+  CHECK(line_params(doc, id).line_weight == 22 && raster_matches_vector(doc, id));
+  CHECK(MainWindowTestAccess::active_session_undo_depth(window) == stepped_before + 1);
+  // After that pause the next value is a new step.
+  weight->setValue(30);
+  CHECK(line_params(doc, id).line_weight == 30);
+  CHECK(MainWindowTestAccess::active_session_undo_depth(window) == stepped_before + 2);
+  // Undo in the middle of a gesture takes the whole gesture back, and nothing lands after it.
+  weight->setValue(31);
+  MainWindowTestAccess::undo(window);
+  CHECK(line_params(doc, id).line_weight == 22);
+  process_events_for(400);
+  CHECK(line_params(doc, id).line_weight == 22 && weight->value() == 22);
+  CHECK(MainWindowTestAccess::active_session_undo_depth(window) == stepped_before + 1);
+
+  // Another layer selected in the middle of a gesture: the value shown stays on the line it
+  // was set on, as one step, and the newly selected line is not touched.
+  const auto other = doc.allocate_layer_id();
+  doc.add_layer(stroked_line_layer(other, doc, doc.width() * 0.25, doc.width() * 0.75, y + 60, 6, false, 0,
+                                   VectorStrokeAlignment::Center));
+  select_batch_layers(window, {id});
+  const auto switched_before = MainWindowTestAccess::active_session_undo_depth(window);
+  weight->setValue(40);
+  weight->setValue(41);  // recorded for the end of the pass
+  select_batch_layers(window, {other});
+  CHECK(line_params(doc, id).line_weight == 41 && line_params(doc, other).line_weight == 6);
+  CHECK(weight->value() == 6);
+  process_events_for(400);
+  CHECK(line_params(doc, id).line_weight == 41 && line_params(doc, other).line_weight == 6);
+  CHECK(MainWindowTestAccess::active_session_undo_depth(window) == switched_before + 1);
+}
+
+// GitHub #822: the other bar fields that edit the selected shapes behave like Weight. Stroke
+// width and Rectangle Radius show each value at once, on every selected shape, as one undo
+// step a gesture; a scrub of a Polygon field, which always showed at once, is one step too.
+void ui_options_bar_shape_fields_update_selected_shapes_live() {
+  VectorSettingsGuard guard;
+  SettingsValueRestorer saved_sides(QStringLiteral("tools/polygonSides"));
+  SettingsValueRestorer saved_inset(QStringLiteral("tools/polygonStarInset"));
+  SettingsValueRestorer saved_radius(QStringLiteral("tools/polygonCornerRadius"));
+  MainWindow window; show_window(window);
+  auto& doc = MainWindowTestAccess::document(window);
+  const auto first = doc.allocate_layer_id(), second = doc.allocate_layer_id(), star = doc.allocate_layer_id();
+  doc.add_layer(rectangle(first, 10, 130, {}, {210, 20, 30}));
+  doc.add_layer(rectangle(second, 210, 130, {1, 3, 5, 7}, {10, 180, 40}));
+  doc.add_layer(polygon_layer(star, 380, 5, 0));
+  const auto stroke_width = [&](LayerId id) { return shape_content(doc, id).stroke.width; };
+  const auto radius = [&](LayerId id) { return shape_content(doc, id).origination.front().corner_radii[0]; };
+  const auto depth = [&] { return MainWindowTestAccess::active_session_undo_depth(window); };
+
+  // Stroke width, two rectangles selected: a real scrub of its label.
+  require_action_by_text(window, QStringLiteral("Rect"))->trigger();
+  select_batch_layers(window, {first, second});
+  QApplication::processEvents();
+  auto* stroke_spin = field<QDoubleSpinBox>(window, "vectorStrokeWidthSpin");
+  auto* stroke_label = field<QLabel>(window, "vectorStrokeWidthLabel");
+  if (stroke_spin == nullptr || stroke_label == nullptr) return;
+  const int drag_start = QApplication::startDragDistance();
+  const auto before = depth();
+  const auto scrub = [&](QLabel& label, const std::vector<int>& travels, const std::function<void()>& each) {
+    const auto origin = label.rect().center();
+    send_mouse(label, QEvent::MouseButtonPress, origin, Qt::LeftButton, Qt::LeftButton);
+    for (const int travel : travels) {
+      send_mouse(label, QEvent::MouseMove, origin + QPoint(drag_start + travel, 0), Qt::NoButton, Qt::LeftButton);
+      each();
+    }
+    send_mouse(label, QEvent::MouseButtonRelease, origin + QPoint(drag_start + travels.back(), 0), Qt::LeftButton,
+               Qt::NoButton);
+  };
+  int stroke_steps = 0;
+  scrub(*stroke_label, {6, 12, 20, 14}, [&] {
+    ++stroke_steps;
+    CHECK(stroke_spin->value() != static_cast<double>(first));
+    CHECK(stroke_width(first) == stroke_spin->value() && stroke_width(second) == stroke_spin->value());
+    CHECK(depth() == before + 1);
+  });
+  CHECK(stroke_steps == 4);
+  const double stroked = stroke_spin->value();
+  CHECK(stroke_width(first) == stroked && stroke_width(second) == stroked);
+  CHECK(raster_matches_vector(doc, first) && raster_matches_vector(doc, second));
+  CHECK(depth() == before + 1);
+  process_events_for(400);
+  CHECK(depth() == before + 1);
+  MainWindowTestAccess::undo(window);
+  QApplication::processEvents();
+  // One step back: each rectangle has its own width again (the fixture's is its id).
+  CHECK(stroke_width(first) == static_cast<double>(first) && stroke_width(second) == static_cast<double>(second));
+  CHECK(depth() == before);
+
+  // A scrub down to 0 and back up only switches the stroke on the way: at 0 each shape
+  // keeps the width it had, as a typed 0 always did.
+  select_batch_layers(window, {first, second});  // Undo left only the active one selected
+  stroke_spin->setValue(9);
+  CHECK(stroke_width(first) == 9 && stroke_width(second) == 9);
+  stroke_spin->setValue(0);
+  QApplication::processEvents();
+  CHECK(!shape_content(doc, first).stroke.enabled && !shape_content(doc, second).stroke.enabled);
+  CHECK(stroke_width(first) == static_cast<double>(first) && stroke_width(second) == static_cast<double>(second));
+  QMetaObject::invokeMethod(stroke_spin, "editingFinished", Qt::DirectConnection);
+  CHECK(depth() == before + 1);
+  MainWindowTestAccess::undo(window);
+  QApplication::processEvents();
+  CHECK(shape_content(doc, first).stroke.enabled && shape_content(doc, second).stroke.enabled && depth() == before);
+
+  // Rectangle Radius: held arrow steps.
+  select_batch_layers(window, {first, second});
+  auto* radius_spin = field<QSpinBox>(window, "shapeCornerRadiusSpin");
+  if (radius_spin == nullptr) return;
+  for (const int value : {8, 9, 10, 11}) {
+    radius_spin->setValue(value);
+    QApplication::processEvents();
+    CHECK(radius(first) == value && radius(second) == value);
+    CHECK(depth() == before + 1);
+  }
+  QMetaObject::invokeMethod(radius_spin, "editingFinished", Qt::DirectConnection);
+  CHECK(radius(first) == 11 && radius(second) == 11 && depth() == before + 1);
+  CHECK(raster_matches_vector(doc, first) && raster_matches_vector(doc, second));
+  MainWindowTestAccess::undo(window);
+  QApplication::processEvents();
+  CHECK(radius(first) == 0 && radius(second) == 1 && depth() == before);
+  for (const auto corner : shape_content(doc, second).origination.front().corner_radii) CHECK(corner != 11);
+
+  // Polygon Sides: a scrub of its label.
+  require_action(window, "toolPolygonAction")->trigger();
+  select_batch_layers(window, {star});
+  QApplication::processEvents();
+  auto* sides_spin = field<QSpinBox>(window, "polygonSidesSpin");
+  auto* sides_label = options_bar_label(window, QStringLiteral("Sides"));
+  if (sides_spin == nullptr || sides_label == nullptr) return;
+  CHECK(sides_spin->value() == 5);
+  const auto sides = [&] { return shape_content(doc, star).origination.front().polygon_sides; };
+  const auto polygon_before = depth();
+  int side_steps = 0;
+  scrub(*sides_label, {2, 4, 7, 5}, [&] {
+    ++side_steps;
+    CHECK(sides_spin->value() > 5 && sides() == sides_spin->value());
+    CHECK(depth() == polygon_before + 1);
+  });
+  CHECK(side_steps == 4);
+  const int scrubbed_sides = sides_spin->value();
+  CHECK(sides() == scrubbed_sides && raster_matches_vector(doc, star));
+  std::printf("[INFO] #822 Sides scrub: 5 -> %d, undo depth %zu -> %zu\n", scrubbed_sides, polygon_before, depth());
+  CHECK(depth() == polygon_before + 1);
+  MainWindowTestAccess::undo(window);
+  QApplication::processEvents();
+  CHECK(sides() == 5 && depth() == polygon_before);
+  // Separate clicks of the stepper stay separate steps.
+  sides_spin->setValue(6);
+  process_events_for(400);
+  sides_spin->setValue(7);
+  CHECK(sides() == 7 && depth() == polygon_before + 2);
+}
+
+// GitHub #822: showing every value must not make a scrub drag on a heavy selection. Three
+// shapes covering most of a 4000 x 3000 canvas (a gradient fill, a pattern fill, a solid
+// fill with a drop shadow), all selected, Stroke width stepped: the bakes run on a worker,
+// so a value costs the field next to nothing, and values that arrive faster than they bake
+// are skipped, not queued. Prints the timings.
+void ui_options_bar_shape_scrub_heavy_selection_timing() {
+  VectorSettingsGuard guard;
+  MainWindow window; show_window(window);
+  MainWindowTestAccess::create_document(window, 4000, 3000);
+  QApplication::processEvents();
+  auto* canvas = require_canvas(window);
+  canvas->set_zoom(0.1);
+  auto& doc = MainWindowTestAccess::document(window);
+  PatternResource tile;
+  tile.id = generate_pattern_uuid(); tile.name = "Scrub tile";
+  tile.tile = solid_pixels(256, 256, PixelFormat::rgba8(), QColor(30, 140, 60));
+  tile.provenance = PatternProvenance::Authored;
+  doc.metadata().patterns.adopt(tile);
+  const auto big = [&](LayerId id, double left, double top, const std::function<void(VectorShapeContent&)>& paint) {
+    Layer layer(id, "Big " + std::to_string(id), PixelBuffer());
+    LiveShapeParams params;
+    params.kind = LiveShapeKind::Rectangle;
+    params.left = left; params.top = top; params.right = left + 3400; params.bottom = top + 2400;
+    params.index = 0;
+    populate_live_shape_box_corners(params);
+    VectorShapeContent content;
+    content.path.subpaths = generate_live_shape_subpaths(params);
+    content.origination.push_back(params);
+    content.stroke.enabled = true; content.stroke.width = 4;
+    content.stroke.content.kind = VectorFillKind::Solid; content.stroke.content.color = {20, 20, 20};
+    paint(content);
+    layer.set_vector_shape(std::move(content));
+    layer.metadata()[kLayerMetadataVectorShape] = "1";
+    update_vector_shape_raster(layer, Rect::from_size(doc.width(), doc.height()), &doc.metadata().patterns);
+    return layer;
+  };
+  const auto gradient = doc.allocate_layer_id(), pattern = doc.allocate_layer_id(), styled = doc.allocate_layer_id();
+  doc.add_layer(big(gradient, 100, 100, [](VectorShapeContent& content) {
+    content.fill.kind = VectorFillKind::Gradient;
+    content.fill.gradient.color_stops = {{0.0F, {230, 60, 40}}, {1.0F, {40, 80, 220}}};
+    content.fill.gradient.alpha_stops = {{0.0F, 1.0F}, {1.0F, 1.0F}};
+  }));
+  doc.add_layer(big(pattern, 300, 300, [&](VectorShapeContent& content) {
+    content.fill.kind = VectorFillKind::Pattern;
+    content.fill.pattern_id = tile.id; content.fill.pattern_name = tile.name;
+  }));
+  {
+    auto layer = big(styled, 500, 500, [](VectorShapeContent& content) {
+      content.fill.kind = VectorFillKind::Solid; content.fill.color = {240, 200, 60};
+    });
+    LayerDropShadow shadow; shadow.enabled = true; shadow.size = 24; shadow.distance = 20;
+    layer.layer_style().drop_shadows = {shadow};
+    doc.add_layer(std::move(layer));
+  }
+  require_action_by_text(window, QStringLiteral("Rect"))->trigger();
+  select_batch_layers(window, {gradient, pattern, styled});
+  QApplication::processEvents();
+  (void)process_events_until([&] { return canvas->render_settled(); }, 30000);
+  auto* stroke_spin = field<QDoubleSpinBox>(window, "vectorStrokeWidthSpin");
+  if (stroke_spin == nullptr) return;
+  const auto width_of = [&](LayerId id) { return shape_content(doc, id).stroke.width; };
+  const auto before = MainWindowTestAccess::active_session_undo_depth(window);
+
+  // The first value records the undo step at once; the pixels come from a worker, so the
+  // layers still hold the old width when the field's handler returns.
+  QElapsedTimer timer;
+  timer.start();
+  stroke_spin->setValue(7);
+  qint64 slowest_value_ms = timer.elapsed();
+  CHECK(MainWindowTestAccess::active_session_undo_depth(window) == before + 1);
+  CHECK(width_of(gradient) == 4 && width_of(pattern) == 4 && width_of(styled) == 4);
+  // Values one event-loop pass apart, as a scrub delivers them: none waits for a bake, a
+  // finished bake lands while newer values wait, and the newest lands last.
+  constexpr int kSteps = 12;
+  std::vector<double> landed;
+  QElapsedTimer scrub;
+  scrub.start();
+  for (int step = 1; step <= kSteps; ++step) {
+    timer.restart();
+    stroke_spin->setValue(7 + step * 3);
+    slowest_value_ms = std::max(slowest_value_ms, timer.elapsed());
+    process_events_for(120);
+    if (landed.empty() || landed.back() != width_of(gradient)) landed.push_back(width_of(gradient));
+    CHECK(width_of(pattern) == width_of(gradient) && width_of(styled) == width_of(gradient));
+  }
+  const double last = 7 + kSteps * 3;
+  CHECK(process_events_until([&] { return width_of(gradient) == last; }, 30000));
+  const auto settled_ms = scrub.elapsed();
+  CHECK(width_of(pattern) == last && width_of(styled) == last);
+  CHECK(std::is_sorted(landed.begin(), landed.end()));
+  CHECK(raster_matches_vector(doc, gradient) && raster_matches_vector(doc, pattern) &&
+        raster_matches_vector(doc, styled));
+  CHECK(MainWindowTestAccess::active_session_undo_depth(window) == before + 1);
+
+  QMetaObject::invokeMethod(stroke_spin, "editingFinished", Qt::DirectConnection);
+  CHECK(width_of(gradient) == last);
+  CHECK(MainWindowTestAccess::active_session_undo_depth(window) == before + 1);
+
+  // A value typed and the field left before its bake is done: the end of the gesture bakes
+  // it, once, and nothing lands afterwards.
+  stroke_spin->setValue(60);
+  CHECK(width_of(gradient) == last);
+  CHECK(MainWindowTestAccess::active_session_undo_depth(window) == before + 2);
+  timer.restart();
+  QMetaObject::invokeMethod(stroke_spin, "editingFinished", Qt::DirectConnection);
+  const auto finish_ms = timer.elapsed();
+  CHECK(width_of(gradient) == 60 && width_of(pattern) == 60 && width_of(styled) == 60);
+  CHECK(raster_matches_vector(doc, gradient) && raster_matches_vector(doc, pattern) &&
+        raster_matches_vector(doc, styled));
+  process_events_for(300);
+  CHECK(width_of(gradient) == 60 && raster_matches_vector(doc, gradient));
+  CHECK(MainWindowTestAccess::active_session_undo_depth(window) == before + 2);
+  std::printf("[TIMING] #822 heavy scrub, 3 shapes of 3400x2400 on 4000x3000 (gradient, pattern, drop shadow): "
+              "slowest value %lld ms on the UI thread, %zu of %d values shown on the way, all shown %lld ms after "
+              "the first, one bake at the end of a gesture %lld ms\n",
+              static_cast<long long>(slowest_value_ms), landed.size(), kSteps + 1,
+              static_cast<long long>(settled_ms), static_cast<long long>(finish_ms));
+  // A value costs the field a small part of what baking it costs.
+  CHECK(slowest_value_ms <= std::max<qint64>(finish_ms / 2, 60));
+  MainWindowTestAccess::undo(window);
+  QApplication::processEvents();
+  CHECK(width_of(gradient) == last && width_of(pattern) == last && width_of(styled) == last);
+  CHECK(raster_matches_vector(doc, gradient));
+  // Undo while a bake is running takes the whole gesture back, and the bake never lands.
+  stroke_spin->setValue(20);
+  CHECK(MainWindowTestAccess::active_session_undo_depth(window) == before + 2);
+  MainWindowTestAccess::undo(window);
+  CHECK(width_of(gradient) == last);
+  process_events_for(1500);
+  CHECK(width_of(gradient) == last && width_of(pattern) == last && width_of(styled) == last);
+  CHECK(raster_matches_vector(doc, gradient));
+  CHECK(MainWindowTestAccess::active_session_undo_depth(window) == before + 1);
+  MainWindowTestAccess::undo(window);
+  QApplication::processEvents();
+  CHECK(width_of(gradient) == 4 && width_of(pattern) == 4 && width_of(styled) == 4);
+  CHECK(raster_matches_vector(doc, gradient));
+}
+
+// GitHub #822 follow-up: the size fields (the bar's W and H, the Style row's pair behind
+// them, the Properties panel's X / Y / W / H) changed at once, but the shape was resized only
+// when the drag paused for a quarter second. Every value now shows on the shape as it
+// arrives, always scaled from the shape as the gesture found it, and a gesture is one
+// "Shape size" undo step.
+void ui_shape_size_fields_resize_the_shape_live() {
+  VectorSettingsGuard guard;
+  MainWindow window; show_window(window);
+  auto* canvas = require_canvas(window);
+  auto& doc = MainWindowTestAccess::document(window);
+  const auto id = doc.allocate_layer_id(), other = doc.allocate_layer_id();
+  doc.add_layer(rectangle(id, 60, 200, {8, 8, 8, 8}, {40, 90, 200}));  // 200 x 80 at 60, 20
+  doc.add_layer(rectangle(other, 330, 100, {}, {200, 60, 40}));
+  require_action_by_text(window, QStringLiteral("Line"))->trigger();  // its bar shows W [link] H
+  select_batch_layers(window, {id});
+  canvas->zoom_to_document_rect(QRect(20, 0, 420, 130));
+  QApplication::processEvents();
+  auto* width = field<QDoubleSpinBox>(window, "vectorShapeWidthSpin");
+  auto* height = field<QDoubleSpinBox>(window, "vectorShapeHeightSpin");
+  auto* link = field<QPushButton>(window, "vectorShapeLinkSizeButton");
+  auto* label = options_bar_label(window, QStringLiteral("W"));
+  if (width == nullptr || height == nullptr || link == nullptr || label == nullptr) return;
+  CHECK(width->isVisible() && width->value() == 200 && height->value() == 80);
+  const auto box = [&](LayerId layer) { return *shape_content(doc, layer).path.bounds(); };
+  const auto box_width = [&](LayerId layer) { return box(layer).right - box(layer).left; };
+  const auto box_height = [&](LayerId layer) { return box(layer).bottom - box(layer).top; };
+  const auto depth = [&] { return MainWindowTestAccess::active_session_undo_depth(window); };
+  const Layer original = *std::as_const(doc).find_layer(id);
+  int finished = 0;
+  QObject::connect(width, &QAbstractSpinBox::editingFinished, width, [&finished] { ++finished; });
+
+  std::vector<std::pair<QImage, QString>> frames;
+  const auto frame = [&](const QString& what) {
+    canvas->document_changed();
+    frames.emplace_back(canvas->grab().toImage(), QStringLiteral("%1\nW field %2, shape %3 px wide")
+                                                      .arg(what)
+                                                      .arg(width->value())
+                                                      .arg(box_width(id)));
+  };
+  const auto before = depth();
+  const int drag_start = QApplication::startDragDistance();
+  const auto origin = label->rect().center();
+  std::vector<double> field_values, shape_widths;
+  std::vector<std::size_t> depths;
+  frame(QStringLiteral("before the scrub"));
+  send_mouse(*label, QEvent::MouseButtonPress, origin, Qt::LeftButton, Qt::LeftButton);
+  for (const int travel : {20, 50, 90, 130, 80, 40}) {
+    send_mouse(*label, QEvent::MouseMove, origin + QPoint(drag_start + travel, 0), Qt::NoButton, Qt::LeftButton);
+    field_values.push_back(width->value());
+    shape_widths.push_back(box_width(id));
+    depths.push_back(depth());
+    frame(QStringLiteral("mid-drag"));
+  }
+  // Back where the drag began, still held: the shape is the one the gesture found, to the
+  // last digit. Each value scales that shape, never the previous value's.
+  send_mouse(*label, QEvent::MouseMove, origin, Qt::NoButton, Qt::LeftButton);
+  const double back_field = width->value();
+  const bool back_exact = shape_content(doc, id).path == original.vector_shape()->path &&
+                          shape_content(doc, id).origination == original.vector_shape()->origination;
+  const bool back_pixels = same_layer_content(*std::as_const(doc).find_layer(id), original);
+  send_mouse(*label, QEvent::MouseMove, origin + QPoint(drag_start + 60, 0), Qt::NoButton, Qt::LeftButton);
+  send_mouse(*label, QEvent::MouseButtonRelease, origin + QPoint(drag_start + 60, 0), Qt::LeftButton, Qt::NoButton);
+  frame(QStringLiteral("released"));
+  // Saved before any check, so a run on code without the fix still shows the drag.
+  save_frame_strip("ui_822_size_scrub_frames", frames);
+  std::printf("[INFO] #822 size scrub: W field / shape width:");
+  for (std::size_t step = 0; step < field_values.size(); ++step) {
+    std::printf(" %.1f/%.1f", field_values[step], shape_widths[step]);
+  }
+  std::printf("; undo depth %zu -> %zu\n", before, depth());
+
+  CHECK(field_values.size() == 6 && field_values[3] > field_values[0] && field_values[5] < field_values[3]);
+  for (std::size_t step = 0; step < field_values.size(); ++step) {
+    CHECK(std::abs(shape_widths[step] - field_values[step]) < 1e-6);
+    CHECK(depths[step] == before + 1);  // the step is recorded with the first value, once
+  }
+  CHECK(back_field == 200 && back_exact && back_pixels);
+  CHECK(finished == 1);
+  const double scrubbed = width->value();
+  CHECK(scrubbed > 200 && scrubbed < field_values[3]);
+  CHECK(std::abs(box_width(id) - scrubbed) < 1e-6 && std::abs(box_height(id) - 80) < 1e-6);
+  CHECK(std::abs(box(id).left - 60) < 1e-6 && std::abs(box(id).top - 20) < 1e-6);  // about its top-left
+  CHECK(raster_matches_vector(doc, id));
+  // Still a live rounded rectangle, and its corners are the 8 px ones scaled once, from the
+  // start to this width, not once for every size the drag passed.
+  {
+    auto once = original.vector_shape()->origination.front();
+    scale_live_shape_params(once, scrubbed / 200.0, 1.0, 60.0 - 60.0 * scrubbed / 200.0, 0.0);
+    CHECK(shape_content(doc, id).origination.size() == 1);
+    const auto& now = shape_content(doc, id).origination.front();
+    CHECK(now.kind == LiveShapeKind::RoundedRectangle && now.corner_radii[0] > 8.0);
+    CHECK(std::abs(now.corner_radii[0] - once.corner_radii[0]) < 1e-9);
+  }
+  CHECK(depth() == before + 1);
+  process_events_for(400);  // nothing lands later
+  CHECK(std::abs(box_width(id) - scrubbed) < 1e-6 && depth() == before + 1);
+  MainWindowTestAccess::undo(window);
+  QApplication::processEvents();
+  CHECK(shape_content(doc, id).path == original.vector_shape()->path && width->value() == 200);
+  MainWindowTestAccess::redo(window);
+  QApplication::processEvents();
+  CHECK(std::abs(box_width(id) - scrubbed) < 1e-6 && width->value() == scrubbed);
+  MainWindowTestAccess::undo(window);
+  QApplication::processEvents();
+
+  // A rest in the middle of a drag does not split it.
+  send_mouse(*label, QEvent::MouseButtonPress, origin, Qt::LeftButton, Qt::LeftButton);
+  send_mouse(*label, QEvent::MouseMove, origin + QPoint(drag_start + 10, 0), Qt::NoButton, Qt::LeftButton);
+  CHECK(std::abs(box_width(id) - width->value()) < 1e-6);
+  process_events_for(450);
+  CHECK(depth() == before + 1);
+  const double rested_at = width->value();
+  send_mouse(*label, QEvent::MouseMove, origin + QPoint(drag_start + 30, 0), Qt::NoButton, Qt::LeftButton);
+  send_mouse(*label, QEvent::MouseButtonRelease, origin + QPoint(drag_start + 30, 0), Qt::LeftButton, Qt::NoButton);
+  CHECK(width->value() > rested_at && std::abs(box_width(id) - width->value()) < 1e-6 && depth() == before + 1);
+  MainWindowTestAccess::undo(window);
+  QApplication::processEvents();
+  CHECK(depth() == before && box_width(id) == 200);
+
+  // Linked: typed digits (values one after another) keep the proportion of the shape the
+  // gesture began with, 200 : 80, and are one step. The first shows at once, a later one
+  // when the event-loop pass ends.
+  link->click();
+  CHECK(link->isChecked());
+  width->setValue(300);
+  CHECK(std::abs(box_width(id) - 300) < 1e-6 && std::abs(box_height(id) - 120) < 1e-6);
+  width->setValue(275);
+  width->setValue(250);
+  CHECK(std::abs(box_width(id) - 300) < 1e-6);  // one bake an event-loop pass: 275 is skipped
+  QApplication::processEvents();
+  CHECK(std::abs(box_width(id) - 250) < 1e-6 && std::abs(box_height(id) - 100) < 1e-6);
+  CHECK(height->value() == 100 && depth() == before + 1);
+  QMetaObject::invokeMethod(width, "editingFinished", Qt::DirectConnection);
+  CHECK(depth() == before + 1 && raster_matches_vector(doc, id));
+  link->click();
+  CHECK(!link->isChecked());
+
+  // The Properties panel's X: the shape moves with each value, one step.
+  MainWindowTestAccess::show_panel(window, QStringLiteral("propertiesDock"));
+  QApplication::processEvents();
+  auto* x = field<QDoubleSpinBox>(window, "propertiesShapeXSpin");
+  auto* properties_width = field<QDoubleSpinBox>(window, "propertiesShapeWidthSpin");
+  if (x == nullptr || properties_width == nullptr) return;
+  CHECK(x->value() == 60 && properties_width->value() == 250);
+  x->setValue(100);
+  CHECK(std::abs(box(id).left - 100) < 1e-6 && std::abs(box_width(id) - 250) < 1e-6);
+  CHECK(depth() == before + 2);
+  x->setValue(140);
+  QApplication::processEvents();
+  CHECK(std::abs(box(id).left - 140) < 1e-6 && std::abs(box(id).right - 390) < 1e-6);
+  process_events_for(400);  // a quarter second without a value ends the gesture
+  CHECK(std::abs(box(id).left - 140) < 1e-6 && depth() == before + 2);
+  // Its W, after that pause, is the next step.
+  properties_width->setValue(200);
+  CHECK(std::abs(box_width(id) - 200) < 1e-6 && std::abs(box(id).left - 140) < 1e-6);
+  CHECK(width->value() == 200 && depth() == before + 3);
+
+  // Undo in the middle of a gesture takes the whole gesture back, and nothing lands after it.
+  properties_width->setValue(180);  // recorded for the end of the pass
+  MainWindowTestAccess::undo(window);
+  CHECK(std::abs(box_width(id) - 250) < 1e-6);
+  process_events_for(400);
+  CHECK(std::abs(box_width(id) - 250) < 1e-6 && width->value() == 250 && depth() == before + 2);
+
+  // Another layer selected in the middle of a gesture: the size stays on the shape it was
+  // set on, as one step, and the newly selected shape is not touched.
+  width->setValue(280);
+  width->setValue(290);  // recorded for the end of the pass
+  select_batch_layers(window, {other});
+  CHECK(std::abs(box_width(id) - 290) < 1e-6 && std::abs(box_width(other) - 100) < 1e-6);
+  CHECK(width->value() == 100);
+  process_events_for(400);
+  CHECK(std::abs(box_width(id) - 290) < 1e-6 && std::abs(box_width(other) - 100) < 1e-6);
+  CHECK(depth() == before + 3);
+}
+
+// GitHub #822 follow-up: a size scrub on a large shape must not hold the field. A gradient
+// shape with a drop shadow covering most of a 4000 x 3000 canvas: each size is baked on a
+// worker, sizes that arrive faster than they bake are skipped, and the end of the gesture
+// leaves the last one. Prints the timings.
+void ui_shape_size_scrub_heavy_shape_timing() {
+  VectorSettingsGuard guard;
+  MainWindow window; show_window(window);
+  MainWindowTestAccess::create_document(window, 4000, 3000);
+  QApplication::processEvents();
+  auto* canvas = require_canvas(window);
+  canvas->set_zoom(0.1);
+  auto& doc = MainWindowTestAccess::document(window);
+  const auto id = doc.allocate_layer_id();
+  {
+    Layer layer(id, "Big", PixelBuffer());
+    LiveShapeParams params;
+    params.kind = LiveShapeKind::Rectangle;
+    params.left = 100; params.top = 100; params.right = 3500; params.bottom = 2500;
+    params.index = 0;
+    populate_live_shape_box_corners(params);
+    VectorShapeContent content;
+    content.path.subpaths = generate_live_shape_subpaths(params);
+    content.origination.push_back(params);
+    content.fill.kind = VectorFillKind::Gradient;
+    content.fill.gradient.color_stops = {{0.0F, {230, 60, 40}}, {1.0F, {40, 80, 220}}};
+    content.fill.gradient.alpha_stops = {{0.0F, 1.0F}, {1.0F, 1.0F}};
+    content.stroke.enabled = true; content.stroke.width = 12;
+    content.stroke.content.kind = VectorFillKind::Solid; content.stroke.content.color = {20, 20, 20};
+    layer.set_vector_shape(std::move(content));
+    layer.metadata()[kLayerMetadataVectorShape] = "1";
+    update_vector_shape_raster(layer, Rect::from_size(doc.width(), doc.height()), nullptr);
+    LayerDropShadow shadow; shadow.enabled = true; shadow.size = 24; shadow.distance = 20;
+    layer.layer_style().drop_shadows = {shadow};
+    doc.add_layer(std::move(layer));
+  }
+  require_action_by_text(window, QStringLiteral("Line"))->trigger();
+  select_batch_layers(window, {id});
+  QApplication::processEvents();
+  (void)process_events_until([&] { return canvas->render_settled(); }, 30000);
+  auto* width = field<QDoubleSpinBox>(window, "vectorShapeWidthSpin");
+  if (width == nullptr) return;
+  CHECK(width->value() == 3400);
+  const auto box_width = [&] {
+    const auto bounds = *shape_content(doc, id).path.bounds();
+    return bounds.right - bounds.left;
+  };
+  const auto depth = [&] { return MainWindowTestAccess::active_session_undo_depth(window); };
+  const auto before = depth();
+
+  // The first value records the undo step at once; the pixels come from a worker.
+  QElapsedTimer timer;
+  timer.start();
+  width->setValue(3380);
+  qint64 slowest_value_ms = timer.elapsed();
+  CHECK(depth() == before + 1);
+  CHECK(box_width() == 3400);
+  constexpr int kSteps = 12;
+  std::vector<double> landed;
+  QElapsedTimer scrub;
+  scrub.start();
+  for (int step = 1; step <= kSteps; ++step) {
+    timer.restart();
+    width->setValue(3380 - step * 40);
+    slowest_value_ms = std::max(slowest_value_ms, timer.elapsed());
+    process_events_for(120);
+    if (landed.empty() || landed.back() != box_width()) landed.push_back(box_width());
+  }
+  const double last = 3380 - kSteps * 40;
+  CHECK(process_events_until([&] { return std::abs(box_width() - last) < 1e-6; }, 30000));
+  const auto settled_ms = scrub.elapsed();
+  CHECK(std::is_sorted(landed.rbegin(), landed.rend()));
+  CHECK(raster_matches_vector(doc, id));
+  CHECK(depth() == before + 1);
+  QMetaObject::invokeMethod(width, "editingFinished", Qt::DirectConnection);
+  CHECK(std::abs(box_width() - last) < 1e-6 && depth() == before + 1);
+
+  // A value typed and the field left before its bake is done: the end of the gesture bakes
+  // it, once, and nothing lands afterwards.
+  width->setValue(2000);
+  CHECK(std::abs(box_width() - last) < 1e-6 && depth() == before + 2);
+  timer.restart();
+  QMetaObject::invokeMethod(width, "editingFinished", Qt::DirectConnection);
+  const auto finish_ms = timer.elapsed();
+  CHECK(std::abs(box_width() - 2000) < 1e-6 && raster_matches_vector(doc, id));
+  process_events_for(300);
+  CHECK(std::abs(box_width() - 2000) < 1e-6 && raster_matches_vector(doc, id) && depth() == before + 2);
+  std::printf("[TIMING] #822 heavy size scrub, a 3400x2400 gradient shape with a drop shadow on 4000x3000: "
+              "slowest value %lld ms on the UI thread, %zu of %d sizes shown on the way, all shown %lld ms after "
+              "the first, one bake at the end of a gesture %lld ms\n",
+              static_cast<long long>(slowest_value_ms), landed.size(), kSteps + 1,
+              static_cast<long long>(settled_ms), static_cast<long long>(finish_ms));
+  CHECK(slowest_value_ms <= std::max<qint64>(finish_ms / 2, 60));
+  // Undo while a bake is running takes the whole gesture back, and the bake never lands.
+  width->setValue(2600);
+  CHECK(depth() == before + 3);
+  MainWindowTestAccess::undo(window);
+  CHECK(std::abs(box_width() - 2000) < 1e-6);
+  process_events_for(1200);
+  CHECK(std::abs(box_width() - 2000) < 1e-6 && raster_matches_vector(doc, id) && depth() == before + 2);
+  MainWindowTestAccess::undo(window);
+  MainWindowTestAccess::undo(window);
+  QApplication::processEvents();
+  CHECK(box_width() == 3400 && raster_matches_vector(doc, id) && depth() == before);
+}
+
 } // namespace
 
 std::vector<patchy::test::TestCase> batch_appearance_tests() {
@@ -3068,5 +3768,10 @@ std::vector<patchy::test::TestCase> batch_appearance_tests() {
     {"ui_shape_appearance_arrowheads_grow_large", ui_shape_appearance_arrowheads_grow_large},
     {"ui_shape_appearance_gimp_shapes_show_live_sections", ui_shape_appearance_gimp_shapes_show_live_sections},
     {"ui_shape_appearance_preview_shows_only_finished_renders", ui_shape_appearance_preview_shows_only_finished_renders},
+    {"ui_options_bar_line_weight_scrub_updates_the_line_live", ui_options_bar_line_weight_scrub_updates_the_line_live},
+    {"ui_options_bar_shape_fields_update_selected_shapes_live", ui_options_bar_shape_fields_update_selected_shapes_live},
+    {"ui_options_bar_shape_scrub_heavy_selection_timing", ui_options_bar_shape_scrub_heavy_selection_timing},
+    {"ui_shape_size_fields_resize_the_shape_live", ui_shape_size_fields_resize_the_shape_live},
+    {"ui_shape_size_scrub_heavy_shape_timing", ui_shape_size_scrub_heavy_shape_timing},
   };
 }

@@ -216,6 +216,7 @@ public:
           "tools/vectorStrokePaintKind", "tools/vectorStrokePatternId",
           "tools/vectorStrokeGradientId", "tools/vectorStrokeDashes", "tools/vectorStrokeStyle",
           "tools/vectorFillFollowsForeground", "tools/vectorStrokeFollowsForeground", "tools/vectorStrokeAlign",
+          "tools/vectorLineStrokeAlign",
           "tools/shapeFill", "tools/shapeDrawMode", "tools/shapePixelFillColor", "tools/shapePixelStrokeColor",
           "tools/shapePixelStrokeDashes", "tools/shapePixelStrokeAlign",
           "tools/penAutoAddDelete",
@@ -246,6 +247,7 @@ private:
   SettingsValueRestorer fill_follows_{QStringLiteral("tools/vectorFillFollowsForeground")};
   SettingsValueRestorer stroke_follows_{QStringLiteral("tools/vectorStrokeFollowsForeground")};
   SettingsValueRestorer stroke_align_{QStringLiteral("tools/vectorStrokeAlign")};
+  SettingsValueRestorer line_stroke_align_{QStringLiteral("tools/vectorLineStrokeAlign")};
   SettingsValueRestorer corner_radius_{QStringLiteral("tools/shapeCornerRadius")};
   SettingsValueRestorer polygon_corner_radius_{QStringLiteral("tools/polygonCornerRadius")};
   SettingsValueRestorer pen_auto_add_delete_{QStringLiteral("tools/penAutoAddDelete")};
