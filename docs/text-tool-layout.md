@@ -4,6 +4,8 @@ Split from [text-tool.md](text-tool.md): the line plan that draws a text layer a
 
 ## One layout authority (src/ui/text_layout.hpp)
 
+For horizontal type, `apply_cjk_advances` adds each boundary adjustment to the layout font and, for reshaped fragments, to the stored base letter spacing. Adjacent adjusted characters can share one fragment. Dropping the adjustment when drawing moves the interior glyph even when the overall width and caret positions are correct.
+
 The renderer draws a text layer by walking a LINE PLAN (one `QTextLine` per visual line with the
 origin it is drawn at) rather than letting QTextDocument place the lines, because Photoshop's
 leading model moves baselines off Qt's natural spacing. `text_layout.hpp` owns that plan and is

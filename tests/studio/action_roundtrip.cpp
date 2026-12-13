@@ -9126,6 +9126,49 @@ public:
     throw std::runtime_error("missing font fixture");
   }
   static void check_mixed_digits() {
+    // Disabling the ffi ligature exercises feature re-shaping on Helvetica Neue.
+    // The full line width alone cannot detect a gap moved across a Han glyph.
+    TextToolSettings date;
+    date.family = QStringLiteral("Helvetica Neue");
+    date.size = 40;
+    date.photoshop_layout = true;
+    date.text = QStringLiteral("2026年12月14日 03:43:29 ffi");
+    QTextDocument sourceDate;
+    QTextCharFormat format;
+    QFont face(date.family);
+    face.setPixelSize(date.size);
+    format.setFont(face);
+    format.setForeground(Qt::black);
+    TextCharacterStyles styles;
+    styles.ligatures = false;
+    set_text_character_styles_on_format(format, styles);
+    QTextCursor(&sourceDate).insertText(date.text, format);
+    const auto rich = rich_text_runs_from_document(sourceDate, date, Qt::black);
+    QList<qreal> widths;
+    for (int gap : {0, 21, 75}) {
+      const auto runs = QStringLiteral("v6\n0\t%1\tleft\t0\t0\t0\t0\t0\t1.2\tauto\t1\tmixedgap:%2")
+                            .arg(date.text.size()).arg(gap);
+      auto result = build_text_render_document(date, Qt::black, 1600, runs, rich, 1);
+      const auto block = result.document->begin();
+      const auto line = block.layout()->lineAt(0);
+      require(line.isValid() && block.text() == date.text, "date keeps its original characters");
+      for (int i = 0; i < 12; ++i) {
+        const auto advance = line.cursorToX(i + 1) - line.cursorToX(i);
+        if (!gap) widths.append(advance);
+        const bool boundary = i == 3 || i == 4 || i == 6 || i == 7 || i == 9;
+        const auto extra = boundary ? gap * 0.4 : 0.0;
+        require(std::abs(advance - widths.at(i) - extra) < 0.1, "only adjacent mixed pairs get spacing");
+        require(line.xToCursor(line.cursorToX(i)) == i, "date caret round trip");
+      }
+      for (auto it = block.begin(); !it.atEnd(); ++it) {
+        const auto fragment = it.fragment();
+        if (!gap || !text_format_has_render_features(fragment.charFormat()) ||
+            (fragment.text() != QStringLiteral("6年") && fragment.text() != QStringLiteral("2月"))) continue;
+        const auto drawFont = text_render_featured_font(fragment.charFormat());
+        require(std::abs(drawFont.letterSpacing() - gap * 0.4) < 0.1,
+                "feature shaping preserves the gap within each date fragment");
+      }
+    }
     TextToolSettings type;
     type.family = "PingFang SC";
     type.size = 40;

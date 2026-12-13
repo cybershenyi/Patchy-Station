@@ -1874,6 +1874,14 @@ void apply_cjk_advances(QTextDocument& document) {
           adjustment = std::max(adjustment,-std::max<qreal>(0,right+left));
         }
         format.setFontLetterSpacing(old + adjustment);
+        // Adjacent adjustments can share a fragment (e.g. "6年" in "2026年12").
+        // Feature shaping rebuilds its font from the base tracking, dropping only
+        // the layout's feature-width compensation. Keep the CJK advance there too.
+        const auto source = edit.charFormat();
+        if (text_format_has_render_features(source)) {
+          format.setProperty(kTextRenderBaseLetterSpacingFormatProperty,
+                             source.property(kTextRenderBaseLetterSpacingFormatProperty).toDouble() + adjustment);
+        }
         edit.mergeCharFormat(format);
       }
       pos += length;
