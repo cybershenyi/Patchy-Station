@@ -38741,7 +38741,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Save PSD, export and close</source>
-        <translation>保存 PSD、导出并关闭</translation>
+        <translation>保存导出关闭</translation>
     </message>
     <message>
         <source>Quick export</source>
