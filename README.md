@@ -1,6 +1,6 @@
-<img src="packaging/branding/patchy-pro.png" alt="Patchy Super" width="112" align="right">
-
 # Patchy Super
+
+<img src="packaging/branding/patchy-pro.png" alt="Patchy Super" width="112" align="right">
 
 **Patchy Super 是基于 Seth A. Robinson 的 Patchy 深度改进的开源 PSD 图像编辑器，由我独立维护，适用于 macOS 和 Windows。**
 

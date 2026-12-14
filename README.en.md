@@ -1,6 +1,6 @@
-<img src="packaging/branding/patchy-pro.png" alt="Patchy Super" width="112" align="right">
-
 # Patchy Super
+
+<img src="packaging/branding/patchy-pro.png" alt="Patchy Super" width="112" align="right">
 
 [中文](README.md) · [Downloads](https://github.com/cybershenyi/Patchy-Super/releases) · [1.53.87 release notes](docs/releases/studio-v1.53.87-en.md)
 
