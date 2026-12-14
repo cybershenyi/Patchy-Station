@@ -1405,7 +1405,7 @@ void CanvasWidget::paintEvent(QPaintEvent* event) {
   }
 #endif
 #ifdef Q_OS_MACOS
-  if (!panning_ && property("studioPanRegion").isValid()) setProperty("studioPanRegion", {});
+  if (!panning_ && !dragging_transform_ && !moving_layer_ && property("studioPanRegion").isValid()) setProperty("studioPanRegion", {});
 #endif
   QPainter painter(this);
   if (!painter.isActive()) {
@@ -1525,7 +1525,10 @@ void CanvasWidget::paintEvent(QPaintEvent* event) {
           return;
         }
 #elif defined(Q_OS_MACOS)
-        if (panning_ && &image == &render_cache_ && painter.testRenderHint(QPainter::SmoothPixmapTransform) &&
+        // The background stays fixed while the smart object moves on top.
+        const bool stableBase = (dragging_transform_ && transform_drag_uses_proxy_preview_ && &image == &transform_base_cache_) ||
+                                (moving_layer_ && move_drag_uses_proxy_preview_ && &image == &move_base_cache_);
+        if ((stableBase || (panning_ && &image == &render_cache_)) && painter.testRenderHint(QPainter::SmoothPixmapTransform) &&
             draw_mac_pan_image(*this, painter, target_rect, display_image)) return;
 #endif
         painter.drawImage(target_rect, display_image, QRectF(display_image.rect()));

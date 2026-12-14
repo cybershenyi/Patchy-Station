@@ -253,7 +253,20 @@ public:
       const QString name = png ? "/alpha.png" : "/photo.jpg";
       require(input.save(dir + name), "save F12 source");
       window.open_document_path(dir + name);
+      bool correctFormat=false;
+      QTimer::singleShot(0,&window,[&] {
+        auto* dialog=window.findChild<QDialog*>("webExportDialog");
+        require(dialog,"manual export opens");
+        auto* list=dialog->findChild<QTreeWidget*>("webExportFormatList");
+        correctFormat=list && list->currentItem() && list->currentItem()->data(0,Qt::UserRole).toString()==
+            web_export_format_key(png ? WebExportFormat::Png : WebExportFormat::Jpeg);
+        dialog->reject();
+      });
+      window.export_for_web();
+      require(correctFormat,"manual export initially follows the opened image");
+      const auto recentBefore=window.recent_files_;
       window.studio_quick_export(false);
+      require(window.recent_files_==recentBefore,"export copies leave Recent Files unchanged");
       const QImage out(folder + name);
       require(out.size() == size, "F12 uses source format and full canvas size");
       if (png) {
@@ -3946,6 +3959,9 @@ public:
         });
         poll.start(15);
         QTimer::singleShot(7000,&wait,&QEventLoop::quit);
+        organize->click();
+        auto* panel=window.canvas_->findChild<QDialog*>("canvasAssistantPanel");
+        require(panel && !panel->isVisible(),"organizing does not open the assistant");
         organize->click();
         wait.exec();
         require(reviewed && window.document().find_layer(id)->name()==(accept?"Organized":"Target"),"organizer reviews and applies only on confirmation");

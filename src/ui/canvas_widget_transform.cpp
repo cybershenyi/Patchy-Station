@@ -3582,9 +3582,9 @@ void CanvasWidget::refresh_transform_preview_for_drag() {
     // under the moving box until finish_transform_base_async calls back in here.
     return;
   }
-  // Rotate the cached smart-object image during a drag. The release path
+  // Reuse the masked smart-object snapshot throughout a box drag. The release path
   // regenerates exact composited patches before dropping the proxy.
-  if (dragging_transform_ && transform_drag_handle_ == TransformHandle::Rotate &&
+  if (dragging_transform_ && transform_drag_handle_ != TransformHandle::None &&
       transform_targets_.empty() && document_ && transform_layer_id_ && !transform_floating_ &&
       !transform_source_image_.isNull() && !transform_clip_group_preview_possible_) {
     const auto* layer = std::as_const(*document_).find_layer(*transform_layer_id_);

@@ -858,6 +858,14 @@ private:
     QStringList receipts;
   };
 
+  void renameMessage(const QString& message, bool organize) {
+    status->setText(message);
+    if (organize && parentWidget()) {
+      if (auto* host=qobject_cast<QMainWindow*>(parentWidget()->window()))
+        host->statusBar()->showMessage(message,6000);
+    }
+  }
+
   void finishRename(const std::shared_ptr<RenameJob>& job,const QString& failure = {}) {
     lock(false);
     if (!job->receipts.isEmpty()) {
@@ -870,7 +878,7 @@ private:
                .arg(job->clock.elapsed()/1000.,0,'f',1).arg(cost));
       usageLabel->setToolTip(job->receipts.join(u'\n'));
     }
-    if (!failure.isEmpty()) {status->setText(failure);return;}
+    if (!failure.isEmpty()) {renameMessage(failure,job->organize);return;}
     if (job->organize) {
       QStringList preview;
       for(const auto& v:job->names){
@@ -880,15 +888,15 @@ private:
         const auto group=row["group"].toString();
         preview << original->details["name"].toString()+" → "+(group.isEmpty()?QString():group+" / ")+row["name"].toString();
       }
-      if(preview.isEmpty()){status->setText(assistant_text("本次没有可应用的图层整理建议","No layer changes were suggested."));return;}
+      if(preview.isEmpty()){renameMessage(assistant_text("本次没有可应用的图层整理建议","No layer changes were suggested."),true);return;}
       QMessageBox confirm(QMessageBox::Question,assistant_text("确认图层整理","Review layer organization"),
-          assistant_text("应用以下命名和相邻图层分组？","Apply these names and groups of adjacent layers?"),QMessageBox::Ok|QMessageBox::Cancel,this);
+          assistant_text("应用以下命名和相邻图层分组？","Apply these names and groups of adjacent layers?"),QMessageBox::Ok|QMessageBox::Cancel,parentWidget());
       confirm.setDefaultButton(QMessageBox::Cancel);
       confirm.setTextFormat(Qt::PlainText);
       confirm.setInformativeText(preview.mid(0,5).join(u'\n'));
       if(preview.size()>5)confirm.setDetailedText(preview.join(u'\n'));
       if(confirm.exec()!=QMessageBox::Ok){status->setText(assistant_text("已取消图层整理","Layer organization canceled."));return;}
-      if(access_.revision()!=job->revision){status->setText(assistant_text("图层已变化，请重新提交","The layers changed. Submit again."));return;}
+      if(access_.revision()!=job->revision){renameMessage(assistant_text("图层已变化，请重新提交","The layers changed. Submit again."),true);return;}
     }
     const int renamed=access_.rename(job->names);
     status->setText(renamed ? assistant_text("已重命名 %1 个图层 · 可一次撤销", "Renamed %1 layers. Undo reverses the batch.").arg(renamed)
@@ -909,7 +917,7 @@ private:
     auto job=std::make_shared<RenameJob>();
     job->organize=organize;
     job->layers=access_.layers(selectionOnly);
-    if (job->layers.isEmpty()) {status->setText(assistant_text("当前范围没有可识别的图层", "No layers found in this scope."));return;}
+    if (job->layers.isEmpty()) {renameMessage(assistant_text("当前范围没有可识别的图层", "No layers found in this scope."),organize);return;}
     job->account=account;
     job->revision=revisionAtSubmit;
     job->clock.start();
@@ -1636,7 +1644,7 @@ public:
     panel=new Assistant(canvas,access);
     auto* organize=new QAction(this);
     organize->setObjectName("organizeCanvasLayers");
-    connect(organize,&QAction::triggered,this,[this]{open();panel->organizeLayers();});
+    connect(organize,&QAction::triggered,this,[this]{panel->organizeLayers();});
     composer=new MistSurface(canvas);
     composer->setObjectName("assistantComposer");
     modelAvatar = new QToolButton(composer);

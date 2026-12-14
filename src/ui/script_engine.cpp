@@ -1294,7 +1294,6 @@ bool ScriptEngineHost::export_session_animated_webp(std::int64_t session_id, con
     return false;
   }
   session->document.metadata().values[webp::kLoopCountMetadata] = std::to_string(options.webp_loop_count);
-  window_.add_recent_file(path);
   offer_browser_download_for_saved_file(path);
   return true;
 }
@@ -1319,7 +1318,6 @@ bool ScriptEngineHost::export_session_animated_png(std::int64_t session_id, cons
     return false;
   }
   session->document.metadata().values[apng::kLoopCountMetadata] = std::to_string(options.apng_loop_count);
-  window_.add_recent_file(path);
   offer_browser_download_for_saved_file(path);
   return true;
 }

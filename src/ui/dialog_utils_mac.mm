@@ -546,7 +546,7 @@ void install_title_language_button(QWidget* owner) {
     const auto modifiers=event.modifierFlags & (NSEventModifierFlagCommand|NSEventModifierFlagControl|NSEventModifierFlagOption|NSEventModifierFlagShift);
     // A native save panel has its own field editor, outside Qt's focus chain.
     NSWindow* panel = NSApp.keyWindow;
-    if (modifiers == NSEventModifierFlagCommand && [panel isKindOfClass:[NSSavePanel class]] &&
+    if (modifiers == NSEventModifierFlagCommand && ([panel isKindOfClass:[NSSavePanel class]] || qApp->property("studioSavePanelActive").toBool()) &&
         [event.charactersIgnoringModifiers.lowercaseString isEqualToString:@"v"] &&
         [panel.firstResponder isKindOfClass:[NSTextView class]]) {
       NSTextView* editor = (NSTextView*)panel.firstResponder;

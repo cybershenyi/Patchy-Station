@@ -387,7 +387,7 @@ std::optional<DocumentSaveResult> DocumentSaveCoordinator::write_prepared(
         host_.persist_defaults(effective_image_options);
       }
     }
-    host_.add_recent(path);
+    if (!export_copy) host_.add_recent(path);
     return DocumentSaveResult{saved_flattened_copy, std::move(writer_notices)};
   }
   target->path = path;

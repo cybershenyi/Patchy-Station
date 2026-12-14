@@ -4115,7 +4115,7 @@ void MainWindow::run_cli_export(const QString& output_path, const QString& appen
       export_options = image_save_defaults_for_document();
       export_options->tiff_layers = false;
     }
-    const bool saved = save_document_to_path(output_path, export_options, SaveToPathPolicy{/*flatten_confirmed=*/true, /*scripted=*/false, /*export_copy=*/false});
+    const bool saved = save_document_to_path(output_path, export_options, SaveToPathPolicy{/*flatten_confirmed=*/true, /*scripted=*/false, /*export_copy=*/true});
     if (!saved) {
       fprintf(stderr, "Export failed: could not save %s\n", output_path.toUtf8().constData());
     }
@@ -8335,6 +8335,7 @@ void MainWindow::studio_quick_export(bool save_psd_and_close) {
 
   // Save As may have changed the session path since the image was opened.
   auto extension = QString::fromStdString(std::as_const(document()).file_info().source_format).toLower();
+  if (extension.isEmpty()) extension = session().content_extension.toLower();
   if (extension.isEmpty()) extension = source.suffix().toLower();
   if (extension == "jpeg") extension = source.suffix().compare("jpeg", Qt::CaseInsensitive) == 0 ? "jpeg" : "jpg";
   if (extension == "tiff" && source.suffix().compare("tif", Qt::CaseInsensitive) == 0) extension = "tif";
@@ -8346,7 +8347,7 @@ void MainWindow::studio_quick_export(bool save_psd_and_close) {
   // Embedded PSBs may report the parent JPEG as their source.
   if (!save_psd_and_close && (source.suffix().compare("psb", Qt::CaseInsensitive) == 0 ||
                               (session().smart_object_link && !session().smart_object_link->external) ||
-                              session().title.contains(".psb", Qt::CaseInsensitive))) {
+                              session().title.endsWith(".psb", Qt::CaseInsensitive))) {
     extension = "png";
   }
   if (save_psd_and_close && !app_settings().contains("studio/archiveDaily") && !configure_studio_folders(this))
@@ -8549,6 +8550,16 @@ void MainWindow::export_for_web(const WebExportOpening* opening) {
     if (preset->animate) {
       preset->keep_transparency = animation_export_frames_have_transparency(*snapshot);
     }
+  }
+  // An explicit animation/export request takes precedence over the source.
+  if (!preset && !(session().smart_object_link && !session().smart_object_link->external)) {
+    auto source = QString::fromStdString(snapshot->file_info().source_format).trimmed().toLower();
+    if (source.isEmpty()) source = session().content_extension.toLower();
+    if (source.isEmpty()) source = QFileInfo(session().path).suffix().toLower();
+    if (source == "jpg" || source == "jpeg")
+      preset = WebExportOpening{WebExportFormat::Jpeg, false, false};
+    else if (source == "png")
+      preset = WebExportOpening{WebExportFormat::Png, false, true};
   }
   const auto choice = request_web_export(this, snapshot, preset);
   if (!choice.has_value() || !has_active_document()) {

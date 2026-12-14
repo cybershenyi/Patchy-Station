@@ -4683,6 +4683,12 @@ QString get_save_file_name(QWidget* parent, const QString& caption, const QStrin
   return without_direction_isolates(
       wasm_files::prompt_save_file(parent, caption, initial_path, filter, selected_filter));
 #else
+#ifdef Q_OS_MACOS
+  // AppKit may forward Edit > Paste to Qt while the native sheet owns focus.
+  const auto prior = qApp->property("studioSavePanelActive");
+  qApp->setProperty("studioSavePanelActive", true);
+  const auto restorePaste = qScopeGuard([prior] { qApp->setProperty("studioSavePanelActive", prior); });
+#endif
   QFileDialog dialog(parent, caption, QString(), filter);
   configure_file_dialog(dialog, object_name, initial_path, QFileDialog::AcceptSave, QFileDialog::AnyFile,
                         selected_filter);

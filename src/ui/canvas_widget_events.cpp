@@ -2961,8 +2961,12 @@ void CanvasWidget::mouseMoveEvent(QMouseEvent* event) {
       move_preview_patches_.clear();
       move_preview_patches_delta_.reset();
     }
+    const auto* singleMoving = moving_layers_.size() == 1
+        ? std::as_const(*document_).find_layer(moving_layers_.front().id) : nullptr;
+    const bool smartSnapshot = singleMoving && layer_is_smart_object(*singleMoving) &&
+                               !move_proxy_image_.isNull() && !move_base_cache_.isNull();
     if (!accurateMove && !moving_layers_use_outline_preview_ && !move_drag_uses_proxy_preview_ &&
-        ((can_translate_styled_text && !move_proxy_image_.isNull()) || move_live_frame_slow_ ||
+        (smartSnapshot || (can_translate_styled_text && !move_proxy_image_.isNull()) || move_live_frame_slow_ ||
          moving_layers_should_use_outline_preview(old_delta, move_preview_delta_))) {
       move_preview_patches_.clear();
       move_preview_patches_delta_.reset();

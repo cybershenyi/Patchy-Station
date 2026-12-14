@@ -1317,6 +1317,9 @@ bool MainWindow::paste_svg_from_clipboard() {
 }
 
 void MainWindow::paste_clipboard(bool in_place) {
+#ifdef Q_OS_MACOS
+  if (qApp->property("studioSavePanelActive").toBool()) return;
+#endif
   // See copy_selection: focus inside a color picker routes the paste to it (a
   // clipboard color becomes the picker's current color).
   if (auto* picker = color_picker_ancestor_of(QApplication::focusWidget()); picker != nullptr) {
