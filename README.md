@@ -17,7 +17,7 @@
 
 感谢开源社区，感谢老罗的裤衩。
 
-[English](README.en.md) · [下载已发布版本](https://github.com/cybershenyi/Patchy-Super/releases) · [1.53.87 中文更新日志](docs/releases/studio-v1.53.87-zh-CN.md) · [English release notes](docs/releases/studio-v1.53.87-en.md) · [完整功能清单](docs/studio-feature-inventory.md)
+[English](README.en.md) · [下载已发布版本](https://github.com/cybershenyi/Patchy-Super/releases) · [1.53.88 中文更新日志](docs/releases/studio-v1.53.88-zh-CN.md) · [English release notes](docs/releases/studio-v1.53.88-en.md) · [完整功能清单](docs/studio-feature-inventory.md)
 
 ## 功能总览
 
@@ -32,7 +32,7 @@
 | 🎯 多选区修图 | 每个选区单独保留提示词和候选图 |
 | 🧳 工作区备份 | 换机时一并恢复布局、动作和快捷键 |
 
-### 1.53.87 使用提示
+### 1.53.88 使用提示
 
 - 一键通道抠图可用画笔补回误删细节，按住中键或空格加左键拖动画面。
 - 编辑图层蒙版时自动切为黑白，按 X 互换。回到位图后恢复之前的两种颜色。

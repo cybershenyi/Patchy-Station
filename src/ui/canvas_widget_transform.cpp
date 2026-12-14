@@ -303,6 +303,22 @@ std::vector<const Layer*> clip_run_members(const Document& document, const Layer
   return members;
 }
 
+// The snapshot carries all enabled effects together. A clip base with
+// painted members would lose their independent geometry during the drag.
+bool can_snapshot_style(const Document& document, const Layer& layer) {
+  if (!layer.layer_style().effects_visible || layer.layer_style().empty() ||
+      layer.kind() == LayerKind::Group || layer.kind() == LayerKind::Adjustment ||
+      layer.clipped() || layer.blend_mode() != BlendMode::Normal ||
+      layer_has_rendered_advanced_blending(layer) || has_styled_ancestor(document, layer.id()) ||
+      document.palette_editing() || document.format().bit_depth != BitDepth::UInt8 ||
+      document.format().color_mode != ColorMode::RGB) {
+    return false;
+  }
+  return std::ranges::none_of(clip_run_members(document, layer), [](const Layer* member) {
+    return member->visible() && member->kind() != LayerKind::Adjustment;
+  });
+}
+
 // GitHub #398: a clipping base whose members only paint over it (Normal
 // members, no adjustments) and with nothing visible above its run previews a
 // drag exactly as the compositor merges the run, up to resampling: the base at
@@ -313,12 +329,6 @@ std::vector<const Layer*> clip_run_members(const Document& document, const Layer
 // adjustment or non-Normal members, content above, an ancestor that is not a
 // plain pass-through or full-strength Normal folder, artboards, non-8-bit-RGB
 // documents) keeps the composited patches.
-bool has_smart_shadow(const Layer& layer) {
-  return layer_is_smart_object(layer) && !layer.clipped() && layer.blend_mode() == BlendMode::Normal &&
-         layer.layer_style().effects_visible && !layer_has_rendered_advanced_blending(layer) &&
-         std::ranges::any_of(layer.layer_style().drop_shadows, [](const auto& shadow) { return shadow.enabled; });
-}
-
 bool transform_clip_group_preview_possible(const Document& document, const Layer& layer) {
   if (document.palette_editing() || document.format().color_mode != ColorMode::RGB ||
       document.format().bit_depth != BitDepth::UInt8) {
@@ -1555,7 +1565,7 @@ bool CanvasWidget::begin_free_transform(bool restore_placement_quad) {
   // A large document starts its base now, so it is usually there by the first grab.
   if (transform_background_renders_allowed() && !transform_floating_.has_value()) {
     request_transform_base_async();
-    if (has_smart_shadow(*layer) && !has_styled_ancestor(*document_, layer->id())) {
+    if (can_snapshot_style(*document_, *layer)) {
       request_transform_styled_proxy();
     }
   }
@@ -3591,24 +3601,23 @@ void CanvasWidget::refresh_transform_preview_for_drag() {
     // under the moving box until finish_transform_base_async calls back in here.
     return;
   }
-  // Reuse the masked smart-object snapshot throughout a box drag. The release path
+  // Reuse the isolated layer snapshot throughout a box drag. The release path
   // regenerates exact composited patches before dropping the proxy.
   if (dragging_transform_ && transform_drag_handle_ != TransformHandle::None &&
       transform_targets_.empty() && document_ && transform_layer_id_ && !transform_floating_ &&
       !transform_source_image_.isNull() && !transform_clip_group_preview_possible_) {
     const auto* layer = std::as_const(*document_).find_layer(*transform_layer_id_);
-    // Reuse one isolated shadow render during the gesture. Release recomputes
-    // the light angle, blur and blending against the actual backdrop.
-    const bool shadow = layer && has_smart_shadow(*layer) && !transform_has_pending_warp_ &&
-                        !transform_selection_only_ && document_->format().bit_depth == BitDepth::UInt8 &&
-                        !palette_snap_context();
-    if (layer && layer_is_smart_object(*layer) && layer->blend_mode() == BlendMode::Normal &&
-        !has_styled_ancestor(*document_, layer->id()) &&
-        (shadow || !(layer->layer_style().effects_visible && !layer->layer_style().empty()))) {
-      if (shadow) request_transform_styled_proxy();
+    const bool styled = layer && !transform_has_pending_warp_ && !transform_selection_only_ &&
+                        !palette_snap_context() && can_snapshot_style(*document_, *layer);
+    const bool plainSmart = layer && layer_is_smart_object(*layer) && layer->blend_mode() == BlendMode::Normal &&
+                            !has_styled_ancestor(*document_, layer->id()) &&
+                            !(layer->layer_style().effects_visible && !layer->layer_style().empty());
+    if (styled || plainSmart) {
+      if (styled) request_transform_styled_proxy();
       if (!transform_drag_uses_proxy_preview_) {
         ensure_transform_proxy_image();
         transform_drag_uses_proxy_preview_ = !transform_proxy_image_.isNull();
+        if (transform_drag_uses_proxy_preview_) ++render_cache_diagnostics_.transform_proxy_previews;
       }
       if (transform_drag_uses_proxy_preview_) {
         transform_preview_patches_.clear();

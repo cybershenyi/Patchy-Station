@@ -3,6 +3,40 @@
 Older Patchy release notes are collected here. The most recent release
 remains in [README.md](https://github.com/SethRobinson/Patchy#whats-new).
 
+## 1.53.88 - December 15, 2026
+
+#### 图层样式与画布流畅度
+
+- 拖动、旋转或缩放带样式的智能对象、文字和普通图层时，复用包含投影、发光、描边、斜面和浮雕、光泽及各类叠加效果的预览。松手后精确重算。复杂混合与剪贴场景保留原有合成方式。
+- 改善画布平移、缩放和智能对象变换的响应速度。快速导出浮窗固定在右上角，悬停显示操作。
+
+#### 自动布局与编辑
+
+- 竖排自动布局的图层顺序跟随画布，移动容器后调整子项保留当前位置。新建容器时识别一致的段落对齐方式。
+- 按住 Command 或 Ctrl 点击文件夹缩略图载入组选区。各面板组记住上次使用的标签页。更新 OneStep 单列视图图标。
+- 调色大师支持拖动滑杆实时预览，颜色滑杆增加渐变提示。
+
+#### 导出与 AI
+
+- 改进 JPG、PNG 源格式识别，导出副本不再自动加入最近文件。导出浮窗显示文件大小，操作按钮更紧凑。调整 macOS 保存框的粘贴快捷键处理。
+- AI 整理图层在后台运行，期间按钮变灰防止重复提交，返回建议后再确认。AI 图像任务取消提交前的倒计时。
+
+#### Layer styles and canvas performance
+
+- Move, rotate and resize styled smart objects, text and pixel layers using a cached preview of shadows, glows, strokes, bevels, embossing, satin and overlays. Effects are recomputed on release. Complex blending and clipping retain precise compositing.
+- Pan and zoom more smoothly. The Quick Export card stays in place and shows controls on hover.
+
+#### Auto layout and editing
+
+- Vertical stacks follow canvas order and keep their position when you move a container and adjust its children. New layouts recognize shared paragraph alignment.
+- Command-click or Ctrl-click a folder thumbnail to load its selection. Panel groups remember their last tab. OneStep has clearer single-column icons.
+- Preview grading adjustments while dragging and use gradient tracks to see color directions.
+
+#### Export and AI
+
+- Improved JPG and PNG source detection. Exported copies stay out of Recent Files. The compact export card shows file size. Updated paste shortcut handling in macOS save panels.
+- AI layer organization runs in the background and disables its button until review completes. AI image requests start without a countdown.
+
 ## 1.53.88.003 - December 15, 2026
 
 #### macOS 测试版

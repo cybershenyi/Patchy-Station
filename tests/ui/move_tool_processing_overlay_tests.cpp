@@ -3790,84 +3790,95 @@ void ui_move_overlapping_stack_drag_uses_proxy_preview() {
   save_widget_artifact("ui_move_overlapping_stack_proxy", canvas);
 }
 
-// A live (sub-threshold) drag of a styled folder must repaint the folder's
+// A cached or live drag of a styled folder must repaint the folder's
 // shadow spill around the vacated position: the preview/commit patch regions
 // pad each leaf by its styled ancestors' SUMMED padding (the outer group's
 // shadow blurs the inner group's already-shadowed silhouette, so the spill
 // reaches farther than either style alone).
 void ui_move_styled_folder_live_preview_clears_shadow_trail() {
-  patchy::Document document(220, 160, patchy::PixelFormat::rgba8());
-  document.add_pixel_layer("Background", solid_pixels(220, 160, patchy::PixelFormat::rgba8(), QColor(Qt::white)));
+  const auto check_trail = [](bool covered) {
+    patchy::Document document(220, 160, patchy::PixelFormat::rgba8());
+    document.add_pixel_layer("Background", solid_pixels(220, 160, patchy::PixelFormat::rgba8(), QColor(Qt::white)));
 
-  patchy::Layer outer(document.allocate_layer_id(), "Outer Styled Folder", patchy::LayerKind::Group);
-  const auto outer_id = outer.id();
-  patchy::LayerDropShadow outer_shadow;
-  outer_shadow.enabled = true;
-  outer_shadow.opacity = 1.0F;
-  outer_shadow.distance = 0.0F;
-  outer_shadow.spread = 0.8F;
-  outer_shadow.size = 12.0F;
-  outer.layer_style().drop_shadows.push_back(outer_shadow);
+    patchy::Layer outer(document.allocate_layer_id(), "Outer Styled Folder", patchy::LayerKind::Group);
+    const auto outer_id = outer.id();
+    patchy::LayerDropShadow outer_shadow;
+    outer_shadow.enabled = true;
+    outer_shadow.opacity = 1.0F;
+    outer_shadow.distance = 0.0F;
+    outer_shadow.spread = 0.8F;
+    outer_shadow.size = 12.0F;
+    outer.layer_style().drop_shadows.push_back(outer_shadow);
 
-  patchy::Layer inner(document.allocate_layer_id(), "Inner Styled Folder", patchy::LayerKind::Group);
-  patchy::LayerDropShadow inner_shadow;
-  inner_shadow.enabled = true;
-  inner_shadow.opacity = 1.0F;
-  inner_shadow.angle_degrees = 180.0F;  // hard offset straight to the +x side
-  inner_shadow.distance = 10.0F;
-  inner_shadow.spread = 0.8F;
-  inner_shadow.size = 2.0F;
-  inner.layer_style().drop_shadows.push_back(inner_shadow);
+    patchy::Layer inner(document.allocate_layer_id(), "Inner Styled Folder", patchy::LayerKind::Group);
+    patchy::LayerDropShadow inner_shadow;
+    inner_shadow.enabled = true;
+    inner_shadow.opacity = 1.0F;
+    inner_shadow.angle_degrees = 180.0F;  // hard offset straight to the +x side
+    inner_shadow.distance = 10.0F;
+    inner_shadow.spread = 0.8F;
+    inner_shadow.size = 2.0F;
+    inner.layer_style().drop_shadows.push_back(inner_shadow);
 
-  patchy::Layer child(document.allocate_layer_id(), "Shadowed Child",
-                      solid_pixels(24, 24, patchy::PixelFormat::rgba8(), QColor(230, 30, 30)));
-  child.set_bounds(patchy::Rect{60, 70, 24, 24});
-  inner.add_child(std::move(child));
-  outer.add_child(std::move(inner));
-  document.add_layer(std::move(outer));
+    patchy::Layer child(document.allocate_layer_id(), "Shadowed Child",
+                        solid_pixels(24, 24, patchy::PixelFormat::rgba8(), QColor(230, 30, 30)));
+    child.set_bounds(patchy::Rect{60, 70, 24, 24});
+    inner.add_child(std::move(child));
+    outer.add_child(std::move(inner));
+    document.add_layer(std::move(outer));
+    if (covered) {
+      // An independent foreground forces the live composite path.
+      patchy::Layer above(document.allocate_layer_id(), "Foreground",
+                          solid_pixels(8, 8, patchy::PixelFormat::rgba8(), QColor(Qt::black)));
+      above.set_bounds(patchy::Rect{0, 0, 8, 8});
+      document.add_layer(std::move(above));
+    }
 
-  patchy::ui::CanvasWidget canvas;
-  canvas.resize(520, 380);
-  canvas.set_document(&document);
-  canvas.set_zoom(1.0);
-  canvas.set_tool(patchy::ui::CanvasTool::Move);
-  canvas.set_show_transform_controls(false);
-  canvas.set_auto_select_layer(false);
-  canvas.set_snap_enabled(false);
-  canvas.set_selected_layer_ids({outer_id});
-  canvas.show();
-  QApplication::processEvents();
+    patchy::ui::CanvasWidget canvas;
+    canvas.resize(520, 380);
+    canvas.set_document(&document);
+    canvas.set_zoom(1.0);
+    canvas.set_tool(patchy::ui::CanvasTool::Move);
+    canvas.set_show_transform_controls(false);
+    canvas.set_auto_select_layer(false);
+    canvas.set_snap_enabled(false);
+    canvas.set_selected_layer_ids({outer_id});
+    canvas.show();
+    QApplication::processEvents();
 
-  // Old child right edge is x=84: the inner folder's hard offset shadow covers
-  // roughly x=70..96 there, well outside the child's own (style-less) bounds,
-  // so both probes start dark and turn stale if the patch region ignores the
-  // styled ancestors' padding.
-  const QPoint near_trail_point(92, 82);
-  const QPoint far_trail_point(95, 82);
-  CHECK(!color_close(canvas_pixel(canvas, near_trail_point), QColor(Qt::white), 40));
-  CHECK(!color_close(canvas_pixel(canvas, far_trail_point), QColor(Qt::white), 40));
+    // Old child right edge is x=84: the inner folder's hard offset shadow covers
+    // roughly x=70..96 there, well outside the child's own (style-less) bounds,
+    // so both probes start dark and turn stale if the patch region ignores the
+    // styled ancestors' padding.
+    const QPoint near_trail_point(92, 82);
+    const QPoint far_trail_point(95, 82);
+    CHECK(!color_close(canvas_pixel(canvas, near_trail_point), QColor(Qt::white), 40));
+    CHECK(!color_close(canvas_pixel(canvas, far_trail_point), QColor(Qt::white), 40));
 
-  const QPoint delta(80, 0);
-  const auto start = canvas.widget_position_for_document_point(QPoint(70, 80));
-  const auto end = canvas.widget_position_for_document_point(QPoint(70, 80) + delta);
-  send_mouse(canvas, QEvent::MouseButtonPress, start, Qt::LeftButton, Qt::LeftButton);
-  send_mouse(canvas, QEvent::MouseMove, end, Qt::NoButton, Qt::LeftButton);
-  QApplication::processEvents();
+    const QPoint delta(80, 0);
+    const auto start = canvas.widget_position_for_document_point(QPoint(70, 80));
+    const auto end = canvas.widget_position_for_document_point(QPoint(70, 80) + delta);
+    send_mouse(canvas, QEvent::MouseButtonPress, start, Qt::LeftButton, Qt::LeftButton);
+    send_mouse(canvas, QEvent::MouseMove, end, Qt::NoButton, Qt::LeftButton);
+    QApplication::processEvents();
 
-  const auto mid_drag_stats = canvas.render_cache_diagnostics();
-  CHECK(mid_drag_stats.move_outline_previews == 0);
-  CHECK(mid_drag_stats.move_proxy_previews == 0);
-  CHECK(color_close(canvas_pixel(canvas, near_trail_point), QColor(Qt::white), 20));
-  CHECK(color_close(canvas_pixel(canvas, far_trail_point), QColor(Qt::white), 20));
+    const auto mid_drag_stats = canvas.render_cache_diagnostics();
+    CHECK(mid_drag_stats.move_outline_previews == 0);
+    CHECK(mid_drag_stats.move_proxy_previews == (covered ? 0 : 1));
+    CHECK(color_close(canvas_pixel(canvas, near_trail_point), QColor(Qt::white), 20));
+    CHECK(color_close(canvas_pixel(canvas, far_trail_point), QColor(Qt::white), 20));
 
-  send_mouse(canvas, QEvent::MouseButtonRelease, end, Qt::LeftButton, Qt::NoButton);
-  QApplication::processEvents();
-  CHECK(color_close(canvas_pixel(canvas, near_trail_point), QColor(Qt::white), 20));
-  CHECK(color_close(canvas_pixel(canvas, far_trail_point), QColor(Qt::white), 20));
-  // The shadow travelled with the folder: probe the same offset from the new
-  // child right edge (x=164).
-  CHECK(!color_close(canvas_pixel(canvas, QPoint(172, 82)), QColor(Qt::white), 40));
-  save_widget_artifact("ui_move_styled_folder_shadow_trail", canvas);
+    send_mouse(canvas, QEvent::MouseButtonRelease, end, Qt::LeftButton, Qt::NoButton);
+    QApplication::processEvents();
+    CHECK(color_close(canvas_pixel(canvas, near_trail_point), QColor(Qt::white), 20));
+    CHECK(color_close(canvas_pixel(canvas, far_trail_point), QColor(Qt::white), 20));
+    // The shadow travelled with the folder: probe the same offset from the new
+    // child right edge (x=164).
+    CHECK(!color_close(canvas_pixel(canvas, QPoint(172, 82)), QColor(Qt::white), 40));
+    save_widget_artifact(covered ? "ui_move_styled_folder_shadow_trail" : "ui_move_cached_folder_shadow_trail", canvas);
+  };
+  check_trail(true);
+  check_trail(false);
 }
 
 // The area gate only prices the moving layers, so a cheap layer dragged
@@ -6200,6 +6211,9 @@ void ui_free_transform_latched_drag_draws_layer_effects() {
   for (const bool large : {false, true}) {
     for (const bool outside : {false, true}) {
       DeferredMoveScene scene;
+      // Keep the off-canvas stroke samples in view even with both docks open.
+      scene.window.resize(std::max(scene.window.width(), 1800), scene.window.height());
+      QApplication::processEvents();
       auto& doc = patchy::ui::MainWindowTestAccess::document(scene.window);
       auto* layer = doc.find_layer(scene.layer_id);
       CHECK(layer != nullptr);

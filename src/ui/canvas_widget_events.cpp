@@ -2904,54 +2904,25 @@ void CanvasWidget::mouseMoveEvent(QMouseEvent* event) {
     const auto& stack = std::as_const(*document_).layers();
     const auto top = std::find_if(stack.rbegin(), stack.rend(),
                                   [](const Layer& layer) { return layer.visible(); });
-    // A topmost text layer whose effects use normal blending and move with
-    // the layer can translate over the cached base. Backdrop-dependent effects
-    // still need the composited patches at the current pointer position.
-    const auto can_translate_styled_text = [&] {
-      if (moving_layers_.size() != 1 || top == stack.rend() ||
-          top->id() != moving_layers_.front().id || !layer_is_text(*top) ||
-          top->clipped() || top->blend_mode() != BlendMode::Normal ||
-          !blend_if_is_identity(top->blend_if()) || top->restricted_channels() != 0 ||
-          layer_knockout_setting(*top).value_or(0) != 0) {
-        return false;
-      }
-      const auto& style = top->layer_style();
-      if (!style.effects_visible || style.empty() || !style.bevels.empty() || !style.satins.empty()) {
-        return false;
-      }
-      const auto normal = [](const auto& effect) { return !effect.enabled || effect.blend_mode == BlendMode::Normal; };
-      const auto normal_solid_glow = [&](const auto& effect) {
-        return !effect.enabled || (normal(effect) && !effect.gradient && effect.noise == 0.0F);
-      };
-      const auto normal_shadow = [&](const auto& effect) {
-        return !effect.enabled || (normal(effect) && effect.noise == 0.0F);
-      };
-      return std::ranges::all_of(style.color_overlays, normal) &&
-             std::ranges::all_of(style.gradient_fills, [&](const auto& effect) {
-               return !effect.enabled || (normal(effect) && effect.gradient.align_with_layer);
-             }) &&
-             std::ranges::all_of(style.pattern_overlays, [&](const auto& effect) {
-               return !effect.enabled || (normal(effect) && effect.link_with_layer);
-             }) &&
-             std::ranges::all_of(style.strokes, [&](const auto& effect) {
-               return !effect.enabled || (normal(effect) && !effect.uses_gradient);
-             }) &&
-             std::ranges::all_of(style.drop_shadows, normal_shadow) &&
-             std::ranges::all_of(style.inner_shadows, normal_shadow) &&
-             std::ranges::all_of(style.outer_glows, normal_solid_glow) &&
-             std::ranges::all_of(style.inner_glows, normal_solid_glow);
-    }();
-    // A top-level smart object and the clipped adjustments immediately
-    // above it can travel together as a snapshot until the final composite.
-    const auto foreground = std::find_if(stack.rbegin(), stack.rend(), [](const Layer& layer) {
+    // Keep the foreground and its clipped adjustments together. A layer
+    // below unrelated visible content must retain its actual stacking order.
+    const auto foreground = std::find_if(top, stack.rend(), [](const Layer& layer) {
       return layer.visible() && !(layer.clipped() && layer.kind() == LayerKind::Adjustment);
     });
-    const bool shadowSnapshot = moving_layers_.size() == 1 && foreground != stack.rend() &&
-        foreground->id() == moving_layers_.front().id && layer_is_smart_object(*foreground) &&
+    // Group selections are expanded to leaves in moving_layers_. Only
+    // snapshot the folder effect when the entire folder is selected.
+    const bool wholeForeground = foreground != stack.rend() &&
+        (foreground->kind() == LayerKind::Group
+             ? selected_layer_ids_.size() == 1 && selected_layer_ids_.front() == foreground->id()
+             : moving_layers_.size() == 1 && foreground->id() == moving_layers_.front().id);
+    const bool styledSnapshot = wholeForeground && foreground->kind() != LayerKind::Adjustment &&
         !foreground->clipped() && foreground->blend_mode() == BlendMode::Normal &&
-        foreground->layer_style().effects_visible && document_->format().bit_depth == BitDepth::UInt8 &&
-        std::ranges::any_of(foreground->layer_style().drop_shadows, [](const auto& shadow) { return shadow.enabled; });
-    const bool accurateMove = !shadowSnapshot && !can_translate_styled_text &&
+        blend_if_is_identity(foreground->blend_if()) && foreground->restricted_channels() == 0 &&
+        layer_knockout_setting(*foreground).value_or(0) == 0 &&
+        !document_->palette_editing() && document_->format().bit_depth == BitDepth::UInt8 &&
+        document_->format().color_mode == ColorMode::RGB &&
+        foreground->layer_style().effects_visible && !foreground->layer_style().empty();
+    const bool accurateMove = !styledSnapshot &&
         std::ranges::any_of(moving_layers_, [this](const auto& item) {
           const auto* layer = std::as_const(*document_).find_layer(item.id);
           return item.expensive_style || (layer && (layer->blend_mode() != BlendMode::Normal ||
@@ -2976,7 +2947,7 @@ void CanvasWidget::mouseMoveEvent(QMouseEvent* event) {
     const bool smartSnapshot = singleMoving && layer_is_smart_object(*singleMoving) &&
                                !move_proxy_image_.isNull() && !move_base_cache_.isNull();
     if (!accurateMove && !moving_layers_use_outline_preview_ && !move_drag_uses_proxy_preview_ &&
-        (shadowSnapshot || smartSnapshot || (can_translate_styled_text && !move_proxy_image_.isNull()) || move_live_frame_slow_ ||
+        (styledSnapshot || smartSnapshot || move_live_frame_slow_ ||
          moving_layers_should_use_outline_preview(old_delta, move_preview_delta_))) {
       move_preview_patches_.clear();
       move_preview_patches_delta_.reset();

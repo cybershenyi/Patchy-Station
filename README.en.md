@@ -2,7 +2,7 @@
 
 <img src="packaging/branding/patchy-pro.png" alt="Patchy Super" width="112" align="right">
 
-[中文](README.md) · [Downloads](https://github.com/cybershenyi/Patchy-Super/releases) · [1.53.87 release notes](docs/releases/studio-v1.53.87-en.md)
+[中文](README.md) · [Downloads](https://github.com/cybershenyi/Patchy-Super/releases) · [1.53.88 release notes](docs/releases/studio-v1.53.88-en.md)
 
 **Patchy Super is an open-source PSD editor for macOS and Windows. I maintain it independently as a fork of Seth A. Robinson’s Patchy.**
 
@@ -57,7 +57,7 @@ Poker Dealer uses the same default cards in every theme. You can customize or re
 
 Open the purple icon in the top toolbar. Select just the region you want to edit, or leave the canvas unselected to scan the entire image. Check the suggestions and create editable layers together. A group color overlay makes alignment easier to judge. Review mixed Chinese and Latin text before saving a calibration sample locally.
 
-### Editing in 1.53.87
+### Editing in 1.53.88
 
 - Open Poker Dealer from the playing-card icon in the top toolbar.
 - Restore missing details with the channel cutout brush. Pan with the middle mouse button or Space and left drag.
