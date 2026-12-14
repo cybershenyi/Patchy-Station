@@ -847,7 +847,7 @@ StartPanel::StartPanel(QWidget* parent) : QWidget(parent) {
   header_text->addSpacing(ui_text_length(7));
   title->setAlignment(Qt::AlignCenter);
   tagline->setAlignment(Qt::AlignCenter);
-  version->hide();
+  version->setAlignment(Qt::AlignCenter);
 #endif
   header_text->addWidget(title);
   header_text->addWidget(version);
