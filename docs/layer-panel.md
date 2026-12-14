@@ -4,6 +4,8 @@
 
 Select at least two unlocked layers in the Layers panel and choose Create auto layout (Shift+A). The larger spread of item centers determines the axis. Properties and Design control flow, gap, padding, alignment and resize anchor. With Move active and no pixel selection, use Left/Right for a row or Up/Down for a column. Adjacent selected siblings travel together. Select the container to move the entire layout. OCR rows with measured spacing keep their original editing behavior.
 
+Duplicating a child or pasting a batch of layers into the container reflows the outermost layout once, within the same undo step.
+
 A vector background enclosing a point text label keeps its four insets. Committing text reflows the outermost layout. Hug contents changes the frame size, while the resize anchor holds the chosen edge or center in place.
 
 Item-widget row rules: [ui-conventions.md](ui-conventions.md). Layer keys (digits, "/", modes): [layer-shortcuts.md](layer-shortcuts.md). Artboard rows (glyph, `layerRowArtboard`, drop rules): [artboards.md](artboards.md). Shape and style editors opened from a selected row or badge keep an existing multi-selection; an unselected row becomes the sole target ([batch-appearance.md](batch-appearance.md)).

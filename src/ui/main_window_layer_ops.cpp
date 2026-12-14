@@ -1416,6 +1416,7 @@ void MainWindow::paste_clipboard(bool in_place) {
       pasted_ids.push_back(pasted_id);
     }
     separate_copied_link_groups(doc.layers(), pasted_ids);
+    if (!pasted_ids.empty()) reflow_text_owner(doc, pasted_ids.back());
     refresh_layer_list();
     refresh_layer_controls();
     canvas_->document_changed();
@@ -3073,6 +3074,9 @@ std::vector<LayerId> MainWindow::duplicate_layers(std::vector<LayerId> ids) {
     copy_ids_top_to_bottom.insert(copy_ids_top_to_bottom.begin(), id);
   }
   separate_copied_link_groups(doc.layers(), copy_ids_top_to_bottom);
+  // The entire batch shares one insertion anchor. Reflow once inside the
+  // duplicate undo step, before updating the panel and invalidating pixels.
+  const bool reflowed = reflow_text_owner(doc, copy_ids_top_to_bottom.front());
   doc.set_active_layer(copy_ids_top_to_bottom.front());
   if (!insert_duplicated_layer_rows(copy_ids_top_to_bottom)) {
     refresh_layer_list();
@@ -3093,7 +3097,7 @@ std::vector<LayerId> MainWindow::duplicate_layers(std::vector<LayerId> ids) {
         copies_region += to_qrect(layer_render_bounds(*copy));
         return true;
       });
-  if (copies_bounded && !copies_region.isEmpty()) {
+  if (!reflowed && copies_bounded && !copies_region.isEmpty()) {
     canvas_->document_changed_effect_bounds(copies_region);
   } else {
     canvas_->document_changed();

@@ -1201,6 +1201,28 @@ public:
     require(at(0), "edge does not nudge");
     w.undo();
     require(at(1), "undo order and position");
+    w.document().set_active_layer(id);
+    w.select_layers_in_layer_list({id}, id);
+    w.duplicate_active_layer();
+    const auto copy = *w.document().active_layer_id();
+    require(copy != id, "duplicate is selected");
+    const auto checkPositions = [&](int count) {
+      const auto &group = *std::as_const(w.document()).find_layer(frame);
+      require(int(group.children().size()) == count, "layout child count");
+      require(studio_layer_settings(group, "paut")["gap"].toInt() == 20, "preserve gap");
+      require((column ? group.bounds().height : group.bounds().width) == count * 50 - 20, "hug copies");
+      for (int i = 0; i < count; ++i) {
+        const auto &child = group.children()[i];
+        if (count == 4 && i == 2) require(child.id() == copy, "insert after source");
+        const auto b = child.bounds();
+        require((column ? b.y : b.x) == 20 + 50 * i, "immediate spacing after duplicate");
+      }
+    };
+    checkPositions(4);
+    w.undo();
+    checkPositions(3);
+    w.redo();
+    checkPositions(4);
   }
 
   static void check_design_workflow(const QString &dir, bool layoutOnly = false) {
