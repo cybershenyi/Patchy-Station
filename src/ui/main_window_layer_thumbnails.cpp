@@ -76,7 +76,7 @@ void MainWindow::load_layer_part_selection(LayerId id, LayerCtrlClickTarget targ
   std::function<void()> load;
   switch (target) {
     case LayerCtrlClickTarget::ContentThumbnail:
-      if (layer->kind() != LayerKind::Pixel) {
+      if (layer->kind() != LayerKind::Pixel && layer->kind() != LayerKind::Group) {
         canvas_->select_layer_opaque_pixels(id);
         return;
       }

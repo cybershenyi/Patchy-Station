@@ -490,12 +490,7 @@ class ExportToolButton final : public QToolButton {
   }
   QSize sizeHint() const override {
     if (!layout()) return QToolButton::sizeHint();
-    QStyleOptionToolButton option;
-    initStyleOption(&option);
-    option.text.clear();
-    option.icon = {};
-    return style()->sizeFromContents(QStyle::CT_ToolButton, &option, layout()->sizeHint(), this)
-        .expandedTo(layout()->sizeHint() + QSize(16, 0));
+    return layout()->sizeHint();
   }
   QSize minimumSizeHint() const override { return sizeHint(); }
  protected:
@@ -1032,7 +1027,7 @@ void MainWindow::build_options_bar(ActionBuildContext& ctx) {
     if (command) register_hotkey(action, command, shortcut);
     auto* row = new QHBoxLayout(button);
     // Keep the padding in one place so Qt does not subtract it twice.
-    row->setContentsMargins(9, 5, 9, 5);
+    row->setContentsMargins(10, 5, 10, 5);
     row->setSpacing(3);
     class Glyph final : public QLabel {
     public:

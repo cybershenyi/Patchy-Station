@@ -235,7 +235,10 @@ bool arrange_frame(Document &doc, Layer &group, const Measured &measured,
   auto &layers = group.children();
   const auto offsets=settings["baselineOffsets"].toArray();
   bool placed=false;
-  for (size_t i = first; i < layers.size(); ++i) {
+  // New columns have panel-first order. Older files keep their original flow.
+  const bool reverse = column && settings["panelOrder"].toBool();
+  for (size_t slot = first; slot < layers.size(); ++slot) {
+    const auto i = reverse ? layers.size() - 1 - (slot - first) : slot;
     const auto b = item_bounds(layers[i]);
     if (!layers[i].visible() || b.empty())
       continue;
@@ -325,6 +328,36 @@ void install_reordered_layers(Document &doc, std::vector<Layer> layers) {
     if (auto *frame = doc.find_layer(id)) reflow_studio_group(doc, *frame);
 }
 
+// The move tool translates leaves. Translate each fully moved layout's saved
+// frame too, so its next reflow anchors to the new location.
+void move_studio_frames(Document& doc, const std::vector<std::pair<LayerId, QPoint>>& moves) {
+  std::map<LayerId, QPoint> offsets(moves.begin(), moves.end());
+  std::vector<std::pair<LayerId,QPoint>> frames;
+  const auto visit = [&](auto& self, const Layer& layer) -> std::optional<QPoint> {
+    if (auto it = offsets.find(layer.id()); it != offsets.end()) return it->second;
+    if (layer.kind() != LayerKind::Group) return std::nullopt;
+    std::optional<QPoint> offset;
+    bool uniform = true;
+    for (const auto& child : layer.children()) {
+      const auto delta = self(self, child);
+      if (!delta && !child.visible()) continue;
+      if (!delta || (offset && offset != delta)) uniform = false;
+      if (delta) offset = delta;
+    }
+    if (!uniform) return std::nullopt;
+    if (offset && layout_frame(layer)) frames.emplace_back(layer.id(), *offset);
+    return offset;
+  };
+  for (const auto& root : std::as_const(doc).layers()) visit(visit, root);
+  for (const auto& [id, delta] : frames) {
+    auto* frame = doc.find_layer(id);
+    auto box = frame->bounds();
+    box.x += delta.x();
+    box.y += delta.y();
+    frame->set_bounds(box);
+  }
+}
+
 void initialize_studio_layout(Document &doc, Layer &group) {
   auto &items = group.children();
   if (items.size() < 2)
@@ -381,6 +414,15 @@ void initialize_studio_layout(Document &doc, Layer &group) {
     }
     gap = std::clamp(qRound(double(sum) / (items.end() - start - 1)), 0, 16384);
   }
+  std::optional<int> align;
+  for (auto it = start; it != items.end(); ++it) {
+    if (!layer_is_text(*it)) continue;
+    const auto name = studio_text_alignment(*it);
+    const int value = name == "left" ? 0 : name == "right" ? 2 : 1;
+    if (align && *align != value) { align.reset(); break; }
+    align = value;
+  }
+  if (column) std::reverse(start, items.end());
   group.set_bounds({box.x(), box.y(), box.width(), box.height()});
   set_studio_layer_settings(group, "paut",
                             {{"version", 1},
@@ -388,6 +430,8 @@ void initialize_studio_layout(Document &doc, Layer &group) {
                              {"width", box.width()},
                              {"height", box.height()},
                              {"flow", int(column)},
+                             {"panelOrder", column},
+                             {"alignX", align.value_or(1)},
                              {"gap", gap},
                              {"left", margins.left()},
                              {"right", margins.right()},
@@ -431,7 +475,9 @@ bool drop_studio_items(Document& doc, const std::vector<LayerId>& ids, QPoint cu
   const auto first = first_item(frame);
   const auto b = item_bounds(frame);
   const bool detach = !QRect(b.x,b.y,b.width,b.height).contains(cursor);
-  const bool column = studio_layer_settings(frame,"paut")["flow"].toInt() == 1;
+  const auto cfg = studio_layer_settings(frame,"paut");
+  const bool column = cfg["flow"].toInt() == 1;
+  const bool reverse = column && cfg["panelOrder"].toBool();
   const std::set<LayerId> selected(ids.begin(), ids.end());
   std::vector<LayerId> ordered, moving;
   size_t insert = first;
@@ -444,7 +490,7 @@ bool drop_studio_items(Document& doc, const std::vector<LayerId>& ids, QPoint cu
       ordered.push_back(item.id());
       if (i < first || !item.visible()) continue;
       const auto r = item_bounds(item);
-      if (column ? cursor.y() >= r.y + r.height/2 : cursor.x() >= r.x + r.width/2)
+      if ((column ? cursor.y() >= r.y + r.height/2 : cursor.x() >= r.x + r.width/2) != reverse)
         insert = ordered.size();
     }
   }
@@ -513,7 +559,7 @@ bool reorder_studio_items(Document &doc, const std::vector<LayerId> &ids,
     return false;
   if (vertical != (cfg["flow"].toInt() == 1))
     return true;
-  if (forward)
+  if (forward != (vertical && cfg["panelOrder"].toBool()))
     std::reverse(positions.begin(), positions.end());
   std::vector<size_t> swaps;
   bool available = false;

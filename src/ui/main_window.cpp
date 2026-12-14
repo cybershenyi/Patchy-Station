@@ -4780,6 +4780,10 @@ std::string quoted_font_list(const QStringList& families) {
 
 }  // namespace
 
+QString studio_text_alignment(const Layer& layer) {
+  return layer_shown_alignment_name(layer);
+}
+
 bool step_text_session_history(QTextEdit& editor, bool backward) {
   // Every editor of this name is an InlineTextEdit (add_text_at makes them).
   if (editor.objectName() != QStringLiteral("inlineTextEditor")) {

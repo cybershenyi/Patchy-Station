@@ -1568,15 +1568,7 @@ int Client::countdown_seconds() const {
 void Client::schedule_submission(std::function<void()> send) {
   cancel();
   submitted_at_ = {};
-  const auto settings = app_settings();
-  if (!settings.value("imageServices/delaySubmission",true).toBool()) {
-    send();
-    return;
-  }
-  submission_timer_.setSingleShot(true);
-  submission_timer_.setTimerType(Qt::PreciseTimer);
-  QObject::connect(&submission_timer_, &QTimer::timeout, &submission_timer_, std::move(send), Qt::SingleShotConnection);
-  submission_timer_.start(1000 * std::clamp(settings.value("imageServices/delaySeconds",2).toInt(),2,5));
+  send();
 }
 
 void Client::generate(const GenerateRequest& request, std::function<void(GenerateResult)> done,

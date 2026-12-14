@@ -1,3 +1,4 @@
+#include "ui/studio_layout.hpp"
 // CanvasWidget's Move-tool machinery, split out of canvas_widget.cpp:
 // movable-layer enumeration, the move hover outline, the moving-layer
 // outline/bounds/dirty-rect/dirty-region helpers with the outline-preview
@@ -2080,6 +2081,7 @@ QRegion CanvasWidget::offset_layers(const std::vector<std::pair<LayerId, QPoint>
       dirty += ancestor_padded(id, layer_bounds_with_effects(*layer, layer->bounds()));
     }
   }
+  move_studio_frames(*document_, moves);
   if (rerender_smart_filters && rollback_document.has_value()) {
     auto committed_document = *document_;
     *document_ = std::move(*rollback_document);

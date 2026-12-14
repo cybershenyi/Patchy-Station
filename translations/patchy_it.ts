@@ -39028,14 +39028,6 @@ L&apos;impostazione propria di ogni elemento nel menu Visualizza resta valida.</
         <translation>Mostra anteprima</translation>
     </message>
     <message>
-        <source>Delay sending AI tasks</source>
-        <translation>Ritarda l’invio delle attività IA</translation>
-    </message>
-    <message>
-        <source>%1 s</source>
-        <translation>%1 s</translation>
-    </message>
-    <message>
         <source>Baseline shift</source>
         <translation>Spostamento linea di base</translation>
     </message>

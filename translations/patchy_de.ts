@@ -39028,14 +39028,6 @@ Die eigene Ansicht-Einstellung jedes Elements gilt weiterhin.</translation>
         <translation>Vorschau anzeigen</translation>
     </message>
     <message>
-        <source>Delay sending AI tasks</source>
-        <translation>KI-Aufträge verzögert senden</translation>
-    </message>
-    <message>
-        <source>%1 s</source>
-        <translation>%1 s</translation>
-    </message>
-    <message>
         <source>Baseline shift</source>
         <translation>Grundlinienversatz</translation>
     </message>

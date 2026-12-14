@@ -3995,6 +3995,11 @@ void CanvasWidget::mouseReleaseEvent(QMouseEvent* event) {
           }
         }
       }
+      if (!smart_filter_rerender_failed) {
+        std::vector<std::pair<LayerId, QPoint>> offsets;
+        for (auto id : committed_move_ids) offsets.emplace_back(id, commit_delta);
+        move_studio_frames(*document_, offsets);
+      }
       // The re-parent joins the move (and, below, its undo snapshot); a failed Smart
       // Filter re-render rolls both back.
       if (!smart_filter_rerender_failed && !commit_nest_moves.empty()) {

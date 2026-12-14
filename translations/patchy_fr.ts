@@ -39028,14 +39028,6 @@ Le réglage propre de chaque élément dans le menu Affichage s&apos;applique to
         <translation>Afficher l’aperçu</translation>
     </message>
     <message>
-        <source>Delay sending AI tasks</source>
-        <translation>Différer l’envoi des tâches IA</translation>
-    </message>
-    <message>
-        <source>%1 s</source>
-        <translation>%1 s</translation>
-    </message>
-    <message>
         <source>Baseline shift</source>
         <translation>Décalage vertical</translation>
     </message>

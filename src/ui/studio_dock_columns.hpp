@@ -214,6 +214,9 @@ private:
     };
     tabs->activateTab=[this,tabs](int index) {
       const auto id=tabs->tabData(index).toString();
+      const auto group = tabs->property("group").toString();
+      if (!group.isEmpty() && !id.isEmpty())
+        app_settings().setValue("studio/activeTab/" + group, id);
       for (auto* panel : panels_)
         if (panel->objectName()==id) { panel->raise(); break; }
     };
@@ -505,23 +508,12 @@ private:
     tabs->show();
     label->hide();
   }
-  bool startupLayersPending_ = true;
+  QSet<QString> restoredTabs_;
   void selectStartupTabs() {
-    // Restoring a saved workspace also restores the active dock. Wait for the
-    // Layers stack itself to be on screen, after Home has restored the layout.
-    if (startupLayersPending_) {
-      auto* layers = window_->findChild<QDockWidget*>("studio.layersDock", Qt::FindDirectChildrenOnly);
-      if (layers && !layers->isHidden() && !layers->isFloating() && !collapsed(layers)) {
-        const auto group = window_->tabifiedDockWidgets(layers);
-        if (onScreen(layers) || std::ranges::any_of(group, [this](auto* dock) { return onScreen(dock); })) {
-          startupLayersPending_ = false;
-          layers->raise();
-        }
-      }
+    if (window_->property("studioFirstTabsPending").toBool()) {
+      restoredTabs_.clear();
+      window_->setProperty("studioFirstTabsPending",false);
     }
-    if (!window_->property("studioFirstTabsPending").toBool() || std::ranges::none_of(panels_, [this](auto* dock) { return onScreen(dock); }))
-      return;
-    window_->setProperty("studioFirstTabsPending",false);
     QSet<QDockWidget*> seen;
     for (auto* dock : panels_) {
       if (seen.contains(dock) || dock->isHidden() || dock->isFloating() || collapsed(dock)) continue;
@@ -534,11 +526,15 @@ private:
       QStringList ids;
       for (auto* member : group) ids.append(member->objectName());
       ids.sort(Qt::CaseSensitive);
-      const auto order = tabOrders_.value(ids.join(u',')).toStringList();
+      const auto key = ids.join(u',');
+      if (restoredTabs_.contains(key) ||
+          std::ranges::none_of(group, [this](auto* d) { return onScreen(d); })) continue;
+      restoredTabs_.insert(key);
+      const auto order = tabOrders_.value(key).toStringList();
       const bool validOrder = order.size() == ids.size() &&
           QSet<QString>(order.begin(),order.end()) == QSet<QString>(ids.begin(),ids.end());
-      const auto first = ids.contains("studio.layersDock") ? QStringLiteral("studio.layersDock")
-                         : validOrder ? order.front() : group.front()->objectName();
+      const auto saved = app_settings().value("studio/activeTab/" + key).toString();
+      const auto first = ids.contains(saved) ? saved : validOrder ? order.front() : group.front()->objectName();
       for (auto* member : group) if (member->objectName() == first) member->raise();
     }
   }

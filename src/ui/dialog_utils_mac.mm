@@ -544,6 +544,17 @@ void install_title_language_button(QWidget* owner) {
   owner->setProperty("studioNativeTitleStyled",true);
   static id shortcutMonitor=[NSEvent addLocalMonitorForEventsMatchingMask:NSEventMaskKeyDown handler:^NSEvent*(NSEvent* event) {
     const auto modifiers=event.modifierFlags & (NSEventModifierFlagCommand|NSEventModifierFlagControl|NSEventModifierFlagOption|NSEventModifierFlagShift);
+    // A native save panel has its own field editor, outside Qt's focus chain.
+    NSWindow* panel = NSApp.keyWindow;
+    if (modifiers == NSEventModifierFlagCommand && [panel isKindOfClass:[NSSavePanel class]] &&
+        [event.charactersIgnoringModifiers.lowercaseString isEqualToString:@"v"] &&
+        [panel.firstResponder isKindOfClass:[NSTextView class]]) {
+      NSTextView* editor = (NSTextView*)panel.firstResponder;
+      if (editor.isEditable && editor.isFieldEditor) {
+        [editor pasteAsPlainText:nil];
+        return nil;
+      }
+    }
     if(modifiers==NSEventModifierFlagCommand && [event.charactersIgnoringModifiers.lowercaseString isEqualToString:@"h"]) {
       auto* active=QApplication::activeWindow();
       auto* action=active ? active->findChild<QAction*>("viewExtrasAction") : nullptr;

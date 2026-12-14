@@ -38888,14 +38888,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>미리 보기</translation>
     </message>
     <message>
-        <source>Delay sending AI tasks</source>
-        <translation>AI 작업 전송 지연</translation>
-    </message>
-    <message>
-        <source>%1 s</source>
-        <translation>%1초</translation>
-    </message>
-    <message>
         <source>Baseline shift</source>
         <translation>기준선 이동</translation>
     </message>

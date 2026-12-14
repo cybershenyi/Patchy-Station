@@ -1,3 +1,4 @@
+#include "ui/image_document_io.hpp"
 // CanvasWidget's selection implementation, split out of canvas_widget.cpp: the
 // per-tool combine-mode machinery and marquee/feather/antialias options, the
 // Select-menu commands (select all/invert/clear/reselect) and Quick Mask
@@ -554,6 +555,18 @@ void CanvasWidget::select_layer_opaque_pixels(LayerId layer_id) {
     return;
   }
   const auto* layer = document_->find_layer(layer_id);
+  if (layer && layer->kind() == LayerKind::Group) {
+    const auto rendered = render_layer_isolated(*document_, *layer);
+    if (rendered.isNull()) return;
+    auto alpha = rendered.convertToFormat(QImage::Format_Alpha8);
+    alpha.reinterpretAsFormat(QImage::Format_Grayscale8);
+    const QRect bounds = alpha.rect();
+    auto region = selection_region_from_mask(alpha, bounds);
+    set_selection_from_mask(std::move(region), bounds, std::move(alpha));
+    selection_edges_visible_ = true;
+    update();
+    return;
+  }
   if (layer == nullptr || layer->kind() != LayerKind::Pixel) {
     report_status_error(tr("Select a pixel layer first"));
     return;

@@ -39168,14 +39168,6 @@ Własne ustawienie każdego elementu w menu Widok nadal obowiązuje.</translatio
         <translation>Pokaż podgląd</translation>
     </message>
     <message>
-        <source>Delay sending AI tasks</source>
-        <translation>Opóźnij wysyłanie zadań AI</translation>
-    </message>
-    <message>
-        <source>%1 s</source>
-        <translation>%1 s</translation>
-    </message>
-    <message>
         <source>Baseline shift</source>
         <translation>Przesunięcie linii bazowej</translation>
     </message>

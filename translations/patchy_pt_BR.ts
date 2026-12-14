@@ -39028,14 +39028,6 @@ A configuração própria de cada item no menu Visualizar continua valendo.</tra
         <translation>Ver prévia</translation>
     </message>
     <message>
-        <source>Delay sending AI tasks</source>
-        <translation>Adiar o envio de tarefas de IA</translation>
-    </message>
-    <message>
-        <source>%1 s</source>
-        <translation>%1 segundos</translation>
-    </message>
-    <message>
         <source>Baseline shift</source>
         <translation>Deslocamento da linha de base</translation>
     </message>

@@ -357,11 +357,20 @@ QWidget* MainWindow::build_color_properties() {
       box->setVisible(layer != nullptr);
       box->setEnabled(layer && !layer_id_locks_image_pixels(layer->id()));
     });
-    return [this, rows, target](auto name, int lo, int hi, auto read, auto write) {
+    return [this, rows, target](const QString& stops, auto name, int lo, int hi, auto read, auto write) {
       auto* line = new QHBoxLayout;
       auto* slider = new DragOnlyControl<QSlider>(Qt::Horizontal);
-      slider->setTracking(false);
-      set_panel_slider_style(*slider);
+      slider->setTracking(true);
+      set_themed_style(*slider, QStringLiteral(R"(
+        QSlider { background: transparent; border: none; padding: 0; min-height: 16px; }
+        QSlider::groove:horizontal { height: 6px; border-radius: 3px;
+          background: qlineargradient(x1:0,y1:0,x2:1,y2:0,%1); }
+        QSlider::sub-page:horizontal, QSlider::add-page:horizontal { background: transparent; }
+        QSlider::handle:horizontal { width: 10px; margin: -3px 0; border-radius: 6px;
+          background: @slider_handle_bg; border: 1px solid @slider_handle_border; }
+        QSlider::handle:horizontal:hover, QSlider::handle:horizontal:focus { border-color: @accent; }
+        QSlider::handle:horizontal:disabled { background: @field_bg_disabled; border-color: @field_border_disabled; }
+      )").arg(stops));
       auto* field = new DragOnlyControl<QSpinBox>;
       field->setFixedWidth(field->fontMetrics().horizontalAdvance("−180") + 28);
       slider->setRange(lo, hi);
@@ -404,33 +413,43 @@ QWidget* MainWindow::build_color_properties() {
         configure_adjustment_layer(*layer, *settings);
         canvas_->document_changed();
         for (const auto& sync : color_properties_sync_) sync();
+        if (!slider->isSliderDown()) refresh_layer_thumbnails();
+      });
+      connect(slider, &QSlider::sliderReleased, this, [this, slider] {
+        slider->setProperty("colorDragUndo", false);
         refresh_layer_thumbnails();
       });
-      connect(slider, &QSlider::sliderReleased, slider, [slider] { slider->setProperty("colorDragUndo", false); });
     };
   };
+  // These gradients represent image colors, independent of the UI theme.
+  const QString temperature = "stop:0 #398aff, stop:0.5 #eeeeee, stop:1 #ffbb26"; // color-literal-ok: white balance
+  const QString tint = "stop:0 #36cf67, stop:0.5 #eeeeee, stop:1 #e04cc8"; // color-literal-ok: tint
+  const QString saturation = "stop:0 #999999, stop:1 #ff483c"; // color-literal-ok: saturation
+  const QString spectrum = "stop:0 cyan, stop:0.167 blue, stop:0.333 magenta, stop:0.5 red, stop:0.667 yellow, stop:0.833 lime, stop:1 cyan";
+  const QString luma = "stop:0 black, stop:1 white";
+  const QString contrast = "stop:0 gray, stop:0.49 black, stop:0.51 white, stop:1 white";
   auto balance = section(AdjustmentKind::ColorBalance, [] { return studio_color_label("White balance", "白平衡"); });
-  balance([] { return studio_color_label("Temperature","色温"); }, -100, 100,
+  balance(temperature, [] { return studio_color_label("Temperature","色温"); }, -100, 100,
     [](const auto& s){return s.color_balance.cyan_red;},
     [](auto& s,int v){s.color_balance.cyan_red=v; s.color_balance.yellow_blue=-v;});
-  balance([] { return studio_color_label("Tint","色调"); }, -100, 100, [](const auto& s){return -s.color_balance.magenta_green;},
+  balance(tint, [] { return studio_color_label("Tint","色调"); }, -100, 100, [](const auto& s){return -s.color_balance.magenta_green;},
     [](auto& s,int v){s.color_balance.magenta_green=-v;});
   auto vibrance = section(AdjustmentKind::Vibrance, [] { return tr("Vibrance"); });
   auto hue = section(AdjustmentKind::HueSaturation, [] { return tr("Hue/Saturation"); });
   auto brightness = section(AdjustmentKind::BrightnessContrast, [] { return tr("Brightness/Contrast"); });
-  vibrance([] { return studio_color_label("Vibrance","自然饱和度"); }, -100, 100, [](const auto& s){return s.vibrance.vibrance;},
+  vibrance(saturation, [] { return studio_color_label("Vibrance","自然饱和度"); }, -100, 100, [](const auto& s){return s.vibrance.vibrance;},
       [](auto& s,int v){s.vibrance.vibrance=v;});
-  vibrance([] { return studio_color_label("Saturation","饱和度"); }, -100, 100, [](const auto& s){return s.vibrance.saturation;},
+  vibrance(saturation, [] { return studio_color_label("Saturation","饱和度"); }, -100, 100, [](const auto& s){return s.vibrance.saturation;},
       [](auto& s,int v){s.vibrance.saturation=v;});
-  hue([] { return studio_color_label("Hue","色相"); }, -180, 180, [](const auto& s){return s.hue_saturation.hue_shift;},
+  hue(spectrum, [] { return studio_color_label("Hue","色相"); }, -180, 180, [](const auto& s){return s.hue_saturation.hue_shift;},
       [](auto& s,int v){s.hue_saturation.hue_shift=v;});
-  hue([] { return studio_color_label("Saturation","饱和度"); }, -100, 100, [](const auto& s){return s.hue_saturation.saturation_delta;},
+  hue(saturation, [] { return studio_color_label("Saturation","饱和度"); }, -100, 100, [](const auto& s){return s.hue_saturation.saturation_delta;},
       [](auto& s,int v){s.hue_saturation.saturation_delta=v;});
-  hue([] { return studio_color_label("Lightness","明度"); }, -100, 100, [](const auto& s){return s.hue_saturation.lightness_delta;},
+  hue(luma, [] { return studio_color_label("Lightness","明度"); }, -100, 100, [](const auto& s){return s.hue_saturation.lightness_delta;},
       [](auto& s,int v){s.hue_saturation.lightness_delta=v;});
-  brightness([] { return studio_color_label("Brightness","亮度"); }, -150, 150, [](const auto& s){return s.brightness_contrast.brightness;},
+  brightness(luma, [] { return studio_color_label("Brightness","亮度"); }, -150, 150, [](const auto& s){return s.brightness_contrast.brightness;},
       [](auto& s,int v){s.brightness_contrast.brightness=v;});
-  brightness([] { return studio_color_label("Contrast","对比度"); }, -100, 100, [](const auto& s){return s.brightness_contrast.contrast;},
+  brightness(contrast, [] { return studio_color_label("Contrast","对比度"); }, -100, 100, [](const auto& s){return s.brightness_contrast.contrast;},
       [](auto& s,int v){s.brightness_contrast.contrast=v;});
   auto* detail = new QPushButton;
   layout->addWidget(detail);

@@ -39028,14 +39028,6 @@ El ajuste propio de cada elemento en el menú Vista sigue aplicándose.</transla
         <translation>Ver vista previa</translation>
     </message>
     <message>
-        <source>Delay sending AI tasks</source>
-        <translation>Retrasar el envío de tareas de IA</translation>
-    </message>
-    <message>
-        <source>%1 s</source>
-        <translation>%1 s</translation>
-    </message>
-    <message>
         <source>Baseline shift</source>
         <translation>Desplazamiento de línea base</translation>
     </message>

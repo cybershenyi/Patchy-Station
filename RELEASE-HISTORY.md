@@ -3,6 +3,18 @@
 Older Patchy release notes are collected here. The most recent release
 remains in [README.md](https://github.com/SethRobinson/Patchy#whats-new).
 
+## 1.53.88.001 - December 15, 2026
+
+#### macOS 测试版
+
+- 测试自动布局顺序和对齐、图层组选区、调色预览、面板记忆、智能对象旋转和导出交互。
+- 更新 OneStep 布局图标，取消 AI 图像任务发送前的倒计时。
+
+#### macOS test build
+
+- Test layout order and alignment, group selections, color previews, panel restoration, Smart Object rotation and export controls.
+- Updated OneStep icons and removed the AI image submission delay.
+
 ## 1.53.87 - December 14, 2026
 
 #### 自动布局

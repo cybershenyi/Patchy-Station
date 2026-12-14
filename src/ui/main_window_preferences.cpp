@@ -793,23 +793,6 @@ void MainWindow::show_preferences(PreferencesPage page, const QString& hotkey_se
          "next tool."));
   use_shift_tool_switch_check->setChecked(use_shift_for_tool_switch_);
   application_form->addRow(new QLabel(application_group), use_shift_tool_switch_check);
-  auto* delay_row = new QWidget(application_group);
-  auto* delay_layout = new QHBoxLayout(delay_row);
-  delay_layout->setContentsMargins(0,0,0,0);
-  auto* delay_check = new WrappingCheckBox(tr("Delay sending AI tasks"), delay_row);
-  delay_check->setObjectName("preferencesDelayAiTasks");
-  auto* delay_seconds = new QComboBox(delay_row);
-  delay_seconds->setObjectName("preferencesAiDelaySeconds");
-  delay_seconds->setAccessibleName(delay_check->text());
-  for (int seconds=2; seconds<=5; ++seconds) delay_seconds->addItem(tr("%1 s").arg(seconds),seconds);
-  delay_check->setChecked(settings.value("imageServices/delaySubmission",true).toBool());
-  delay_seconds->setCurrentIndex(std::clamp(settings.value("imageServices/delaySeconds",2).toInt(),2,5)-2);
-  delay_seconds->setEnabled(delay_check->isChecked());
-  connect(delay_check,&QCheckBox::toggled,delay_seconds,&QWidget::setEnabled);
-  delay_layout->addWidget(delay_check);
-  delay_layout->addWidget(delay_seconds);
-  delay_layout->addStretch();
-  application_form->addRow(delay_row);
   // Customize Tool Palette under the tool palette settings (GitHub issue 213), on a line of
   // its own. It opens as a child of Preferences and applies its own choice on its own OK.
   auto* customize_palette_row = new QWidget(application_group);
@@ -3160,8 +3143,6 @@ void MainWindow::show_preferences(PreferencesPage page, const QString& hotkey_se
     settings.setValue(QStringLiteral("imports/showPsdWarningsAndInfo"), psd_import_warnings_check->isChecked());
     settings.setValue(QStringLiteral("imports/showRawDevelopDialog"), raw_develop_check->isChecked());
     settings.setValue(QStringLiteral("imports/pdfOpenInViewer"), pdf_viewer_check->isChecked());
-    settings.setValue("imageServices/delaySubmission",delay_check->isChecked());
-    settings.setValue("imageServices/delaySeconds",delay_seconds->currentData());
     // Written only when the row changed, so OK for another setting keeps both keys as they were.
     if (const auto chosen = static_cast<RgbProfileOpenChoice>(rgb_profile_open_combo->currentData().toInt());
         chosen != rgb_profile_open_opened_with) {

@@ -3582,6 +3582,26 @@ void CanvasWidget::refresh_transform_preview_for_drag() {
     // under the moving box until finish_transform_base_async calls back in here.
     return;
   }
+  // Rotate the cached smart-object image during a drag. The release path
+  // regenerates exact composited patches before dropping the proxy.
+  if (dragging_transform_ && transform_drag_handle_ == TransformHandle::Rotate &&
+      transform_targets_.empty() && document_ && transform_layer_id_ && !transform_floating_ &&
+      !transform_source_image_.isNull() && !transform_clip_group_preview_possible_) {
+    const auto* layer = std::as_const(*document_).find_layer(*transform_layer_id_);
+    if (layer && layer_is_smart_object(*layer) && layer->blend_mode() == BlendMode::Normal &&
+        !has_styled_ancestor(*document_, layer->id()) &&
+        !(layer->layer_style().effects_visible && !layer->layer_style().empty())) {
+      if (!transform_drag_uses_proxy_preview_) {
+        ensure_transform_proxy_image();
+        transform_drag_uses_proxy_preview_ = !transform_proxy_image_.isNull();
+      }
+      if (transform_drag_uses_proxy_preview_) {
+        transform_preview_patches_.clear();
+        transform_preview_patches_rect_ = QRect();
+        return;
+      }
+    }
+  }
   const auto requires_live_composite = [this](LayerId id) {
     const auto* layer = std::as_const(*document_).find_layer(id);
     return layer && (layer_is_text(*layer) || layer->blend_mode()!=BlendMode::Normal ||

@@ -415,9 +415,14 @@ public:
     auto* previewButton=card->findChild<QPushButton*>("quickExportView");
     auto* folderButton=card->findChild<QPushButton*>("quickExportFolder");
     auto* renameButton=card->findChild<QPushButton*>("quickExportRename");
-    require(previewButton && folderButton && renameButton && previewButton->x()==folderButton->x() &&
-            previewButton->geometry().bottom()<folderButton->y() && folderButton->geometry().bottom()<renameButton->y() &&
-            folderButton->toolTip()==folder,"three file actions stacked vertically");
+    require(previewButton && folderButton && renameButton && previewButton->y()==folderButton->y() &&
+            previewButton->geometry().right()<folderButton->x() &&
+            !folderButton->geometry().intersects(renameButton->geometry()) &&
+            folderButton->toolTip()==folder,"file actions fit in at most two rows");
+    bool sizeFound = false;
+    for (const auto* label : card->findChildren<QLabel*>())
+      sizeFound |= label->text().contains(QLocale(QLocale::English).formattedDataSize(QFileInfo(saved).size(), 2, QLocale::DataSizeTraditionalFormat));
+    require(sizeFound, "export size matches file");
     bool fullResolution=false;
     bool tall_preview=false;
     QTimer::singleShot(180,&window,[&] {
@@ -483,7 +488,9 @@ public:
       require(fixture.save(fixturePath), "save transparent aspect ratio fixture");
       window.open_document_path(fixturePath);
       window.studio_quick_export(false);
-      card = window.findChild<QFrame*>("quickExportCard");
+      card = nullptr;
+      for (auto* candidate : window.findChildren<QFrame*>("quickExportCard"))
+        if (candidate->accessibleName().startsWith(QFileInfo(fixturePath).completeBaseName())) card=candidate;
       require(card, "create photo-only export card");
       auto* photo = card->findChild<QLabel*>();
       const QSize actual = photo->pixmap().size();
@@ -520,9 +527,10 @@ public:
                 window.findChild<QWidget*>("quickExportLift") && window.has_active_document(),
             "F10 launches both flights before closing a document when other tabs are open");
     wait(1750);
-    card = window.findChild<QFrame*>("quickExportCard");
+    card = nullptr;
+    for (auto* candidate : window.findChildren<QFrame*>("quickExportCard"))
+      if (candidate->accessibleName()=="ratio-1500 (2).png") card=candidate;
     require(card && card->isVisible() && card->isEnabled() &&
-            card->accessibleName()=="ratio-1500 (2).png" &&
             card->findChild<QPushButton*>("quickExportFolder")->toolTip()==folder &&
             QFileInfo::exists(dir + "/archives/ratio-1500.psd"), "F10 card refers to image after archival");
     const auto archivedPath = dir + "/archives/ratio-1500.psd";
@@ -698,7 +706,7 @@ public:
     std::cout<<"PASS independent selections, reversed replies, session isolation and prompt revision"<<std::endl;
   }
   static void check_compact_home() {
-    QCoreApplication::setApplicationVersion("1.53.87");
+    QCoreApplication::setApplicationVersion("1.53.88.001");
     MainWindow w;
     w.show();
     const auto dir = qEnvironmentVariable("PATCHY_HOME_CAPTURE");
@@ -742,7 +750,7 @@ public:
             "/dialog-dark.png" : "/dialog-light.png"));
         dialog->reject();
       });
-      show_upgrade_notes_if_due(w, settings, "1.53.87", true);
+      show_upgrade_notes_if_due(w, settings, "1.53.88.001", true);
       require(text.contains("自动布局") && text.indexOf("Auto layout") >
               text.indexOf("自动布局"), "upgrade notes Chinese before English");
       lang->click();
@@ -754,7 +762,7 @@ public:
     QApplication::processEvents();
     for (int i=0; i<5; ++i) QApplication::processEvents();
     const auto* heading = notes->findChild<QLabel*>("welcomeReleaseTitle");
-    require(notes->isVisible() && heading && heading->isVisible() && heading->text().contains("1.53.87")
+    require(notes->isVisible() && heading && heading->isVisible() && heading->text().contains("1.53.88.001")
             && notes->findChild<QToolButton*>("welcomeReleaseDetails")->isVisible(), "offline notes expanded");
     if (!dir.isEmpty()) notes->grab().save(dir + "/notes.png");
   }
@@ -812,6 +820,82 @@ public:
     fold->click();
     settle();
     require(original->isVisible() && layers->widget()==original && layers->width()>100,"restore column");
+  }
+  static void check_studio_preview() {
+    MainWindow w;
+    w.resize(1500,1000);
+    w.show();
+    Document d(100,100,PixelFormat::rgba8());
+    QImage image(100,100,QImage::Format_RGBA8888);
+    image.fill(Qt::gray);
+    d.add_pixel_layer("grey",pixels_from_image_native(image));
+    w.add_document_session(std::move(d),"preview");
+    w.new_color_adjustment_group(true);
+    QApplication::processEvents();
+    QWidget* panel=nullptr;
+    for (auto* page:w.findChildren<QWidget*>("studioAdjustmentProperties"))
+      if (page->isVisible() && page->visibleRegion().isEmpty()==false) panel=page;
+    if (!panel) panel = w.findChild<QDockWidget*>("studio.propertiesDock")->findChild<QWidget*>("studioAdjustmentProperties");
+    require(panel && panel->isVisible(), "adjustment panel visible");
+    const auto sliders=panel->findChildren<QSlider*>();
+    require(sliders.size()==9, "nine sliders");
+    const auto before=qimage_from_document(w.document(),true);
+    auto* slider=sliders.front();
+    slider->setSliderDown(true);
+    slider->setSliderPosition(40);
+    QApplication::processEvents();
+    const auto during=qimage_from_document(w.document(),true);
+    require(before!=during,"grade while pressed");
+    slider->setSliderPosition(-30);
+    QApplication::processEvents();
+    const auto reversed=qimage_from_document(w.document(),true);
+    require(during!=reversed,"reverse drag");
+    slider->setSliderDown(false);
+    require(qimage_from_document(w.document(),true)==reversed,"release keeps preview");
+    const auto dir=qEnvironmentVariable("PATCHY_TEST_CAPTURE_DIR");
+    for (auto scheme : {ColorSchemePreference::Light, ColorSchemePreference::Dark}) {
+      ThemeManager::instance().set_preference(scheme,false);
+      QApplication::processEvents();
+      if (!dir.isEmpty()) panel->grab().save(dir+(scheme==ColorSchemePreference::Light?"/grade-light.png":"/grade-dark.png"));
+    }
+    w.undo();
+    require(qimage_from_document(w.document(),true)==before,"one undo restores grade");
+  }
+
+  static void check_tab_memory() {
+    auto settle=[] { QEventLoop loop; QTimer::singleShot(350,&loop,&QEventLoop::quit);loop.exec(); };
+    const QStringList defaults{"customCharacterDock","studio.layersDock","studio.propertiesDock"};
+    const QStringList picks{"studio.colorDock","studio.pathsDock","customActionsDock"};
+    for (int n=0;n<2;++n) {
+      MainWindow w;
+      w.resize(1500,1000);
+      w.show();
+      settle();
+      w.add_document_session(Document(64,64,PixelFormat::rgba8()),"test");
+      if(!n) {
+        w.findChild<QDockWidget*>("customActionsDock")->show();
+        w.findChild<QDockWidget*>("studio.propertiesDock")->raise();
+      }
+      settle();
+      for (int i=0;i<3;++i) {
+        auto* dock=w.findChild<QDockWidget*>(n?picks[i]:defaults[i]);
+        qInfo()<<"tab"<<n<<i<<(dock?dock->objectName():QString{})<<(dock?dock->geometry():QRect{});
+        require(dock && dock->isVisible() && dock->geometry().intersects(w.rect()),"expected active panel");
+        if(n) continue;
+        auto* tabs=dock->findChild<QTabBar*>("studioTitleTabs");
+        require(tabs && tabs->isVisible(),"active tab strip");
+        int index=0;
+        while(index<tabs->count() && tabs->tabData(index)!=picks[i]) ++index;
+        require(index<tabs->count(),"tab present");
+        const auto pos=tabs->tabRect(index).center();
+        for(auto type:{QEvent::MouseButtonPress,QEvent::MouseButtonRelease}) {
+          QMouseEvent e(type,pos,tabs->mapToGlobal(pos),Qt::LeftButton,type==QEvent::MouseButtonPress?Qt::LeftButton:Qt::NoButton,Qt::NoModifier);
+          QApplication::sendEvent(tabs,&e);
+        }
+        settle();
+      }
+      w.save_studio_workspace();
+    }
   }
   static void check_startup_layers() {
     auto settle = [] {
@@ -1233,9 +1317,29 @@ public:
     };
     auto at = [&](int index) {
       const auto b = w.document().find_layer(id)->bounds();
-      return w.document().find_layer(frame)->children().at(index).id() == id &&
+      return w.document().find_layer(frame)->children().at(column ? 2-index : index).id() == id &&
              (column ? b.y : b.x) == 20 + 50 * index;
     };
+    if (column) {
+      auto trial=w.document();
+      const QPoint delta(51,28);
+      std::vector<std::pair<LayerId,QPoint>> offsets;
+      for(auto child:ids){
+        auto* l=trial.find_layer(child);
+        auto b=l->bounds(); b.x+=delta.x();b.y+=delta.y();l->set_bounds(b);
+        offsets.emplace_back(child,delta);
+      }
+      move_studio_frames(trial,offsets);
+      reflow_studio_group(trial,*trial.find_layer(frame));
+      require(trial.find_layer(id)->bounds().x==71 && trial.find_layer(id)->bounds().y==48,"moved frame stays put");
+      w.document().find_layer(id)->pixels().pixel(1,1)[3]=128;
+      w.document().find_layer(ids[0])->pixels().pixel(1,1)[3]=255;
+      w.document().find_layer(ids[0])->set_visible(false);
+      w.canvas_->select_layer_opaque_pixels(frame);
+      require(w.canvas_->selection_alpha_at({21,21})==128 && w.canvas_->selection_alpha_at({21,121})==0,"group opacity and hidden child");
+      w.document().find_layer(ids[0])->set_visible(true);
+      w.canvas_->clear_selection();
+    }
     require(at(0), "initial order follows the canvas");
     {
       auto trial = w.document();
@@ -1269,7 +1373,7 @@ public:
     w.undo();
     require(at(1), "undo order and position");
     const auto last = ids[0];
-    require(w.apply_layer_drop_move({{id}, last, LayerDropPosition::AboveItem}), "panel drag");
+    require(w.apply_layer_drop_move({{id}, last, column ? LayerDropPosition::BelowItem : LayerDropPosition::AboveItem}), "panel drag");
     require(at(2), "panel drag updates canvas position");
     w.undo();
     require(at(1), "undo panel drag");
@@ -1277,10 +1381,10 @@ public:
     require(at(2), "redo panel drag");
     w.document().set_active_layer(id);
     w.select_layers_in_layer_list({id}, id);
-    w.move_active_layer(-1);
+    w.move_active_layer(column ? 1 : -1);
     require(at(1), "panel move down updates position");
     w.arrange_selected_layers_to_end(true);
-    require(at(2), "bring to front updates position");
+    require(at(column ? 0 : 2), "bring to front updates position");
     w.undo();
     require(at(1), "undo bring to front");
     w.document().set_active_layer(id);
@@ -1297,7 +1401,7 @@ public:
         const auto &child = group.children()[i];
         if (count == 4 && i == 2) require(child.id() == copy, "insert after source");
         const auto b = child.bounds();
-        require((column ? b.y : b.x) == 20 + 50 * i, "immediate spacing after duplicate");
+        require((column ? b.y : b.x) == 20 + 50 * (column ? count-1-i : i), "immediate spacing after duplicate");
       }
     };
     checkPositions(4);
@@ -10979,6 +11083,8 @@ int main(int argc, char **argv) {
       patchy::ui::StudioActionTest::check_panel_rail();
       return 0;
     }
+    if (argc == 2 && QByteArray(argv[1]) == "--check-tab-memory") { patchy::ui::StudioActionTest::check_tab_memory();return 0; }
+    if (argc == 2 && QByteArray(argv[1]) == "--check-studio-preview") { patchy::ui::StudioActionTest::check_studio_preview();return 0; }
     if (argc == 2 && QByteArray(argv[1]) == "--check-startup-layers") {
       patchy::ui::StudioActionTest::check_startup_layers();
       return 0;

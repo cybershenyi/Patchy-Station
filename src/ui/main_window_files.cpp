@@ -7904,8 +7904,8 @@ class QuickExportCard final : public QFrame {
     if (detailFont.pointSizeF() > 0) detailFont.setPointSizeF(std::max(8.0, detailFont.pointSizeF() - 1));
     details_->setFont(detailFont);
     tools->addWidget(details_);
-    auto* actions = new QVBoxLayout;
-    actions->setSpacing(3);
+    auto* actions = new QGridLayout;
+    actions->setSpacing(4);
     tools->addLayout(actions);
     auto* viewButton = new QPushButton(MainWindow::tr("View preview"), this);
     viewButton->setObjectName("quickExportView");
@@ -7921,10 +7921,15 @@ class QuickExportCard final : public QFrame {
           "QPushButton {color:@text_primary;border:1px solid @field_border;border-radius:8px;background:@field_bg_large;padding:3px 8px;}"
           "QPushButton:hover,QPushButton:focus {border-color:@accent;background:@button_hover_bg;}"
           "QPushButton:pressed {background:@accent_pressed_bg;}"));
-      actions->addWidget(button, 1);
     }
     viewButton->setIcon(simple_icon("studio-export-preview"));
     folder->setIcon(style()->standardIcon(QStyle::SP_DirOpenIcon));
+    const int rowWidth = viewButton->sizeHint().width() + folder->sizeHint().width() +
+                         rename->sizeHint().width() + 2 * actions->spacing() + 12;
+    const bool wrap = rowWidth > thumbnailBox.width();
+    actions->addWidget(viewButton, 0, 0);
+    actions->addWidget(folder, 0, 1);
+    actions->addWidget(rename, wrap ? 1 : 0, wrap ? 0 : 2, 1, wrap ? 2 : 1);
     connect(viewButton, &QPushButton::clicked, this, [this, window] {
       QTimer::singleShot(0, window, [window, saved = path_] { show_quick_export_preview(window, saved); });
     });
@@ -8013,7 +8018,10 @@ class QuickExportCard final : public QFrame {
         }
       }
     }
-    details_->setText(QStringLiteral("%1  %2\n%3  %4\n%5  %6")
+    const auto bytes = QFileInfo(path_).size();
+    const auto sizeText = QLocale(zh ? QLocale::Chinese : QLocale::English).formattedDataSize(bytes, 2, QLocale::DataSizeTraditionalFormat);
+    details_->setText((zh ? QStringLiteral("文件大小  ") : QStringLiteral("File size  ")) +
+                      sizeText + QLatin1Char('\n') + QStringLiteral("%1  %2\n%3  %4\n%5  %6")
         .arg(zh ? "品质" : "Quality", qualityLabel,
              zh ? "元数据" : "Metadata", metadata.has_metadata() ? (zh ? "有" : "Yes") : (zh ? "无" : "No"),
              zh ? "导出色域" : "Color space", gamut));

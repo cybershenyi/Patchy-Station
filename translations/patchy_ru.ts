@@ -39168,14 +39168,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>Предпросмотр</translation>
     </message>
     <message>
-        <source>Delay sending AI tasks</source>
-        <translation>Отложить отправку задач ИИ</translation>
-    </message>
-    <message>
-        <source>%1 s</source>
-        <translation>%1 с</translation>
-    </message>
-    <message>
         <source>Baseline shift</source>
         <translation>Смещение базовой линии</translation>
     </message>

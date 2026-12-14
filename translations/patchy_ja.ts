@@ -38888,14 +38888,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>プレビューを表示</translation>
     </message>
     <message>
-        <source>Delay sending AI tasks</source>
-        <translation>AI タスクの送信を遅らせる</translation>
-    </message>
-    <message>
-        <source>%1 s</source>
-        <translation>%1 秒</translation>
-    </message>
-    <message>
         <source>Baseline shift</source>
         <translation>ベースラインシフト</translation>
     </message>

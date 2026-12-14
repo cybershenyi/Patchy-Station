@@ -39000,14 +39000,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>Pin position</translation>
     </message>
     <message>
-        <source>Delay sending AI tasks</source>
-        <translation>Delay sending AI tasks</translation>
-    </message>
-    <message>
-        <source>%1 s</source>
-        <translation>%1 s</translation>
-    </message>
-    <message>
         <source>Browse...</source>
         <translation>עיון...</translation>
     </message>
