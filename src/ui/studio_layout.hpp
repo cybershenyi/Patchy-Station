@@ -2,6 +2,7 @@
 #include "core/document.hpp"
 #include <QJsonObject>
 #include <functional>
+#include <QPoint>
 namespace patchy::ui {
 // Both settings travel with the layer in a Patchy PSD image resource.
 QJsonObject studio_layer_settings(const Layer &, const char *key);
@@ -12,6 +13,9 @@ int studio_resize_anchor(const QJsonObject &settings, bool horizontal);
 void initialize_studio_layout(Document &, Layer &);
 bool reorder_studio_items(Document &, const std::vector<LayerId>&, bool vertical, bool forward,
                           const std::function<void()>& beforeMove);
+bool drop_studio_items(Document&, const std::vector<LayerId>&, QPoint cursor, QPoint delta,
+                       const std::function<void()>& beforeMove);
+void install_reordered_layers(Document &doc, std::vector<Layer> layers);
 bool reflow_studio_group(Document &, Layer &);
 bool inherit_component_properties(Document& instance, const Document& previous, const Document& current);
 void ensure_component_layer_ids(Document&,bool newLayers);

@@ -949,6 +949,9 @@ constexpr auto kTextEditorHistoryStepProperty = "patchy.textHistoryStepping";
 
 class InlineTextEdit final : public QTextEdit {
 public:
+  // Reflow from the entry geometry on every edit so rounding and radius
+  // clamping never accumulate across keystrokes.
+  std::optional<Layer> original_button;
   explicit InlineTextEdit(QWidget* parent = nullptr) : QTextEdit(parent), caret_blink_timer_(this) {
     setCursorWidth(kTextEditorCaretWidth);
     caret_blink_clock_.start();
@@ -7282,7 +7285,7 @@ bool MainWindow::eventFilter(QObject* watched, QEvent* event) {
     auto *key = static_cast<QKeyEvent *>(event);
     const int k = key->key();
     const bool vertical = k == Qt::Key_Up || k == Qt::Key_Down;
-    if ((key->modifiers() & ~Qt::KeypadModifier) == Qt::NoModifier &&
+    if ((key->modifiers() & ~(Qt::KeypadModifier | Qt::ShiftModifier)) == Qt::NoModifier &&
         (vertical || k == Qt::Key_Left || k == Qt::Key_Right)) {
       const auto ids = selected_or_active_layer_ids();
       const auto active = document().active_layer_id();
@@ -9519,6 +9522,23 @@ void MainWindow::add_text_at(QPoint document_point, QRect requested_text_box, bo
   }
 
   auto* editor = new InlineTextEdit(canvas_);
+  if (editing_layer) {
+    const auto find_button = [&](auto& self, const std::vector<Layer>& layers) -> void {
+      for (const auto& group : layers) {
+        if (group.kind() != LayerKind::Group) continue;
+        const auto& items = group.children();
+        if (items.size() == 2 && items.back().id() == *editing_layer && items.front().vector_shape()) {
+          const auto cfg = studio_layer_settings(group, "paut");
+          if (!cfg.isEmpty() && !cfg["contentFrame"].toBool() && cfg["widthMode"].toInt() == 0)
+            editor->original_button = group;
+          return;
+        }
+        self(self, items);
+        if (editor->original_button) return;
+      }
+    };
+    find_button(find_button, std::as_const(document()).layers());
+  }
   editor->setObjectName(QStringLiteral("inlineTextEditor"));
   // Its box and selection stop at the rulers and the scroll bars (GitHub issue 795).
   canvas_->clip_child_to_view(*editor);
@@ -16677,7 +16697,23 @@ void MainWindow::update_text_editor_preview(QTextEdit* editor) {
     restore_active_layer = static_cast<LayerId>(editor->property("patchy.restoreActiveLayerId").toULongLong());
   }
 
-  const auto resize_offset = resize_mode_ink_offset(*editor, preview_bounds, pixels);
+  auto resize_offset = resize_mode_ink_offset(*editor, preview_bounds, pixels);
+  QRect button_dirty;
+  if (auto* session = dynamic_cast<InlineTextEdit*>(editor);
+      session && session->original_button && !settings.boxed && !settings.vertical &&
+      !settings.area && !settings.path) {
+    auto draft = *session->original_button;
+    auto& items = draft.children();
+    if (auto* base = doc.find_layer(items.front().id())) {
+      items.back().set_bounds(preview_bounds);
+      reflow_studio_group(doc, draft);
+      const auto placed = draft.children().back().bounds();
+      resize_offset = QPoint(placed.x - preview_bounds.x, placed.y - preview_bounds.y);
+      button_dirty = to_qrect(layer_render_bounds(*base));
+      *base = draft.children().front();
+      button_dirty |= to_qrect(layer_render_bounds(*base));
+    }
+  }
   if (!settings.boxed && !settings.vertical && !settings.area && !settings.path && !text_editor_transform_override(*editor)) {
     editor->setProperty("patchy.liveInkTranslation",resize_offset);
     editor->move(canvas_->widget_position_for_document_point(document_point + resize_offset));
@@ -16696,7 +16732,7 @@ void MainWindow::update_text_editor_preview(QTextEdit* editor) {
   trace_text_alignment(*editor, "preview", ink_bounds.toRect());
   update_text_editor_handles(editor);
   editor->update();
-  QRect dirty = dirty_preview;
+  QRect dirty = dirty_preview.united(button_dirty);
   const auto picker_opacity = editor->property("patchy.textPickerFillOpacity");
   const auto fill_opacity = picker_opacity.isValid() ? picker_opacity.toFloat() : source->fill_opacity();
   if (settings.area || settings.path) {
@@ -16801,7 +16837,15 @@ void MainWindow::remove_text_editor_preview(QTextEdit* editor) {
   const auto preview_id = static_cast<LayerId>(editor->property("patchy.textPreviewLayerId").toULongLong());
   QRect dirty;
   if (auto* layer = doc.find_layer(preview_id); layer != nullptr) {
-    dirty = to_qrect(layer_render_bounds(*layer));
+    dirty |= to_qrect(layer_render_bounds(*layer));
+  }
+  if (auto* session = dynamic_cast<InlineTextEdit*>(editor); session && session->original_button) {
+    const auto& original = std::as_const(*session->original_button).children().front();
+    if (auto* base = doc.find_layer(original.id())) {
+      dirty |= to_qrect(layer_render_bounds(*base));
+      *base = original;
+      dirty |= to_qrect(layer_render_bounds(*base));
+    }
   }
   const auto removed = doc.remove_layer(preview_id);
   editor->setProperty("patchy.textPreviewLayerId", QVariant());

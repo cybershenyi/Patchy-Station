@@ -278,6 +278,53 @@ bool reflow_studio_group(Document &doc, Layer &group) {
   measure_frame(group, measured);
   return arrange_frame(doc, group, measured, QSize(doc.width(), doc.height()));
 }
+// The panel presents the stack top-first. Keep the same backing order as
+// arrow moves and compare direct children so unrelated frames stay untouched.
+void install_reordered_layers(Document &doc, std::vector<Layer> layers) {
+  std::map<LayerId, const Layer *> frames;
+  const auto collect = [&](auto &self, const std::vector<Layer> &items) -> void {
+    for (const auto &item : items) {
+      if (item.kind() != LayerKind::Group) continue;
+      if (layout_frame(item)) frames.emplace(item.id(), &item);
+      self(self, item.children());
+    }
+  };
+  collect(collect, std::as_const(doc).layers());
+  std::set<LayerId> dirty;
+  const auto compare = [&](auto &self, std::vector<Layer> &items, LayerId outer) -> void {
+    for (auto &item : items) {
+      if (item.kind() != LayerKind::Group) continue;
+      auto root = outer;
+      if (const auto it = frames.find(item.id()); it != frames.end()) {
+        const auto &old = *it->second;
+        const auto cfg = studio_layer_settings(old, "paut");
+        if (cfg.contains("asset") || cfg.contains("runGaps") || cfg.contains("baselineOffsets")) continue;
+        if (!root) root = item.id();
+        auto &children = item.children();
+        // A button's vector base must never become a flow item on Send to Back.
+        if (first_item(old)) {
+          const auto base = std::ranges::find(children, old.children().front().id(), &Layer::id);
+          if (base == children.end()) {
+            auto content = cfg;
+            content["contentFrame"] = true;
+            set_studio_layer_settings(item, "paut", content);
+            dirty.insert(root);
+            continue;
+          }
+          std::rotate(children.begin(), base, base + 1);
+        }
+        if (!std::ranges::equal(old.children(), children, {}, &Layer::id, &Layer::id))
+          dirty.insert(root);
+      }
+      self(self, item.children(), root);
+    }
+  };
+  if (!frames.empty()) compare(compare, layers, 0);
+  doc.layers() = std::move(layers);
+  for (const auto id : dirty)
+    if (auto *frame = doc.find_layer(id)) reflow_studio_group(doc, *frame);
+}
+
 void initialize_studio_layout(Document &doc, Layer &group) {
   auto &items = group.children();
   if (items.size() < 2)
@@ -349,12 +396,7 @@ void initialize_studio_layout(Document &doc, Layer &group) {
   reflow_studio_group(doc, group);
 }
 
-bool reorder_studio_items(Document &doc, const std::vector<LayerId> &ids,
-                          bool vertical, bool forward,
-                          const std::function<void()> &beforeMove) {
-  if (ids.empty())
-    return false;
-  const std::set<LayerId> selected(ids.begin(), ids.end());
+static LayerId studio_move_parent(const Document& doc, const std::vector<LayerId>& ids) {
   auto findParent = [&](auto &self, const auto &layers) -> LayerId {
     for (const auto &l : layers) {
       if (l.kind() != LayerKind::Group)
@@ -368,14 +410,96 @@ bool reorder_studio_items(Document &doc, const std::vector<LayerId> &ids,
     }
     return 0;
   };
-  const auto parent = findParent(findParent, std::as_const(doc).layers());
+  const auto parent = findParent(findParent, doc.layers());
   if (!parent)
-    return false;
-  const auto &g = *std::as_const(doc).find_layer(parent);
+    return 0;
+  const auto &g = *doc.find_layer(parent);
   const auto cfg = studio_layer_settings(g, "paut");
   if (!layout_frame(g) || cfg.contains("runGaps") || cfg.contains("asset") ||
       cfg.contains("baselineOffsets"))
+    return 0;
+  return parent;
+}
+
+bool drop_studio_items(Document& doc, const std::vector<LayerId>& ids, QPoint cursor, QPoint delta,
+                       const std::function<void()>& beforeMove) {
+  if (ids.empty()) return false;
+  const auto parent = studio_move_parent(doc, ids);
+  if (!parent) return false;
+  const auto& frame = *std::as_const(doc).find_layer(parent);
+  const auto& items = frame.children();
+  const auto first = first_item(frame);
+  const auto b = item_bounds(frame);
+  const bool detach = !QRect(b.x,b.y,b.width,b.height).contains(cursor);
+  const bool column = studio_layer_settings(frame,"paut")["flow"].toInt() == 1;
+  const std::set<LayerId> selected(ids.begin(), ids.end());
+  std::vector<LayerId> ordered, moving;
+  size_t insert = first;
+  for (size_t i = 0; i < items.size(); ++i) {
+    const auto& item = items[i];
+    if (selected.contains(item.id())) {
+      if (i < first || layer_effectively_locks_position(std::as_const(doc).layers(), item.id())) return true;
+      moving.push_back(item.id());
+    } else {
+      ordered.push_back(item.id());
+      if (i < first || !item.visible()) continue;
+      const auto r = item_bounds(item);
+      if (column ? cursor.y() >= r.y + r.height/2 : cursor.x() >= r.x + r.width/2)
+        insert = ordered.size();
+    }
+  }
+  if (moving.size() != selected.size() || delta.isNull()) return true;
+  if (!detach) {
+    ordered.insert(ordered.begin()+insert, moving.begin(), moving.end());
+    if (std::ranges::equal(items,ordered,{},&Layer::id)) return true;
+    for (size_t i = first; i < items.size(); ++i)
+      if (items[i].id()!=ordered[i] && layer_effectively_locks_position(std::as_const(doc).layers(),items[i].id()))
+        return true;
+  }
+  // Prepare the new tree before recording history. Never translate a child
+  // freely within a layout, even when the drop stays in its original slot.
+  auto layers = std::as_const(doc).layers();
+  auto apply = [&](auto& self, std::vector<Layer>& siblings) -> bool {
+    for (auto it = siblings.begin(); it != siblings.end(); ++it) {
+      if (it->kind()!=LayerKind::Group) continue;
+      if (it->id()!=parent) {
+        if (self(self,it->children())) return true;
+        continue;
+      }
+      auto& children = it->children();
+      std::vector<Layer> rest, block;
+      for (auto& child : children) {
+        if (selected.contains(child.id())) {
+          if (detach) offset_copied_layer_tree(child,delta.x(),delta.y(),doc.width(),doc.height());
+          block.push_back(std::move(child));
+        } else rest.push_back(std::move(child));
+      }
+      children = std::move(rest);
+      if (detach)
+        siblings.insert(it+1,std::make_move_iterator(block.begin()),std::make_move_iterator(block.end()));
+      else
+        children.insert(children.begin()+insert,std::make_move_iterator(block.begin()),std::make_move_iterator(block.end()));
+      return true;
+    }
     return false;
+  };
+  if (!apply(apply,layers)) return true;
+  beforeMove();
+  install_reordered_layers(doc,std::move(layers));
+  return true;
+}
+
+bool reorder_studio_items(Document &doc, const std::vector<LayerId> &ids,
+                          bool vertical, bool forward,
+                          const std::function<void()> &beforeMove) {
+  if (ids.empty())
+    return false;
+  const std::set<LayerId> selected(ids.begin(), ids.end());
+  const auto parent = studio_move_parent(doc, ids);
+  if (!parent) return false;
+  const auto& g = *std::as_const(doc).find_layer(parent);
+  const auto cfg = studio_layer_settings(g,"paut");
+  if (first_item(g) && selected.contains(g.children().front().id())) return true;
   std::vector<size_t> positions;
   size_t count = 0;
   for (size_t i = first_item(g); i < g.children().size(); ++i) {

@@ -1237,6 +1237,29 @@ public:
              (column ? b.y : b.x) == 20 + 50 * index;
     };
     require(at(0), "initial order follows the canvas");
+    {
+      auto trial = w.document();
+      int changes = 0;
+      auto drop = [&](QPoint at) {
+        return drop_studio_items(trial, {id}, at, at-QPoint(35,35), [&]{ ++changes; });
+      };
+      require(drop({30,32}) && changes==0, "same slot ignores free movement");
+      require(drop(column ? QPoint(32,140) : QPoint(140,32)) && changes==1, "drag reorders layout");
+      const auto moved = trial.find_layer(id)->bounds();
+      require(moved.x==(column?20:120) && moved.y==(column?120:20), "drag snaps to slot");
+      require(drop({220,220}) && changes==2 && trial.find_layer(frame)->children().size()==2 &&
+              trial.layers().back().id()==id, "outside drop detaches item");
+      require(!drop({250,250}), "detached layer moves freely");
+      for (auto mode : {ColorSchemePreference::Light, ColorSchemePreference::Dark}) {
+        ThemeManager::instance().set_preference(mode,false);
+        QApplication::processEvents();
+        auto img = w.cached_layer_content_thumbnail(*w.document().find_layer(frame),500,500).toImage()
+                       .scaled(28,28);
+        auto bar = img.pixelColor(column?14:10,column?10:14);
+        auto gap = img.pixelColor(14,14);
+        require(bar.red()>190 && gap.blue()>gap.red()+60,"layout bars reflect flow in both themes");
+      }
+    }
     press(column ? Qt::Key_Down : Qt::Key_Right);
     require(at(1), "move forward by one slot");
     press(column ? Qt::Key_Up : Qt::Key_Left);
@@ -1245,6 +1268,21 @@ public:
     require(at(0), "edge does not nudge");
     w.undo();
     require(at(1), "undo order and position");
+    const auto last = ids[0];
+    require(w.apply_layer_drop_move({{id}, last, LayerDropPosition::AboveItem}), "panel drag");
+    require(at(2), "panel drag updates canvas position");
+    w.undo();
+    require(at(1), "undo panel drag");
+    w.redo();
+    require(at(2), "redo panel drag");
+    w.document().set_active_layer(id);
+    w.select_layers_in_layer_list({id}, id);
+    w.move_active_layer(-1);
+    require(at(1), "panel move down updates position");
+    w.arrange_selected_layers_to_end(true);
+    require(at(2), "bring to front updates position");
+    w.undo();
+    require(at(1), "undo bring to front");
     w.document().set_active_layer(id);
     w.select_layers_in_layer_list({id}, id);
     w.duplicate_active_layer();
@@ -1339,8 +1377,27 @@ public:
     require(editor, "edit label");
     editor->selectAll();
     editor->insertPlainText("This is a much longer button label");
+    auto settlePreview = [] {
+      QEventLoop loop;
+      QTimer::singleShot(150, &loop, &QEventLoop::quit);
+      loop.exec();
+    };
+    settlePreview();
+    const auto expanded = width();
+    require(expanded > first + 20, "background grows before commit");
+    editor->selectAll();
+    editor->insertPlainText("Hi");
+    settlePreview();
+    require(width() < expanded, "background shrinks before commit");
+    require(w.cancel_active_text_editor() && std::abs(width() - first) < 1, "cancel restores button");
+    w.edit_text_layer(text);
+    editor = w.canvas_->findChild<QTextEdit *>("inlineTextEditor");
+    require(editor, "reopen label");
+    editor->selectAll();
+    editor->insertPlainText("This is a much longer button label");
+    w.update_text_editor_preview(editor);
     w.commit_active_text_editor();
-    require(width() > first + 20, "background grew after editing text");
+    require(std::abs(width() - expanded) < 1, "committed width matches preview");
     w.undo();
     require(std::abs(width() - first) < 1, "one undo restores text and layout");
     {

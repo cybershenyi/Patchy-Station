@@ -1,3 +1,4 @@
+#include "ui/studio_layout.hpp"
 #include "ui/ultimate_big_bang.hpp"
 #include "ui/pinned_reference.hpp"
 #include "ui/one_step_panel.hpp"
@@ -3852,6 +3853,24 @@ void CanvasWidget::mouseReleaseEvent(QMouseEvent* event) {
     committed_move_ids.reserve(committed_layers.size());
     for (const auto& moving_layer : committed_layers) {
       committed_move_ids.push_back(moving_layer.id);
+    }
+    if (document_ && tool_ == CanvasTool::Move && !has_selection()) {
+      auto roots = selected_layer_ids_;
+      if (roots.empty()) roots = committed_move_ids;
+      bool changed = false;
+      if (drop_studio_items(*document_, roots, document_position(event->pos()), commit_delta, [&] {
+            if (before_edit_callback_) before_edit_callback_(tr("Move layer"));
+            changed = true;
+          })) {
+        cancel_pointer_gestures();
+        if (changed) {
+          document_changed();
+          if (layers_moved_callback_) layers_moved_callback_(roots);
+        }
+        update();
+        event->accept();
+        return;
+      }
     }
     QRegion dirty_region;
     QRegion patched_region;

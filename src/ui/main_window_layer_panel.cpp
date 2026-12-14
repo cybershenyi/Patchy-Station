@@ -1698,6 +1698,25 @@ QPixmap base_content_thumbnail(const Layer& layer, int document_width, int docum
     painter.setRenderHint(QPainter::Antialiasing);
     painter.scale(glyph_scale, glyph_scale);
 
+    const auto layout = studio_layer_settings(layer, "paut");
+    if (!layout.isEmpty()) {
+      // Blue enamel tray with two white tiles along the flow axis.
+      QLinearGradient tray(0, 3, 0, 25);
+      tray.setColorAt(0, QColor(81, 189, 255));  // color-literal-ok: layout artwork
+      tray.setColorAt(1, QColor(29, 102, 218));  // color-literal-ok: layout artwork
+      painter.setPen(QPen(QColor(23, 74, 145, 180), 1));  // color-literal-ok: layout artwork
+      painter.setBrush(tray);
+      painter.drawRoundedRect(QRectF(2.5, 2.5, 23, 23), 5, 5);
+      if (layout["flow"].toInt() == 1) {
+        painter.translate(28, 0);
+        painter.rotate(90);
+      }
+      painter.setPen(Qt::NoPen);
+      painter.setBrush(Qt::white);
+      for (int x : {7, 15}) painter.drawRoundedRect(QRectF(x, 7, 6, 14), 1.5, 1.5);
+      return pixmap;
+    }
+
     QPainterPath back;
     back.moveTo(3,21);
     back.lineTo(3,7);
@@ -3776,7 +3795,7 @@ bool MainWindow::apply_layer_drop_move(const LayerDropRequest& request) {
 
   record_layer_drop_move(request);
   push_undo_snapshot(tr("Reorder layers"));
-  doc.layers() = std::move(trial_layers);
+  install_reordered_layers(doc, std::move(trial_layers));
   if (request.position == LayerDropPosition::OnItem && request.target_layer_id.has_value()) {
     if (const auto* target = std::as_const(doc).find_layer(*request.target_layer_id);
         target != nullptr && target->kind() == LayerKind::Group) {
@@ -3852,7 +3871,7 @@ void MainWindow::duplicate_layers_for_drop(const LayerDropRequest& request) {
     refresh_layer_list();
     return;
   }
-  doc.layers() = std::move(trial_layers);
+  install_reordered_layers(doc, std::move(trial_layers));
   // Alt-drop copies link to each other, not to their sources (GitHub issue 656).
   separate_copied_link_groups(doc.layers(), clone_ids_top_to_bottom);
   if (request.position == LayerDropPosition::OnItem && request.target_layer_id.has_value()) {

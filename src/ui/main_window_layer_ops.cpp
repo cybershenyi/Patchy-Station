@@ -5215,7 +5215,7 @@ void MainWindow::move_active_layer(int direction) {
   }
   record_step("moveLayer", {{"direction", direction}});
   push_undo_snapshot(tr("Move layer"));
-  document() = std::move(moved_document);
+  install_reordered_layers(document(), std::move(moved_document.layers()));
   refresh_layer_list();
   refresh_layer_controls();
   canvas_->document_changed();
@@ -5250,7 +5250,7 @@ void MainWindow::arrange_selected_layers_to_end(bool front) {
   }
   record_step("moveLayerToEnd", {{"front", front}});
   push_undo_snapshot(front ? tr("Bring to front") : tr("Send to back"));
-  doc.layers() = std::move(trial_layers);
+  install_reordered_layers(doc, std::move(trial_layers));
   refresh_layer_list();
   refresh_layer_controls();
   canvas_->document_changed();
@@ -5277,7 +5277,7 @@ void MainWindow::reverse_selected_layers() {
     return;
   }
   push_undo_snapshot(tr("Reverse layers"));
-  doc.layers() = std::move(trial_layers);
+  install_reordered_layers(doc, std::move(trial_layers));
   refresh_layer_list();
   refresh_layer_controls();
   canvas_->document_changed();
@@ -5304,7 +5304,7 @@ void MainWindow::move_selected_layers_out_of_folder(bool above) {
   }
   record_step("moveLayerOutOfFolder", {{"above", above}});
   push_undo_snapshot(tr("Move layer out of folder"));
-  doc.layers() = std::move(trial_layers);
+  install_reordered_layers(doc, std::move(trial_layers));
   refresh_layer_list();
   refresh_layer_controls();
   canvas_->document_changed();

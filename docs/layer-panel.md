@@ -8,7 +8,11 @@ For a content-only column, resizing holds the horizontal alignment point. For a 
 
 Duplicating a child or pasting a batch of layers into the container reflows the outermost layout once, within the same undo step.
 
-A vector background enclosing a point text label keeps its four insets. Committing text reflows the outermost layout. Hug contents changes the frame size, while the resize anchor holds the chosen edge or center in place.
+The blue layout icon shows two tiles side by side for a row or stacked for a column. With Move active and no pixel selection, release a child inside its frame to snap it into order along that axis. Release outside to move the child out of the group and close the gap.
+
+Dragging a child in the Layers panel or changing its stacking order with Arrange also moves it on the canvas. The bottom layer comes first in the row or column. The vector background stays behind the label.
+
+A vector background enclosing a point text label keeps its four insets. With Hug contents, the button previews the new width as you type or delete characters. Cancel restores the original shape. Committing text reflows the outermost layout. Hug contents changes the frame size, while the resize anchor holds the chosen edge or center in place.
 
 Item-widget row rules: [ui-conventions.md](ui-conventions.md). Layer keys (digits, "/", modes): [layer-shortcuts.md](layer-shortcuts.md). Artboard rows (glyph, `layerRowArtboard`, drop rules): [artboards.md](artboards.md). Shape and style editors opened from a selected row or badge keep an existing multi-selection; an unselected row becomes the sole target ([batch-appearance.md](batch-appearance.md)).
 
