@@ -5696,6 +5696,71 @@ public:
     }
     std::cout<<"PASS inspector swatches, live canvas sampling, gradient, mixed image paint, PSD round trip, undo"<<std::endl;
   }
+  static void check_account_delete() {
+    MainWindow w;
+    OpenAiImagesDialog panel(&w,&w,true);
+    panel.set_account_page_only(true);
+    panel.resize(1050,800);
+    panel.show();
+    auto* combo=panel.findChild<QComboBox*>("imageServiceProvider");
+    auto* list=panel.findChild<QListWidget*>("apiAccountList");
+    auto* add=panel.findChild<QAction*>("imageAccountPreset0");
+    auto* keys=panel.findChild<QLineEdit*>("openAiImagesKeyEdit");
+    require(combo && list && add && keys,"account controls");
+    add->trigger();
+    const auto id=combo->currentData().toString();
+    auto store=openai::make_account_key_store(id);
+    require(store && store->save("fixture-a"),"fixture key");
+    add->trigger();
+    const auto other=combo->currentData().toString();
+    keys->setText("fixture-b");
+    OpenAiImagesDialog peer(&w,&w,true);
+    auto remove=[&](QString target,bool accept) {
+      const int index=combo->findData(target);
+      QListWidgetItem* row=nullptr;
+      for(int i=0;i<list->count();++i)
+        if(list->item(i)->data(Qt::UserRole).toInt()==index) row=list->item(i);
+      require(row && index>=3,"account listed");
+      list->scrollToItem(row);
+      bool confirmed=false;
+      QTimer::singleShot(20,&panel,[&] {
+        auto* menu=qobject_cast<QMenu*>(QApplication::activePopupWidget());
+        require(menu,"account menu");
+        auto* action=menu->findChild<QAction*>("deleteImageAccount");
+        require(action && action->isEnabled(),"delete action");
+        menu->setActiveAction(action);
+        QTimer::singleShot(20,&panel,[&] {
+          auto* box=qobject_cast<QMessageBox*>(QApplication::activeModalWidget());
+          require(box && box->defaultButton()==box->button(QMessageBox::Cancel),"safe default");
+          confirmed=true;
+          for(auto* b:box->buttons())
+            if(box->buttonRole(b)==(accept?QMessageBox::DestructiveRole:QMessageBox::RejectRole)) {
+              b->click();return;
+            }
+          box->reject();
+        });
+        QKeyEvent key(QEvent::KeyPress,Qt::Key_Return,Qt::NoModifier);
+        QApplication::sendEvent(menu,&key);
+      });
+      list->customContextMenuRequested(list->visualItemRect(row).center());
+      require(confirmed,"account confirmation");
+      QApplication::processEvents();
+    };
+    ThemeManager::instance().set_preference(ColorSchemePreference::Light,false);
+    remove(id,false);
+    require(combo->findData(id)>=3 && store->load()=="fixture-a","cancel preserves key");
+    ThemeManager::instance().set_preference(ColorSchemePreference::Dark,false);
+    remove(id,true);
+    require(combo->findData(id)<0 && store->load().isEmpty() && combo->currentData()==other &&
+            keys->text()=="fixture-b","deleting another account preserves current key");
+    require(peer.findChild<QComboBox*>("imageServiceProvider")->findData(id)<0,"peer updated");
+    remove(other,true);
+    require(combo->currentIndex()==0 && combo->findData(other)<0,"active account falls back");
+    OpenAiImagesDialog reopened(&w,&w,true);
+    auto* after=reopened.findChild<QComboBox*>("imageServiceProvider");
+    require(after->findData(id)<0 && after->findData(other)<0,"deletion persists");
+  }
+
   static void check_named_accounts(const QString& dir) {
     openai::set_key_store_factory_for_testing([dir] { return openai::make_file_key_store(dir + "/named-account-keys"); });
     MainWindow window;
@@ -10895,6 +10960,9 @@ int main(int argc, char **argv) {
     }
     if (argc == 2 && (QByteArray(argv[1]) == "--check-inspector-paints" || QByteArray(argv[1]) == "--check-native-paints")) {patchy::ui::StudioActionTest::check_inspector_paints(tmp.path());return 0;}
     if (argc == 2 && QByteArray(argv[1]) == "--check-record-compose") { patchy::ui::StudioActionTest::check_composition(); return 0; }
+    if (argc == 2 && QByteArray(argv[1]) == "--check-account-delete") {
+      patchy::ui::StudioActionTest::check_account_delete(); return 0;
+    }
     if (argc == 2 && QByteArray(argv[1]) == "--check-named-accounts") { patchy::ui::StudioActionTest::check_named_accounts(tmp.path()); return 0; }
     if (argc == 2 && QByteArray(argv[1]) == "--check-unconfigured-card") {
       patchy::ui::StudioActionTest::check_unconfigured_card(tmp.path());

@@ -1801,10 +1801,12 @@ void OpenAiImagesDialog::add_account_check(int index) {
   account_checks_->addButton(check, index);
   account_strip_layout_->addWidget(check);
   check->setChecked(app_settings().value(account_path(index)+"enabled", index==0).toBool());
-  connect(check, &QCheckBox::toggled, this, [this,index](bool on) {
+  connect(check, &QCheckBox::toggled, this, [this,check](bool on) {
+    const int index = account_checks_->id(check);
     app_settings().setValue(account_path(index)+"enabled", on);
   });
-  connect(check, &QCheckBox::clicked, this, [this,index](bool on) {
+  connect(check, &QCheckBox::clicked, this, [this,check](bool on) {
+    const int index = account_checks_->id(check);
     QScopedValueRollback guard(selecting_from_strip_, true);
     if (on) provider_combo_->setCurrentIndex(index);
     else if (index==active_account_) {
@@ -1912,7 +1914,7 @@ void OpenAiImagesDialog::build_ui() {
       return brand.id && QLatin1String(brand.id) == QLatin1String(profile.identity);
     });
     const auto id = QUuid::createUuidV5(dealerAccountNamespace, QByteArray(profile.identity)).toString(QUuid::WithoutBraces);
-    if (exists || profileIds.contains(id)) continue;
+    if (exists || profileIds.contains(id) || profileSettings.value("imageAccounts/suppressed/"+id).toBool()) continue;
     const auto prefix = QStringLiteral("imageAccounts/") + id + QLatin1Char('/');
     profileSettings.setValue(prefix + QStringLiteral("name"), QString::fromUtf8(profile.name));
     profileSettings.setValue(prefix + QStringLiteral("provider"), 2);
@@ -1938,6 +1940,57 @@ void OpenAiImagesDialog::build_ui() {
     }
     if (family>=0 && family<=2 && provider_combo_->findData(id)<0) add_account_profile(id,family,name);
   }
+  // Each open workbench has its own index-based controls and in-memory keys.
+  // Remove by stable ID, then slide every cache along with its checkbox.
+  const auto forgetProfile = [this](int index) {
+    const int last = provider_combo_->count()-1;
+    if (index < 3 || index > last) return;
+    if (active_account_ == index) {
+      QScopedValueRollback guard(selecting_from_strip_, true);
+      key_edit_->setModified(false);
+      provider_combo_->setCurrentIndex(0);
+    }
+    const QSignalBlocker block(provider_combo_);
+    auto* removed = account_checks_->button(index);
+    account_checks_->removeButton(removed);
+    account_strip_layout_->removeWidget(removed);
+    removed->hide();
+    removed->setObjectName({});
+    removed->deleteLater();
+    provider_combo_->removeItem(index);
+    if (active_account_ > index) --active_account_;
+    verified_accounts_.remove(index);
+    for (int i=index; i<last; ++i) {
+      auto* check=account_checks_->button(i+1);
+      account_checks_->setId(check,i);
+      check->setObjectName(QStringLiteral("imageAccountCheck%1").arg(i));
+      if (verified_accounts_.remove(i+1)) verified_accounts_.insert(i);
+    }
+    const auto shift = [index,last](auto& cache) {
+      cache.remove(index);
+      for (int i=index; i<last; ++i)
+        if (cache.contains(i+1)) cache.insert(i,cache.take(i+1));
+    };
+    shift(service_keys_);
+    shift(service_key_urls_);
+    shift(account_stores_);
+    refresh_key_state();
+  };
+  static auto* profilesRemoved = new QAction(qApp);
+  auto* prune = new QTimer(this);
+  prune->setSingleShot(true);
+  connect(profilesRemoved,&QAction::triggered,this,[prune]{ prune->start(0); });
+  connect(prune,&QTimer::timeout,this,[this,prune,forgetProfile] {
+    if (busy()) { prune->start(500); return; }
+    const auto ids=app_settings().value("imageAccounts/list").toStringList();
+    bool changed=false;
+    for (int i=provider_combo_->count()-1; i>=3; --i) {
+      if (ids.contains(provider_combo_->itemData(i).toString())) continue;
+      forgetProfile(i);
+      changed=true;
+    }
+    if (changed) emit account_catalog_changed();
+  });
   auto* syncProfiles=new QTimer(this);
   syncProfiles->setSingleShot(true);
   connect(ai_settings_changed(),&QAction::triggered,this,[syncProfiles]{syncProfiles->start(0);});
@@ -3666,6 +3719,9 @@ void OpenAiImagesDialog::build_ui() {
         pinned.insert(existing);
         add_account_row(existing);
       } else {
+        const auto featuredId=QUuid::createUuidV5(dealerAccountNamespace,
+            QByteArray(item.preset==7 ? "hunyuan" : "qwen")).toString(QUuid::WithoutBraces);
+        if (app_settings().value("imageAccounts/suppressed/"+featuredId).toBool()) continue;
         auto* row = new QListWidgetItem(model_portrait(item.preset==7 ? QStringLiteral("hunyuan") : item.marker),item.caption+'\n'+panel_text("Not configured","未配置"),list);
         row->setData(Qt::UserRole,-1);
         row->setData(Qt::UserRole+1,item.preset);
@@ -3680,14 +3736,70 @@ void OpenAiImagesDialog::build_ui() {
   connect(list,&QWidget::customContextMenuRequested,this,[=,this](QPoint pos) {
     const auto* row = list->itemAt(pos);
     if (!row || row->data(Qt::UserRole).toInt()<0) return;
-    const auto key = account_path(row->data(Qt::UserRole).toInt())+"portraitOverride";
+    const int index=row->data(Qt::UserRole).toInt();
+    const auto path=account_path(index);
+    const auto id=provider_combo_->itemData(index).toString();
+    const auto name=provider_combo_->itemText(index);
+    const auto key=path+"portraitOverride";
     QMenu menu(list);
+    QAction* remove=nullptr;
+    if (index>=3 && !QUuid(id).isNull()) {
+      remove=menu.addAction(panel_text("Delete account…","删除账户…"));
+      remove->setObjectName("deleteImageAccount");
+      remove->setEnabled(!busy());
+      menu.addSeparator();
+    }
     auto* reset = menu.addAction(panel_text("Restore default portrait","恢复默认头像"));
     for (const auto* id : {"openai","seed","grok","relay","qwen","deepseek","claude","kimi","glm","gemini","hunyuan","baidu","mimo","minimax","flux"}) {
       auto* choice = menu.addAction(model_portrait(id),QString::fromLatin1(id));
       choice->setData(QString::fromLatin1(id));
     }
     if (const auto* choice = menu.exec(list->viewport()->mapToGlobal(pos))) {
+      if (choice == remove) {
+        QMessageBox confirm(QMessageBox::Warning,panel_text("Delete account","删除账户"),
+            panel_text("Delete “%1” from Patchy Super?","从 Patchy Super 删除账户「%1」？").arg(name),
+            QMessageBox::Cancel,list);
+        confirm.setTextFormat(Qt::PlainText);
+        confirm.setInformativeText(panel_text(
+            "This removes the local configuration and saved API key. Your provider account is unaffected.",
+            "将移除本机配置和已保存的 API 密钥。服务商那边的账户不受影响。"));
+        auto* accept=confirm.addButton(panel_text("Delete","删除"),QMessageBox::DestructiveRole);
+        confirm.setDefaultButton(QMessageBox::Cancel);
+        confirm.exec();
+        if (confirm.clickedButton()!=accept || busy()) return;
+        const int target=provider_combo_->findData(id);
+        if (target<3) return;
+        auto settings=app_settings();
+        auto ids=settings.value("imageAccounts/list").toStringList();
+        if (!ids.removeAll(id)) return;
+        if (auto store=account_stores_.value(target); store && !store->clear()) {
+          QMessageBox::warning(list,confirm.windowTitle(),panel_text(
+              "Could not remove the saved key. The account was kept.","未能移除已保存的密钥，账户已保留。"));
+          return;
+        }
+        forgetProfile(target);
+        settings.setValue("imageAccounts/list",ids);
+        settings.setValue("imageAccounts/suppressed/"+id,true);
+        settings.remove(path.chopped(1));
+        settings.remove("imageServices/dealerChecking/"+path.chopped(1));
+        settings.remove("imageServices/dealerVersion/"+path.chopped(1));
+        settings.setValue("imageServices/provider",active_account_);
+        for (const QString op : {"imageServices/edit/","imageServices/remove/"}) {
+          auto enabled=settings.value(op+"enabled").toStringList();
+          if (enabled.removeAll(path)) settings.setValue(op+"enabled",enabled);
+          if (settings.value(op+"active").toString()==path)
+            settings.setValue(op+"active",enabled.isEmpty()?account_path(0):enabled.first());
+        }
+        for (const QString setting : {"imageServices/dealerCheckedSeats","imageServices/dealerSeatOrder"}) {
+          auto seats=settings.value(setting).toStringList();
+          if (seats.removeIf([&](const QString& seat){return seat.startsWith(path);}))
+            settings.setValue(setting,seats);
+        }
+        settings.sync();
+        emit account_catalog_changed();
+        profilesRemoved->trigger();
+        return;
+      }
       if (choice == reset) app_settings().remove(key);
       else app_settings().setValue(key,choice->data());
       refresh_accounts();
@@ -4142,7 +4254,7 @@ void OpenAiImagesDialog::apply_saved_accounts() {
     int index = id == "0" ? 0 : id == "1" ? 1 : id == "2" ? 2 : -1;
     bool same_family = true;
     if (index < 0) {
-      if (QUuid(id).isNull() || family < 0 || family > 2) continue;
+      if (QUuid(id).isNull() || family < 0 || family > 2 || !settings.value("imageAccounts/list").toStringList().contains(id)) continue;
       index = provider_combo_->findData(id);
       if (index < 0) index = add_account_profile(id, family, account.name);
       else {
