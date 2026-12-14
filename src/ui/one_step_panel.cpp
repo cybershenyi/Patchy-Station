@@ -73,12 +73,23 @@ public:
     painter.setPen(QPen(ink,1.0,Qt::SolidLine,Qt::RoundCap,Qt::RoundJoin));
     painter.setBrush(Qt::NoBrush);
     const auto mode=parentWidget()->property("thumbnailMode").toInt();
-    const int columns=mode==kLargeTwoColumns?2:1;
-    const int rows=mode==kSmallSingleColumn?3:2;
-    // Pixel-aligned 14 px outline; keep the entire 26 px button clickable.
-    const qreal w=columns==2?5.:13., h=rows==3?2.:5.;
-    for(int y=0;y<rows;y++)for(int x=0;x<columns;x++)
-      painter.drawRoundedRect(QRectF(6.5+x*8,(rows==3?7.:6.5)+y*(rows==3?5:8),w,h),.8,.8);
+    if (mode == kSmallSingleColumn) {
+      // A single photo between the edges of its neighbours in the filmstrip.
+      painter.drawLine(QLineF(9.5, 6.5, 16.5, 6.5));
+      painter.drawLine(QLineF(9.5, 19.5, 16.5, 19.5));
+      painter.drawRoundedRect(QRectF(7.5, 9.5, 11, 7), 1.5, 1.5);
+      painter.drawPolyline(QPolygonF{QPointF(9, 16), QPointF(11.5, 13.5),
+                                     QPointF(13, 15), QPointF(16, 12), QPointF(18.5, 14.5)});
+      painter.setBrush(ink);
+      painter.setPen(Qt::NoPen);
+      painter.drawEllipse(QPointF(10.5, 11.75), .85, .85);
+      return;
+    }
+    const int columns = mode == kLargeTwoColumns ? 2 : 1;
+    const qreal width = columns == 2 ? 5. : 13.;
+    for (int y = 0; y < 2; ++y)
+      for (int x = 0; x < columns; ++x)
+        painter.drawRoundedRect(QRectF(6.5 + x * 8, 6.5 + y * 8, width, 5), .8, .8);
   }
 };
 
