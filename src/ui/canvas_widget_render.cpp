@@ -1326,8 +1326,10 @@ void CanvasWidget::draw_outside_canvas(QPainter& painter, QRect exposed) {
   painter.restore();
 }
 
-#ifdef Q_OS_WASM
-bool CanvasWidget::draw_cached_pan_image(QPainter& painter, const QRectF& target, const QImage& source) {
+#if defined(Q_OS_WASM) || defined(Q_OS_MACOS)
+namespace {
+template<class Cache>
+bool draw_pan_region(Cache& cache, QRect viewport, QPainter& painter, const QRectF& target, const QImage& source) {
   // Reuse the filtered pixels during a translation. Cache only the visible part plus
   // a margin to pan into, even when the document extends far outside the viewport.
   const auto transform = painter.deviceTransform();
@@ -1335,12 +1337,11 @@ bool CanvasWidget::draw_cached_pan_image(QPainter& painter, const QRectF& target
   const auto origin = device_target.topLeft().toPoint();
   const auto extent = device_target.size();
   const QRect bounds(QPoint(), extent.toSize());
-  const auto visible = transform.mapRect(QRectF(rect())).toAlignedRect().translated(-origin).intersected(bounds);
+  const auto visible = transform.mapRect(QRectF(viewport)).toAlignedRect().translated(-origin).intersected(bounds);
   if (visible.isEmpty()) {
     return false;
   }
 
-  auto& cache = pan_display_image_;
   if (cache.source_key != source.cacheKey() || cache.extent != extent || !cache.region.contains(visible)) {
     constexpr int margin = 128;
     constexpr qint64 max_pixels = 8 * 1024 * 1024;
@@ -1370,6 +1371,28 @@ bool CanvasWidget::draw_cached_pan_image(QPainter& painter, const QRectF& target
   painter.restore();
   return true;
 }
+} // namespace
+#ifdef Q_OS_WASM
+bool CanvasWidget::draw_cached_pan_image(QPainter& painter, const QRectF& target, const QImage& source) {
+  return draw_pan_region(pan_display_image_, rect(), painter, target, source);
+}
+#else
+// Keep the scratch surface only for the lifetime of this canvas's hand drag.
+static bool draw_mac_pan_image(QWidget& canvas, QPainter& painter, const QRectF& target, const QImage& source) {
+  struct PanRegion {
+    QImage pixels;
+    qint64 source_key{};
+    QSizeF extent;
+    QRect region;
+  };
+  auto cache = canvas.property("studioPanRegion").value<PanRegion>();
+  const auto key = cache.pixels.cacheKey();
+  const bool drawn = draw_pan_region(cache, canvas.rect(), painter, target, source);
+  if (drawn && cache.pixels.cacheKey() != key)
+    canvas.setProperty("studioPanRegion", QVariant::fromValue(cache));
+  return drawn;
+}
+#endif
 #endif
 
 void CanvasWidget::paintEvent(QPaintEvent* event) {
@@ -1380,6 +1403,9 @@ void CanvasWidget::paintEvent(QPaintEvent* event) {
   if (!panning_ && !pan_display_image_.pixels.isNull()) {
     pan_display_image_ = {};
   }
+#endif
+#ifdef Q_OS_MACOS
+  if (!panning_ && property("studioPanRegion").isValid()) setProperty("studioPanRegion", {});
 #endif
   QPainter painter(this);
   if (!painter.isActive()) {
@@ -1498,6 +1524,9 @@ void CanvasWidget::paintEvent(QPaintEvent* event) {
             draw_cached_pan_image(painter, target_rect, display_image)) {
           return;
         }
+#elif defined(Q_OS_MACOS)
+        if (panning_ && &image == &render_cache_ && painter.testRenderHint(QPainter::SmoothPixmapTransform) &&
+            draw_mac_pan_image(*this, painter, target_rect, display_image)) return;
 #endif
         painter.drawImage(target_rect, display_image, QRectF(display_image.rect()));
       }
@@ -3325,7 +3354,7 @@ void CanvasWidget::draw_checkerboard(QPainter& painter, const QRectF& rect, QRec
   // excludes the center tile (all pre-existing callers pass rects already inside any
   // active clip, so intersecting changes nothing for them).
   painter.setClipRect(QRectF(visible).intersected(rect), Qt::IntersectClip);
-#ifdef Q_OS_WASM
+#if defined(Q_OS_WASM) || defined(Q_OS_MACOS)
   // A single texture fill replaces thousands of painter calls at a fitted zoom.
   static const QBrush squares = [] {
     QImage tile(square * 2, square * 2, QImage::Format_RGB32);

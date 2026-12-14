@@ -16909,7 +16909,19 @@ void MainWindow::handle_canvas_view_changed(CanvasWidget* canvas) {
   if (canvas == nullptr || canvas != canvas_) {
     return;
   }
-  refresh_document_info();
+  // Navigation changes the zoom readout, not the layer tree, palette or PPI.
+  // Keep the live controls current and refresh the full inspector once at rest.
+  if (zoom_status_edit_) zoom_status_edit_->set_display_zoom(canvas->view_zoom());
+  auto* idle = canvas->findChild<QTimer*>("navigationInfoRefresh", Qt::FindDirectChildrenOnly);
+  if (!idle) {
+    idle = new QTimer(canvas);
+    idle->setObjectName("navigationInfoRefresh");
+    idle->setSingleShot(true);
+    connect(idle, &QTimer::timeout, this, [this, canvas] {
+      if (canvas == canvas_) refresh_document_info();
+    });
+  }
+  idle->start(100);
   sync_rotate_view_angle_spin();
   auto* editor = canvas->findChild<QTextEdit*>(QStringLiteral("inlineTextEditor"));
   if (editor == nullptr || editor->property(kTextEditorFinishedProperty).toBool()) {

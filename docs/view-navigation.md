@@ -2,6 +2,8 @@
 
 Read this before changing the Zoom tool, the pen ZoomCanvas drag, or wheel zoom. The tool palette and the Zoom button's double-click live in [tool-palette.md](tool-palette.md); the status-bar zoom box is `ZoomPercentEdit` (src/ui/zoom_status_bar.hpp).
 
+On macOS the hand tool reuses the filtered visible image with a margin during a drag, up to 8 Mi pixels. Source and scale changes invalidate the region. Release repaints at the exact subpixel position. The transparency grid uses a tiled brush. During navigation the zoom readout updates immediately and the full inspector refresh runs after motion settles.
+
 Related documents:
 
 - [view-navigation-zoom-tool.md](view-navigation-zoom-tool.md): the Zoom tool (options bar, click direction, view presets, click, marquee, Scrubby Zoom), the Hand tool's preset row and zoom clicks, and the pen ZoomCanvas drag.

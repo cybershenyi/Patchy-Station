@@ -837,6 +837,12 @@ bool CanvasWidget::end_pan() {
     return false;
   }
   panning_ = false;
+#ifdef Q_OS_MACOS
+  if (property("studioPanRegion").isValid()) {
+    setProperty("studioPanRegion", {});
+    update(); // Final frame uses exact subpixel sampling.
+  }
+#endif
 #ifdef Q_OS_WASM
   if (!pan_display_image_.pixels.isNull()) {
     pan_display_image_ = {};

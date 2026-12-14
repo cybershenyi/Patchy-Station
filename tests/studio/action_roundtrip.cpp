@@ -387,31 +387,20 @@ public:
     auto* motion=card->findChild<QVariantAnimation*>("quickExportHoverMotion");
     auto* close=card->findChild<QToolButton*>("quickExportClose");
     require(close && close->isHidden() && close->width()>=36 && close->height()>=36,"large close target appears on hover only");
-    require(motion && motion->state()==QAbstractAnimation::Running,"card floats while idle");
+    require(!motion,"no idle motion timer");
     auto* thumb=card->findChild<QLabel*>();
     require(thumb && thumb->width()>300 && thumb->height()>200 &&
             std::abs(thumb->width()*input.height()-thumb->height()*input.width())<=input.width(),
             "large thumbnail retains source aspect ratio");
     require(card->findChild<QWidget*>("quickExportTools")->isHidden(),"idle photo has no controls or backing plate");
-    motion->setCurrentTime(0);
     const auto rest=card->pos();
-    QRect range(rest,QSize(1,1));
-    for (int t=0; t<motion->duration(); t+=150) {
-      motion->setCurrentTime(t);
-      range=range.united(QRect(card->pos(),QSize(1,1)));
-    }
-    require(range.width()>=10 && range.height()>=14 && range.contains(rest),"idle drift travels on both axes");
+    wait(320);
+    require(card->pos()==rest,"idle card remains stationary");
     const int baseWidth=thumb->width();
     QApplication::sendEvent(card,&enter);
     require(!close->isHidden(),"hover close action visible");
-    auto held=card->y();
-    require(thumb->width()==baseWidth,"hover starts at the displayed size");
-    wait(100);
-    const int intermediateWidth=thumb->width();
-    require(intermediateWidth>baseWidth && intermediateWidth<qRound(baseWidth*1.035),"hover interpolates the photo width");
-    wait(200);
-    require(motion->state()==QAbstractAnimation::Paused && card->y()==held &&
-            thumb->width()>intermediateWidth,"hover freezes position and enlarges photo");
+    wait(300);
+    require(thumb->width()==baseWidth && card->pos()==rest,"hover only reveals controls");
     auto* previewButton=card->findChild<QPushButton*>("quickExportView");
     auto* folderButton=card->findChild<QPushButton*>("quickExportFolder");
     auto* renameButton=card->findChild<QPushButton*>("quickExportRename");
@@ -455,7 +444,7 @@ public:
     QPoint pos(12,12);
     QMouseEvent down(QEvent::MouseButtonPress,pos,card->mapToGlobal(pos),Qt::LeftButton,Qt::LeftButton,Qt::NoModifier);
     QApplication::sendEvent(card,&down);
-    require(motion->state()!=QAbstractAnimation::Running,"press steadies the drag source");
+    require(card->pos()==rest,"press preserves card position");
     pos+=QPoint(30,0);
     QMouseEvent move(QEvent::MouseMove,pos,card->mapToGlobal(pos),Qt::NoButton,Qt::LeftButton,Qt::NoModifier);
     QApplication::sendEvent(card,&move);
@@ -706,7 +695,7 @@ public:
     std::cout<<"PASS independent selections, reversed replies, session isolation and prompt revision"<<std::endl;
   }
   static void check_compact_home() {
-    QCoreApplication::setApplicationVersion("1.53.88.001");
+    QCoreApplication::setApplicationVersion("1.53.88.002");
     MainWindow w;
     w.show();
     const auto dir = qEnvironmentVariable("PATCHY_HOME_CAPTURE");
@@ -750,7 +739,7 @@ public:
             "/dialog-dark.png" : "/dialog-light.png"));
         dialog->reject();
       });
-      show_upgrade_notes_if_due(w, settings, "1.53.88.001", true);
+      show_upgrade_notes_if_due(w, settings, "1.53.88.002", true);
       require(text.contains("自动布局") && text.indexOf("Auto layout") >
               text.indexOf("自动布局"), "upgrade notes Chinese before English");
       lang->click();
@@ -762,7 +751,7 @@ public:
     QApplication::processEvents();
     for (int i=0; i<5; ++i) QApplication::processEvents();
     const auto* heading = notes->findChild<QLabel*>("welcomeReleaseTitle");
-    require(notes->isVisible() && heading && heading->isVisible() && heading->text().contains("1.53.88.001")
+    require(notes->isVisible() && heading && heading->isVisible() && heading->text().contains("1.53.88.002")
             && notes->findChild<QToolButton*>("welcomeReleaseDetails")->isVisible(), "offline notes expanded");
     if (!dir.isEmpty()) notes->grab().save(dir + "/notes.png");
   }

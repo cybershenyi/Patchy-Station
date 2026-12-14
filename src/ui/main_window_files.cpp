@@ -7845,7 +7845,7 @@ class QuickExportCard final : public QFrame {
   QuickExportCard(QWidget* window, const QString& path, const QPixmap& preview, QRect canvas, QRect visible,
                   QString psd_path, std::function<void(const QString&, const QString&)> adopt_path,
                   std::function<void()> landed = {})
-      : QFrame(window), hoverMotion_(this), path_(QFileInfo(path).absoluteFilePath()),
+      : QFrame(window), path_(QFileInfo(path).absoluteFilePath()),
         psd_path_(std::move(psd_path)), adopt_path_(std::move(adopt_path)) {
     setObjectName("quickExportCard");
     set_themed_style(*this,QStringLiteral(
@@ -7858,15 +7858,6 @@ class QuickExportCard final : public QFrame {
     setToolTip(MainWindow::tr("Drag this file to a chat or another app"));
     setAccessibleName(file.fileName());
 
-    hoverMotion_.setObjectName("quickExportHoverMotion");
-    hoverMotion_.setDuration(17000);
-    hoverMotion_.setStartValue(0.);
-    hoverMotion_.setEndValue(1.);
-    hoverMotion_.setLoopCount(-1);
-    hoverMotion_.setEasingCurve(QEasingCurve::Linear);
-    connect(&hoverMotion_, &QVariantAnimation::valueChanged, this, [this](const QVariant& value) {
-      setLift(value.toReal());
-    });
     const auto thumbnailBox = QSize(392,312).boundedTo(window->size()*0.65).expandedTo({1,1});
     const qreal dpr = devicePixelRatioF();
     thumb_ = preview.scaled(thumbnailBox*dpr, Qt::KeepAspectRatio, Qt::SmoothTransformation);
@@ -7958,11 +7949,6 @@ class QuickExportCard final : public QFrame {
     close_->setStyleSheet("QToolButton {border:1px solid rgba(255,255,255,165);border-radius:18px;background:rgba(28,30,34,205);color:white;padding:0;font-size:24px;} QToolButton:hover {background:rgba(18,20,24,235);}");
     close_->hide();
     connect(close_, &QToolButton::clicked, this, &QuickExportCard::dissolve);
-    zoom_.setEasingCurve(QEasingCurve::InOutSine);
-    connect(&zoom_,&QVariantAnimation::valueChanged,this,[this](const QVariant& v) {
-      zoomAmount_=v.toReal();
-      arrangePhoto();
-    });
     expiry_.setSingleShot(true);
     connect(&expiry_,&QTimer::timeout,this,[this]{
       if (!pressed_ && !dragging_ && !hovered_) dissolve();
@@ -8044,8 +8030,6 @@ class QuickExportCard final : public QFrame {
     if (retired_ || dissolving_ || dragging_ || renaming_) return;
     dissolving_ = true;
     expiry_.stop();
-    hoverMotion_.stop();
-    zoom_.stop();
     QPixmap dust(size());
     dust.fill(Qt::transparent);
     render(&dust,QPoint(),QRegion(),QWidget::DrawChildren);
@@ -8064,7 +8048,6 @@ class QuickExportCard final : public QFrame {
     if (transition_) { transition_->hide(); transition_->deleteLater(); }
     hide();
     expiry_.stop();
-    hoverMotion_.stop();
     restack();
     if (!dragging_ && !renaming_) deleteLater();
   }
@@ -8098,7 +8081,6 @@ class QuickExportCard final : public QFrame {
   void mousePressEvent(QMouseEvent* e) override {
     if (e->button() != Qt::LeftButton) return;
     pressed_ = true;
-    if (hoverMotion_.state()==QAbstractAnimation::Running) hoverMotion_.pause();
     origin_ = e->position().toPoint();
     expiry_.stop();
     setCursor(Qt::ClosedHandCursor);
@@ -8234,37 +8216,14 @@ class QuickExportCard final : public QFrame {
     close_->setVisible(on);
     close_->raise();
     if (on) {
-      if (hoverMotion_.state()==QAbstractAnimation::Running) hoverMotion_.pause();
       expiry_.stop();
     } else {
-      if (hoverMotion_.state()==QAbstractAnimation::Paused) hoverMotion_.resume();
-      else if (hoverMotion_.state()!=QAbstractAnimation::Running) hoverMotion_.start();
       expiry_.start(5000);
     }
-    const qreal target = on ? 1. : 0.;
-    if (zoom_.state()==QAbstractAnimation::Running && zoom_.endValue().toReal()==target) return;
-    zoom_.stop();
-    const qreal distance = std::abs(target-zoomAmount_);
-    if (qFuzzyIsNull(distance)) return;
-    zoom_.setDuration(std::max(85,qRound((on ? 240 : 200)*distance)));
-    zoom_.setStartValue(zoomAmount_);
-    zoom_.setEndValue(target);
-    zoom_.start();
   }
-  void setLift(qreal lift) {
-    lift_ = lift;
-    reposition();
-  }
-
-
-  QVariantAnimation hoverMotion_;
-  qreal lift_{};
   void reposition() {
-    const double phase = lift_ * 2.0 * std::acos(-1.0);
-    const int dx = qRound(5 * std::sin(3 * phase) + 2 * std::sin(7 * phase));
-    const int dy = qRound(7 * std::sin(4 * phase) - 3 * std::sin(phase));
-    const int x = std::max(0, parentWidget()->width() - width() - 8 - 18 * stack_index_ + dx);
-    const int y = std::min(48 + 16 * stack_index_ + dy,
+    const int x = std::max(0, parentWidget()->width() - width() - 8 - 18 * stack_index_);
+    const int y = std::min(48 + 16 * stack_index_,
                            std::max(0, parentWidget()->height() - height() - 8));
     move(x, y);
   }
@@ -8282,11 +8241,11 @@ class QuickExportCard final : public QFrame {
   void arrangePhoto() {
     constexpr int pad=14;
     const QSize base=thumb_.deviceIndependentSize().toSize().expandedTo({1,1});
-    const QSize photo=(thumb_.deviceIndependentSize()*(1.+.035*zoomAmount_)).toSize().expandedTo({1,1});
+    const QSize photo=base;
     const int controlsWidth=std::max(controls_->minimumSizeHint().width(),photo.width()-12);
     const int controlsHeight=controls_->sizeHint().height();
     const bool below=true;
-    const QSize slot=(base*1.035).expandedTo(photo);
+    const QSize slot=photo;
     // Reserve the wider footer slot before hover so both elements share the
     // same center even when the thumbnail is much narrower than the buttons.
     const int innerWidth = std::max(slot.width(), controlsWidth);
@@ -8306,8 +8265,6 @@ class QuickExportCard final : public QFrame {
     reposition();
   }
   QPointer<ExportCardMotion> transition_;
-  QVariantAnimation zoom_;
-  qreal zoomAmount_{};
   bool hovered_{};
   QLabel* image_{};
   QLabel* name_{};

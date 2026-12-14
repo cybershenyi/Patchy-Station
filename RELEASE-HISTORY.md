@@ -3,6 +3,11 @@
 Older Patchy release notes are collected here. The most recent release
 remains in [README.md](https://github.com/SethRobinson/Patchy#whats-new).
 
+## 1.53.88.002 - December 15, 2026
+
+- 优化画布平移、缩放和透明网格绘制。快速导出卡片固定在右上角，悬停显示操作。
+- Faster panning, zooming and transparency grid drawing. Quick Export stays in place and shows actions on hover.
+
 ## 1.53.88.001 - December 15, 2026
 
 #### macOS 测试版
