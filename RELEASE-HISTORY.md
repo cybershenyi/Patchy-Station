@@ -3,6 +3,22 @@
 Older Patchy release notes are collected here. The most recent release
 remains in [README.md](https://github.com/SethRobinson/Patchy#whats-new).
 
+## 1.53.88.003 - December 15, 2026
+
+#### macOS 测试版
+
+- 导出 JPG、PNG 时默认沿用原图格式。导出的副本不再自动加入最近使用的文件。
+- 修复在系统保存框粘贴文件名时误触画布粘贴的问题。
+- 优化智能对象拖动、缩放和旋转时的预览。
+- AI 整理图层改为后台识别，有建议时再弹窗确认。
+
+#### macOS test build
+
+- Export starts with the original JPEG or PNG format. Exported copies stay out of Recent Files.
+- Pasting a filename in the save panel no longer triggers a canvas paste.
+- Improved preview performance while moving, resizing and rotating Smart Objects.
+- AI layer organization runs in the background and asks for confirmation when suggestions are ready.
+
 ## 1.53.88.002 - December 15, 2026
 
 - 优化画布平移、缩放和透明网格绘制。快速导出卡片固定在右上角，悬停显示操作。
