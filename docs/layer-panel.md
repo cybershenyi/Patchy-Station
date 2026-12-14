@@ -4,6 +4,8 @@
 
 Select at least two unlocked layers in the Layers panel and choose Create auto layout (Shift+A). The larger spread of item centers determines the axis. Properties and Design control flow, gap, padding, alignment and resize anchor. With Move active and no pixel selection, use Left/Right for a row or Up/Down for a column. Adjacent selected siblings travel together. Select the container to move the entire layout. OCR rows with measured spacing keep their original editing behavior.
 
+For a content-only column, resizing holds the horizontal alignment point. For a row, it holds the vertical alignment point. An explicit resize anchor takes priority. A right-aligned date column therefore grows to the left when one label gets longer.
+
 Duplicating a child or pasting a batch of layers into the container reflows the outermost layout once, within the same undo step.
 
 A vector background enclosing a point text label keeps its four insets. Committing text reflows the outermost layout. Hug contents changes the frame size, while the resize anchor holds the chosen edge or center in place.

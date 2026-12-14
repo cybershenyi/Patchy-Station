@@ -3635,7 +3635,10 @@ void MainWindow::create_docks() {
       }
       for (auto *c : settings->findChildren<QComboBox *>()) {
         const auto key = c->property("layoutKey").toString();
-        c->setCurrentIndex(cfg[key].toInt(c->property("fallback").toInt()));
+        if (key == "anchorX" || key == "anchorY")
+          c->setCurrentIndex(studio_resize_anchor(cfg, key == "anchorX"));
+        else
+          c->setCurrentIndex(cfg[key].toInt(c->property("fallback").toInt()));
       }
       for (auto *s : settings->findChildren<QSpinBox *>()) {
         QSignalBlocker guard(s);

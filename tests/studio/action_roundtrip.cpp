@@ -1158,6 +1158,50 @@ public:
     }
     std::cout<<"PASS shortcut profile, corner drag and undo, centered size, selection alignment, shared weights, document copies\n";
   }
+  static void check_layout_date_anchor() {
+    MainWindow w;
+    w.show();
+    Document d(1400, 600, PixelFormat::rgba8());
+    d.add_pixel_layer("Base", PixelBuffer(1400, 600, PixelFormat::rgba8()));
+    w.add_document_session(std::move(d), "Date stack");
+    const auto date = QStringLiteral("2026年12月14日 03:46:17");
+    std::vector<LayerId> ids;
+    for (int i = 0; i < 3; ++i) {
+      w.add_text_at({250, 100 + i * 130});
+      auto *editor = w.canvas_->findChild<QTextEdit *>("inlineTextEditor");
+      require(editor, "date editor");
+      editor->insertPlainText(date);
+      w.commit_active_text_editor();
+      ids.push_back(*w.document().active_layer_id());
+    }
+    w.select_layers_in_layer_list(ids, ids.back());
+    w.refresh_layer_controls();
+    w.findChild<QAction *>("layer.auto_layout")->trigger();
+    const auto frame = *w.document().active_layer_id();
+    auto &doc = w.document();
+    auto cfg = studio_layer_settings(*doc.find_layer(frame), "paut");
+    require(cfg["flow"].toInt() == 1, "date column");
+    cfg["alignX"] = 2;
+    set_studio_layer_settings(*doc.find_layer(frame), "paut", cfg);
+    reflow_studio_group(doc, *doc.find_layer(frame));
+    const auto bounds = [&](LayerId id) { return doc.find_layer(id)->bounds(); };
+    const auto first = bounds(ids[0]), second = bounds(ids[1]), original = bounds(frame);
+    for (const auto &value : {QStringLiteral("000") + date, date}) {
+      w.edit_text_layer(ids.back());
+      auto *editor = w.canvas_->findChild<QTextEdit *>("inlineTextEditor");
+      require(editor, "edit last date");
+      editor->selectAll();
+      editor->insertPlainText(value);
+      w.commit_active_text_editor();
+      const auto box = bounds(frame);
+      require(box.x + box.width == original.x + original.width && box.y == original.y, "hold right edge");
+      require(value == date ? box.width == original.width : box.width > original.width, "date width follows edit");
+      require(bounds(ids[0]) == first && bounds(ids[1]) == second, "unchanged dates stay put");
+    }
+    cfg["anchorX"] = 0;
+    require(studio_resize_anchor(cfg, true) == 0, "explicit left anchor wins");
+  }
+
   static void check_layout_arrows(bool column) {
     MainWindow w;
     w.show();
@@ -10786,6 +10830,7 @@ int main(int argc, char **argv) {
       patchy::ui::StudioActionTest::check_pdf_copy(tmp.path()); return 0;
     }
     if (argc == 2 && (QByteArray(argv[1]) == "--check-design-workflow" || QByteArray(argv[1]) == "--check-auto-layout")) {
+      patchy::ui::StudioActionTest::check_layout_date_anchor();
       patchy::ui::StudioActionTest::check_layout_arrows(false);
       patchy::ui::StudioActionTest::check_layout_arrows(true);
       patchy::ui::StudioActionTest::check_design_workflow(tmp.path(), QByteArray(argv[1]) == "--check-auto-layout");

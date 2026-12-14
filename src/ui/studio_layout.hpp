@@ -8,6 +8,7 @@ QJsonObject studio_layer_settings(const Layer &, const char *key);
 void set_studio_layer_settings(Layer &, const char *key, const QJsonObject &);
 const Layer *studio_component_master(const Document &, const QString &family);
 void resize_studio_vector(Document&, Layer&, const std::array<double,6>&, Rect);
+int studio_resize_anchor(const QJsonObject &settings, bool horizontal);
 void initialize_studio_layout(Document &, Layer &);
 bool reorder_studio_items(Document &, const std::vector<LayerId>&, bool vertical, bool forward,
                           const std::function<void()>& beforeMove);

@@ -17,6 +17,16 @@
 #include "core/smart_object.hpp"
 #include "psd/psd_document_io.hpp"
 namespace patchy::ui {
+int studio_resize_anchor(const QJsonObject &settings, bool horizontal) {
+  // A stack grows along its flow. Across it, hold the aligned edge still
+  // when one child becomes wider/taller. Explicit resize constraints win.
+  const bool column = settings["flow"].toInt() == 1;
+  const bool follow = settings["contentFrame"].toBool() && horizontal == column &&
+                      !settings.contains("asset") && !settings.contains("runGaps");
+  const int fallback = follow ? settings[horizontal ? "alignX" : "alignY"].toInt(1) : 0;
+  return std::clamp(settings[horizontal ? "anchorX" : "anchorY"].toInt(fallback), 0, 2);
+}
+
 void resize_studio_vector(Document &doc, Layer &layer,
                           const std::array<double, 6> &matrix, Rect canvas) {
   std::vector<LiveShapeParams> rectangles;
@@ -217,8 +227,8 @@ bool arrange_frame(Document &doc, Layer &group, const Measured &measured,
     if (!b.empty())
       run += column ? b.height : b.width;
   }
-  const double x = old.x() + (old.width() - w) * n("anchorX", 0) / 2.;
-  const double y = old.y() + (old.height() - h) * n("anchorY", 0) / 2.;
+  const double x = old.x() + (old.width() - w) * studio_resize_anchor(settings, true) / 2.;
+  const double y = old.y() + (old.height() - h) * studio_resize_anchor(settings, false) / 2.;
   const double ax = n("alignX", 1) / 2., ay = n("alignY", 1) / 2.;
   double pos = column ? y + top + (h - top - bottom - run) * ay
                       : x + left + (w - left - right - run) * ax;
