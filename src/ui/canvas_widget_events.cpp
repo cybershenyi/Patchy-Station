@@ -2941,7 +2941,17 @@ void CanvasWidget::mouseMoveEvent(QMouseEvent* event) {
              std::ranges::all_of(style.outer_glows, normal_solid_glow) &&
              std::ranges::all_of(style.inner_glows, normal_solid_glow);
     }();
-    const bool accurateMove = !can_translate_styled_text &&
+    // A top-level smart object and the clipped adjustments immediately
+    // above it can travel together as a snapshot until the final composite.
+    const auto foreground = std::find_if(stack.rbegin(), stack.rend(), [](const Layer& layer) {
+      return layer.visible() && !(layer.clipped() && layer.kind() == LayerKind::Adjustment);
+    });
+    const bool shadowSnapshot = moving_layers_.size() == 1 && foreground != stack.rend() &&
+        foreground->id() == moving_layers_.front().id && layer_is_smart_object(*foreground) &&
+        !foreground->clipped() && foreground->blend_mode() == BlendMode::Normal &&
+        foreground->layer_style().effects_visible && document_->format().bit_depth == BitDepth::UInt8 &&
+        std::ranges::any_of(foreground->layer_style().drop_shadows, [](const auto& shadow) { return shadow.enabled; });
+    const bool accurateMove = !shadowSnapshot && !can_translate_styled_text &&
         std::ranges::any_of(moving_layers_, [this](const auto& item) {
           const auto* layer = std::as_const(*document_).find_layer(item.id);
           return item.expensive_style || (layer && (layer->blend_mode() != BlendMode::Normal ||
@@ -2966,7 +2976,7 @@ void CanvasWidget::mouseMoveEvent(QMouseEvent* event) {
     const bool smartSnapshot = singleMoving && layer_is_smart_object(*singleMoving) &&
                                !move_proxy_image_.isNull() && !move_base_cache_.isNull();
     if (!accurateMove && !moving_layers_use_outline_preview_ && !move_drag_uses_proxy_preview_ &&
-        (smartSnapshot || (can_translate_styled_text && !move_proxy_image_.isNull()) || move_live_frame_slow_ ||
+        (shadowSnapshot || smartSnapshot || (can_translate_styled_text && !move_proxy_image_.isNull()) || move_live_frame_slow_ ||
          moving_layers_should_use_outline_preview(old_delta, move_preview_delta_))) {
       move_preview_patches_.clear();
       move_preview_patches_delta_.reset();

@@ -4687,7 +4687,13 @@ QString get_save_file_name(QWidget* parent, const QString& caption, const QStrin
   // AppKit may forward Edit > Paste to Qt while the native sheet owns focus.
   const auto prior = qApp->property("studioSavePanelActive");
   qApp->setProperty("studioSavePanelActive", true);
-  const auto restorePaste = qScopeGuard([prior] { qApp->setProperty("studioSavePanelActive", prior); });
+  QPointer<QAction> paste = parent ? parent->window()->findChild<QAction*>("editPasteAction") : nullptr;
+  const auto shortcuts = paste ? paste->shortcuts() : QList<QKeySequence>{};
+  if (paste) paste->setShortcuts(QList<QKeySequence>{});
+  const auto restorePaste = qScopeGuard([prior, paste, shortcuts] {
+    if (paste) paste->setShortcuts(shortcuts);
+    qApp->setProperty("studioSavePanelActive", prior);
+  });
 #endif
   QFileDialog dialog(parent, caption, QString(), filter);
   configure_file_dialog(dialog, object_name, initial_path, QFileDialog::AcceptSave, QFileDialog::AnyFile,

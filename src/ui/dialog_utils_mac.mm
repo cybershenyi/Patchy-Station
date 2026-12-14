@@ -545,15 +545,13 @@ void install_title_language_button(QWidget* owner) {
   static id shortcutMonitor=[NSEvent addLocalMonitorForEventsMatchingMask:NSEventMaskKeyDown handler:^NSEvent*(NSEvent* event) {
     const auto modifiers=event.modifierFlags & (NSEventModifierFlagCommand|NSEventModifierFlagControl|NSEventModifierFlagOption|NSEventModifierFlagShift);
     // A native save panel has its own field editor, outside Qt's focus chain.
-    NSWindow* panel = NSApp.keyWindow;
-    if (modifiers == NSEventModifierFlagCommand && ([panel isKindOfClass:[NSSavePanel class]] || qApp->property("studioSavePanelActive").toBool()) &&
-        [event.charactersIgnoringModifiers.lowercaseString isEqualToString:@"v"] &&
-        [panel.firstResponder isKindOfClass:[NSTextView class]]) {
-      NSTextView* editor = (NSTextView*)panel.firstResponder;
-      if (editor.isEditable && editor.isFieldEditor) {
-        [editor pasteAsPlainText:nil];
-        return nil;
-      }
+    NSWindow* panel = event.window ? event.window : NSApp.keyWindow;
+    if (modifiers == NSEventModifierFlagCommand &&
+        ([panel isKindOfClass:[NSSavePanel class]] || qApp->property("studioSavePanelActive").toBool()) &&
+        [event.charactersIgnoringModifiers.lowercaseString isEqualToString:@"v"]) {
+      // A remote save panel need not expose an NSTextView in this process.
+      // Route the standard Paste command just like the native context menu.
+      if ([NSApp sendAction:@selector(paste:) to:nil from:panel]) return nil;
     }
     if(modifiers==NSEventModifierFlagCommand && [event.charactersIgnoringModifiers.lowercaseString isEqualToString:@"h"]) {
       auto* active=QApplication::activeWindow();

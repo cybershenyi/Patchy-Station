@@ -1,3 +1,4 @@
+#include <QScopeGuard>
 #include <QMessageBox>
 #include "ui/model_portraits.hpp"
 #include <QMenu>
@@ -578,7 +579,7 @@ public:
     });
     retranslate_panel_();
   }
-  void organizeLayers() {renameDocumentLayers(false,true);}
+  void organizeLayers(QAction* action) { renameDocumentLayers(false, action); }
   PromptEdit* prompt() const {return words;}
   std::function<void()> syncCanvasDraft;
   QComboBox* modelPicker() const { return provider; }
@@ -851,7 +852,7 @@ private:
     qint64 revision{};
     double cny{};
     bool estimated{};
-    bool organize{};
+    QPointer<QAction> organize;
     QDateTime submitted=QDateTime::currentDateTime();
     QElapsedTimer clock;
     QJsonArray names;
@@ -867,6 +868,9 @@ private:
   }
 
   void finishRename(const std::shared_ptr<RenameJob>& job,const QString& failure = {}) {
+    const auto restore = qScopeGuard([action=job->organize] {
+      if (action) action->setEnabled(true);
+    });
     lock(false);
     if (!job->receipts.isEmpty()) {
       const auto cost=job->known ? QStringLiteral("%1%2 ¥%3")
@@ -909,15 +913,20 @@ private:
     }
   }
 
-  void renameDocumentLayers(bool selectionOnly, bool organize=false) {
+  void renameDocumentLayers(bool selectionOnly, QAction* organize=nullptr) {
     if (busy || !access_.layers || !access_.rename) return;
     const auto account=provider->currentIndex();
     const auto revisionAtSubmit=access_.revision();
     if (revisionAtSubmit<0 || account<0 || account>=accounts().size()) return;
     auto job=std::make_shared<RenameJob>();
     job->organize=organize;
+    if (organize) organize->setEnabled(false);
     job->layers=access_.layers(selectionOnly);
-    if (job->layers.isEmpty()) {renameMessage(assistant_text("当前范围没有可识别的图层", "No layers found in this scope."),organize);return;}
+    if (job->layers.isEmpty()) {
+      if (organize) organize->setEnabled(true);
+      renameMessage(assistant_text("当前范围没有可识别的图层", "No layers found in this scope."),organize);
+      return;
+    }
     job->account=account;
     job->revision=revisionAtSubmit;
     job->clock.start();
@@ -1644,7 +1653,7 @@ public:
     panel=new Assistant(canvas,access);
     auto* organize=new QAction(this);
     organize->setObjectName("organizeCanvasLayers");
-    connect(organize,&QAction::triggered,this,[this]{panel->organizeLayers();});
+    connect(organize,&QAction::triggered,this,[this,organize]{panel->organizeLayers(organize);});
     composer=new MistSurface(canvas);
     composer->setObjectName("assistantComposer");
     modelAvatar = new QToolButton(composer);

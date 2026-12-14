@@ -2313,12 +2313,15 @@ void MainWindow::create_docks() {
   lock_controls->addWidget(lock_image_pixels_button_);
   lock_controls->addWidget(lock_position_button_);
   lock_controls->addWidget(lock_all_button_);
-  auto* organize = new QToolButton(layers_panel);
+  // Keep the document/preview lock separate from each canvas's in-flight job.
+  auto* organizerHost = new QWidget(layers_panel);
+  organizerHost->setFixedSize(24,24);
+  auto* organize = new QToolButton(organizerHost);
   organize->setObjectName("organizeLayersWithAI");
   organize->setAutoRaise(true);
   organize->setIconSize({18,18});
   organize->setFixedSize(24,24);
-  register_document_widget(organize);
+  register_document_widget(organizerHost);
   register_retranslation([organize] {
     organize->setToolTip(LocalizationManager::instance().current_language().startsWith("zh") ?
         QStringLiteral("AI 整理图层…") : QStringLiteral("Organize layers with AI…"));
@@ -2327,8 +2330,15 @@ void MainWindow::create_docks() {
   connect(organize,&QToolButton::clicked,this,[this] {
     if (canvas_) if (auto* action=canvas_->findChild<QAction*>("organizeCanvasLayers")) action->trigger();
   });
-  lock_controls->addWidget(organize);
-  color_properties_sync_.push_back([this,organize] {
+  lock_controls->addWidget(organizerHost);
+  color_properties_sync_.push_back([this,organize,bound=QPointer<QAction>{}]() mutable {
+    auto* action = canvas_ ? canvas_->findChild<QAction*>("organizeCanvasLayers") : nullptr;
+    if (bound != action) {
+      if (bound) disconnect(bound, nullptr, organize, nullptr);
+      bound = action;
+      if (action) connect(action, &QAction::enabledChanged, organize, &QWidget::setEnabled);
+    }
+    organize->setEnabled(action && action->isEnabled());
     if (canvas_) if (auto* avatar=canvas_->findChild<QToolButton*>("assistantModelAvatar"))
       organize->setIcon(avatar->icon());
   });

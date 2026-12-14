@@ -313,6 +313,12 @@ std::vector<const Layer*> clip_run_members(const Document& document, const Layer
 // adjustment or non-Normal members, content above, an ancestor that is not a
 // plain pass-through or full-strength Normal folder, artboards, non-8-bit-RGB
 // documents) keeps the composited patches.
+bool has_smart_shadow(const Layer& layer) {
+  return layer_is_smart_object(layer) && !layer.clipped() && layer.blend_mode() == BlendMode::Normal &&
+         layer.layer_style().effects_visible && !layer_has_rendered_advanced_blending(layer) &&
+         std::ranges::any_of(layer.layer_style().drop_shadows, [](const auto& shadow) { return shadow.enabled; });
+}
+
 bool transform_clip_group_preview_possible(const Document& document, const Layer& layer) {
   if (document.palette_editing() || document.format().color_mode != ColorMode::RGB ||
       document.format().bit_depth != BitDepth::UInt8) {
@@ -1549,6 +1555,9 @@ bool CanvasWidget::begin_free_transform(bool restore_placement_quad) {
   // A large document starts its base now, so it is usually there by the first grab.
   if (transform_background_renders_allowed() && !transform_floating_.has_value()) {
     request_transform_base_async();
+    if (has_smart_shadow(*layer) && !has_styled_ancestor(*document_, layer->id())) {
+      request_transform_styled_proxy();
+    }
   }
   setCursor(Qt::ArrowCursor);
   update();
@@ -3588,9 +3597,15 @@ void CanvasWidget::refresh_transform_preview_for_drag() {
       transform_targets_.empty() && document_ && transform_layer_id_ && !transform_floating_ &&
       !transform_source_image_.isNull() && !transform_clip_group_preview_possible_) {
     const auto* layer = std::as_const(*document_).find_layer(*transform_layer_id_);
+    // Reuse one isolated shadow render during the gesture. Release recomputes
+    // the light angle, blur and blending against the actual backdrop.
+    const bool shadow = layer && has_smart_shadow(*layer) && !transform_has_pending_warp_ &&
+                        !transform_selection_only_ && document_->format().bit_depth == BitDepth::UInt8 &&
+                        !palette_snap_context();
     if (layer && layer_is_smart_object(*layer) && layer->blend_mode() == BlendMode::Normal &&
         !has_styled_ancestor(*document_, layer->id()) &&
-        !(layer->layer_style().effects_visible && !layer->layer_style().empty())) {
+        (shadow || !(layer->layer_style().effects_visible && !layer->layer_style().empty()))) {
+      if (shadow) request_transform_styled_proxy();
       if (!transform_drag_uses_proxy_preview_) {
         ensure_transform_proxy_image();
         transform_drag_uses_proxy_preview_ = !transform_proxy_image_.isNull();

@@ -3947,6 +3947,9 @@ public:
       auto* organize=window.findChild<QToolButton*>("organizeLayersWithAI");
       require(organize,"layer organizer entry exists");
       for(bool accept : {false,true}){
+        ThemeManager::instance().set_preference(accept ? ColorSchemePreference::Light : ColorSchemePreference::Dark, false);
+        const auto ready = organize->grab().toImage();
+        const int previous = requests;
         bool reviewed=false;
         QEventLoop wait;
         QTimer poll;
@@ -3960,10 +3963,18 @@ public:
         poll.start(15);
         QTimer::singleShot(7000,&wait,&QEventLoop::quit);
         organize->click();
+        const auto pending = organize->grab().toImage();
+        require(!organize->isEnabled() && ready != pending,"organizer visibly disables immediately");
+        if (const auto dir = qEnvironmentVariable("PATCHY_TEST_CAPTURE_DIR"); !dir.isEmpty()) {
+          const auto prefix = dir + (accept ? "/organize-light-" : "/organize-dark-");
+          ready.save(prefix + "ready.png");
+          pending.save(prefix + "pending.png");
+        }
         auto* panel=window.canvas_->findChild<QDialog*>("canvasAssistantPanel");
         require(panel && !panel->isVisible(),"organizing does not open the assistant");
         organize->click();
         wait.exec();
+        require(organize->isEnabled() && requests == previous + 1,"one request per review, then unlock");
         require(reviewed && window.document().find_layer(id)->name()==(accept?"Organized":"Target"),"organizer reviews and applies only on confirmation");
       }
       window.undo();
