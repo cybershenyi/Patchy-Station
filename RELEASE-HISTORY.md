@@ -3,23 +3,33 @@
 Older Patchy release notes are collected here. The most recent release
 remains in [README.md](https://github.com/SethRobinson/Patchy#whats-new).
 
-## 1.53.87.002 - December 14, 2026
+## 1.53.87 - December 14, 2026
 
-- 自动布局推断方向与间距。用移动工具沿排列方向按方向键换位。
-- 圆角按钮保留内边距，背景随文案伸缩。
-- 应用和欢迎页换用原黄底藏蓝牌黑鹅图标。
+#### 自动布局
 
-- Auto layout infers direction and spacing. Use Move and arrow keys to reorder items.
-- Rounded buttons retain padding and resize with the label.
-- Updated the app and welcome screen icon.
+- 多选图层、组或智能对象，右键创建自动布局，或按 Shift+A。编辑器根据现有位置推断横排、竖排和间距。蓝色组图标显示排列方向。
+- 用移动工具拖动子项，松手换位。也可以沿排列方向按方向键，或在图层面板调整顺序。拖出容器即可自由移动。
+- 复制、粘贴后立即按原间距重排。修改文字时保持选定的对齐边，例如右对齐的日期变长时向左延伸。
+- 将点文本和包住它的圆角矩形一起选中，创建自适应按钮。输入或删字时，底形实时伸缩，保留四边留白。取消编辑即可恢复。
 
-## 1.53.87.001 - December 14, 2026
+#### 文字、账户与欢迎页
 
-- 修复中西文间距在部分字体下偏向汉字一侧的问题，改善日期混排。
-- 应用和欢迎页换用黑鹅图标。
+- 修复部分字体下中西文间距偏向一侧的问题，改善年月日与数字混排。
+- 在「图像模型」的「服务与账户」中右键删除添加的账户。确认后清除本机配置和保存的密钥，服务商账户不受影响。
+- 应用和欢迎页换上白色 P 的黑鹅图标。欢迎页标题下恢复显示完整版本号和构建时间。
 
-- Keep spacing on both sides of Chinese characters in dates when OpenType features are active.
-- Updated the app and welcome screen icon.
+#### Auto layout
+
+- Select layers, groups or smart objects and choose Create auto layout from the context menu, or press Shift+A. Patchy infers the direction and spacing from their positions. A blue group icon shows the direction.
+- Drag an item with the Move tool and release to reorder it. You can also use the arrow keys along the layout axis or reorder layers in the Layers panel. Drag outside the frame to move an item freely.
+- Duplicated and pasted items snap into place immediately. Text edits preserve the chosen anchor, so a longer right-aligned date grows to the left.
+- Select a point text label and its enclosing rounded rectangle to create a button. The background resizes as you type or delete characters and keeps the original padding. Cancel to restore the original shape.
+
+#### Text, accounts and welcome screen
+
+- Fixed uneven spacing between Chinese characters and digits in mixed-script dates with certain fonts.
+- Right-click an added image account to delete its local settings and saved key after confirmation. Your provider account stays intact.
+- The app and welcome screen now use the black goose icon with a white P. The full version and build time are back under the welcome title.
 
 ## 1.53.86 - December 13, 2026
 

@@ -1,11 +1,14 @@
+<img src="packaging/branding/patchy-pro.png" alt="Patchy Super" width="112" align="right">
+
 # Patchy Super
 
-[中文](README.md) · [Downloads](https://github.com/cybershenyi/Patchy-Super/releases) · [1.52.85 release notes](docs/releases/studio-v1.52.85-en.md)
+[中文](README.md) · [Downloads](https://github.com/cybershenyi/Patchy-Super/releases) · [1.53.87 release notes](docs/releases/studio-v1.53.87-en.md)
 
 **Patchy Super is an open-source PSD editor for macOS and Windows. I maintain it independently as a fork of Seth A. Robinson’s Patchy.**
 
 I've made **dozens of improvements** to the original. Some fix things that used to drive me up the wall. Others are there for the sheer pleasure of using them. A lot of the work is in the details, but a few features earned names of their own, like Poker Dealer, Big Bang, and OneStep. (Yep, a lot of the inspiration came from SmartisanOS.)
 
+- 📐 **Auto layout** — Select layers, groups or smart objects and press **Shift+A** to create a row or column. Drag to reorder, use the arrow keys or change the layer order. For a responsive button, select a point text label and its rounded rectangle together. Change “Save” to “Save to device” and watch the button grow as you type, keeping its padding.
 - 🃏 **Poker Dealer** — Bring your own API keys, make one selection, and write one prompt. Deal it to several AI models at once and compare their images side by side. Zoom in on a favorite, then use Deep Blend to work it back into the original, or open it as a new document.
 - 💥 **Big Bang** — Pick text right off the canvas. Click a word to copy it, turn it into an editable text layer, or save a phrase you know you'll need again.
 - 👣 **OneStep**: Open several PSDs, then drag a layer onto the target document’s thumbnail in the sidebar.
@@ -54,7 +57,7 @@ Poker Dealer uses the same default cards in every theme. You can customize or re
 
 Open the purple icon in the top toolbar. Select just the region you want to edit, or leave the canvas unselected to scan the entire image. Check the suggestions and create editable layers together. A group color overlay makes alignment easier to judge. Review mixed Chinese and Latin text before saving a calibration sample locally.
 
-### Editing in 1.52.85
+### Editing in 1.53.87
 
 - Open Poker Dealer from the playing-card icon in the top toolbar.
 - Restore missing details with the channel cutout brush. Pan with the middle mouse button or Space and left drag.
