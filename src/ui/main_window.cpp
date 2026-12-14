@@ -7288,7 +7288,7 @@ bool MainWindow::eventFilter(QObject* watched, QEvent* event) {
       const auto active = document().active_layer_id();
       bool changed = false;
       if (active && reorder_studio_items(document(), ids, vertical, k == Qt::Key_Right || k == Qt::Key_Down,
-                                        [&] { push_undo_snapshot(tr("Move layers")); changed = true; })) {
+                                        [&] { push_undo_snapshot(tr("Reorder layers")); changed = true; })) {
         if (changed) {
           refresh_layer_list();
           select_layers_in_layer_list(ids, *active);
