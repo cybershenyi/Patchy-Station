@@ -8,6 +8,7 @@
 #include "ui/icon_theme.hpp"
 #include "ui/smart_object_render.hpp"
 #include "ui/studio_layout.hpp"
+#include "core/artboard.hpp"
 #include <QDockWidget>
 #include <QFontComboBox>
 #include <QFormLayout>
@@ -3364,6 +3365,7 @@ void MainWindow::create_docks() {
       for(auto it=changes.begin();it!=changes.end();++it) data[it.key()]=it.value();
       set_studio_layer_settings(*g, "paut", data);
       reflow_studio_group(document(), *g);
+      reflow_text_owner(document(), g->id());
       refresh();
     };
     const auto update = [applyLayout](const QString& key,int value) { applyLayout({{key,value}}); };
@@ -3463,7 +3465,9 @@ void MainWindow::create_docks() {
       if (ids.size() < 2)
         return false;
       for (const auto id : ids)
-        if (!std::as_const(document()).find_layer(id) || layer_is_document_background(id)) return false;
+        if (const auto* l = std::as_const(document()).find_layer(id);
+            !l || layer_is_document_background(id) || layer_is_artboard(*l) ||
+            layer_effectively_locks_position(std::as_const(document()).layers(),id)) return false;
       return true;
     };
     connect(create, &QPushButton::clicked, panel, [=, this] {
@@ -3473,25 +3477,8 @@ void MainWindow::create_docks() {
       auto *g = group();
       if (!g || g->kind() != LayerKind::Group)
         return;
-      auto &layers = g->children();
-      auto it = std::ranges::find_if(
-          layers, [](const Layer &l) { return l.vector_shape() != nullptr; });
-      // A single shape enclosing every other item is the button background.
-      // Otherwise all selected elements participate in the flow.
-      const auto encloses=[&](const Layer& frame) {
-        const auto b=frame.bounds();
-        const QRect box(b.x,b.y,b.width,b.height);
-        return std::ranges::all_of(layers,[&](const Layer& item){
-          const auto v=item.bounds();return item.id()==frame.id() || box.contains(QRect(v.x,v.y,v.width,v.height));});
-      };
-      const bool background=it!=layers.end() && encloses(*it);
-      if (background) std::rotate(layers.begin(),it,it+1);
-      else std::stable_sort(layers.begin(),layers.end(),[](const Layer& a,const Layer& b){return a.bounds().x<b.bounds().x;});
-      const auto bounds=background ? layers.front().bounds() : layer_render_bounds(*g);
-      if (!background) g->set_bounds(bounds);
-      set_studio_layer_settings(*g,"paut",{{"version",1},{"contentFrame",!background},{"width",std::max(1,bounds.width)},{"height",std::max(1,bounds.height)}});
       g->set_name(create->text().toStdString());
-      reflow_studio_group(document(), *g);
+      initialize_studio_layout(document(), *g);
       refresh();
     });
     connect(component, &QPushButton::clicked, panel, [=, this] {

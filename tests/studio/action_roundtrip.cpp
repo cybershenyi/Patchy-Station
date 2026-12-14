@@ -1158,7 +1158,52 @@ public:
     }
     std::cout<<"PASS shortcut profile, corner drag and undo, centered size, selection alignment, shared weights, document copies\n";
   }
-  static void check_design_workflow(const QString &dir) {
+  static void check_layout_arrows(bool column) {
+    MainWindow w;
+    w.show();
+    Document d(500, 500, PixelFormat::rgba8());
+    d.add_pixel_layer("Base", PixelBuffer(500, 500, PixelFormat::rgba8()));
+    std::vector<LayerId> ids;
+    for (int i : {2, 0, 1}) {
+      auto &l = d.add_pixel_layer("Tile", PixelBuffer(500, 500, PixelFormat::rgba8()));
+      l.set_pixels(PixelBuffer(30, 30, PixelFormat::rgba8()));
+      l.set_bounds({20 + (column ? 0 : i * 50), 20 + (column ? i * 50 : 0), 30, 30});
+      ids.push_back(l.id());
+    }
+    w.add_document_session(std::move(d), "Layout");
+    w.canvas_->set_tool(CanvasTool::Move);
+    w.select_layers_in_layer_list(ids, ids.back());
+    w.refresh_layer_controls();
+    auto *create = w.findChild<QAction *>("layer.auto_layout");
+    require(create && create->isEnabled(), "layout enabled for siblings");
+    create->trigger();
+    const auto frame = *w.document().active_layer_id();
+    const auto settings = studio_layer_settings(*w.document().find_layer(frame), "paut");
+    require(settings["flow"].toInt(-1) == int(column) && settings["gap"].toInt() == 20, "infer axis and gap");
+    const auto id = ids[1];
+    w.document().set_active_layer(id);
+    w.select_layers_in_layer_list({id}, id);
+    auto press = [&](int key) {
+      QKeyEvent e(QEvent::KeyPress, key, Qt::NoModifier);
+      QApplication::sendEvent(w.canvas_, &e);
+    };
+    auto at = [&](int index) {
+      const auto b = w.document().find_layer(id)->bounds();
+      return w.document().find_layer(frame)->children().at(index).id() == id &&
+             (column ? b.y : b.x) == 20 + 50 * index;
+    };
+    require(at(0), "initial order follows the canvas");
+    press(column ? Qt::Key_Down : Qt::Key_Right);
+    require(at(1), "move forward by one slot");
+    press(column ? Qt::Key_Up : Qt::Key_Left);
+    require(at(0), "move back by one slot");
+    press(column ? Qt::Key_Up : Qt::Key_Left);
+    require(at(0), "edge does not nudge");
+    w.undo();
+    require(at(1), "undo order and position");
+  }
+
+  static void check_design_workflow(const QString &dir, bool layoutOnly = false) {
     MainWindow w;
     w.show();
     Document d(550, 240, PixelFormat::rgba8());
@@ -1252,6 +1297,22 @@ public:
       require(reflow_studio_group(local,outer),"reflow nested container");
       const auto b=outer.children()[1].children()[0].vector_shape()->path.bounds();
       require(b && std::abs(b->right-b->left-270)<1,"nested Fill uses the parent inner width");
+    }
+    if (layoutOnly) {
+      auto *container = w.document().find_layer(frame);
+      auto cfg = studio_layer_settings(*container, "paut");
+      cfg["anchorX"] = 2;
+      set_studio_layer_settings(*container, "paut", cfg);
+      const auto right = w.document().find_layer(shape)->vector_shape()->path.bounds()->right;
+      w.edit_text_layer(text);
+      editor = w.canvas_->findChild<QTextEdit *>("inlineTextEditor");
+      require(editor, "edit shorter label");
+      editor->selectAll();
+      editor->insertPlainText("X");
+      w.commit_active_text_editor();
+      require(width() < first && std::abs(w.document().find_layer(shape)->vector_shape()->path.bounds()->right - right) < 1,
+              "shorter label contracts from the right anchor");
+      return;
     }
     w.select_layers_in_layer_list({frame}, frame);
     button("Create component")->click();
@@ -10702,8 +10763,10 @@ int main(int argc, char **argv) {
     if (argc == 2 && QByteArray(argv[1]) == "--check-pdf-copy") {
       patchy::ui::StudioActionTest::check_pdf_copy(tmp.path()); return 0;
     }
-    if (argc == 2 && QByteArray(argv[1]) == "--check-design-workflow") {
-      patchy::ui::StudioActionTest::check_design_workflow(tmp.path());
+    if (argc == 2 && (QByteArray(argv[1]) == "--check-design-workflow" || QByteArray(argv[1]) == "--check-auto-layout")) {
+      patchy::ui::StudioActionTest::check_layout_arrows(false);
+      patchy::ui::StudioActionTest::check_layout_arrows(true);
+      patchy::ui::StudioActionTest::check_design_workflow(tmp.path(), QByteArray(argv[1]) == "--check-auto-layout");
       return 0;
     }
     if (argc == 2 && (QByteArray(argv[1]) == "--check-inspector-paints" || QByteArray(argv[1]) == "--check-native-paints")) {patchy::ui::StudioActionTest::check_inspector_paints(tmp.path());return 0;}

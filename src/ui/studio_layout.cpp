@@ -112,7 +112,7 @@ struct FrameMetrics {
 using Measured = std::map<LayerId, FrameMetrics>;
 FrameMetrics measure_frame(const Layer &layer, Measured &measured) {
   if (!layout_frame(layer)) {
-    const auto b = layer.bounds();
+    const auto b = item_bounds(layer);
     return {QSize(b.width, b.height)};
   }
   const auto settings = studio_layer_settings(layer, "paut");
@@ -249,6 +249,8 @@ bool arrange_frame(Document &doc, Layer &group, const Measured &measured,
     if (group.bounds()!=frame) { group.set_bounds(frame); changed=true; }
     return changed;
   }
+  const Rect updated{qRound(x),qRound(y),w,h};
+  if(group.bounds()!=updated){ group.set_bounds(updated); changed=true; }
   if (qAbs(old.width() - w) > .01 || qAbs(old.height() - h) > .01) {
     const auto sx = w / old.width(), sy = h / old.height();
     resize_studio_vector(doc, layers.front(),
@@ -266,6 +268,142 @@ bool reflow_studio_group(Document &doc, Layer &group) {
   measure_frame(group, measured);
   return arrange_frame(doc, group, measured, QSize(doc.width(), doc.height()));
 }
+void initialize_studio_layout(Document &doc, Layer &group) {
+  auto &items = group.children();
+  if (items.size() < 2)
+    return;
+  auto rect = [](const Layer &layer) {
+    const auto b = item_bounds(layer);
+    return QRect(b.x, b.y, b.width, b.height);
+  };
+  // Use the actual vector outline, not the raster's antialias bleed.
+  QRect box;
+  auto background =
+      std::find_if(items.begin(), items.end(), [&](const Layer &candidate) {
+        if (!candidate.vector_shape())
+          return false;
+        const auto b = candidate.vector_shape()->path.bounds();
+        if (!b)
+          return false;
+        box = QRectF(b->left, b->top, b->right - b->left, b->bottom - b->top)
+                  .toRect();
+        return std::ranges::all_of(items, [&](const Layer &l) {
+          return l.id() == candidate.id() || box.contains(rect(l));
+        });
+      });
+  const bool hasBackground = background != items.end();
+  if (hasBackground)
+    std::rotate(items.begin(), background, background + 1);
+  const auto start = items.begin() + (hasBackground ? 1 : 0);
+  QRect content, centers;
+  for (auto it = start; it != items.end(); ++it) {
+    auto b = rect(*it);
+    if (b.isEmpty())
+      continue;
+    content |= b;
+    centers |= QRect(b.center(), QSize(1, 1));
+  }
+  if (content.isEmpty())
+    return;
+  const bool column = centers.height() > centers.width();
+  std::stable_sort(start, items.end(), [&](const Layer &a, const Layer &b) {
+    return column ? rect(a).center().y() < rect(b).center().y()
+                  : rect(a).center().x() < rect(b).center().x();
+  });
+  if (!hasBackground)
+    box = content;
+  auto margins =
+      QMargins(content.left() - box.left(), content.top() - box.top(),
+               box.right() - content.right(), box.bottom() - content.bottom());
+  int gap = 0;
+  if (items.end() - start > 1) {
+    int sum = 0;
+    for (auto it = start + 1; it != items.end(); ++it) {
+      auto a = rect(*(it - 1)), b = rect(*it);
+      sum += column ? b.top() - a.bottom() - 1 : b.left() - a.right() - 1;
+    }
+    gap = std::clamp(qRound(double(sum) / (items.end() - start - 1)), 0, 16384);
+  }
+  group.set_bounds({box.x(), box.y(), box.width(), box.height()});
+  set_studio_layer_settings(group, "paut",
+                            {{"version", 1},
+                             {"contentFrame", !hasBackground},
+                             {"width", box.width()},
+                             {"height", box.height()},
+                             {"flow", int(column)},
+                             {"gap", gap},
+                             {"left", margins.left()},
+                             {"right", margins.right()},
+                             {"top", margins.top()},
+                             {"bottom", margins.bottom()}});
+  reflow_studio_group(doc, group);
+}
+
+bool reorder_studio_items(Document &doc, const std::vector<LayerId> &ids,
+                          bool vertical, bool forward,
+                          const std::function<void()> &beforeMove) {
+  if (ids.empty())
+    return false;
+  const std::set<LayerId> selected(ids.begin(), ids.end());
+  auto findParent = [&](auto &self, const auto &layers) -> LayerId {
+    for (const auto &l : layers) {
+      if (l.kind() != LayerKind::Group)
+        continue;
+      if (std::ranges::any_of(l.children(), [&](const Layer &c) {
+            return c.id() == ids.front();
+          }))
+        return l.id();
+      if (auto id = self(self, l.children()))
+        return id;
+    }
+    return 0;
+  };
+  const auto parent = findParent(findParent, std::as_const(doc).layers());
+  if (!parent)
+    return false;
+  const auto &g = *std::as_const(doc).find_layer(parent);
+  const auto cfg = studio_layer_settings(g, "paut");
+  if (!layout_frame(g) || cfg.contains("runGaps") || cfg.contains("asset") ||
+      cfg.contains("baselineOffsets"))
+    return false;
+  std::vector<size_t> positions;
+  size_t count = 0;
+  for (size_t i = first_item(g); i < g.children().size(); ++i) {
+    const auto &child = g.children()[i];
+    if (!child.visible() || item_bounds(child).empty())
+      continue;
+    positions.push_back(i);
+    count += selected.contains(child.id());
+  }
+  if (count != selected.size())
+    return false;
+  if (vertical != (cfg["flow"].toInt() == 1))
+    return true;
+  if (forward)
+    std::reverse(positions.begin(), positions.end());
+  std::vector<size_t> swaps;
+  bool available = false;
+  for (size_t i = 0; i < positions.size(); ++i) {
+    const auto &l = g.children()[positions[i]];
+    if (layer_effectively_locks_position(std::as_const(doc).layers(), l.id()))
+      available = false;
+    else if (!selected.contains(l.id()))
+      available = true;
+    else if (available)
+      swaps.push_back(i);
+  }
+  if (swaps.empty())
+    return true;
+  beforeMove();
+  auto &group = *doc.find_layer(parent);
+  auto &items = group.children();
+  for (auto i : swaps)
+    std::swap(items[positions[i]], items[positions[i - 1]]);
+  reflow_studio_group(doc, group);
+  reflow_text_owner(doc, parent);
+  return true;
+}
+
 // Match persistent Photoshop layer identifiers where available. For older
 // sources without them, only use a runtime ID if its kind and name also match
 // the base.

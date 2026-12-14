@@ -7275,6 +7275,32 @@ bool MainWindow::eventFilter(QObject* watched, QEvent* event) {
     start_panel_->setGeometry(home_rect_with_project_sidebar(*document_tabs_));
   }
 
+  if (event->type() == QEvent::KeyPress && canvas_ && watched == canvas_ && !shutting_down_ &&
+      canvas_->tool() == CanvasTool::Move && has_active_document() && !preview_dialog_edit_locked() &&
+      !canvas_->pointer_gesture_active() && !canvas_->free_transform_active() &&
+      !canvas_->warp_transform_active() && !canvas_->has_selection()) {
+    auto *key = static_cast<QKeyEvent *>(event);
+    const int k = key->key();
+    const bool vertical = k == Qt::Key_Up || k == Qt::Key_Down;
+    if ((key->modifiers() & ~Qt::KeypadModifier) == Qt::NoModifier &&
+        (vertical || k == Qt::Key_Left || k == Qt::Key_Right)) {
+      const auto ids = selected_or_active_layer_ids();
+      const auto active = document().active_layer_id();
+      bool changed = false;
+      if (active && reorder_studio_items(document(), ids, vertical, k == Qt::Key_Right || k == Qt::Key_Down,
+                                        [&] { push_undo_snapshot(tr("Move layers")); changed = true; })) {
+        if (changed) {
+          refresh_layer_list();
+          select_layers_in_layer_list(ids, *active);
+          refresh_layer_controls();
+          canvas_->document_changed();
+        }
+        event->accept();
+        return true;
+      }
+    }
+  }
+
   // A layer row can still own keyboard focus after a click. With Move active,
   // use the canvas's nudge handling before the list can select a different row.
   if ((event->type() == QEvent::KeyPress || event->type() == QEvent::KeyRelease) &&
