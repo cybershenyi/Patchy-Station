@@ -1712,7 +1712,7 @@ QPixmap base_content_thumbnail(const Layer& layer, int document_width, int docum
         painter.rotate(90);
       }
       painter.setPen(Qt::NoPen);
-      painter.setBrush(Qt::white);
+      painter.setBrush(Qt::white);  // color-literal-ok: white tiles on the blue layout artwork
       for (int x : {7, 15}) painter.drawRoundedRect(QRectF(x, 7, 6, 14), 1.5, 1.5);
       return pixmap;
     }
