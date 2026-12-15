@@ -17910,6 +17910,14 @@ El ajuste propio de cada elemento en el menú Vista sigue aplicándose.</transla
         <source>Patchy and Photoshop reopen the PDF with all its layers. Other PDF programs show only the page, and the file is larger.</source>
         <translation>Patchy y Photoshop vuelven a abrir el PDF con todas sus capas. Otros programas de PDF solo muestran la página, y el archivo es más grande.</translation>
     </message>
+    <message>
+        <source>Directional Jitter</source>
+        <translation>Vibración direccional</translation>
+    </message>
+    <message>
+        <source>Downward</source>
+        <translation>Hacia abajo</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>

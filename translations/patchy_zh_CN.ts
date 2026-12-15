@@ -17848,6 +17848,14 @@ Each item&apos;s own View setting still applies.</source>
         <source>Patchy and Photoshop reopen the PDF with all its layers. Other PDF programs show only the page, and the file is larger.</source>
         <translation>Patchy 和 Photoshop 可带着所有图层重新打开此 PDF。其他 PDF 程序只显示页面，文件也会更大。</translation>
     </message>
+    <message>
+        <source>Directional Jitter</source>
+        <translation>方向抖动</translation>
+    </message>
+    <message>
+        <source>Downward</source>
+        <translation>向下</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>

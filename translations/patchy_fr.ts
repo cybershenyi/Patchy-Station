@@ -17910,6 +17910,14 @@ Le réglage propre de chaque élément dans le menu Affichage s&apos;applique to
         <source>Patchy and Photoshop reopen the PDF with all its layers. Other PDF programs show only the page, and the file is larger.</source>
         <translation>Patchy et Photoshop rouvrent le PDF avec tous ses calques. Les autres logiciels PDF n’affichent que la page, et le fichier est plus gros.</translation>
     </message>
+    <message>
+        <source>Directional Jitter</source>
+        <translation>Tremblement directionnel</translation>
+    </message>
+    <message>
+        <source>Downward</source>
+        <translation>Vers le bas</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>

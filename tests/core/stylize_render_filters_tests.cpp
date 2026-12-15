@@ -105,6 +105,40 @@ patchy::PixelBuffer smart_filter_pixels(const patchy::FilterRegistry& registry,
   return full;
 }
 
+void filter_directional_jitter_axes() {
+  patchy::FilterRegistry registry;
+  patchy::register_builtin_filters(registry);
+  const auto probe = make_probe();
+  for (const auto id : {"patchy.filters.ripple", "patchy.filters.directional_jitter"}) {
+    CHECK(same_pixels(probe, applied(registry, invocation_for(registry, id, {{"amount", std::int64_t{0}}}), probe)));
+  }
+  patchy::PixelBuffer ramp(24, 24, patchy::PixelFormat::rgba8());
+  for (int y = 0; y < 24; ++y) {
+    for (int x = 0; x < 24; ++x) {
+      auto* px = ramp.pixel(x, y);
+      px[0] = x * 10;
+      px[1] = y * 10;
+      px[3] = 255;
+    }
+  }
+  for (const std::string mode : {"down", "horizontal", "both"}) {
+    const auto invocation = invocation_for(registry, "patchy.filters.directional_jitter", {{"direction", mode}});
+    const auto result = applied(registry, invocation, ramp);
+    CHECK(same_pixels(result, applied(registry, invocation, ramp)));
+    bool moved_x = false, moved_y = false;
+    for (int y = 1; y < 23; ++y) {
+      for (int x = 1; x < 23; ++x) {
+        const auto* px = result.pixel(x, y);
+        moved_x |= px[0] != x * 10;
+        moved_y |= px[1] != y * 10;
+        CHECK(px[1] <= y * 10);
+      }
+    }
+    CHECK(moved_x == (mode != "down"));
+    CHECK(moved_y == (mode != "horizontal"));
+  }
+}
+
 void filter_issue_496_direct_filters_match_their_smart_filters() {
   patchy::FilterRegistry registry;
   patchy::register_builtin_filters(registry);
@@ -124,6 +158,9 @@ void filter_issue_496_direct_filters_match_their_smart_filters() {
       {"patchy.filters.trace_contour",
        {{"level", std::int64_t{77}}, {"edge", std::string("upper")}},
        patchy::SmartFilterKind::TraceContour, "Trace Contour...", true},
+      {"patchy.filters.ripple", {}, patchy::SmartFilterKind::Ripple, "Ripple...", true},
+      {"patchy.filters.ripple", {{"amount", std::int64_t{-30}}, {"size", std::string("large")}},
+       patchy::SmartFilterKind::Ripple, "Ripple...", true},
       {"patchy.filters.diffuse", {}, patchy::SmartFilterKind::Diffuse, "Diffuse...", true},
       {"patchy.filters.diffuse", {{"mode", std::string("darken_only")}},
        patchy::SmartFilterKind::Diffuse, "Diffuse...", true},
@@ -486,6 +523,7 @@ void filter_issue_496_wind_angles_and_flame_presets_are_pinned() {
 
 std::vector<patchy::test::TestCase> stylize_render_filters_tests() {
   return {
+      {"filter_directional_jitter_axes", filter_directional_jitter_axes},
       {"filter_issue_496_direct_filters_match_their_smart_filters",
        filter_issue_496_direct_filters_match_their_smart_filters},
       {"filter_issue_496_difference_clouds_share_the_clouds_pixels",

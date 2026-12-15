@@ -94,6 +94,8 @@ const QStringList& expected_filter_gallery_ids() {
       QStringLiteral("patchy.filters.twirl"),
       QStringLiteral("patchy.filters.wave"),
       QStringLiteral("patchy.filters.pinch_bloat"),
+      QStringLiteral("patchy.filters.ripple"),
+      QStringLiteral("patchy.filters.directional_jitter"),
       QStringLiteral("patchy.filters.film_grain"),
       QStringLiteral("patchy.filters.add_noise"),
       QStringLiteral("patchy.filters.median"),
@@ -715,12 +717,12 @@ void ui_filter_gallery_categories_have_stable_tokens_and_exact_members() {
         {QStringLiteral("photo_looks"), expected_filter_gallery_ids().mid(0, 7)},
         {QStringLiteral("blur"), expected_filter_gallery_ids().mid(7, 11)},
         {QStringLiteral("sharpen"), expected_filter_gallery_ids().mid(18, 5)},
-        {QStringLiteral("distort"), expected_filter_gallery_ids().mid(23, 3)},
-        {QStringLiteral("noise"), expected_filter_gallery_ids().mid(26, 4)},
-        {QStringLiteral("pixelate"), expected_filter_gallery_ids().mid(30, 2)},
-        {QStringLiteral("stylize"), expected_filter_gallery_ids().mid(32, 10)},
-        {QStringLiteral("render"), expected_filter_gallery_ids().mid(42, 5)},
-        {QStringLiteral("artistic"), expected_filter_gallery_ids().mid(47, 1)},
+        {QStringLiteral("distort"), expected_filter_gallery_ids().mid(23, 5)},
+        {QStringLiteral("noise"), expected_filter_gallery_ids().mid(28, 4)},
+        {QStringLiteral("pixelate"), expected_filter_gallery_ids().mid(32, 2)},
+        {QStringLiteral("stylize"), expected_filter_gallery_ids().mid(34, 10)},
+        {QStringLiteral("render"), expected_filter_gallery_ids().mid(44, 5)},
+        {QStringLiteral("artistic"), expected_filter_gallery_ids().mid(49, 1)},
     }};
     for (const auto& [token, ids] : categories) {
       category->setCurrentIndex(require_combo_data_index(*category, token));

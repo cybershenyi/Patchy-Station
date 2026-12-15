@@ -1763,10 +1763,14 @@ void filter_catalog_defines_stable_named_contracts() {
       {"patchy.filters.fibers", Category::Render, false, {}},
       {"patchy.filters.flame", Category::Render, false, {}},
       {"patchy.filters.lens_flare", Category::Render, false, {}},
+      {"patchy.filters.ripple", Category::Distort, false, {}},
+      {"patchy.filters.directional_jitter", Category::Distort, false, {}},
   };
   // GitHub issue 496: parameter keys in order and the pixel-distance ones.
   const std::vector<std::pair<std::string_view, std::vector<std::string_view>>>
       issue_496_parameters = {
+          {"patchy.filters.ripple", {"amount", "size"}},
+          {"patchy.filters.directional_jitter", {"direction", "amount", "size", "seed"}},
           {"patchy.filters.diffuse", {"mode"}},
           {"patchy.filters.extrude",
            {"type", "size", "depth", "heights", "solid_front", "seed"}},
@@ -2192,6 +2196,7 @@ void filter_catalog_defines_stable_named_contracts() {
   }
 
   const std::unordered_set<std::string> expected_spatial = {
+      "patchy.filters.directional_jitter/size",
       "patchy.filters.box_blur/radius",          "patchy.filters.unsharp_mask/radius",
       "patchy.filters.gaussian_blur/radius",     "patchy.filters.motion_blur/distance",
       "patchy.filters.emboss/height",             "patchy.filters.glowing_edges/edge_width",

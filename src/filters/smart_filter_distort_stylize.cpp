@@ -733,4 +733,34 @@ FilterRenderResult render_schema_smart_filter(const FilterRenderResult& current,
   throw std::invalid_argument(PATCHY_TRANSLATE_NOOP("QObject", "Unsupported Smart Filter entry"));
 }
 
+// Each narrow row or column moves as a unit. Alternate strong and weak
+// bands so fine stems retain a continuous core even at single-pixel spacing.
+FilterRenderResult render_directional_jitter(const PixelBuffer& source, JitterDirection direction,
+    double amplitude, int band, int seed, const FilterProgress* progress) {
+  const auto bounds = Rect::from_size(source.width(), source.height());
+  FilterRenderResult out{PixelBuffer(source.width(), source.height(), PixelFormat::rgba8()), bounds};
+  const auto offset = [&](int i, bool vertical) {
+    const auto stripe = i / std::max(band, 1);
+    const auto noise = lattice_value(stripe, seed, vertical ? 0x79ULL : 0x78ULL);
+    const double sign = stripe % 2 ? -1.0 : 1.0;
+    const double shift = sign * (0.65 + 0.35 * noise);
+    return amplitude * (vertical ? 0.5 + 0.5 * shift : shift);
+  };
+  std::vector<double> dy(source.width());
+  if (direction != JitterDirection::Horizontal) {
+    for (int x = 0; x < source.width(); ++x) dy[x] = offset(x, true);
+  }
+  for (int y = 0; y < source.height(); ++y) {
+    if (y % 16 == 0) report(progress, y, source.height(), FilterProgressStage::Distorting);
+    const double dx = direction == JitterDirection::Downward ? 0.0 : offset(y, false);
+    for (int x = 0; x < source.width(); ++x) {
+      PremultipliedAccum accum;
+      accumulate_bilinear_sample(accum, source, x - dx, y - dy[x]);
+      write_accumulated_pixel(out.pixels, x, y, accum);
+    }
+  }
+  report(progress, source.height(), source.height(), FilterProgressStage::Distorting);
+  return out;
+}
+
 }  // namespace patchy

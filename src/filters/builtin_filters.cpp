@@ -1065,7 +1065,9 @@ void register_builtin_filters(FilterRegistry& registry) {
         std::pair{"patchy.filters.difference_clouds", "Difference Clouds"},
         std::pair{"patchy.filters.fibers", "Fibers"},
         std::pair{"patchy.filters.flame", "Flame"},
-        std::pair{"patchy.filters.lens_flare", "Lens Flare"}}) {
+        std::pair{"patchy.filters.lens_flare", "Lens Flare"},
+        std::pair{"patchy.filters.ripple", "Ripple"},
+        std::pair{"patchy.filters.directional_jitter", "Directional Jitter"}}) {
     add(identifier, display_name, catalog_defaults(identifier));
   }
 }

@@ -17972,6 +17972,14 @@ Własne ustawienie każdego elementu w menu Widok nadal obowiązuje.</translatio
         <source>Patchy and Photoshop reopen the PDF with all its layers. Other PDF programs show only the page, and the file is larger.</source>
         <translation>Patchy i Photoshop ponownie otwierają plik PDF ze wszystkimi warstwami. Inne programy PDF pokazują tylko stronę, a plik jest większy.</translation>
     </message>
+    <message>
+        <source>Directional Jitter</source>
+        <translation>Drgania kierunkowe</translation>
+    </message>
+    <message>
+        <source>Downward</source>
+        <translation>W dół</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>

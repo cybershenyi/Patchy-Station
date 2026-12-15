@@ -17910,6 +17910,14 @@ L&apos;impostazione propria di ogni elemento nel menu Visualizza resta valida.</
         <source>Patchy and Photoshop reopen the PDF with all its layers. Other PDF programs show only the page, and the file is larger.</source>
         <translation>Patchy e Photoshop riaprono il PDF con tutti i suoi livelli. Gli altri programmi PDF mostrano solo la pagina e il file è più grande.</translation>
     </message>
+    <message>
+        <source>Directional Jitter</source>
+        <translation>Tremolio direzionale</translation>
+    </message>
+    <message>
+        <source>Downward</source>
+        <translation>Verso il basso</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>

@@ -3,6 +3,18 @@
 Older Patchy release notes are collected here. The most recent release
 remains in [README.md](https://github.com/SethRobinson/Patchy#whats-new).
 
+## 1.54.89.002 - December 15, 2026
+
+#### macOS 测试版
+
+- 「滤镜 → 扭曲」新增「波纹」，支持调节数量、选择小中大三档，并可作为智能滤镜再次编辑。
+- 新增「方向抖动」，可沿向下、水平或双向错开细条，调节强度、块大小和随机种子，预览文字与线条边缘的变化。
+
+#### macOS test build
+
+- Filter → Distort now offers Ripple with a signed amount and three sizes. On Smart Objects it remains editable as a Smart Filter.
+- Directional Jitter shifts narrow bands downward, horizontally or both. Preview the effect on text and lines while adjusting strength, block size and seed.
+
 ## 1.54.89.001 - December 15, 2026
 
 #### macOS 测试版

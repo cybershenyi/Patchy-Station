@@ -13,7 +13,7 @@ Related documents:
 
 ## Stable identifiers and schemas
 
-Built-in filter IDs are `patchy.filters.` plus the 57 suffixes below, in canonical catalog order: persisted, append-only, never renamed or reused. The list doubles as the version-1 parameter keys and defaults (used when a known parameter is missing):
+Built-in filter IDs are `patchy.filters.` plus the 59 suffixes below, in canonical catalog order: persisted, append-only, never renamed or reused. The list doubles as the version-1 parameter keys and defaults (used when a known parameter is missing):
 
 ```text
 invert: amount=100
@@ -59,21 +59,25 @@ difference_clouds: scale=96 detail=6 contrast=40 seed=1
 fibers: variance=16 strength=4
 flame: colors=classic mode=base_line rise=up length=40 width=60 turbulence=50 flicker=100 density=100 lean=0 core=100 glow=100 smoke=100 sparks=100 opacity=100 seed=1 center_x=50.0 center_y=100.0
 lens_flare: lens=classic brightness=100 center_x=30.0 center_y=30.0
+ripple: amount=100 size=medium
+directional_jitter: direction=both amount=65 size=1 seed=1
 ```
 
 A `FilterInvocation` stores filter ID, schema version, named parameters, and captured foreground/background colors. Parameter keys are stable within a schema; unknown keys are ignored. An unknown filter ID or schema version makes the invocation and its containing recipe unsupported; never run the newest schema instead or fall back to another filter. Values normalize through the catalog before execution: declared types kept, numerics clamped to range; a wrong-typed known key or unknown option token is invalid, not coerced.
+
+Ripple shares the [native Ripple kernel](smart-filters-distort-stylize.md) with Smart Objects. Directional Jitter is a raster effect. Each horizontal band shifts sideways, each vertical band shifts down, or both offsets sample the original in one pass. Strength 100% sets a one-pixel displacement limit per axis. The seed fixes the pattern across repeated renders.
 
 ## Categories and UI contracts
 
 Nine catalog filters carry `FilterCategory::Adjustment` and surface under Image > Adjustments: Invert, Brightness/Contrast, Grayscale (no direct action yet), Desaturate, Auto Tone, Auto Contrast, Auto Color, Threshold, Posterize. Invert (Ctrl+I) applies at once with no dialog, like the three autos below (#411). The dialog adjustments (Levels, Curves, Hue/Saturation, Color Balance, and the [other kinds](adjustment-kinds.md#image--adjustments)) are not catalog filters.
 
-The gallery exposes the other 48 effects in the fixed catalog and category order below (labels translated, never locale-sorted). An effect's ID suffix is its lowercased label with underscores ("&" becomes "and"), except where given in parentheses:
+The gallery exposes the other 50 effects in the fixed catalog and category order below (labels translated, never locale-sorted). An effect's ID suffix is its lowercased label with underscores ("&" becomes "and"), except where given in parentheses:
 
 ```text
 photo_looks: Soft Glow, Punchy Color, Noir, Cinematic Matte, Vintage Fade, Vintage Sepia (sepia), Lens Vignette (vignette)
 blur: Box Blur, Gaussian Blur, Motion Blur, Radial Blur, Surface Blur, Lens Blur, Iris Blur, Tilt-Shift Blur, Blur, Blur More, Average
 sharpen: Sharpen, Unsharp Mask, High Pass, Sharpen More, Sharpen Edges
-distort: Twirl, Wave, Pinch/Bloat (pinch_bloat)
+distort: Twirl, Wave, Pinch/Bloat (pinch_bloat), Ripple, Directional Jitter (directional_jitter)
 noise: Analog Grain (film_grain), Add Noise, Median, Dust & Scratches
 pixelate: Pixel Mosaic (pixelate), Color Halftone
 stylize: Edge Detect, Emboss, Glowing Edges, Diffuse, Extrude, Find Edges, Solarize, Tiles, Trace Contour, Wind

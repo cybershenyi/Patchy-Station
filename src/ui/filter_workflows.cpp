@@ -190,6 +190,12 @@ namespace {
     QT_TRANSLATE_NOOP("QObject", "Glowing Edges"),
     QT_TRANSLATE_NOOP("QObject", "Twirl"),
     QT_TRANSLATE_NOOP("QObject", "Wave"),
+    QT_TRANSLATE_NOOP("QObject", "Ripple"),
+    QT_TRANSLATE_NOOP("QObject", "Directional Jitter"),
+    QT_TRANSLATE_NOOP("QObject", "Downward"),
+    QT_TRANSLATE_NOOP("QObject", "Horizontal"),
+    QT_TRANSLATE_NOOP("QObject", "Both"),
+
     QT_TRANSLATE_NOOP("QObject", "Pinch/Bloat"),
     QT_TRANSLATE_NOOP("QObject", "Clouds"),
     QT_TRANSLATE_NOOP("QObject", "Pixel Mosaic"),

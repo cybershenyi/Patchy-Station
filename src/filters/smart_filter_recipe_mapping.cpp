@@ -39,6 +39,7 @@ constexpr NativeSmartFilterCommand kNativeSmartFilterCommands[] = {
     {"patchy.filters.solarize", SmartFilterKind::Solarize},
     {"patchy.filters.find_edges", SmartFilterKind::FindEdges},
     {"patchy.filters.trace_contour", SmartFilterKind::TraceContour},
+    {"patchy.filters.ripple", SmartFilterKind::Ripple},
     {"patchy.filters.diffuse", SmartFilterKind::Diffuse},
     {"patchy.filters.fibers", SmartFilterKind::Fibers},
 };

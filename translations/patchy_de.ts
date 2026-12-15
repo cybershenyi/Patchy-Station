@@ -17910,6 +17910,14 @@ Die eigene Ansicht-Einstellung jedes Elements gilt weiterhin.</translation>
         <source>Patchy and Photoshop reopen the PDF with all its layers. Other PDF programs show only the page, and the file is larger.</source>
         <translation>Patchy und Photoshop öffnen die PDF-Datei wieder mit allen Ebenen. Andere PDF-Programme zeigen nur die Seite, und die Datei wird größer.</translation>
     </message>
+    <message>
+        <source>Directional Jitter</source>
+        <translation>Gerichtetes Zittern</translation>
+    </message>
+    <message>
+        <source>Downward</source>
+        <translation>Nach unten</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>

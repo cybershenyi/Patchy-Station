@@ -2571,9 +2571,24 @@ void execute_builtin_filter(const FilterRegistry &registry,
     return;
   }
 
+  if (identifier == "patchy.filters.directional_jitter") {
+    const auto amount = std::clamp(filter_value(invocation, "amount", 65), 0, 500);
+    if (amount == 0) return;
+    const auto mode = filter_option(invocation, "direction", "both");
+    const auto direction = mode == "down" ? JitterDirection::Downward :
+                           mode == "horizontal" ? JitterDirection::Horizontal : JitterDirection::Both;
+    stage_rgba_and_render(pixels, [&](const PixelBuffer& rgba) {
+      return render_directional_jitter(rgba, direction, amount / 100.0,
+          std::clamp(filter_value(invocation, "size", 1), 1, 16), filter_value(invocation, "seed", 1), progress);
+    });
+    return;
+  }
+  if (identifier == "patchy.filters.ripple" && filter_value(invocation, "amount", 100) == 0) return;
+
   // GitHub issue 496: the table-described native kernels as direct commands,
   // then Patchy's own Stylize and Render filters (docs/stylize-render-filters.md).
-  if (identifier == "patchy.filters.solarize" ||
+  if (identifier == "patchy.filters.ripple" ||
+      identifier == "patchy.filters.solarize" ||
       identifier == "patchy.filters.find_edges" ||
       identifier == "patchy.filters.trace_contour" ||
       identifier == "patchy.filters.diffuse" ||
@@ -3529,6 +3544,19 @@ FilterCatalogMetadata builtin_filter_catalog(std::string_view identifier) {
                 Presentation::CenterXPercent),
          center("center_y", "Center Y", "filterCenterY",
                 Presentation::CenterYPercent)});
+  } else if (identifier == "patchy.filters.ripple") {
+    metadata = catalog_metadata(Category::Distort, false,
+        {integer_parameter("amount", "Amount", "filterAmount", -999, 999, 100, Unit::Percent),
+         option_parameter("size", "Size", "filterSize",
+                          {{"small", "Small"}, {"medium", "Medium"}, {"large", "Large"}}, "medium")});
+  } else if (identifier == "patchy.filters.directional_jitter") {
+    metadata = catalog_metadata(Category::Distort, false,
+        {option_parameter("direction", "Direction", "filterDirection",
+                          {{"down", "Downward"}, {"horizontal", "Horizontal"}, {"both", "Both"}}, "both"),
+         integer_parameter("amount", "Strength", "filterAmount", 0, 500, 65, Unit::Percent),
+         integer_parameter("size", "Block Size", "filterSize", 1, 16, 1, Unit::Pixels, Scale::Pixels),
+         integer_parameter("seed", "Seed", "filterSeed", 1, 9999, 1,
+                           Unit::None, Scale::None, Presentation::RandomSeed)});
   } else if (identifier == "patchy.filters.wave") {
     metadata = catalog_metadata(
         Category::Distort, false,

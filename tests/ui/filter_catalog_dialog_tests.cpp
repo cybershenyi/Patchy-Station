@@ -28,6 +28,7 @@
 #include <QDoubleSpinBox>
 #include <QElapsedTimer>
 #include <QImage>
+#include <QComboBox>
 #include <QKeySequence>
 #include <QLabel>
 #include <QList>
@@ -360,6 +361,15 @@ const std::vector<ExpectedFilterCatalogEntry>& expected_filter_catalog() {
          Kind::Double, 0.1, Presentation::CenterXPercent},
         {"center_y", "filterCenterY", 0, 100, 30, Unit::Percent, Scale::None,
          Kind::Double, 0.1, Presentation::CenterYPercent}}},
+      {"patchy.filters.ripple", Category::Distort, false,
+       {{"amount", "filterAmount", -999, 999, 100, Unit::Percent},
+        {"size", "filterSize", 0, 0, 0, Unit::None, Scale::None, Kind::Option}}},
+      {"patchy.filters.directional_jitter", Category::Distort, false,
+       {{"direction", "filterDirection", 0, 0, 0, Unit::None, Scale::None, Kind::Option},
+        {"amount", "filterAmount", 0, 500, 65, Unit::Percent},
+        {"size", "filterSize", 1, 16, 1, Unit::Pixels, Scale::Pixels},
+        {"seed", "filterSeed", 1, 9999, 1, Unit::None, Scale::None,
+         Kind::Integer, 1.0, Presentation::RandomSeed}}},
   };
   return expected;
 }
@@ -540,17 +550,18 @@ void ui_filter_catalog_and_menu_contracts_are_stable() {
   CHECK(gallery_action->property("patchy.channelViewBlocked").toBool());
   CHECK(liquify_action->property("patchy.channelViewBlocked").toBool());
   CHECK(!filter_menu->actions().isEmpty());
-  // Photoshop's order: Last Filter, then Convert for Smart Filters, each in its own group.
-  CHECK(filter_menu->actions().size() >= 9);
+  // Super places Percentage Quality Copy before Convert for Smart Filters.
+  CHECK(filter_menu->actions().size() >= 10);
   CHECK(filter_menu->actions().front() == last_filter_action);
   CHECK(filter_menu->actions()[1]->isSeparator());
-  CHECK(filter_menu->actions()[2] == convert_action);
-  CHECK(filter_menu->actions()[3]->isSeparator());
-  CHECK(filter_menu->actions()[4] == gallery_action);
-  CHECK(filter_menu->actions()[5] == camera_raw_filter_action);
-  CHECK(filter_menu->actions()[6] == liquify_action);
-  CHECK(filter_menu->actions()[7] == require_action(window, "filterPerspectivePlanesAction"));
-  CHECK(filter_menu->actions()[8]->isSeparator());
+  CHECK(filter_menu->actions()[2] == require_action(window, "filterQualityCopyAction"));
+  CHECK(filter_menu->actions()[3] == convert_action);
+  CHECK(filter_menu->actions()[4]->isSeparator());
+  CHECK(filter_menu->actions()[5] == gallery_action);
+  CHECK(filter_menu->actions()[6] == camera_raw_filter_action);
+  CHECK(filter_menu->actions()[7] == liquify_action);
+  CHECK(filter_menu->actions()[8] == require_action(window, "filterPerspectivePlanesAction"));
+  CHECK(filter_menu->actions()[9]->isSeparator());
   const auto* convert_command = window.hotkey_registry().find_command(
       QStringLiteral("filter.convert_for_smart_filters"));
   CHECK(convert_command != nullptr);
@@ -601,7 +612,8 @@ void ui_filter_catalog_and_menu_contracts_are_stable() {
         QStringLiteral("filterAction_patchy_filters_sharpen_edges")}},
       {"filterDistortMenu",
        {QStringLiteral("filterAction_patchy_filters_twirl"), QStringLiteral("filterAction_patchy_filters_wave"),
-        QStringLiteral("filterAction_patchy_filters_pinch_bloat")}},
+        QStringLiteral("filterAction_patchy_filters_pinch_bloat"), QStringLiteral("filterAction_patchy_filters_ripple"),
+        QStringLiteral("filterAction_patchy_filters_directional_jitter")}},
       {"filterNoiseMenu",
        {QStringLiteral("filterAction_patchy_filters_film_grain"),
         QStringLiteral("filterAction_patchy_filters_add_noise"),
@@ -2192,6 +2204,54 @@ void ui_filter_dialog_opened_with_preview_off_never_touches_canvas() {
 // GitHub issue 667: the zoom row under the preview is Export for Web's ("Zoom:", the amount,
 // then framed - + 100% Fit), centered under the preview; Randomize is a framed push button and
 // OK is as wide as Cancel.
+void ui_distort_ripple_and_jitter_preview() {
+  patchy::FilterRegistry registry;
+  patchy::register_builtin_filters(registry);
+  auto pixels = solid_pixels(300, 160, patchy::PixelFormat::rgba8(), Qt::white);
+  QImage sample(300, 160, QImage::Format_RGBA8888);
+  sample.fill(Qt::white);
+  {
+    QPainter painter(&sample);
+    auto font = painter.font();
+    font.setPixelSize(21);
+    painter.setFont(font);
+    painter.drawText(30, 63, "Sample 123");
+    painter.drawText(30, 110, "Horizontal / Vertical");
+    painter.drawLine(30, 75, 250, 75);
+  }
+  for (int y = 0; y < sample.height(); ++y)
+    std::copy_n(sample.constScanLine(y), 4 * sample.width(), pixels.pixel(0, y));
+  const patchy::ui::FilterDialogPreviewSource source{&pixels, patchy::Rect{0, 0, 300, 160}, QRegion(), &registry};
+  for (const auto scheme : {patchy::ui::ColorSchemePreference::Dark, patchy::ui::ColorSchemePreference::Light}) {
+    ColorSchemeRestorer restorer(scheme);
+    const auto parent = make_themed_dialog_parent();
+    for (const bool ripple : {true, false}) {
+      const auto* filter = registry.find(ripple ? "patchy.filters.ripple" : "patchy.filters.directional_jitter");
+      CHECK(filter);
+      const auto spec = patchy::ui::filter_dialog_spec_for(*filter);
+      bool shown = false;
+      QTimer::singleShot(0, guarded([&] {
+        auto* dialog = qobject_cast<QDialog*>(find_top_level_dialog(QStringLiteral("patchyFilterDialog")));
+        CHECK(dialog != nullptr);
+        if (!dialog) return;
+        auto* combo = dialog->findChild<QComboBox*>(ripple ? "filterSizeCombo" : "filterDirectionCombo");
+        auto* preview = dialog->findChild<QWidget*>("filterDialogPreview");
+        shown = combo && combo->count() == 3 && preview && process_events_until([&] {
+          return preview->property("filterDialogRenderedFilterId").toString() == spec.identifier;
+        }, 5000);
+        const auto root = qEnvironmentVariable("PATCHY_DISTORT_CAPTURE");
+        if (!root.isEmpty())
+          dialog->grab().save(root + "/" + spec.identifier +
+              (scheme == patchy::ui::ColorSchemePreference::Dark ? "-dark.png" : "-light.png"));
+        dialog->reject();
+      }));
+      const auto answer = patchy::ui::request_filter_settings(parent.get(), spec, {},
+          registry.default_invocation(filter->identifier), &source);
+      CHECK(shown && !answer.has_value());
+    }
+  }
+}
+
 void ui_filter_settings_dialog_zoom_row_buttons_and_ok_width() {
   patchy::FilterRegistry registry;
   patchy::register_builtin_filters(registry);
@@ -2628,6 +2688,7 @@ void ui_filter_settings_dialog_tilt_shift_overlay_defers_proxy_adoption_until_re
 
 std::vector<patchy::test::TestCase> filter_catalog_dialog_tests() {
   return {
+      {"ui_distort_ripple_and_jitter_preview", ui_distort_ripple_and_jitter_preview},
       {"ui_filter_catalog_and_menu_contracts_are_stable", ui_filter_catalog_and_menu_contracts_are_stable},
       {"ui_filter_progress_callback_can_cancel_heavy_filter",
        ui_filter_progress_callback_can_cancel_heavy_filter},

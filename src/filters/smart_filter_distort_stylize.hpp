@@ -5,6 +5,11 @@
 
 namespace patchy {
 
+enum class JitterDirection { Downward, Horizontal, Both };
+[[nodiscard]] FilterRenderResult render_directional_jitter(const PixelBuffer& source, JitterDirection direction,
+    double amplitude, int band, int seed, const FilterProgress* progress);
+
+
 // Renders one table-described native Smart Filter (core/smart_filter_schema.hpp;
 // calibration record in docs/smart-filters-distort-stylize.md) over `current`,
 // the stack result so far in document space. `filter_canvas_bounds` is the
