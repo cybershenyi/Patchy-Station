@@ -230,12 +230,12 @@ See the [source license](LICENSE) and [third-party notices](NOTICE-THIRD-PARTY.m
 </details>
 
 <details>
-<summary><strong>Project records and media</strong> · 92–101</summary>
+<summary><strong>Editing and media</strong> · 92–101</summary>
 
-92. Track orders, editing time and hourly earnings by date on the welcome screen.
+92. Reopen a rotated layer with its transform handles aligned to the layer’s angle.
 93. Track editing time for a PSD across current and previous sessions.
 94. Mix three ambient sounds and play online audio from the status bar.
-95. Double-click a ledger cell to edit an order field in place.
+95. Apply Ripple or Directional Jitter to a Smart Object and double-click to adjust its settings later.
 96. Assign reusable custom colors to layers.
 97. Inspect duration and seek within the Mac online music player.
 98. Set and remember an independent online music volume on Mac.
