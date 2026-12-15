@@ -745,6 +745,12 @@ public:
       for (int width : {1240, 730}) {
         w.resize(width, 780);
         for (int i=0; i<6; ++i) QApplication::processEvents();
+        auto* title = w.findChild<QLabel*>("startPanelTitle");
+        auto* buttons = w.findChild<QWidget*>("startPanelButtons");
+        require(title && buttons && icon->width() > 116 && icon->geometry().right() < title->x() &&
+                std::abs((icon->geometry().left() + title->geometry().right()) -
+                         (buttons->geometry().left() + buttons->geometry().right())) <= 3,
+                "welcome artwork sits left of the text and the group centers above the buttons");
         auto* feedback = w.findChild<QLabel*>("startPanelFeatureCounts");
         auto* red = w.findChild<QToolButton*>("profile-rednote");
         auto* create = w.findChild<QPushButton*>("startPanelNewButton");

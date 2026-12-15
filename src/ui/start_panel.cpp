@@ -769,11 +769,7 @@ StartPanel::StartPanel(QWidget* parent) : QWidget(parent) {
   artwork->setObjectName(QStringLiteral("startPanelArtwork"));
   artwork->setFixedSize(kArtworkSize, kArtworkSize);
   header_row->addStretch(1);
-#ifdef Q_OS_WASM
-  header_row->addWidget(artwork);
-#else
-  artwork->setFixedSize(116,116);
-#endif
+  header_row->addWidget(artwork, 0, Qt::AlignVCenter);
   auto* header_text = new QVBoxLayout();
   header_text_ = header_text;
   header_text->setSpacing(4);
@@ -843,8 +839,6 @@ StartPanel::StartPanel(QWidget* parent) : QWidget(parent) {
 
   header_text->addStretch(1);
 #ifndef Q_OS_WASM
-  header_text->addWidget(artwork, 0, Qt::AlignHCenter);
-  header_text->addSpacing(ui_text_length(7));
   title->setAlignment(Qt::AlignCenter);
   tagline->setAlignment(Qt::AlignCenter);
   version->setAlignment(Qt::AlignCenter);
