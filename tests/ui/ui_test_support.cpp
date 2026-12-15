@@ -1132,15 +1132,15 @@ LayerStyleContextMenuState layer_style_context_menu_state(QListWidget& layer_lis
       if (menu == nullptr || menu->objectName() != QStringLiteral("layerContextMenu")) {
         continue;
       }
-      if (auto* action = find_menu_action_by_text(*menu, QStringLiteral("Copy Layer Style")); action != nullptr) {
+      if (auto* action = find_menu_action_by_text(*menu, QStringLiteral("Copy Layer Styles")); action != nullptr) {
         state.saw_copy = true;
         state.copy_enabled = action->isEnabled();
       }
-      if (auto* action = find_menu_action_by_text(*menu, QStringLiteral("Paste Layer Style")); action != nullptr) {
+      if (auto* action = find_menu_action_by_text(*menu, QStringLiteral("Paste Layer Styles")); action != nullptr) {
         state.saw_paste = true;
         state.paste_enabled = action->isEnabled();
       }
-      if (auto* action = find_menu_action_by_text(*menu, QStringLiteral("Delete Layer Style")); action != nullptr) {
+      if (auto* action = find_menu_action_by_text(*menu, QStringLiteral("Delete Layer Styles")); action != nullptr) {
         state.saw_delete = true;
         state.delete_enabled = action->isEnabled();
       }
@@ -1623,6 +1623,9 @@ void cleanup_after_visual_test() {
   // group across windows; a test that created an artboard document must not hand the
   // next test a New that creates one too. Every test seeds what it asserts.
   settings.remove(QStringLiteral("newDocument"));
+  // The filter dialogs open with what they last applied (GitHub issue 846); a test that
+  // applied other values must not hand the next test a dialog away from the defaults.
+  settings.remove(QStringLiteral("filters/dialogLastSettings"));
   // Each selection tool's Feather and Anti-alias persist as soon as a test touches the
   // options bar; a soft edge left behind would reshape every later test's selections.
   for (const char* key :

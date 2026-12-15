@@ -9877,10 +9877,6 @@ Download only artwork you have permission to use. Continuing downloads, validate
         <translation>עמודי משטח יצירה ועמודי קבוצה מקבלים כל אחד את גודלו; גם קבוצות מוסתרות הן עמודים.</translation>
     </message>
     <message>
-        <source>Layers are kept as editable objects (paths, text, images). The PDF may not look exactly like the canvas: blend modes, adjustment layers, group opacity, layer styles, and pixel masks have no editable PDF form here and are flattened into images where needed.</source>
-        <translation>השכבות נשמרות כאובייקטים הניתנים לעריכה (נתיבים, טקסט, תמונות). ייתכן שה-PDF לא ייראה בדיוק כמו הקנבס: למצבי מיזוג, לשכבות התאמה, לאטימות קבוצה, לסגנונות שכבה ולמסכות פיקסלים אין כאן צורת PDF הניתנת לעריכה, והם משוטחים לתמונות בעת הצורך.</translation>
-    </message>
-    <message>
         <source>When a font is missing, export that text as an image instead of substituting a font</source>
         <translation>כשגופן חסר, לייצא את הטקסט כתמונה במקום להחליף גופן</translation>
     </message>
@@ -12797,10 +12793,6 @@ Download only artwork you have permission to use. Continuing downloads, validate
     <message>
         <source>Keep layers as editable objects</source>
         <translation>השארת השכבות כאובייקטים ניתנים לעריכה</translation>
-    </message>
-    <message>
-        <source>Shapes and text stay editable; blend modes, adjustment layers, and layer styles flatten to images on each page.</source>
-        <translation>צורות וטקסט נשארים ניתנים לעריכה; מצבי מיזוג, שכבות התאמה וסגנונות שכבה משוטחים לתמונות בכל עמוד.</translation>
     </message>
     <message numerus="yes">
         <source>%n page(s) will be written.</source>
@@ -17598,6 +17590,325 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Quick Mask Color</source>
         <translation>צבע המסכה המהירה</translation>
+    </message>
+    <message>
+        <source>Layers are kept as editable objects (paths, text, images). The PDF may not look exactly like the canvas: adjustment layers, layer styles, and clipping masks have no editable PDF form here and are flattened into images where needed.</source>
+        <translation>השכבות נשמרות כאובייקטים הניתנים לעריכה (נתיבים, טקסט, תמונות). ייתכן שה-PDF לא ייראה בדיוק כמו הקנבס: לשכבות התאמה, לסגנונות שכבה ולמסכות חיתוך אין כאן צורת PDF הניתנת לעריכה, והם משוטחים לתמונות בעת הצורך.</translation>
+    </message>
+    <message>
+        <source>PDF Export Notes</source>
+        <translation>הערות ייצוא PDF</translation>
+    </message>
+    <message>
+        <source>Export notes go to the status bar from now on. Turn this window back on in Preferences &gt; Application.</source>
+        <translation>מעתה הערות ייצוא יופיעו בשורת המצב. ניתן להפעיל שוב את החלון הזה דרך העדפות &gt; יישום.</translation>
+    </message>
+    <message>
+        <source>layer style</source>
+        <translation>סגנון שכבה</translation>
+    </message>
+    <message>
+        <source>fill opacity</source>
+        <translation>אטימות מילוי</translation>
+    </message>
+    <message>
+        <source>mask settings</source>
+        <translation>הגדרות מסכה</translation>
+    </message>
+    <message>
+        <source>opacity, blend mode or layer mask</source>
+        <translation>אטימות, מצב מיזוג או מסכת שכבה</translation>
+    </message>
+    <message>
+        <source>shape features PDF export cannot keep as a path</source>
+        <translation>מאפייני צורה שייצוא PDF אינו יכול לשמור כנתיב</translation>
+    </message>
+    <message>
+        <source>text features PDF export cannot keep as text</source>
+        <translation>מאפייני טקסט שייצוא PDF אינו יכול לשמור כטקסט</translation>
+    </message>
+    <message>
+        <source>&apos;%1&apos; was flattened to an image for PDF export (%2)</source>
+        <translation>&apos;%1&apos; שוטח לתמונה לצורך ייצוא PDF (%2)</translation>
+    </message>
+    <message>
+        <source>Merged into one flattened image for PDF export (%1): %2</source>
+        <translation>מוזגו לתמונה משוטחת אחת לצורך ייצוא PDF (%1): %2</translation>
+    </message>
+    <message>
+        <source>adjustment layers, or blend modes PDF does not have</source>
+        <translation>שכבות התאמה, או מצבי מיזוג שאין ב-PDF</translation>
+    </message>
+    <message>
+        <source>clipping mask</source>
+        <translation>מסכת חיתוך</translation>
+    </message>
+    <message>
+        <source>Set Temperature and Tint from a color in the image that should be neutral</source>
+        <translation>הגדרת טמפרטורה וגוון משני מצבע בתמונה שאמור להיות ניטרלי</translation>
+    </message>
+    <message>
+        <source>Use the older Vibrance and Saturation algorithm (Photoshop 2026 and earlier)</source>
+        <translation>שימוש באלגוריתם החיוניות והרוויה הישן (Photoshop 2026 ומוקדם יותר)</translation>
+    </message>
+    <message>
+        <source>The PDF could not be finished: Patchy could not read back what it wrote.</source>
+        <translation>לא ניתן היה להשלים את קובץ ה-PDF: Patchy לא הצליח לקרוא בחזרה את מה שכתב.</translation>
+    </message>
+    <message>
+        <source>The PDF would pass the size its cross-reference table can address.</source>
+        <translation>קובץ ה-PDF יחרוג מהגודל שטבלת ההפניות שלו יכולה לכתוב.</translation>
+    </message>
+    <message>
+        <source>Layers for reopening are kept only in a PDF of one page.</source>
+        <translation>שכבות לפתיחה מחדש נשמרות רק ב-PDF בן עמוד אחד.</translation>
+    </message>
+    <message>
+        <source>Layers for reopening are not kept for a 32-bit document: Photoshop keeps them up to 16 bits.</source>
+        <translation>שכבות לפתיחה מחדש אינן נשמרות במסמך 32 סיביות: Photoshop שומר אותן עד 16 סיביות.</translation>
+    </message>
+    <message>
+        <source>Layers for reopening are kept only up to 30000 pixels wide and high, as in Photoshop.</source>
+        <translation>שכבות לפתיחה מחדש נשמרות רק עד 30000 פיקסלים ברוחב ובגובה, כמו ב-Photoshop.</translation>
+    </message>
+    <message>
+        <source>High quality print</source>
+        <translation>הדפסה באיכות גבוהה</translation>
+    </message>
+    <message>
+        <source>Smallest file size</source>
+        <translation>גודל הקובץ הקטן ביותר</translation>
+    </message>
+    <message>
+        <source>Every image at its full resolution, JPEG quality 90.</source>
+        <translation>כל תמונה ברזולוציה המלאה שלה, איכות JPEG 90.</translation>
+    </message>
+    <message>
+        <source>Images above 300 pixels per inch are reduced to 300, JPEG quality 90.</source>
+        <translation>תמונות מעל 300 פיקסלים לאינץ׳ מוקטנות ל-300, איכות JPEG 90.</translation>
+    </message>
+    <message>
+        <source>Images above 150 pixels per inch are reduced to 150, JPEG quality 75. For email and screens.</source>
+        <translation>תמונות מעל 150 פיקסלים לאינץ׳ מוקטנות ל-150, איכות JPEG 75. לדוא״ל ולמסכים.</translation>
+    </message>
+    <message>
+        <source>Keep layers for reopening in Patchy or Photoshop</source>
+        <translation>שמירת שכבות לפתיחה מחדש ב-Patchy או ב-Photoshop</translation>
+    </message>
+    <message>
+        <source>Images with more pixels per inch than this on the page are reduced to it. Images at or below it are never enlarged.</source>
+        <translation>תמונות עם יותר פיקסלים לאינץ׳ בעמוד מערך זה מוקטנות אליו. תמונות בערך זה או מתחתיו לעולם אינן מוגדלות.</translation>
+    </message>
+    <message>
+        <source>Off (full resolution)</source>
+        <translation>כבוי (רזולוציה מלאה)</translation>
+    </message>
+    <message>
+        <source>%1 pixels per inch</source>
+        <translation>%1 פיקסלים לאינץ׳</translation>
+    </message>
+    <message>
+        <source>Security</source>
+        <translation>אבטחה</translation>
+    </message>
+    <message>
+        <source>Require a password to open the PDF</source>
+        <translation>דרישת סיסמה לפתיחת ה-PDF</translation>
+    </message>
+    <message>
+        <source>Password:</source>
+        <translation>סיסמה:</translation>
+    </message>
+    <message>
+        <source>Confirm password:</source>
+        <translation>אישור סיסמה:</translation>
+    </message>
+    <message>
+        <source>The PDF is encrypted with AES-256. Patchy does not keep the password anywhere, and without it nobody can open the file, so keep it somewhere safe.</source>
+        <translation>ה-PDF מוצפן ב-AES-256. Patchy אינו שומר את הסיסמה בשום מקום, ובלעדיה איש אינו יכול לפתוח את הקובץ, לכן שמרו אותה במקום בטוח.</translation>
+    </message>
+    <message>
+        <source>Available for one page of the whole canvas.</source>
+        <translation>זמין לעמוד אחד של כל משטח הציור.</translation>
+    </message>
+    <message>
+        <source>Enter the password to open the PDF with.</source>
+        <translation>הזינו את הסיסמה שבה ייפתח ה-PDF.</translation>
+    </message>
+    <message>
+        <source>The two passwords are not the same.</source>
+        <translation>שתי הסיסמאות אינן זהות.</translation>
+    </message>
+    <message>
+        <source>Layers for reopening are kept only in a PDF of one page of the whole canvas, so this PDF has none.</source>
+        <translation>שכבות לפתיחה מחדש נשמרות רק ב-PDF בן עמוד אחד של כל משטח הציור, לכן ב-PDF הזה אין אותן.</translation>
+    </message>
+    <message>
+        <source>Choose the compression, quality and downsampling yourself.</source>
+        <translation>בחירה עצמית של הדחיסה, האיכות והקטנת הרזולוציה.</translation>
+    </message>
+    <message>
+        <source>Lossless (ZIP)</source>
+        <translation>ללא אובדן (ZIP)</translation>
+    </message>
+    <message>
+        <source>JPEG 2000</source>
+        <translation>JPEG 2000</translation>
+    </message>
+    <message>
+        <source>JPEG</source>
+        <translation>JPEG</translation>
+    </message>
+    <message>
+        <source>Every pixel is kept exactly. The largest file.</source>
+        <translation>כל פיקסל נשמר במדויק. הקובץ הגדול ביותר.</translation>
+    </message>
+    <message>
+        <source>At least as good as JPEG at the same quality and never larger, often much smaller. Slower to save. Used for pages saved as images.</source>
+        <translation>טוב לפחות כמו JPEG באותה איכות ולעולם לא גדול יותר, ולעתים קרובות קטן בהרבה. השמירה איטית יותר. משמש לעמודים שנשמרים כתמונות.</translation>
+    </message>
+    <message>
+        <source>Smaller files for photos and scans; every PDF reader opens it.</source>
+        <translation>קבצים קטנים יותר לתמונות ולסריקות; כל קורא PDF פותח אותו.</translation>
+    </message>
+    <message>
+        <source>Low (smallest file)</source>
+        <translation>נמוכה (הקובץ הקטן ביותר)</translation>
+    </message>
+    <message>
+        <source>Resolve Missing Fonts...</source>
+        <translation>פתרון גופנים חסרים...</translation>
+    </message>
+    <message>
+        <source>Opens Type &gt; Resolve Missing Fonts, to replace each missing font with an installed one before the PDF is saved.</source>
+        <translation>פותח את טקסט &gt; פתרון גופנים חסרים, כדי להחליף כל גופן חסר בגופן מותקן לפני שמירת ה-PDF.</translation>
+    </message>
+    <message numerus="yes">
+        <source>This document uses %n missing font(s).</source>
+        <translation>
+            <numerusform>המסמך משתמש בגופן חסר אחד (%n).</numerusform>
+            <numerusform>המסמך משתמש ב-%n גופנים חסרים.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Lower quality makes a smaller file. Pages that keep editable shapes or text use a fixed high JPEG quality for their images.</source>
+        <translation>איכות נמוכה יותר יוצרת קובץ קטן יותר. עמודים ששומרים צורות או טקסט ניתנים לעריכה משתמשים באיכות JPEG גבוהה קבועה לתמונות שלהם.</translation>
+    </message>
+    <message>
+        <source>Downsampling:</source>
+        <translation>הקטנת רזולוציה:</translation>
+    </message>
+    <message>
+        <source>Pages with editable objects store their images as JPEG. JPEG 2000 is used for pages saved as one image.</source>
+        <translation>עמודים עם אובייקטים ניתנים לעריכה שומרים את התמונות שלהם כ-JPEG. JPEG 2000 משמש לעמודים שנשמרים כתמונה אחת.</translation>
+    </message>
+    <message>
+        <source>The PDF was saved. Text in these layers uses a substitute font, so it can look different from the canvas:</source>
+        <translation>ה-PDF נשמר. הטקסט בשכבות האלה משתמש בגופן חלופי, ולכן הוא עשוי להיראות שונה מהבד:</translation>
+    </message>
+    <message>
+        <source>To keep that text as it looks on the canvas, replace the fonts with Type &gt; Resolve Missing Fonts, or save again with &quot;When a font is missing, export that text as an image&quot; checked in PDF Options.</source>
+        <translation>כדי שהטקסט ייראה כמו על הבד, החליפו את הגופנים בעזרת טקסט &gt; פתרון גופנים חסרים, או שמרו שוב כשהאפשרות &quot;כשגופן חסר, לייצא את הטקסט כתמונה&quot; מסומנת באפשרויות PDF.</translation>
+    </message>
+    <message>
+        <source>%1 %2</source>
+        <comment>font family, then style</comment>
+        <translation>%1 %2</translation>
+    </message>
+    <message>
+        <source>Find Matching Font</source>
+        <translation>חיפוש גופן תואם</translation>
+    </message>
+    <message>
+        <source>Type the text the selection shows. Patchy draws it in each installed font and lists the closest ones first.</source>
+        <translation>הקלידו את הטקסט שמופיע בבחירה. Patchy מצייר אותו בכל גופן מותקן ומציג קודם את הדומים ביותר.</translation>
+    </message>
+    <message>
+        <source>The text in the selection</source>
+        <translation>הטקסט שבבחירה</translation>
+    </message>
+    <message>
+        <source>Read Text</source>
+        <translation>קריאת טקסט</translation>
+    </message>
+    <message>
+        <source>Fill in the text with text recognition</source>
+        <translation>מילוי הטקסט באמצעות זיהוי טקסט</translation>
+    </message>
+    <message>
+        <source>Text:</source>
+        <translation>טקסט:</translation>
+    </message>
+    <message>
+        <source>Compare all layers</source>
+        <translation>השוואת כל השכבות</translation>
+    </message>
+    <message>
+        <source>Find Fonts</source>
+        <translation>חיפוש גופנים</translation>
+    </message>
+    <message>
+        <source>Use Font</source>
+        <translation>שימוש בגופן</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>עצירה</translation>
+    </message>
+    <message>
+        <source>Stopped.</source>
+        <translation>נעצר.</translation>
+    </message>
+    <message>
+        <source>Type the text the selection shows.</source>
+        <translation>הקלידו את הטקסט שמופיע בבחירה.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n fonts compared</source>
+        <translation>
+            <numerusform>הושווה גופן אחד</numerusform>
+            <numerusform>הושוו %n גופנים</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>about %1 pt</source>
+        <translation>בערך %1 pt</translation>
+    </message>
+    <message>
+        <source>No installed font can draw that text.</source>
+        <translation>אף גופן מותקן לא יכול לצייר את הטקסט הזה.</translation>
+    </message>
+    <message>
+        <source>Reading the text...</source>
+        <translation>קורא את הטקסט...</translation>
+    </message>
+    <message>
+        <source>No text was recognized in the selection.</source>
+        <translation>לא זוהה טקסט בבחירה.</translation>
+    </message>
+    <message>
+        <source>Check the text, then press Find Fonts.</source>
+        <translation>בדקו את הטקסט ולחצו על חיפוש גופנים.</translation>
+    </message>
+    <message>
+        <source>There is nothing in the selection to compare.</source>
+        <translation>אין בבחירה דבר להשוואה.</translation>
+    </message>
+    <message>
+        <source>The selection holds no text to compare: select one line of text.</source>
+        <translation>הבחירה אינה מכילה טקסט להשוואה: בחרו שורת טקסט אחת.</translation>
+    </message>
+    <message>
+        <source>JPEG 2000 Options</source>
+        <translation>אפשרויות JPEG 2000</translation>
+    </message>
+    <message>
+        <source>Shapes and text stay editable, with opacity, masks and most blend modes. Adjustments, layer styles and clipping masks are saved as matching images.</source>
+        <translation>צורות וטקסט נשארים ניתנים לעריכה, עם אטימות, מסכות ורוב מצבי המיזוג. שכבות כוונון, סגנונות שכבה ומסכות חיתוך נשמרים כתמונות זהות במראה.</translation>
+    </message>
+    <message>
+        <source>Patchy and Photoshop reopen the PDF with all its layers. Other PDF programs show only the page, and the file is larger.</source>
+        <translation>Patchy ו-Photoshop פותחים מחדש את ה-PDF עם כל השכבות. תוכנות PDF אחרות מציגות רק את העמוד, והקובץ גדול יותר.</translation>
     </message>
 </context>
 <context>
@@ -24379,6 +24690,10 @@ Each item&apos;s own View setting still applies.</source>
         <source>Read the release notes of this version and the ones before it</source>
         <translation>קריאת הערות הגרסה של גרסה זו ושל הגרסאות שקדמו לה</translation>
     </message>
+    <message>
+        <source>List installed typefaces that look like the selected text</source>
+        <translation>הצגת גופנים מותקנים שנראים כמו הטקסט הנבחר</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CompanionMenu</name>
@@ -26166,18 +26481,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>עריכת סגנונות שכבה (&amp;S)...</translation>
     </message>
     <message>
-        <source>Copy Layer Style</source>
-        <translation>העתקת סגנון שכבה</translation>
-    </message>
-    <message>
-        <source>Paste Layer Style</source>
-        <translation>הדבקת סגנון שכבה</translation>
-    </message>
-    <message>
-        <source>Delete Layer Style</source>
-        <translation>מחיקת סגנון שכבה</translation>
-    </message>
-    <message>
         <source>Rasterize</source>
         <translation>המרה לרסטר</translation>
     </message>
@@ -26998,10 +27301,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>הפיכת הקבוצה שנבחרה ברמה העליונה למשטח יצירה סביב התוכן שלה</translation>
     </message>
     <message>
-        <source>Artboard from &amp;Layers</source>
-        <translation>משטח יצירה משכבות (&amp;L)</translation>
-    </message>
-    <message>
         <source>Put the selected layers on a new artboard around them</source>
         <translation>הנחת השכבות שנבחרו על משטח יצירה חדש סביבן</translation>
     </message>
@@ -27312,10 +27611,6 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>&amp;Hide &amp;&amp; Lock</source>
         <translation>הסתרה ונעילה (&amp;H)</translation>
-    </message>
-    <message>
-        <source>Layer &amp;Style</source>
-        <translation>סגנון שכבה (&amp;S)</translation>
     </message>
     <message>
         <source>Blending Options...</source>
@@ -29440,6 +29735,122 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Click a color to erase it. Tolerance sets how close a color must be; Contiguous keeps to the area connected to the click.</source>
         <translation>לחיצה על צבע מוחקת אותו. סבילות קובעת עד כמה צבע צריך להיות קרוב; רציף מגביל לאזור המחובר לנקודת הלחיצה.</translation>
+    </message>
+    <message>
+        <source>Move: drag to move, Shift+drag keeps it horizontal or vertical, %ALT%+drag duplicates, and %CTRL% held while dragging turns snapping off. %CTRL%+click selects a layer, Shift+click toggles it. %CTRL%+drag selects a rectangle, as does a drag on empty space with Auto-Select on.</source>
+        <translation>הזזה: גרירה מזיזה, Shift+גרירה שומרת על כיוון אופקי או אנכי, %ALT%+גרירה משכפלת, והחזקת %CTRL% בזמן הגרירה מכבה את ההצמדה. %CTRL%+לחיצה בוחרת שכבה, Shift+לחיצה מוסיפה אותה לבחירה או מסירה אותה. %CTRL%+גרירה בוחרת מלבן, וכך גם גרירה על שטח ריק כשבחירה אוטומטית מופעלת.</translation>
+    </message>
+    <message>
+        <source>Pen: click to add points, drag for curves. On a path, click a segment to add a point, click a point to delete it, %ALT%+click converts it, %CTRL%+drag selects or moves points.</source>
+        <translation>עט: לחיצה מוסיפה נקודות, גרירה יוצרת עקומות. על נתיב, לחיצה על מקטע מוסיפה נקודה, לחיצה על נקודה מוחקת אותה, %ALT%+לחיצה ממירה אותה, %CTRL%+גרירה בוחרת או מזיזה נקודות.</translation>
+    </message>
+    <message>
+        <source>Path Select: click a shape to select it, drag to move it, %ALT%+drag to duplicate it. %CTRL%+T transforms the path, Delete removes the selected shape.</source>
+        <translation>בחירת נתיב: לחיצה על צורה בוחרת אותה, גרירה מזיזה אותה, %ALT%+גרירה משכפלת אותה. %CTRL%+T מפעיל שינוי צורה על הנתיב, Delete מסיר את הצורה שנבחרה.</translation>
+    </message>
+    <message>
+        <source>Direct Select: click or marquee points, drag points or handles. Shift adds, arrows nudge, Delete removes, %CTRL%+T transforms the selected points.</source>
+        <translation>בחירה ישירה: לחיצה או מסגרת בחירה לבחירת נקודות, גרירה של נקודות או ידיות. Shift מוסיף, מקשי החצים מזיזים מעט, Delete מסיר, %CTRL%+T מפעיל שינוי צורה על הנקודות שנבחרו.</translation>
+    </message>
+    <message>
+        <source>Crop: drag the handles to crop or extend the canvas (%ALT% resizes about the center), drag inside to lay out a new box, drag outside it to rotate. Enter crops, Esc resets the box.</source>
+        <translation>חיתוך: גרירת הידיות חותכת או מרחיבה את הקנבס (%ALT% משנה גודל סביב המרכז), גרירה בפנים משרטטת תיבה חדשה, גרירה מחוץ לתיבה מסובבת. Enter חותך, Esc מאפס את התיבה.</translation>
+    </message>
+    <message>
+        <source>Perspective Crop: drag a box or click four corners, then drag the corners or sides onto the edges of the area. Drag inside to move it, just outside a corner to rotate it (Shift snaps to 15 degrees). The arrow marks the top of the result. Enter crops and straightens, Esc clears the corners.</source>
+        <translation>חיתוך פרספקטיבה: גררו תיבה או לחצו על ארבע פינות, ואז גררו את הפינות או הצלעות אל קצות האזור. גרירה בפנים מזיזה את התיבה, גרירה ממש מחוץ לפינה מסובבת אותה (Shift מצמיד ל-15 מעלות). החץ מסמן את החלק העליון של התוצאה. Enter חותך ומיישר, Esc מנקה את הפינות.</translation>
+    </message>
+    <message>
+        <source>Ruler: drag to measure, Shift keeps 45 degrees. Drag an end or the line to adjust it, %ALT%+drag an end to add a second leg and measure the angle between them. Straighten levels the line.</source>
+        <translation>סרגל: גרירה מודדת, Shift שומר על 45 מעלות. גרירה של קצה או של הקו משנה אותו, %ALT%+גרירה של קצה מוסיפה שוק שנייה ומודדת את הזווית שביניהן. יישור מאזן את הקו.</translation>
+    </message>
+    <message>
+        <source>Add Anchor Point: click a path segment to insert a point.</source>
+        <translation>הוספת נקודת עיגון: לחיצה על מקטע בנתיב מוסיפה נקודה.</translation>
+    </message>
+    <message>
+        <source>Delete Anchor Point: click a point to remove it.</source>
+        <translation>מחיקת נקודת עיגון: לחיצה על נקודה מסירה אותה.</translation>
+    </message>
+    <message>
+        <source>Convert Point: click a point to switch it between corner and smooth.</source>
+        <translation>המרת נקודה: לחיצה על נקודה מחליפה את סוגה בין פינה לחלקה.</translation>
+    </message>
+    <message>
+        <source>Artboard: drag on empty space to add an artboard, drag one or its name to move it with its content (%ALT% copies it), drag a handle to resize it, click + to add one beside it, double-click a name to rename it. Arrows nudge.</source>
+        <translation>משטח יצירה: גרירה על שטח ריק מוסיפה משטח יצירה, גרירת משטח או שמו מזיזה אותו עם התוכן שלו (%ALT% מעתיק אותו), גרירת ידית משנה את גודלו, לחיצה על + מוסיפה משטח לצידו, ולחיצה כפולה על שם מאפשרת לשנות אותו. מקשי החצים מזיזים בצעדים קטנים.</translation>
+    </message>
+    <message>
+        <source>Red Eye: click a red pupil, or drag a box around the eye. Pupil Size takes in more of the reddish rim, Darken Amount sets how dark the pupil gets.</source>
+        <translation>עיניים אדומות: לחצו על אישון אדום, או גררו תיבה סביב העין. גודל האישון כולל יותר מהשוליים האדמדמים, ומידת ההכהיה קובעת כמה כהה יהיה האישון.</translation>
+    </message>
+    <message>
+        <source>Patch: draw around the area to fix, then drag the selection to a clean source area, or press Enter to remove the object automatically</source>
+        <translation>טלאי: יש לסמן מסביב לאזור לתיקון ואז לגרור את הבחירה לאזור מקור נקי, או להקיש Enter כדי להסיר את האובייקט אוטומטית</translation>
+    </message>
+    <message>
+        <source>Content-Aware Move: draw around an object, then drag the selection to its new place. Move fills the spot it leaves, Extend keeps the original.</source>
+        <translation>הזזה מודעת לתוכן: ציירו סביב אובייקט, ואז גררו את הבחירה למקומה החדש. הזזה ממלאת את המקום שהתפנה, הארכה שומרת על המקור.</translation>
+    </message>
+    <message>
+        <source>Rotate View: drag to turn the view like a sheet of paper, Shift snaps to 15 degrees. Esc turns it upright. Only the view turns; the image is unchanged.</source>
+        <translation>סיבוב תצוגה: גרירה מסובבת את התצוגה כמו דף נייר, Shift מצמיד ל-15 מעלות. Esc מחזיר אותה למצב ישר. רק התצוגה מסתובבת; התמונה אינה משתנה.</translation>
+    </message>
+    <message>
+        <source>Type Mask: click or drag a box and type. %CTRL%+Enter makes a selection from the letters; Shift adds, %ALT% subtracts, Shift+%ALT% intersects. Esc cancels.</source>
+        <translation>מסכת טקסט: לוחצים או גוררים תיבה ומקלידים. %CTRL%+Enter יוצר בחירה מהאותיות; Shift מוסיף, %ALT% מחסיר, Shift+%ALT% יוצר הצטלבות. Esc מבטל.</translation>
+    </message>
+    <message>
+        <source>Rectangular Marquee: drag to select. Shift+drag adds, %SUBTRACT_KEY%+drag subtracts, Shift+%SUBTRACT_KEY%+drag intersects. With nothing selected, Shift draws a square and %SUBTRACT_KEY% draws from the center.</source>
+        <translation>מסגרת מלבנית: גרירה בוחרת. Shift+גרירה מוסיפה, %SUBTRACT_KEY%+גרירה מחסירה, Shift+%SUBTRACT_KEY%+גרירה יוצרת הצטלבות. כשאין בחירה, Shift משרטט ריבוע ו-%SUBTRACT_KEY% משרטט מהמרכז.</translation>
+    </message>
+    <message>
+        <source>Elliptical Marquee: drag to select. Shift+drag adds, %SUBTRACT_KEY%+drag subtracts, Shift+%SUBTRACT_KEY%+drag intersects. With nothing selected, Shift draws a circle and %SUBTRACT_KEY% draws from the center.</source>
+        <translation>מסגרת אליפטית: גרירה בוחרת. Shift+גרירה מוסיפה, %SUBTRACT_KEY%+גרירה מחסירה, Shift+%SUBTRACT_KEY%+גרירה יוצרת הצטלבות. כשאין בחירה, Shift משרטט עיגול ו-%SUBTRACT_KEY% משרטט מהמרכז.</translation>
+    </message>
+    <message>
+        <source>Lasso: drag around the area to select. Shift+drag adds, %SUBTRACT_KEY%+drag subtracts, Shift+%SUBTRACT_KEY%+drag intersects. Press %ALT% mid-drag and let go of the button to click straight segments until %ALT% is released.</source>
+        <translation>לאסו: גרירה סביב האזור בוחרת אותו. Shift+גרירה מוסיפה, %SUBTRACT_KEY%+גרירה מחסירה, Shift+%SUBTRACT_KEY%+גרירה יוצרת הצטלבות. הקשה על %ALT% באמצע הגרירה ושחרור לחצן העכבר מאפשרים ליצור מקטעים ישרים בלחיצות עד לשחרור %ALT%.</translation>
+    </message>
+    <message>
+        <source>Polygonal Lasso: click to place points. Start with Shift+click to add, %SUBTRACT_KEY%+click to subtract, Shift+%SUBTRACT_KEY%+click to intersect. Shift keeps 45 degrees, %ALT%+drag draws freehand. Click the start point, double-click or press Enter to close; Backspace removes the last point, Esc cancels.</source>
+        <translation>לאסו מצולע: לחיצה מציבה נקודות. כדי להוסיף מתחילים ב-Shift+לחיצה, כדי להחסיר ב-%SUBTRACT_KEY%+לחיצה, וכדי ליצור הצטלבות ב-Shift+%SUBTRACT_KEY%+לחיצה. Shift שומר על 45 מעלות, %ALT%+גרירה מציירת ביד חופשית. לסגירה יש ללחוץ על נקודת ההתחלה, ללחוץ לחיצה כפולה או להקיש Enter; Backspace מסיר את הנקודה האחרונה, Esc מבטל.</translation>
+    </message>
+    <message>
+        <source>Magnetic Lasso: click an edge and follow it; click to pin a point. Start with Shift+click to add, %SUBTRACT_KEY%+click to subtract, Shift+%SUBTRACT_KEY%+click to intersect. Backspace removes the last point, Enter closes, Esc cancels.</source>
+        <translation>לאסו מגנטי: יש ללחוץ על קצה ולעקוב אחריו; לחיצה מקבעת נקודה. התחלה ב-Shift+לחיצה מוסיפה, ב-%SUBTRACT_KEY%+לחיצה מחסירה, וב-Shift+%SUBTRACT_KEY%+לחיצה יוצרת הצטלבות. Backspace מסיר את הנקודה האחרונה, Enter סוגר, Esc מבטל.</translation>
+    </message>
+    <message>
+        <source>Magic Wand: click a color to select it. Shift+click adds, %SUBTRACT_KEY%+click subtracts, Shift+%SUBTRACT_KEY%+click intersects.</source>
+        <translation>מטה קסם: לחיצה על צבע בוחרת אותו. Shift+לחיצה מוסיפה, %SUBTRACT_KEY%+לחיצה מחסירה, Shift+%SUBTRACT_KEY%+לחיצה יוצרת הצטלבות.</translation>
+    </message>
+    <message>
+        <source>Quick Select: paint over the area to select; later strokes add to it. Shift+drag adds, %SUBTRACT_KEY%+drag subtracts.</source>
+        <translation>בחירה מהירה: צביעה על האזור בוחרת אותו; משיכות נוספות מוסיפות לבחירה. Shift+גרירה מוסיפה, %SUBTRACT_KEY%+גרירה מחסירה.</translation>
+    </message>
+    <message>
+        <source>Object Selection: drag a box around an object or click it. Shift+drag adds, %SUBTRACT_KEY%+drag subtracts.</source>
+        <translation>בחירת אובייקט: יש לגרור תיבה סביב אובייקט או ללחוץ עליו. Shift+גרירה מוסיפה, %SUBTRACT_KEY%+גרירה מחסירה.</translation>
+    </message>
+    <message>
+        <source>%MOVE_KEY%+drag moves the selected pixels.</source>
+        <translation>%MOVE_KEY%+גרירה מזיזה את הפיקסלים שנבחרו.</translation>
+    </message>
+    <message>
+        <source>%1: Shift+click draws a line, %PICK_KEY%+click picks a color, %ALT%+right-drag changes size and softness.</source>
+        <translation>%1: Shift+לחיצה מציירת קו, %PICK_KEY%+לחיצה דוגמת צבע, %ALT%+גרירה בלחצן הימני משנה גודל ורכות.</translation>
+    </message>
+    <message>
+        <source>%1: %SOURCE_KEY%+click sets the source, Shift+click draws a line, %ALT%+right-drag changes size and softness.</source>
+        <translation>%1: %SOURCE_KEY%+לחיצה קובעת את המקור, Shift+לחיצה מציירת קו, %ALT%+גרירה בלחצן הימני משנה גודל ורכות.</translation>
+    </message>
+    <message>
+        <source>%1: %SWAP_KEY%+drag paints with %2, Shift+click draws a line, %ALT%+right-drag changes size and softness.</source>
+        <translation>%1: %SWAP_KEY%+גרירה צובעת עם %2, Shift+לחיצה מציירת קו, %ALT%+גרירה בלחצן הימני משנה גודל ורכות.</translation>
+    </message>
+    <message>
+        <source>%1: Shift+click draws a line, %ALT%+right-drag changes size and softness.</source>
+        <translation>%1: Shift+לחיצה מציירת קו, %ALT%+גרירה בלחצן הימני משנה גודל ורכות.</translation>
     </message>
     <message>
         <source>Customize Tool Palette...</source>
@@ -33700,26 +34111,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>עריכת %1...</translation>
     </message>
     <message>
-        <source>Copied layer style</source>
-        <translation>סגנון השכבה הועתק</translation>
-    </message>
-    <message>
-        <source>Paste layer style</source>
-        <translation>הדבקת סגנון שכבה</translation>
-    </message>
-    <message>
-        <source>Pasted layer style to %1 layer(s)</source>
-        <translation>סגנון השכבה הודבק (שכבות: %1)</translation>
-    </message>
-    <message>
-        <source>Delete layer style</source>
-        <translation>מחיקת סגנון שכבה</translation>
-    </message>
-    <message>
-        <source>Deleted layer style from %1 layer(s)</source>
-        <translation>סגנון השכבה נמחק (שכבות: %1)</translation>
-    </message>
-    <message>
         <source>Orange</source>
         <translation>כתום</translation>
     </message>
@@ -33822,10 +34213,6 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Vertical Text</source>
         <translation>טקסט אנכי</translation>
-    </message>
-    <message>
-        <source>Layer Style</source>
-        <translation>סגנון שכבה</translation>
     </message>
     <message>
         <source>New</source>
@@ -36260,10 +36647,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>השארת השכבות כאובייקטים ניתנים לעריכה</translation>
     </message>
     <message>
-        <source>Editable objects keep shape layers as paths, text as real text, and pixel layers as images, so the PDF opens as separate pieces; blend modes, adjustments, layer styles, and pixel masks are flattened into images where needed, so the page may not look exactly like the canvas. One flattened image always looks exactly like the canvas.</source>
-        <translation>אובייקטים ניתנים לעריכה משאירים שכבות צורה כנתיבים, טקסט כטקסט אמיתי ושכבות פיקסלים כתמונות, כך שה-PDF נפתח כחלקים נפרדים; מצבי מיזוג, התאמות, סגנונות שכבה ומסכות פיקסלים משוטחים לתמונות בעת הצורך, ולכן ייתכן שהעמוד לא ייראה בדיוק כמו הקנבס. תמונה משוטחת אחת נראית תמיד בדיוק כמו הקנבס.</translation>
-    </message>
-    <message>
         <source>Saving layered documents as PDF:</source>
         <translation>שמירת מסמכים עם שכבות כ-PDF:</translation>
     </message>
@@ -36306,10 +36689,6 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>CMYK</source>
         <translation>CMYK</translation>
-    </message>
-    <message>
-        <source>Patchy edits in RGB. This profile sets what CMYK numbers mean in the color picker, the Info panel and CMYK swatches. Image &gt; Mode &gt; CMYK Proof, View &gt; Proof Colors, and CMYK saves and exports also convert colors through it.</source>
-        <translation>העריכה ב-Patchy נעשית ב-RGB. הפרופיל הזה קובע מה משמעות מספרי ה-CMYK בבורר הצבעים, בחלונית המידע ובדוגמיות CMYK. גם תמונה &gt; מצב &gt; הגהת CMYK, תצוגה &gt; הגהת צבעים, ושמירות וייצוא ב-CMYK ממירים צבעים דרכו.</translation>
     </message>
     <message>
         <source>Patchy includes one CMYK profile, ISO Coated v2 (basICColor). The other profiles in this list were found on this computer, installed by the operating system or by other software such as Adobe applications; Patchy does not include them.</source>
@@ -39456,122 +39835,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>כיצד מתפרשת גלילה כשהמערכת אינה מציינת מאיזה התקן היא הגיעה: Windows, X11 וגרסת האינטרנט. משטח מגע מזיז את התצוגה לכל כיוון ומשנה את הזום בצביטה. גלגל העכבר פועל לפי האפשרות שמעל. בחרו את ההתקן שלכם אם הזיהוי האוטומטי טועה. כשנבחר משטח מגע, צעדי גלגל העכבר ממשיכים לפעול כגלגל.</translation>
     </message>
     <message>
-        <source>Move: drag to move, Shift+drag keeps it horizontal or vertical, %ALT%+drag duplicates. %CTRL%+click selects a layer, Shift+click toggles it. %CTRL%+drag selects a rectangle, as does a drag on empty space with Auto-Select on.</source>
-        <translation>הזזה: גרירה מזיזה, Shift+גרירה שומרת על כיוון אופקי או אנכי, %ALT%+גרירה משכפלת. %CTRL%+לחיצה בוחרת שכבה, Shift+לחיצה מוסיפה אותה לבחירה או מסירה אותה. %CTRL%+גרירה בוחרת מלבן, וכך גם גרירה על שטח ריק כשבחירה אוטומטית מופעלת.</translation>
-    </message>
-    <message>
-        <source>Pen: click to add points, drag for curves. On a path, click a segment to add a point, click a point to delete it, %ALT%+click converts it, %CTRL%+drag selects or moves points.</source>
-        <translation>עט: לחיצה מוסיפה נקודות, גרירה יוצרת עקומות. על נתיב, לחיצה על מקטע מוסיפה נקודה, לחיצה על נקודה מוחקת אותה, %ALT%+לחיצה ממירה אותה, %CTRL%+גרירה בוחרת או מזיזה נקודות.</translation>
-    </message>
-    <message>
-        <source>Path Select: click a shape to select it, drag to move it, %ALT%+drag to duplicate it. %CTRL%+T transforms the path, Delete removes the selected shape.</source>
-        <translation>בחירת נתיב: לחיצה על צורה בוחרת אותה, גרירה מזיזה אותה, %ALT%+גרירה משכפלת אותה. %CTRL%+T מפעיל שינוי צורה על הנתיב, Delete מסיר את הצורה שנבחרה.</translation>
-    </message>
-    <message>
-        <source>Direct Select: click or marquee points, drag points or handles. Shift adds, arrows nudge, Delete removes, %CTRL%+T transforms the selected points.</source>
-        <translation>בחירה ישירה: לחיצה או מסגרת בחירה לבחירת נקודות, גרירה של נקודות או ידיות. Shift מוסיף, מקשי החצים מזיזים מעט, Delete מסיר, %CTRL%+T מפעיל שינוי צורה על הנקודות שנבחרו.</translation>
-    </message>
-    <message>
-        <source>Crop: drag the handles to crop or extend the canvas (%ALT% resizes about the center), drag inside to lay out a new box, drag outside it to rotate. Enter crops, Esc resets the box.</source>
-        <translation>חיתוך: גרירת הידיות חותכת או מרחיבה את הקנבס (%ALT% משנה גודל סביב המרכז), גרירה בפנים משרטטת תיבה חדשה, גרירה מחוץ לתיבה מסובבת. Enter חותך, Esc מאפס את התיבה.</translation>
-    </message>
-    <message>
-        <source>Perspective Crop: drag a box or click four corners, then drag the corners or sides onto the edges of the area. Drag inside to move it, just outside a corner to rotate it (Shift snaps to 15 degrees). The arrow marks the top of the result. Enter crops and straightens, Esc clears the corners.</source>
-        <translation>חיתוך פרספקטיבה: גררו תיבה או לחצו על ארבע פינות, ואז גררו את הפינות או הצלעות אל קצות האזור. גרירה בפנים מזיזה את התיבה, גרירה ממש מחוץ לפינה מסובבת אותה (Shift מצמיד ל-15 מעלות). החץ מסמן את החלק העליון של התוצאה. Enter חותך ומיישר, Esc מנקה את הפינות.</translation>
-    </message>
-    <message>
-        <source>Ruler: drag to measure, Shift keeps 45 degrees. Drag an end or the line to adjust it, %ALT%+drag an end to add a second leg and measure the angle between them. Straighten levels the line.</source>
-        <translation>סרגל: גרירה מודדת, Shift שומר על 45 מעלות. גרירה של קצה או של הקו משנה אותו, %ALT%+גרירה של קצה מוסיפה שוק שנייה ומודדת את הזווית שביניהן. יישור מאזן את הקו.</translation>
-    </message>
-    <message>
-        <source>Add Anchor Point: click a path segment to insert a point.</source>
-        <translation>הוספת נקודת עיגון: לחיצה על מקטע בנתיב מוסיפה נקודה.</translation>
-    </message>
-    <message>
-        <source>Delete Anchor Point: click a point to remove it.</source>
-        <translation>מחיקת נקודת עיגון: לחיצה על נקודה מסירה אותה.</translation>
-    </message>
-    <message>
-        <source>Convert Point: click a point to switch it between corner and smooth.</source>
-        <translation>המרת נקודה: לחיצה על נקודה מחליפה את סוגה בין פינה לחלקה.</translation>
-    </message>
-    <message>
-        <source>Artboard: drag on empty space to add an artboard, drag one or its name to move it with its content (%ALT% copies it), drag a handle to resize it, click + to add one beside it, double-click a name to rename it. Arrows nudge.</source>
-        <translation>משטח יצירה: גרירה על שטח ריק מוסיפה משטח יצירה, גרירת משטח או שמו מזיזה אותו עם התוכן שלו (%ALT% מעתיק אותו), גרירת ידית משנה את גודלו, לחיצה על + מוסיפה משטח לצידו, ולחיצה כפולה על שם מאפשרת לשנות אותו. מקשי החצים מזיזים בצעדים קטנים.</translation>
-    </message>
-    <message>
-        <source>Red Eye: click a red pupil, or drag a box around the eye. Pupil Size takes in more of the reddish rim, Darken Amount sets how dark the pupil gets.</source>
-        <translation>עיניים אדומות: לחצו על אישון אדום, או גררו תיבה סביב העין. גודל האישון כולל יותר מהשוליים האדמדמים, ומידת ההכהיה קובעת כמה כהה יהיה האישון.</translation>
-    </message>
-    <message>
-        <source>Patch: draw around the area to fix, then drag the selection to a clean source area, or press Enter to remove the object automatically</source>
-        <translation>טלאי: יש לסמן מסביב לאזור לתיקון ואז לגרור את הבחירה לאזור מקור נקי, או להקיש Enter כדי להסיר את האובייקט אוטומטית</translation>
-    </message>
-    <message>
-        <source>Content-Aware Move: draw around an object, then drag the selection to its new place. Move fills the spot it leaves, Extend keeps the original.</source>
-        <translation>הזזה מודעת לתוכן: ציירו סביב אובייקט, ואז גררו את הבחירה למקומה החדש. הזזה ממלאת את המקום שהתפנה, הארכה שומרת על המקור.</translation>
-    </message>
-    <message>
-        <source>Rotate View: drag to turn the view like a sheet of paper, Shift snaps to 15 degrees. Esc turns it upright. Only the view turns; the image is unchanged.</source>
-        <translation>סיבוב תצוגה: גרירה מסובבת את התצוגה כמו דף נייר, Shift מצמיד ל-15 מעלות. Esc מחזיר אותה למצב ישר. רק התצוגה מסתובבת; התמונה אינה משתנה.</translation>
-    </message>
-    <message>
-        <source>Type Mask: click or drag a box and type. %CTRL%+Enter makes a selection from the letters; Shift adds, %ALT% subtracts, Shift+%ALT% intersects. Esc cancels.</source>
-        <translation>מסכת טקסט: לוחצים או גוררים תיבה ומקלידים. %CTRL%+Enter יוצר בחירה מהאותיות; Shift מוסיף, %ALT% מחסיר, Shift+%ALT% יוצר הצטלבות. Esc מבטל.</translation>
-    </message>
-    <message>
-        <source>Rectangular Marquee: drag to select. Shift+drag adds, %SUBTRACT_KEY%+drag subtracts, Shift+%SUBTRACT_KEY%+drag intersects. With nothing selected, Shift draws a square and %SUBTRACT_KEY% draws from the center.</source>
-        <translation>מסגרת מלבנית: גרירה בוחרת. Shift+גרירה מוסיפה, %SUBTRACT_KEY%+גרירה מחסירה, Shift+%SUBTRACT_KEY%+גרירה יוצרת הצטלבות. כשאין בחירה, Shift משרטט ריבוע ו-%SUBTRACT_KEY% משרטט מהמרכז.</translation>
-    </message>
-    <message>
-        <source>Elliptical Marquee: drag to select. Shift+drag adds, %SUBTRACT_KEY%+drag subtracts, Shift+%SUBTRACT_KEY%+drag intersects. With nothing selected, Shift draws a circle and %SUBTRACT_KEY% draws from the center.</source>
-        <translation>מסגרת אליפטית: גרירה בוחרת. Shift+גרירה מוסיפה, %SUBTRACT_KEY%+גרירה מחסירה, Shift+%SUBTRACT_KEY%+גרירה יוצרת הצטלבות. כשאין בחירה, Shift משרטט עיגול ו-%SUBTRACT_KEY% משרטט מהמרכז.</translation>
-    </message>
-    <message>
-        <source>Lasso: drag around the area to select. Shift+drag adds, %SUBTRACT_KEY%+drag subtracts, Shift+%SUBTRACT_KEY%+drag intersects. Press %ALT% mid-drag and let go of the button to click straight segments until %ALT% is released.</source>
-        <translation>לאסו: גרירה סביב האזור בוחרת אותו. Shift+גרירה מוסיפה, %SUBTRACT_KEY%+גרירה מחסירה, Shift+%SUBTRACT_KEY%+גרירה יוצרת הצטלבות. הקשה על %ALT% באמצע הגרירה ושחרור לחצן העכבר מאפשרים ליצור מקטעים ישרים בלחיצות עד לשחרור %ALT%.</translation>
-    </message>
-    <message>
-        <source>Polygonal Lasso: click to place points. Start with Shift+click to add, %SUBTRACT_KEY%+click to subtract, Shift+%SUBTRACT_KEY%+click to intersect. Shift keeps 45 degrees, %ALT%+drag draws freehand. Click the start point, double-click or press Enter to close; Backspace removes the last point, Esc cancels.</source>
-        <translation>לאסו מצולע: לחיצה מציבה נקודות. כדי להוסיף מתחילים ב-Shift+לחיצה, כדי להחסיר ב-%SUBTRACT_KEY%+לחיצה, וכדי ליצור הצטלבות ב-Shift+%SUBTRACT_KEY%+לחיצה. Shift שומר על 45 מעלות, %ALT%+גרירה מציירת ביד חופשית. לסגירה יש ללחוץ על נקודת ההתחלה, ללחוץ לחיצה כפולה או להקיש Enter; Backspace מסיר את הנקודה האחרונה, Esc מבטל.</translation>
-    </message>
-    <message>
-        <source>Magnetic Lasso: click an edge and follow it; click to pin a point. Start with Shift+click to add, %SUBTRACT_KEY%+click to subtract, Shift+%SUBTRACT_KEY%+click to intersect. Backspace removes the last point, Enter closes, Esc cancels.</source>
-        <translation>לאסו מגנטי: יש ללחוץ על קצה ולעקוב אחריו; לחיצה מקבעת נקודה. התחלה ב-Shift+לחיצה מוסיפה, ב-%SUBTRACT_KEY%+לחיצה מחסירה, וב-Shift+%SUBTRACT_KEY%+לחיצה יוצרת הצטלבות. Backspace מסיר את הנקודה האחרונה, Enter סוגר, Esc מבטל.</translation>
-    </message>
-    <message>
-        <source>Magic Wand: click a color to select it. Shift+click adds, %SUBTRACT_KEY%+click subtracts, Shift+%SUBTRACT_KEY%+click intersects.</source>
-        <translation>מטה קסם: לחיצה על צבע בוחרת אותו. Shift+לחיצה מוסיפה, %SUBTRACT_KEY%+לחיצה מחסירה, Shift+%SUBTRACT_KEY%+לחיצה יוצרת הצטלבות.</translation>
-    </message>
-    <message>
-        <source>Quick Select: paint over the area to select; later strokes add to it. Shift+drag adds, %SUBTRACT_KEY%+drag subtracts.</source>
-        <translation>בחירה מהירה: צביעה על האזור בוחרת אותו; משיכות נוספות מוסיפות לבחירה. Shift+גרירה מוסיפה, %SUBTRACT_KEY%+גרירה מחסירה.</translation>
-    </message>
-    <message>
-        <source>Object Selection: drag a box around an object or click it. Shift+drag adds, %SUBTRACT_KEY%+drag subtracts.</source>
-        <translation>בחירת אובייקט: יש לגרור תיבה סביב אובייקט או ללחוץ עליו. Shift+גרירה מוסיפה, %SUBTRACT_KEY%+גרירה מחסירה.</translation>
-    </message>
-    <message>
-        <source>%MOVE_KEY%+drag moves the selected pixels.</source>
-        <translation>%MOVE_KEY%+גרירה מזיזה את הפיקסלים שנבחרו.</translation>
-    </message>
-    <message>
-        <source>%1: Shift+click draws a line, %PICK_KEY%+click picks a color, %ALT%+right-drag changes size and softness.</source>
-        <translation>%1: Shift+לחיצה מציירת קו, %PICK_KEY%+לחיצה דוגמת צבע, %ALT%+גרירה בלחצן הימני משנה גודל ורכות.</translation>
-    </message>
-    <message>
-        <source>%1: %SOURCE_KEY%+click sets the source, Shift+click draws a line, %ALT%+right-drag changes size and softness.</source>
-        <translation>%1: %SOURCE_KEY%+לחיצה קובעת את המקור, Shift+לחיצה מציירת קו, %ALT%+גרירה בלחצן הימני משנה גודל ורכות.</translation>
-    </message>
-    <message>
-        <source>%1: %SWAP_KEY%+drag paints with %2, Shift+click draws a line, %ALT%+right-drag changes size and softness.</source>
-        <translation>%1: %SWAP_KEY%+גרירה צובעת עם %2, Shift+לחיצה מציירת קו, %ALT%+גרירה בלחצן הימני משנה גודל ורכות.</translation>
-    </message>
-    <message>
-        <source>%1: Shift+click draws a line, %ALT%+right-drag changes size and softness.</source>
-        <translation>%1: Shift+לחיצה מציירת קו, %ALT%+גרירה בלחצן הימני משנה גודל ורכות.</translation>
-    </message>
-    <message>
         <source>Applying %1...
 %2</source>
         <translation>החלת %1...
@@ -39654,18 +39917,6 @@ Baked into images: %1.</source>
         <translation>פורמט SVG שומר שכבות צורה כווקטורים, אבל במסמך זה יש תוכן ש-SVG אינו יכול להחזיק כווקטורים, ולכן Patchy ישמור עותק שבו התוכן הזה מקובע כתמונות. המסמך הפתוח ישמור על השכבות שלו ועל השינויים שלא נשמרו. כדי שהכול יישאר ניתן לעריכה, יש לשמור כמסמך Photoshop (.psd) במקום זאת.
 
 יקובעו כתמונות: %1.</translation>
-    </message>
-    <message>
-        <source>Keep layers editable: shape layers become paths, text stays real text, and pixel layers become images, so the PDF opens as separate pieces in Patchy and other editors. Blend modes, adjustment layers, group opacity, layer styles, and pixel masks are flattened into images where needed, so the page may not look exactly like the canvas.
-
-Flatten to one image: the page looks exactly like the canvas.
-
-Either way Patchy writes a copy; the open document keeps its layers and unsaved changes. Preferences &gt; Saving layered documents as PDF sets a default that skips this question.</source>
-        <translation>השארת השכבות ניתנות לעריכה: שכבות צורה הופכות לנתיבים, טקסט נשאר טקסט אמיתי ושכבות פיקסלים הופכות לתמונות, כך שה-PDF נפתח כחלקים נפרדים ב-Patchy ובעורכים אחרים. מצבי מיזוג, שכבות התאמה, אטימות קבוצה, סגנונות שכבה ומסכות פיקסלים משוטחים לתמונות בעת הצורך, ולכן ייתכן שהעמוד לא ייראה בדיוק כמו הקנבס.
-
-שיטוח לתמונה אחת: העמוד נראה בדיוק כמו הקנבס.
-
-בשני המקרים Patchy כותב עותק; המסמך הפתוח שומר על השכבות ועל השינויים שלא נשמרו. תחת העדפות &gt; שמירת מסמכים עם שכבות כ-PDF ניתן לקבוע ברירת מחדל שמדלגת על שאלה זו.</translation>
     </message>
     <message>
         <source>OpenRaster keeps layers, groups, opacity and blend modes, but some of this document&apos;s content cannot be stored as it is. Continue saving with it baked into layer pixels or left out? To keep everything editable, also save a Photoshop document (.psd).
@@ -40069,6 +40320,166 @@ Y: %2
     <message>
         <source>Shows the release notes once, the first time a newer version of Patchy starts. Help &gt; What&apos;s New opens them at any time.</source>
         <translation>מציג את הערות הגרסה פעם אחת, בהפעלה הראשונה של גרסה חדשה יותר של Patchy. עזרה &gt; מה חדש פותח אותן בכל עת.</translation>
+    </message>
+    <message>
+        <source>&amp;Modify</source>
+        <translation>שינוי (&amp;M)</translation>
+    </message>
+    <message>
+        <source>Keep layers editable: shape layers become paths, text stays real text, and pixel layers become images, so the PDF opens as separate pieces in Patchy and other editors. Adjustment layers, layer styles, and clipping masks are flattened into images where needed, so the page may not look exactly like the canvas.
+
+Flatten to one image: the page looks exactly like the canvas.
+
+Either way Patchy writes a copy; the open document keeps its layers and unsaved changes. Preferences &gt; Saving layered documents as PDF sets a default that skips this question.</source>
+        <translation>השארת השכבות ניתנות לעריכה: שכבות צורה הופכות לנתיבים, טקסט נשאר טקסט אמיתי ושכבות פיקסלים הופכות לתמונות, כך שה-PDF נפתח כחלקים נפרדים ב-Patchy ובעורכים אחרים. שכבות התאמה, סגנונות שכבה ומסכות חיתוך משוטחים לתמונות בעת הצורך, ולכן ייתכן שהעמוד לא ייראה בדיוק כמו הקנבס.
+
+שיטוח לתמונה אחת: העמוד נראה בדיוק כמו הקנבס.
+
+בשני המקרים Patchy כותב עותק; המסמך הפתוח שומר על השכבות ועל השינויים שלא נשמרו. תחת העדפות &gt; שמירת מסמכים עם שכבות כ-PDF ניתן לקבוע ברירת מחדל שמדלגת על שאלה זו.</translation>
+    </message>
+    <message>
+        <source>Editable objects keep shape layers as paths, text as real text, and pixel layers as images, so the PDF opens as separate pieces; adjustment layers, layer styles, and clipping masks are flattened into images where needed, so the page may not look exactly like the canvas. One flattened image always looks exactly like the canvas.</source>
+        <translation>אובייקטים ניתנים לעריכה משאירים שכבות צורה כנתיבים, טקסט כטקסט אמיתי ושכבות פיקסלים כתמונות, כך שה-PDF נפתח כחלקים נפרדים; שכבות התאמה, סגנונות שכבה ומסכות חיתוך משוטחים לתמונות בעת הצורך, ולכן ייתכן שהעמוד לא ייראה בדיוק כמו הקנבס. תמונה משוטחת אחת נראית תמיד בדיוק כמו הקנבס.</translation>
+    </message>
+    <message>
+        <source>Show the export notes after saving a PDF with editable layers</source>
+        <translation>הצגת הערות הייצוא לאחר שמירת PDF עם שכבות ניתנות לעריכה</translation>
+    </message>
+    <message>
+        <source>Copy Layer Styles</source>
+        <translation>העתקת סגנונות שכבה</translation>
+    </message>
+    <message>
+        <source>Paste Layer Styles</source>
+        <translation>הדבקת סגנונות שכבה</translation>
+    </message>
+    <message>
+        <source>Delete Layer Styles</source>
+        <translation>מחיקת סגנונות שכבה</translation>
+    </message>
+    <message>
+        <source>Artboard from &amp;Layers...</source>
+        <translation>משטח יצירה משכבות (&amp;L)...</translation>
+    </message>
+    <message>
+        <source>Copy Shape Attributes</source>
+        <translation>העתקת מאפייני צורה</translation>
+    </message>
+    <message>
+        <source>Take the active shape&apos;s fill and stroke to put on other shapes</source>
+        <translation>לקיחת המילוי וקו המתאר של הצורה הפעילה כדי להחיל אותם על צורות אחרות</translation>
+    </message>
+    <message>
+        <source>Paste Shape Attributes</source>
+        <translation>הדבקת מאפייני צורה</translation>
+    </message>
+    <message>
+        <source>Give the selected shapes the copied fill and stroke</source>
+        <translation>החלת המילוי וקו המתאר שהועתקו על הצורות הנבחרות</translation>
+    </message>
+    <message>
+        <source>Layer &amp;Styles</source>
+        <translation>סגנונות שכבה (&amp;S)</translation>
+    </message>
+    <message>
+        <source>Artboard from Layers</source>
+        <translation>משטח יצירה משכבות</translation>
+    </message>
+    <message>
+        <source>Copied layer styles</source>
+        <translation>סגנונות השכבה הועתקו</translation>
+    </message>
+    <message>
+        <source>Paste layer styles</source>
+        <translation>הדבקת סגנונות שכבה</translation>
+    </message>
+    <message>
+        <source>Pasted layer styles to %1 layer(s)</source>
+        <translation>סגנונות השכבה הודבקו (שכבות: %1)</translation>
+    </message>
+    <message>
+        <source>Delete layer styles</source>
+        <translation>מחיקת סגנונות שכבה</translation>
+    </message>
+    <message>
+        <source>Deleted layer styles from %1 layer(s)</source>
+        <translation>סגנונות השכבה נמחקו (שכבות: %1)</translation>
+    </message>
+    <message>
+        <source>Select a shape layer to copy its attributes</source>
+        <translation>יש לבחור שכבת צורה כדי להעתיק את מאפייניה</translation>
+    </message>
+    <message>
+        <source>Copied the shape attributes of %1</source>
+        <translation>מאפייני הצורה של %1 הועתקו</translation>
+    </message>
+    <message>
+        <source>Select the shape layers to paste the attributes on</source>
+        <translation>יש לבחור את שכבות הצורה שעליהן יודבקו המאפיינים</translation>
+    </message>
+    <message>
+        <source>The selected shapes already have these attributes</source>
+        <translation>לצורות הנבחרות כבר יש מאפיינים אלה</translation>
+    </message>
+    <message>
+        <source>Paste shape attributes</source>
+        <translation>הדבקת מאפייני צורה</translation>
+    </message>
+    <message>
+        <source>Pasted the shape attributes on %1 shape layer(s)</source>
+        <translation>מאפייני הצורה הודבקו (שכבות צורה: %1)</translation>
+    </message>
+    <message>
+        <source>Not available for a 32-bit document: layers for reopening are kept up to 16 bits, as in Photoshop.</source>
+        <translation>לא זמין למסמך 32 סיביות: שכבות לפתיחה מחדש נשמרות עד 16 סיביות, כמו ב-Photoshop.</translation>
+    </message>
+    <message>
+        <source>Not available for a document over 30000 pixels wide or high, as in Photoshop.</source>
+        <translation>לא זמין למסמך שרוחבו או גובהו מעל 30000 פיקסלים, כמו ב-Photoshop.</translation>
+    </message>
+    <message>
+        <source>Shape Attributes</source>
+        <translation>מאפייני צורה</translation>
+    </message>
+    <message>
+        <source>The notes name text that was saved in a substitute font, which can look different from the canvas. Unchecked, they go to the status bar only.</source>
+        <translation>ההערות מציינות טקסט שנשמר בגופן חלופי, שעשוי להיראות שונה מהבד. כשהאפשרות לא מסומנת, הן מוצגות בשורת המצב בלבד.</translation>
+    </message>
+    <message>
+        <source>Find Matching Font...</source>
+        <translation>חיפוש גופן תואם...</translation>
+    </message>
+    <message>
+        <source>Find Matching Font</source>
+        <translation>חיפוש גופן תואם</translation>
+    </message>
+    <message>
+        <source>Select one line of text in the image first, then choose Find Matching Font.</source>
+        <translation>בחרו קודם שורת טקסט אחת בתמונה, ואז בחרו חיפוש גופן תואם.</translation>
+    </message>
+    <message>
+        <source>Type tool font: %1</source>
+        <translation>גופן כלי הטקסט: %1</translation>
+    </message>
+    <message>
+        <source>Proof</source>
+        <translation>הגהה</translation>
+    </message>
+    <message>
+        <source>Seamless Tiling</source>
+        <translation>ריצוף ללא תפרים</translation>
+    </message>
+    <message>
+        <source>Patchy edits in RGB. This profile sets what CMYK numbers mean in the color picker, the Info panel and CMYK swatches. Image &gt; Mode &gt; CMYK Proof, View &gt; Proof &gt; Proof Colors, and CMYK saves and exports also convert colors through it.</source>
+        <translation>העריכה ב-Patchy נעשית ב-RGB. הפרופיל הזה קובע מה משמעות מספרי ה-CMYK בבורר הצבעים, בחלונית המידע ובדוגמיות CMYK. גם תמונה &gt; מצב &gt; הגהת CMYK, תצוגה &gt; הגהה &gt; הגהת צבעים, ושמירות וייצוא ב-CMYK ממירים צבעים דרכו.</translation>
+    </message>
+    <message>
+        <source>Delete layer style</source>
+        <translation>מחיקת סגנון שכבה</translation>
+    </message>
+    <message>
+        <source>Layer Style</source>
+        <translation>סגנון שכבה</translation>
     </message>
 </context>
 <context>
@@ -44056,6 +44467,10 @@ Dashed · reference</source>
         <source>%1: the text to find must not be empty.</source>
         <translation>%1: הטקסט לחיפוש אינו יכול להיות ריק.</translation>
     </message>
+    <message>
+        <source>Invalid findMatchingFonts option: %1.</source>
+        <translation>אפשרות findMatchingFonts לא חוקית: %1.</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::ScriptSaveOptions</name>
@@ -44600,8 +45015,12 @@ Dashed · reference</source>
         <translation>לא ניתן לטעון את הערות הגרסה.</translation>
     </message>
     <message>
-        <source>Never show again</source>
-        <translation>לא להציג שוב</translation>
+        <source>These notes show once after each update. Help &gt; What&apos;s New opens them at any time.</source>
+        <translation>ההערות האלה מוצגות פעם אחת אחרי כל עדכון. עזרה &gt; מה חדש פותח אותן בכל עת.</translation>
+    </message>
+    <message>
+        <source>Don&apos;t show What&apos;s New after future updates</source>
+        <translation>לא להציג את &quot;מה חדש&quot; אחרי עדכונים עתידיים</translation>
     </message>
 </context>
 </TS>

@@ -3226,24 +3226,69 @@ struct ComponentScale {
     return entries;
   }
 
+  // A rounded polygon's outline sits inside its vertex box by an amount that depends on the
+  // box's proportions, so after the scale its outline would miss the bounds the W / H fields
+  // or the handle asked for. The box is moved until the generated outline has those bounds.
+  static void fit_polygon_outline(LiveShapeParams& params, const VectorPathBounds& want) {
+    for (int pass = 0; pass < 12; ++pass) {
+      VectorPath generated;
+      generated.subpaths = generate_live_shape_subpaths(params);
+      const auto got = generated.bounds();
+      if (!got.has_value()) {
+        return;
+      }
+      const double dl = want.left - got->left;
+      const double dt = want.top - got->top;
+      const double dr = want.right - got->right;
+      const double db = want.bottom - got->bottom;
+      if (std::max({std::abs(dl), std::abs(dt), std::abs(dr), std::abs(db)}) < 1e-7) {
+        break;
+      }
+      if (params.right + dr - (params.left + dl) < 1e-3 || params.bottom + db - (params.top + dt) < 1e-3) {
+        break;
+      }
+      params.left += dl;
+      params.top += dt;
+      params.right += dr;
+      params.bottom += db;
+    }
+    populate_live_shape_box_corners(params);
+  }
+
   // An uneven scale stretches a rounded rectangle's corners into a curve its parameters
   // (the radii follow the mean factor) no longer generate, which would end the live shape.
   // Such a rectangle is rebuilt from its scaled parameters instead: the corners stay round
-  // and it stays live (GitHub issue 690). `entries` is the list after the scale.
-  bool keep_rectangles_round(VectorPath& path, std::vector<LiveShapeParams>& entries, const VectorPath& before,
-                             const std::vector<LiveShapeParams>& entries_before) const {
+  // and it stays live (GitHub issue 690). A live polygon with rounded corners or curved
+  // sides is rebuilt the same way, its outline fitted to the scaled bounds; a sharp
+  // straight-sided one stretches exactly and needs nothing. `entries` is the list after
+  // the scale.
+  bool keep_live_corners_round(VectorPath& path, std::vector<LiveShapeParams>& entries, const VectorPath& before,
+                               const std::vector<LiveShapeParams>& entries_before) const {
     bool rebuilt = false;
     for (auto& entry : entries) {
-      if ((entry.kind != LiveShapeKind::Rectangle && entry.kind != LiveShapeKind::RoundedRectangle) ||
+      if ((entry.kind != LiveShapeKind::Rectangle && entry.kind != LiveShapeKind::RoundedRectangle &&
+           entry.kind != LiveShapeKind::Polygon) ||
           !in_groups(entry.index) || resolve_live_shape_group(path, {entry}, entry.index).has_value()) {
         continue;
       }
       auto scaled = resolve_live_shape_group(before, entries_before, entry.index);
       if (!scaled.has_value()) {
-        continue;  // it was no live rectangle before the scale either
+        continue;  // it was no live shape before the scale either
       }
       scale_live_shape_params(*scaled, scale_x, scale_y, translate_x, translate_y);
       populate_live_shape_box_corners(*scaled);
+      if (scaled->kind == LiveShapeKind::Polygon) {
+        const auto old_bounds = path_component_subset(before, {entry.index}).bounds();
+        if (!old_bounds.has_value()) {
+          continue;
+        }
+        auto want = *old_bounds;
+        want.left = (old_bounds->left * scale_x) + translate_x;
+        want.right = (old_bounds->right * scale_x) + translate_x;
+        want.top = (old_bounds->top * scale_y) + translate_y;
+        want.bottom = (old_bounds->bottom * scale_y) + translate_y;
+        fit_polygon_outline(*scaled, want);
+      }
       if (replace_live_shape_group(path, *scaled)) {
         entry = std::move(*scaled);
         rebuilt = true;
@@ -3263,7 +3308,7 @@ struct ComponentScale {
       // live-shape annotations for exactly this matrix family.
       transform_layer_vector_data(patterns_document, layer, matrix(), canvas_rect);
       auto content = *std::as_const(layer).vector_shape();
-      if (keep_rectangles_round(content.path, content.origination, before, origination_before)) {
+      if (keep_live_corners_round(content.path, content.origination, before, origination_before)) {
         layer.set_vector_shape(std::move(content));
         update_vector_shape_raster(layer, canvas_rect, &patterns_document.metadata().patterns);
       }
@@ -3274,7 +3319,7 @@ struct ComponentScale {
     const auto origination_before = content.origination;
     transform_components(content.path);
     content.origination = transform_live(content.origination, before);
-    keep_rectangles_round(content.path, content.origination, before, origination_before);
+    keep_live_corners_round(content.path, content.origination, before, origination_before);
     layer.set_vector_shape(std::move(content));
     layer.metadata()[kLayerMetadataVectorRasterStatus] = kVectorRasterStatusPatchy;
     mark_layer_vector_block_dirty(layer);
@@ -3321,7 +3366,7 @@ bool MainWindow::transform_path_component_target(const PathComponentTarget& targ
     const auto before = path;
     scale.transform_components(path);
     auto live_shapes = scale.transform_live(document_path->live_shapes(), before);
-    scale.keep_rectangles_round(path, live_shapes, before, document_path->live_shapes());
+    scale.keep_live_corners_round(path, live_shapes, before, document_path->live_shapes());
     document_path->set_path(std::move(path));
     document_path->set_live_shapes(std::move(live_shapes));
     canvas_->update();
@@ -3768,7 +3813,29 @@ bool MainWindow::apply_live_shape_component_edit(const std::function<void(LiveSh
   }
   refresh_paths_panel();
   sync_vector_shape_size_spins();
+  schedule_live_shape_field_end();
   return true;
+}
+
+void MainWindow::schedule_live_shape_field_end() {
+  // The options bar and the Properties rows follow every value of the gesture; the stay-open
+  // Shape Appearance window rebuilds its page from the shape, so it reads it once, when the
+  // gesture ends (GitHub #834: it kept the old Radius after a Star inset edit in the bar).
+  // As for the bar's other shape gestures: a quarter second without a value, and a scrub
+  // that rests is still one gesture until its release.
+  if (live_shape_field_end_timer_ == nullptr) {
+    live_shape_field_end_timer_ = new QTimer(this);
+    live_shape_field_end_timer_->setSingleShot(true);
+    live_shape_field_end_timer_->setInterval(250);
+    connect(live_shape_field_end_timer_, &QTimer::timeout, this, [this] {
+      if (scrub_in_progress()) {
+        live_shape_field_end_timer_->start();
+        return;
+      }
+      sync_shape_appearance_panel();
+    });
+  }
+  live_shape_field_end_timer_->start();
 }
 
 void MainWindow::refresh_path_component_controls() {
@@ -3791,7 +3858,7 @@ void MainWindow::show_polygon_options(const std::optional<LiveShapeParams>& sele
   // live polygon's values, the one a bar edit changes, and the tool's own when none is
   // selected. Nothing is edited and the tool's settings stay as they are, so the next
   // polygon is drawn with them (GitHub #810).
-  if (canvas_ == nullptr || polygon_option_edit_active_) {
+  if (canvas_ == nullptr) {
     return;
   }
   const bool polygon = selected.has_value() && selected->kind == LiveShapeKind::Polygon;
@@ -3801,10 +3868,20 @@ void MainWindow::show_polygon_options(const std::optional<LiveShapeParams>& sele
       spin->setValue(value);
     }
   };
-  show(polygon_sides_spin_, polygon ? selected->polygon_sides : canvas_->polygon_sides());
-  show(polygon_star_inset_spin_, polygon ? selected->polygon_star_inset : canvas_->polygon_star_inset());
-  show(polygon_corner_radius_spin_, polygon ? static_cast<int>(std::lround(selected->polygon_corner_radius))
-                                            : canvas_->polygon_corner_radius());
+  // While a bar edit applies, no field is read back but Radius under an edit of Sides or Star
+  // inset, which change how far the polygon can round.
+  if (polygon_option_edit_field_ == nullptr) {
+    show(polygon_sides_spin_, polygon ? selected->polygon_sides : canvas_->polygon_sides());
+    show(polygon_star_inset_spin_, polygon ? selected->polygon_star_inset : canvas_->polygon_star_inset());
+  }
+  // Radius is the radius the polygon is drawn with, as Shape Appearance and the Properties
+  // panel show it (GitHub #834; it was the stored value, 32 px beside their 26.7), to the
+  // whole pixel the field holds. The stored radius stays and shows again when the shape has
+  // room for it.
+  if (polygon_option_edit_field_ != polygon_corner_radius_spin_) {
+    show(polygon_corner_radius_spin_, polygon ? static_cast<int>(std::lround(live_polygon_used_corner_radius(*selected)))
+                                              : canvas_->polygon_corner_radius());
+  }
 }
 
 void MainWindow::refresh_properties_live_shape_panel() {
@@ -4205,6 +4282,96 @@ bool MainWindow::commit_shape_appearance_edit(const std::vector<LayerId>& ids,
   refresh_layer_thumbnails();
   refresh_paths_panel();
   return true;
+}
+
+const Layer* MainWindow::shape_attributes_source() const {
+  if (!has_active_document()) return nullptr;
+  const auto& doc = std::as_const(document());
+  const auto active = doc.active_layer_id();
+  const auto* layer = active.has_value() ? doc.find_layer(*active) : nullptr;
+  // A shape with a path: a fill layer has no stroke to give (the options bar's rule, #754).
+  if (layer == nullptr || !layer_is_vector_shape(*layer) || layer->vector_shape() == nullptr ||
+      !shape_has_stroke_path(*layer->vector_shape()))
+    return nullptr;
+  return layer;
+}
+
+void MainWindow::copy_shape_attributes() {
+  finish_pending_shape_appearance_edit();
+  const auto* layer = shape_attributes_source();
+  if (layer == nullptr) {
+    show_status_error(tr("Select a shape layer to copy its attributes"));
+    refresh_combine_shapes_action_states();
+    return;
+  }
+  const auto& content = *layer->vector_shape();
+  ShapeAttributesClipboard copied{content.fill, content.stroke, {}};
+  // The pattern tiles go along, so a paste into another document can embed them.
+  for (const auto* paint : {&copied.fill, &copied.stroke.content}) {
+    if (paint->kind != VectorFillKind::Pattern || paint->pattern_id.empty()) continue;
+    if (const auto* resource = std::as_const(document()).metadata().patterns.find(paint->pattern_id))
+      copied.patterns.push_back(*resource);
+  }
+  shape_attributes_clipboard_ = std::move(copied);
+  statusBar()->showMessage(tr("Copied the shape attributes of %1").arg(QString::fromStdString(layer->name())));
+  refresh_combine_shapes_action_states();
+}
+
+void MainWindow::paste_shape_attributes() {
+  finish_pending_shape_appearance_edit();
+  if (!has_active_document() || canvas_ == nullptr || preview_dialog_edit_locked() ||
+      !shape_attributes_clipboard_.has_value())
+    return;
+  const auto ids = options_bar_shape_layer_ids();
+  if (ids.empty()) {
+    show_status_error(tr("Select the shape layers to paste the attributes on"));
+    refresh_combine_shapes_action_states();
+    return;
+  }
+  // Every fill and stroke field, nothing of the outline, the edge or the layer.
+  ShapeAppearanceSettings settings;
+  settings.fill = shape_attributes_clipboard_->fill;
+  settings.stroke = shape_attributes_clipboard_->stroke;
+  auto edits = std::make_shared<AppearanceEdits<ShapeAppearanceSettings>>();
+  for (const auto& property : shape_appearance_properties()) {
+    const std::string_view key = property.key;
+    if (key == "fill" || key.starts_with("fill.") || key.starts_with("stroke."))
+      edits->append(property.capture(settings));
+  }
+  settings.edits = std::move(edits);
+  auto& doc = document();
+  const auto patterns = doc.metadata().patterns;
+  auto restore_patterns = qScopeGuard([&] { doc.metadata().patterns = patterns; });
+  for (const auto& resource : shape_attributes_clipboard_->patterns) {
+    if (doc.metadata().patterns.find(resource.id) != nullptr) continue;
+    PatternResource adopted = resource;
+    adopted.provenance = PatternProvenance::Authored;  // the target file has no raw block for it
+    doc.metadata().patterns.adopt(adopted);
+  }
+  std::vector<const Layer*> originals;
+  for (const auto id : ids) originals.push_back(std::as_const(doc).find_layer(id));
+  auto changed = shape_appearance_edit_layers(originals, settings, false);
+  const auto final_patterns = doc.metadata().patterns;
+  doc.metadata().patterns = patterns;
+  if (changed.empty()) {
+    statusBar()->showMessage(tr("The selected shapes already have these attributes"));
+    return;
+  }
+  const auto count = changed.size();
+  push_undo_snapshot(tr("Paste shape attributes"));
+  doc.metadata().patterns = final_patterns;
+  for (auto& layer : changed) {
+    const auto id = layer.id();
+    if (auto* target = doc.find_layer(id)) *target = std::move(layer);
+  }
+  restore_patterns.dismiss();
+  canvas_->document_changed();
+  refresh_layer_thumbnails();
+  refresh_paths_panel();
+  refresh_options_bar();
+  // The stay-open Shape Appearance window shows the pasted fill and stroke (#834).
+  sync_shape_appearance_panel();
+  statusBar()->showMessage(tr("Pasted the shape attributes on %1 shape layer(s)").arg(static_cast<qulonglong>(count)));
 }
 
 bool MainWindow::apply_options_bar_appearance_to_active_shape(const std::vector<std::string>& fields) {
@@ -5180,8 +5347,12 @@ void MainWindow::end_shape_size_edit() {
     }
     refresh_paths_panel();
   }
-  // The fields settle on what the shape holds (a size that could not be applied goes back).
+  // The fields settle on what the shape holds (a size that could not be applied goes back),
+  // and the stay-open Shape Appearance window reads the new size (GitHub #834).
   sync_vector_shape_size_spins();
+  if (edit->recorded_step) {
+    sync_shape_appearance_panel();
+  }
 }
 
 void MainWindow::show_vector_paint_menu(bool for_stroke) {
@@ -5918,6 +6089,14 @@ void MainWindow::refresh_combine_shapes_action_states() {
   if (layer_shape_appearance_action_ != nullptr) {
     layer_shape_appearance_action_->setEnabled(has_active_document() && !preview_dialog_edit_locked() &&
                                                !editable_selected_shape_layer_ids().empty());
+  }
+  const bool can_edit = has_active_document() && !preview_dialog_edit_locked();
+  if (layer_copy_shape_attributes_action_ != nullptr) {
+    layer_copy_shape_attributes_action_->setEnabled(can_edit && shape_attributes_source() != nullptr);
+  }
+  if (layer_paste_shape_attributes_action_ != nullptr) {
+    layer_paste_shape_attributes_action_->setEnabled(can_edit && shape_attributes_clipboard_.has_value() &&
+                                                     !options_bar_shape_layer_ids().empty());
   }
   // Two or more shape layers, or two or more components of the targeted path (GitHub #521).
   const bool enabled =

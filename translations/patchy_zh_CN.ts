@@ -5677,10 +5677,6 @@ Download only artwork you have permission to use. Continuing downloads, validate
         <translation>PDF 选项</translation>
     </message>
     <message>
-        <source>Layers are kept as editable objects (paths, text, images). The PDF may not look exactly like the canvas: blend modes, adjustment layers, group opacity, layer styles, and pixel masks have no editable PDF form here and are flattened into images where needed.</source>
-        <translation>图层保留为可编辑对象(路径、文字、图像)。PDF 可能与画布不完全一致:混合模式、调整图层、组不透明度、图层样式和像素蒙版在此处没有可编辑的 PDF 形式,必要时会拼合为图像。</translation>
-    </message>
-    <message>
         <source>When a font is missing, export that text as an image instead of substituting a font</source>
         <translation>缺少字体时,将该文字导出为图像,而不是替换字体</translation>
     </message>
@@ -9135,10 +9131,6 @@ Download only artwork you have permission to use. Continuing downloads, validate
     <message>
         <source>Keep layers as editable objects</source>
         <translation>将图层保留为可编辑对象</translation>
-    </message>
-    <message>
-        <source>Shapes and text stay editable; blend modes, adjustment layers, and layer styles flatten to images on each page.</source>
-        <translation>形状和文本保持可编辑;混合模式、调整图层和图层样式在每一页上拼合为图像。</translation>
     </message>
     <message numerus="yes">
         <source>%n page(s) will be written.</source>
@@ -17539,6 +17531,323 @@ Each item&apos;s own View setting still applies.</source>
         <source>Quick Mask Color</source>
         <translation>快速蒙版颜色</translation>
     </message>
+    <message>
+        <source>Layers are kept as editable objects (paths, text, images). The PDF may not look exactly like the canvas: adjustment layers, layer styles, and clipping masks have no editable PDF form here and are flattened into images where needed.</source>
+        <translation>图层保留为可编辑对象(路径、文字、图像)。PDF 可能与画布不完全一致:调整图层、图层样式和剪贴蒙版在此处没有可编辑的 PDF 形式,必要时会拼合为图像。</translation>
+    </message>
+    <message>
+        <source>PDF Export Notes</source>
+        <translation>PDF 导出说明</translation>
+    </message>
+    <message>
+        <source>Export notes go to the status bar from now on. Turn this window back on in Preferences &gt; Application.</source>
+        <translation>今后导出说明将显示在状态栏中。可在 首选项 &gt; 应用程序 中重新开启此窗口。</translation>
+    </message>
+    <message>
+        <source>layer style</source>
+        <translation>图层样式</translation>
+    </message>
+    <message>
+        <source>fill opacity</source>
+        <translation>填充不透明度</translation>
+    </message>
+    <message>
+        <source>mask settings</source>
+        <translation>蒙版设置</translation>
+    </message>
+    <message>
+        <source>opacity, blend mode or layer mask</source>
+        <translation>不透明度、混合模式或图层蒙版</translation>
+    </message>
+    <message>
+        <source>shape features PDF export cannot keep as a path</source>
+        <translation>PDF 导出无法保留为路径的形状特性</translation>
+    </message>
+    <message>
+        <source>text features PDF export cannot keep as text</source>
+        <translation>PDF 导出无法保留为文字的文字特性</translation>
+    </message>
+    <message>
+        <source>&apos;%1&apos; was flattened to an image for PDF export (%2)</source>
+        <translation>“%1”在导出 PDF 时已拼合为图像(%2)</translation>
+    </message>
+    <message>
+        <source>Merged into one flattened image for PDF export (%1): %2</source>
+        <translation>导出 PDF 时已合并为一张拼合图像(%1): %2</translation>
+    </message>
+    <message>
+        <source>adjustment layers, or blend modes PDF does not have</source>
+        <translation>调整图层，或 PDF 不具备的混合模式</translation>
+    </message>
+    <message>
+        <source>clipping mask</source>
+        <translation>剪贴蒙版</translation>
+    </message>
+    <message>
+        <source>Set Temperature and Tint from a color in the image that should be neutral</source>
+        <translation>根据图像中应为中性色的颜色设置色温和色调</translation>
+    </message>
+    <message>
+        <source>Use the older Vibrance and Saturation algorithm (Photoshop 2026 and earlier)</source>
+        <translation>使用旧版自然饱和度和饱和度算法(Photoshop 2026 及更早版本)</translation>
+    </message>
+    <message>
+        <source>The PDF could not be finished: Patchy could not read back what it wrote.</source>
+        <translation>无法完成 PDF：Patchy 无法读回已写入的内容。</translation>
+    </message>
+    <message>
+        <source>The PDF would pass the size its cross-reference table can address.</source>
+        <translation>PDF 将超出其交叉引用表可寻址的大小。</translation>
+    </message>
+    <message>
+        <source>Layers for reopening are kept only in a PDF of one page.</source>
+        <translation>仅在单页 PDF 中保留用于重新打开的图层。</translation>
+    </message>
+    <message>
+        <source>Layers for reopening are not kept for a 32-bit document: Photoshop keeps them up to 16 bits.</source>
+        <translation>32 位文档不保留用于重新打开的图层：Photoshop 最多保留到 16 位。</translation>
+    </message>
+    <message>
+        <source>Layers for reopening are kept only up to 30000 pixels wide and high, as in Photoshop.</source>
+        <translation>与 Photoshop 一样，仅在宽度和高度不超过 30000 像素时保留用于重新打开的图层。</translation>
+    </message>
+    <message>
+        <source>High quality print</source>
+        <translation>高质量打印</translation>
+    </message>
+    <message>
+        <source>Smallest file size</source>
+        <translation>最小文件大小</translation>
+    </message>
+    <message>
+        <source>Every image at its full resolution, JPEG quality 90.</source>
+        <translation>每张图像均为完整分辨率，JPEG 品质 90。</translation>
+    </message>
+    <message>
+        <source>Images above 300 pixels per inch are reduced to 300, JPEG quality 90.</source>
+        <translation>高于每英寸 300 像素的图像缩小到 300，JPEG 品质 90。</translation>
+    </message>
+    <message>
+        <source>Images above 150 pixels per inch are reduced to 150, JPEG quality 75. For email and screens.</source>
+        <translation>高于每英寸 150 像素的图像缩小到 150，JPEG 品质 75。适合电子邮件和屏幕。</translation>
+    </message>
+    <message>
+        <source>Keep layers for reopening in Patchy or Photoshop</source>
+        <translation>保留图层，以便在 Patchy 或 Photoshop 中重新打开</translation>
+    </message>
+    <message>
+        <source>Images with more pixels per inch than this on the page are reduced to it. Images at or below it are never enlarged.</source>
+        <translation>页面上每英寸像素数高于此值的图像会缩小到此值。等于或低于此值的图像绝不会被放大。</translation>
+    </message>
+    <message>
+        <source>Off (full resolution)</source>
+        <translation>关闭（完整分辨率）</translation>
+    </message>
+    <message>
+        <source>%1 pixels per inch</source>
+        <translation>每英寸 %1 像素</translation>
+    </message>
+    <message>
+        <source>Security</source>
+        <translation>安全性</translation>
+    </message>
+    <message>
+        <source>Require a password to open the PDF</source>
+        <translation>打开 PDF 时需要密码</translation>
+    </message>
+    <message>
+        <source>Password:</source>
+        <translation>密码：</translation>
+    </message>
+    <message>
+        <source>Confirm password:</source>
+        <translation>确认密码：</translation>
+    </message>
+    <message>
+        <source>The PDF is encrypted with AES-256. Patchy does not keep the password anywhere, and without it nobody can open the file, so keep it somewhere safe.</source>
+        <translation>PDF 使用 AES-256 加密。Patchy 不会在任何地方保存密码，没有密码任何人都无法打开该文件，请妥善保管。</translation>
+    </message>
+    <message>
+        <source>Available for one page of the whole canvas.</source>
+        <translation>适用于整个画布的单页。</translation>
+    </message>
+    <message>
+        <source>Enter the password to open the PDF with.</source>
+        <translation>请输入用于打开 PDF 的密码。</translation>
+    </message>
+    <message>
+        <source>The two passwords are not the same.</source>
+        <translation>两次输入的密码不一致。</translation>
+    </message>
+    <message>
+        <source>Layers for reopening are kept only in a PDF of one page of the whole canvas, so this PDF has none.</source>
+        <translation>仅在整个画布的单页 PDF 中保留用于重新打开的图层，因此此 PDF 不包含图层。</translation>
+    </message>
+    <message>
+        <source>Choose the compression, quality and downsampling yourself.</source>
+        <translation>自行选择压缩、品质和缩减像素采样。</translation>
+    </message>
+    <message>
+        <source>Lossless (ZIP)</source>
+        <translation>无损 (ZIP)</translation>
+    </message>
+    <message>
+        <source>JPEG 2000</source>
+        <translation>JPEG 2000</translation>
+    </message>
+    <message>
+        <source>JPEG</source>
+        <translation>JPEG</translation>
+    </message>
+    <message>
+        <source>Every pixel is kept exactly. The largest file.</source>
+        <translation>每个像素都完全保留。文件最大。</translation>
+    </message>
+    <message>
+        <source>At least as good as JPEG at the same quality and never larger, often much smaller. Slower to save. Used for pages saved as images.</source>
+        <translation>至少与同等品质的 JPEG 一样好，而且绝不会更大，通常小得多。存储较慢。用于存储为图像的页面。</translation>
+    </message>
+    <message>
+        <source>Smaller files for photos and scans; every PDF reader opens it.</source>
+        <translation>照片和扫描件的文件更小；任何 PDF 阅读器都能打开。</translation>
+    </message>
+    <message>
+        <source>Low (smallest file)</source>
+        <translation>低(文件最小)</translation>
+    </message>
+    <message>
+        <source>Resolve Missing Fonts...</source>
+        <translation>解析缺少的字体...</translation>
+    </message>
+    <message>
+        <source>Opens Type &gt; Resolve Missing Fonts, to replace each missing font with an installed one before the PDF is saved.</source>
+        <translation>打开 文字 &gt; 解析缺少的字体，在存储 PDF 前将每种缺少的字体替换为已安装的字体。</translation>
+    </message>
+    <message numerus="yes">
+        <source>This document uses %n missing font(s).</source>
+        <translation>
+            <numerusform>此文档使用了 %n 种缺少的字体。</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Lower quality makes a smaller file. Pages that keep editable shapes or text use a fixed high JPEG quality for their images.</source>
+        <translation>品质越低文件越小。保留可编辑形状或文字的页面，其图像使用固定的高品质 JPEG。</translation>
+    </message>
+    <message>
+        <source>Downsampling:</source>
+        <translation>缩减像素采样:</translation>
+    </message>
+    <message>
+        <source>Pages with editable objects store their images as JPEG. JPEG 2000 is used for pages saved as one image.</source>
+        <translation>含可编辑对象的页面以 JPEG 存储其图像。JPEG 2000 用于存储为单个图像的页面。</translation>
+    </message>
+    <message>
+        <source>The PDF was saved. Text in these layers uses a substitute font, so it can look different from the canvas:</source>
+        <translation>PDF 已存储。这些图层中的文字使用了替代字体，因此看起来可能与画布不同:</translation>
+    </message>
+    <message>
+        <source>To keep that text as it looks on the canvas, replace the fonts with Type &gt; Resolve Missing Fonts, or save again with &quot;When a font is missing, export that text as an image&quot; checked in PDF Options.</source>
+        <translation>要让这些文字保持画布上的外观，请用 文字 &gt; 解析缺少的字体 替换字体，或在 PDF 选项中勾选“缺少字体时，将该文字导出为图像”后重新存储。</translation>
+    </message>
+    <message>
+        <source>%1 %2</source>
+        <comment>font family, then style</comment>
+        <translation>%1 %2</translation>
+    </message>
+    <message>
+        <source>Find Matching Font</source>
+        <translation>查找匹配字体</translation>
+    </message>
+    <message>
+        <source>Type the text the selection shows. Patchy draws it in each installed font and lists the closest ones first.</source>
+        <translation>输入选区中显示的文字。Patchy 会用每种已安装的字体绘制它，并先列出最接近的字体。</translation>
+    </message>
+    <message>
+        <source>The text in the selection</source>
+        <translation>选区中的文字</translation>
+    </message>
+    <message>
+        <source>Read Text</source>
+        <translation>读取文字</translation>
+    </message>
+    <message>
+        <source>Fill in the text with text recognition</source>
+        <translation>用文字识别填写文字</translation>
+    </message>
+    <message>
+        <source>Text:</source>
+        <translation>文字：</translation>
+    </message>
+    <message>
+        <source>Compare all layers</source>
+        <translation>比较所有图层</translation>
+    </message>
+    <message>
+        <source>Find Fonts</source>
+        <translation>查找字体</translation>
+    </message>
+    <message>
+        <source>Use Font</source>
+        <translation>使用字体</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>停止</translation>
+    </message>
+    <message>
+        <source>Stopped.</source>
+        <translation>已停止。</translation>
+    </message>
+    <message>
+        <source>Type the text the selection shows.</source>
+        <translation>输入选区中显示的文字。</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n fonts compared</source>
+        <translation>
+            <numerusform>已比较 %n 种字体</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>about %1 pt</source>
+        <translation>约 %1 pt</translation>
+    </message>
+    <message>
+        <source>No installed font can draw that text.</source>
+        <translation>没有已安装的字体能绘制这些文字。</translation>
+    </message>
+    <message>
+        <source>Reading the text...</source>
+        <translation>正在读取文字...</translation>
+    </message>
+    <message>
+        <source>No text was recognized in the selection.</source>
+        <translation>选区中未识别到文字。</translation>
+    </message>
+    <message>
+        <source>Check the text, then press Find Fonts.</source>
+        <translation>检查文字后按“查找字体”。</translation>
+    </message>
+    <message>
+        <source>There is nothing in the selection to compare.</source>
+        <translation>选区中没有可比较的内容。</translation>
+    </message>
+    <message>
+        <source>The selection holds no text to compare: select one line of text.</source>
+        <translation>选区中没有可比较的文字：请选择一行文字。</translation>
+    </message>
+    <message>
+        <source>JPEG 2000 Options</source>
+        <translation>JPEG 2000 选项</translation>
+    </message>
+    <message>
+        <source>Shapes and text stay editable, with opacity, masks and most blend modes. Adjustments, layer styles and clipping masks are saved as matching images.</source>
+        <translation>形状和文字保持可编辑，并保留不透明度、蒙版和大多数混合模式。调整图层、图层样式和剪贴蒙版存储为外观相同的图像。</translation>
+    </message>
+    <message>
+        <source>Patchy and Photoshop reopen the PDF with all its layers. Other PDF programs show only the page, and the file is larger.</source>
+        <translation>Patchy 和 Photoshop 可带着所有图层重新打开此 PDF。其他 PDF 程序只显示页面，文件也会更大。</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -24296,6 +24605,10 @@ Each item&apos;s own View setting still applies.</source>
         <source>Read the release notes of this version and the ones before it</source>
         <translation>阅读此版本及更早版本的发行说明</translation>
     </message>
+    <message>
+        <source>List installed typefaces that look like the selected text</source>
+        <translation>列出与所选文字相似的已安装字体</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CompanionMenu</name>
@@ -25612,18 +25925,6 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Edit Layer &amp;Styles...</source>
         <translation>编辑图层样式(&amp;S)...</translation>
-    </message>
-    <message>
-        <source>Copy Layer Style</source>
-        <translation>拷贝图层样式</translation>
-    </message>
-    <message>
-        <source>Paste Layer Style</source>
-        <translation>粘贴图层样式</translation>
-    </message>
-    <message>
-        <source>Delete Layer Style</source>
-        <translation>清除图层样式</translation>
     </message>
     <message>
         <source>Rasterize</source>
@@ -29239,26 +29540,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>已更新图层样式</translation>
     </message>
     <message>
-        <source>Copied layer style</source>
-        <translation>已拷贝图层样式</translation>
-    </message>
-    <message>
-        <source>Paste layer style</source>
-        <translation>粘贴图层样式</translation>
-    </message>
-    <message>
-        <source>Pasted layer style to %1 layer(s)</source>
-        <translation>已将图层样式粘贴到 %1 个图层</translation>
-    </message>
-    <message>
-        <source>Delete layer style</source>
-        <translation>删除图层样式</translation>
-    </message>
-    <message>
-        <source>Deleted layer style from %1 layer(s)</source>
-        <translation>已从 %1 个图层删除图层样式</translation>
-    </message>
-    <message>
         <source>Delete layer</source>
         <translation>删除图层</translation>
     </message>
@@ -29277,10 +29558,6 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Warp Text...</source>
         <translation>文字变形...</translation>
-    </message>
-    <message>
-        <source>Layer Style</source>
-        <translation>图层样式</translation>
     </message>
     <message>
         <source>New</source>
@@ -30337,10 +30614,6 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Keep layers as editable objects</source>
         <translation>将图层保留为可编辑对象</translation>
-    </message>
-    <message>
-        <source>Editable objects keep shape layers as paths, text as real text, and pixel layers as images, so the PDF opens as separate pieces; blend modes, adjustments, layer styles, and pixel masks are flattened into images where needed, so the page may not look exactly like the canvas. One flattened image always looks exactly like the canvas.</source>
-        <translation>可编辑对象会将形状图层保留为路径、文字保留为真实文字、像素图层保留为图像，因此 PDF 会以独立元素打开；混合模式、调整、图层样式和像素蒙版会在需要时拼合为图像，因此页面可能与画布不完全一致。单张拼合图像始终与画布完全一致。</translation>
     </message>
     <message>
         <source>Saving layered documents as PDF:</source>
@@ -33431,10 +33704,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>已以图像 &gt; 模式 &gt; CMYK 校样打开，因此保存为 JPEG、TIFF 或 PDF 时会再次写入 CMYK</translation>
     </message>
     <message>
-        <source>Patchy edits in RGB. This profile sets what CMYK numbers mean in the color picker, the Info panel and CMYK swatches. Image &gt; Mode &gt; CMYK Proof, View &gt; Proof Colors, and CMYK saves and exports also convert colors through it.</source>
-        <translation>Patchy 以 RGB 编辑。此配置文件决定拾色器、信息面板和 CMYK 色板中 CMYK 数值的含义。图像 &gt; 模式 &gt; CMYK 校样、视图 &gt; 校样颜色以及 CMYK 保存与导出也通过它转换颜色。</translation>
-    </message>
-    <message>
         <source>%1 returns a %2 x %3 pixel image. Only the part over the selection is applied, and the layer keeps its size. Deselect to apply the whole result.</source>
         <translation>%1 返回 %2 x %3 像素的图像。只应用选区上方的部分，图层保持原尺寸。取消选择即可应用整个结果。</translation>
     </message>
@@ -33626,10 +33895,6 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Make the selected top-level group an artboard around its content</source>
         <translation>将所选顶层组变为包围其内容的画板</translation>
-    </message>
-    <message>
-        <source>Artboard from &amp;Layers</source>
-        <translation>从图层创建画板(&amp;L)</translation>
     </message>
     <message>
         <source>Put the selected layers on a new artboard around them</source>
@@ -35501,6 +35766,10 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Apply</source>
         <translation>应用</translation>
+    </message>
+    <message>
+        <source>Move: drag to move, Shift+drag keeps it horizontal or vertical, %ALT%+drag duplicates, and %CTRL% held while dragging turns snapping off. %CTRL%+click selects a layer, Shift+click toggles it. %CTRL%+drag selects a rectangle, as does a drag on empty space with Auto-Select on.</source>
+        <translation>移动：拖动以移动，Shift+拖动保持水平或垂直，%ALT%+拖动以复制，拖动时按住 %CTRL% 可关闭对齐吸附。%CTRL%+单击选择图层，Shift+单击切换选择。%CTRL%+拖动框选；开启自动选择时，在空白处拖动也可框选。</translation>
     </message>
     <message>
         <source>&amp;Target Path</source>
@@ -37391,10 +37660,6 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>&amp;Hide &amp;&amp; Lock</source>
         <translation>隐藏和锁定(&amp;H)</translation>
-    </message>
-    <message>
-        <source>Layer &amp;Style</source>
-        <translation>图层样式(&amp;S)</translation>
     </message>
     <message>
         <source>Blending Options...</source>
@@ -39310,10 +39575,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>在系统不说明滚动来自哪种设备的环境 (Windows、X11 和网页版) 中如何解读滚动。触控板可向任意方向平移，双指捏合可缩放。鼠标滚轮遵循上面的选项。如果自动检测有误，请选择您的设备。选择触控板时，鼠标滚轮的每一格仍按滚轮处理。</translation>
     </message>
     <message>
-        <source>Move: drag to move, Shift+drag keeps it horizontal or vertical, %ALT%+drag duplicates. %CTRL%+click selects a layer, Shift+click toggles it. %CTRL%+drag selects a rectangle, as does a drag on empty space with Auto-Select on.</source>
-        <translation>移动：拖动以移动，Shift+拖动保持水平或垂直，%ALT%+拖动以复制。%CTRL%+单击选择图层，Shift+单击切换选择。%CTRL%+拖动框选；开启自动选择时，在空白处拖动也可框选。</translation>
-    </message>
-    <message>
         <source>Pen: click to add points, drag for curves. On a path, click a segment to add a point, click a point to delete it, %ALT%+click converts it, %CTRL%+drag selects or moves points.</source>
         <translation>钢笔：单击添加锚点，拖动绘制曲线。在路径上，单击线段可添加锚点，单击锚点可将其删除，%ALT%+单击可转换锚点，%CTRL%+拖动可选择或移动锚点。</translation>
     </message>
@@ -39508,18 +39769,6 @@ Baked into images: %1.</source>
         <translation>SVG 会将形状图层保留为矢量，但此文档包含 SVG 无法以矢量保存的内容，因此 Patchy 将保存一份副本，并将这些内容烘焙为图像。当前打开的文档仍会保留其图层和未保存的更改。若要保持所有内容可编辑，请改为存储为 Photoshop 文档 (.psd)。
 
 烘焙为图像的内容: %1.</translation>
-    </message>
-    <message>
-        <source>Keep layers editable: shape layers become paths, text stays real text, and pixel layers become images, so the PDF opens as separate pieces in Patchy and other editors. Blend modes, adjustment layers, group opacity, layer styles, and pixel masks are flattened into images where needed, so the page may not look exactly like the canvas.
-
-Flatten to one image: the page looks exactly like the canvas.
-
-Either way Patchy writes a copy; the open document keeps its layers and unsaved changes. Preferences &gt; Saving layered documents as PDF sets a default that skips this question.</source>
-        <translation>保持图层可编辑: 形状图层变为路径，文字保持为真正的文字，像素图层变为图像，因此该 PDF 在 Patchy 和其他编辑器中会以独立的部件打开。混合模式、调整图层、组不透明度、图层样式和像素蒙版会在需要时拼合为图像，因此页面可能与画布不完全一致。
-
-拼合为单张图像: 页面与画布完全一致。
-
-无论哪种方式，Patchy 都会写入一份副本；当前打开的文档仍会保留其图层和未保存的更改。在“首选项 &gt; 将分层文档存储为 PDF”中设置默认值后将不再询问。</translation>
     </message>
     <message>
         <source>OpenRaster keeps layers, groups, opacity and blend modes, but some of this document&apos;s content cannot be stored as it is. Continue saving with it baked into layer pixels or left out? To keep everything editable, also save a Photoshop document (.psd).
@@ -39922,6 +40171,166 @@ Y: %2
     <message>
         <source>Shows the release notes once, the first time a newer version of Patchy starts. Help &gt; What&apos;s New opens them at any time.</source>
         <translation>首次启动较新版本的 Patchy 时显示一次发行说明。可随时通过“帮助 &gt; 新功能”打开。</translation>
+    </message>
+    <message>
+        <source>&amp;Modify</source>
+        <translation>修改(&amp;M)</translation>
+    </message>
+    <message>
+        <source>Keep layers editable: shape layers become paths, text stays real text, and pixel layers become images, so the PDF opens as separate pieces in Patchy and other editors. Adjustment layers, layer styles, and clipping masks are flattened into images where needed, so the page may not look exactly like the canvas.
+
+Flatten to one image: the page looks exactly like the canvas.
+
+Either way Patchy writes a copy; the open document keeps its layers and unsaved changes. Preferences &gt; Saving layered documents as PDF sets a default that skips this question.</source>
+        <translation>保持图层可编辑: 形状图层变为路径，文字保持为真正的文字，像素图层变为图像，因此该 PDF 在 Patchy 和其他编辑器中会以独立的部件打开。调整图层、图层样式和剪贴蒙版会在需要时拼合为图像，因此页面可能与画布不完全一致。
+
+拼合为单张图像: 页面与画布完全一致。
+
+无论哪种方式，Patchy 都会写入一份副本；当前打开的文档仍会保留其图层和未保存的更改。在“首选项 &gt; 将分层文档存储为 PDF”中设置默认值后将不再询问。</translation>
+    </message>
+    <message>
+        <source>Editable objects keep shape layers as paths, text as real text, and pixel layers as images, so the PDF opens as separate pieces; adjustment layers, layer styles, and clipping masks are flattened into images where needed, so the page may not look exactly like the canvas. One flattened image always looks exactly like the canvas.</source>
+        <translation>可编辑对象会将形状图层保留为路径、文字保留为真实文字、像素图层保留为图像，因此 PDF 会以独立元素打开；调整图层、图层样式和剪贴蒙版会在需要时拼合为图像，因此页面可能与画布不完全一致。单张拼合图像始终与画布完全一致。</translation>
+    </message>
+    <message>
+        <source>Show the export notes after saving a PDF with editable layers</source>
+        <translation>存储带可编辑图层的 PDF 后显示导出说明</translation>
+    </message>
+    <message>
+        <source>Copy Layer Styles</source>
+        <translation>拷贝图层样式</translation>
+    </message>
+    <message>
+        <source>Paste Layer Styles</source>
+        <translation>粘贴图层样式</translation>
+    </message>
+    <message>
+        <source>Delete Layer Styles</source>
+        <translation>清除图层样式</translation>
+    </message>
+    <message>
+        <source>Artboard from &amp;Layers...</source>
+        <translation>从图层创建画板(&amp;L)...</translation>
+    </message>
+    <message>
+        <source>Copy Shape Attributes</source>
+        <translation>拷贝形状属性</translation>
+    </message>
+    <message>
+        <source>Take the active shape&apos;s fill and stroke to put on other shapes</source>
+        <translation>取用当前形状的填充和描边，以便用到其他形状上</translation>
+    </message>
+    <message>
+        <source>Paste Shape Attributes</source>
+        <translation>粘贴形状属性</translation>
+    </message>
+    <message>
+        <source>Give the selected shapes the copied fill and stroke</source>
+        <translation>将拷贝的填充和描边应用到所选形状</translation>
+    </message>
+    <message>
+        <source>Layer &amp;Styles</source>
+        <translation>图层样式(&amp;S)</translation>
+    </message>
+    <message>
+        <source>Artboard from Layers</source>
+        <translation>从图层创建画板</translation>
+    </message>
+    <message>
+        <source>Copied layer styles</source>
+        <translation>已拷贝图层样式</translation>
+    </message>
+    <message>
+        <source>Paste layer styles</source>
+        <translation>粘贴图层样式</translation>
+    </message>
+    <message>
+        <source>Pasted layer styles to %1 layer(s)</source>
+        <translation>已将图层样式粘贴到 %1 个图层</translation>
+    </message>
+    <message>
+        <source>Delete layer styles</source>
+        <translation>删除图层样式</translation>
+    </message>
+    <message>
+        <source>Deleted layer styles from %1 layer(s)</source>
+        <translation>已从 %1 个图层删除图层样式</translation>
+    </message>
+    <message>
+        <source>Select a shape layer to copy its attributes</source>
+        <translation>请选择一个形状图层以拷贝其属性</translation>
+    </message>
+    <message>
+        <source>Copied the shape attributes of %1</source>
+        <translation>已拷贝 %1 的形状属性</translation>
+    </message>
+    <message>
+        <source>Select the shape layers to paste the attributes on</source>
+        <translation>请选择要粘贴属性的形状图层</translation>
+    </message>
+    <message>
+        <source>The selected shapes already have these attributes</source>
+        <translation>所选形状已具有这些属性</translation>
+    </message>
+    <message>
+        <source>Paste shape attributes</source>
+        <translation>粘贴形状属性</translation>
+    </message>
+    <message>
+        <source>Pasted the shape attributes on %1 shape layer(s)</source>
+        <translation>已将形状属性粘贴到 %1 个形状图层</translation>
+    </message>
+    <message>
+        <source>Not available for a 32-bit document: layers for reopening are kept up to 16 bits, as in Photoshop.</source>
+        <translation>不适用于 32 位文档：与 Photoshop 一样，用于重新打开的图层最多保留到 16 位。</translation>
+    </message>
+    <message>
+        <source>Not available for a document over 30000 pixels wide or high, as in Photoshop.</source>
+        <translation>与 Photoshop 一样，不适用于宽度或高度超过 30000 像素的文档。</translation>
+    </message>
+    <message>
+        <source>Shape Attributes</source>
+        <translation>形状属性</translation>
+    </message>
+    <message>
+        <source>The notes name text that was saved in a substitute font, which can look different from the canvas. Unchecked, they go to the status bar only.</source>
+        <translation>说明会指出以替代字体存储、外观可能与画布不同的文字。取消勾选时，只显示在状态栏中。</translation>
+    </message>
+    <message>
+        <source>Find Matching Font...</source>
+        <translation>查找匹配字体...</translation>
+    </message>
+    <message>
+        <source>Find Matching Font</source>
+        <translation>查找匹配字体</translation>
+    </message>
+    <message>
+        <source>Select one line of text in the image first, then choose Find Matching Font.</source>
+        <translation>请先在图像中选择一行文字，再选择“查找匹配字体”。</translation>
+    </message>
+    <message>
+        <source>Type tool font: %1</source>
+        <translation>文字工具字体：%1</translation>
+    </message>
+    <message>
+        <source>Proof</source>
+        <translation>校样</translation>
+    </message>
+    <message>
+        <source>Seamless Tiling</source>
+        <translation>无缝拼贴</translation>
+    </message>
+    <message>
+        <source>Patchy edits in RGB. This profile sets what CMYK numbers mean in the color picker, the Info panel and CMYK swatches. Image &gt; Mode &gt; CMYK Proof, View &gt; Proof &gt; Proof Colors, and CMYK saves and exports also convert colors through it.</source>
+        <translation>Patchy 以 RGB 编辑。此配置文件决定拾色器、信息面板和 CMYK 色板中 CMYK 数值的含义。图像 &gt; 模式 &gt; CMYK 校样、视图 &gt; 校样 &gt; 校样颜色以及 CMYK 保存与导出也通过它转换颜色。</translation>
+    </message>
+    <message>
+        <source>Delete layer style</source>
+        <translation>删除图层样式</translation>
+    </message>
+    <message>
+        <source>Layer Style</source>
+        <translation>图层样式</translation>
     </message>
 </context>
 <context>
@@ -43904,6 +44313,10 @@ Dashed · reference</source>
         <source>%1: the text to find must not be empty.</source>
         <translation>%1：要查找的文字不能为空。</translation>
     </message>
+    <message>
+        <source>Invalid findMatchingFonts option: %1.</source>
+        <translation>无效的 findMatchingFonts 选项：%1。</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::ScriptSaveOptions</name>
@@ -44447,8 +44860,12 @@ Dashed · reference</source>
         <translation>无法加载发行说明。</translation>
     </message>
     <message>
-        <source>Never show again</source>
-        <translation>不再显示</translation>
+        <source>These notes show once after each update. Help &gt; What&apos;s New opens them at any time.</source>
+        <translation>这些说明在每次更新后显示一次。可随时通过“帮助 &gt; 新功能”打开。</translation>
+    </message>
+    <message>
+        <source>Don&apos;t show What&apos;s New after future updates</source>
+        <translation>以后更新后不再显示“新功能”</translation>
     </message>
 </context>
 </TS>

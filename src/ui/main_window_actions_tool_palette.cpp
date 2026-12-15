@@ -280,13 +280,13 @@ const char* tool_tooltip_detail_source(CanvasTool tool) {
 
 // Status-bar sentence shown when the tool is picked; nullptr shows the tool
 // name. Reserved for tools whose workflow the name alone does not explain.
-const char* tool_activation_hint_source(CanvasTool tool) {
+[[maybe_unused]] const char* tool_activation_hint_source(CanvasTool tool) {
   switch (tool) {
     case CanvasTool::Move:
-      // GitHub issue 446: the drag gestures first, then layer selection.
+      // GitHub issue 446: the drag gestures first (Ctrl mid-drag skips snapping, issue 843), then layer selection.
       return QT_TRANSLATE_NOOP("patchy::ui::MainWindow", "Move: drag to move, Shift+drag keeps it horizontal or vertical, %ALT%+drag "
-             "duplicates. %CTRL%+click selects a layer, Shift+click toggles it. %CTRL%+drag selects a rectangle, "
-             "as does a drag on empty space with Auto-Select on.");
+             "duplicates, and %CTRL% held while dragging turns snapping off. %CTRL%+click selects a layer, Shift+click "
+             "toggles it. %CTRL%+drag selects a rectangle, as does a drag on empty space with Auto-Select on.");
     case CanvasTool::Pen:
       return QT_TRANSLATE_NOOP("patchy::ui::MainWindow", "Pen: click to add points, drag for curves. On a path, click a segment to add a "
              "point, click a point to delete it, %ALT%+click converts it, %CTRL%+drag selects or "
@@ -378,7 +378,7 @@ const char* tool_activation_hint_source(CanvasTool tool) {
 // The sentence the selection tools' hints end with (GitHub issue 753): the temporary Move, on
 // the tools whose hint names their modifier combinations. Patch and Content-Aware Move have
 // the gesture too, but their hints describe the workflow only.
-const char* selection_tool_move_hint_source(CanvasTool tool) {
+[[maybe_unused]] const char* selection_tool_move_hint_source(CanvasTool tool) {
   switch (tool) {
     case CanvasTool::Marquee:
     case CanvasTool::EllipticalMarquee:
@@ -398,7 +398,7 @@ const char* selection_tool_move_hint_source(CanvasTool tool) {
 // The painting tools' hint (GitHub issue 421), %1 the tool name: only the gestures a
 // user would not find by painting (Shift+click line, the Alt clicks, Alt+right-drag),
 // kept short for small screens. The Ctrl move and layer pick work but are not named.
-const char* paint_tool_hint_source(CanvasTool tool) {
+[[maybe_unused]] const char* paint_tool_hint_source(CanvasTool tool) {
   switch (tool) {
     case CanvasTool::Brush:
     case CanvasTool::MixerBrush:
@@ -2501,6 +2501,11 @@ void MainWindow::build_tool_palette(ActionBuildContext& ctx) {
   auto* copy_text_action = add_type_action(type_menu, QT_TR_NOOP("Copy Text from Image"),
                                            "typeCopyTextFromImageAction", "type.copy_text_from_image");
   connect(copy_text_action, &QAction::triggered, this, [this] { copy_text_from_image(); });
+  // Find Matching Font (GitHub issue 844, docs/font-matching.md): the installed fonts ranked by
+  // how closely they draw the text of the selected line.
+  auto* find_matching_font_action = add_type_action(type_menu, QT_TR_NOOP("Find Matching Font..."),
+                                                    "typeFindMatchingFontAction", "type.find_matching_font");
+  connect(find_matching_font_action, &QAction::triggered, this, [this] { find_matching_font(); });
 
   // The color well and Quick Mask live in a footer pinned to the bar's bottom,
   // outside the toolbar layout, so they never fold into the extension and stay

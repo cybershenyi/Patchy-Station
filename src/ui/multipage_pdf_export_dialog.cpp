@@ -3,17 +3,31 @@
 #include "ui/app_settings.hpp"
 #include "ui/dialog_utils.hpp"
 #include "ui/image_save_options_dialog.hpp"
+#include "ui/localization.hpp"
+#include "ui/text_layer_painter.hpp"
+#include "ui/theme_qss.hpp"
 
 #include <QCheckBox>
 #include <QComboBox>
 #include <QDialog>
 #include <QDialogButtonBox>
+#include <QEvent>
+#include <QFormLayout>
 #include <QGroupBox>
+#include <QGuiApplication>
 #include <QHBoxLayout>
 #include <QLabel>
+#include <QLineEdit>
 #include <QListWidget>
+#include <QPlainTextEdit>
 #include <QPushButton>
 #include <QRadioButton>
+#include <QScreen>
+#include <QScrollArea>
+#include <QScrollBar>
+#include <QStyle>
+#include <QStyleOptionButton>
+#include <QTimer>
 #include <QVBoxLayout>
 
 #include <algorithm>
@@ -28,6 +42,224 @@ constexpr auto kEditableKey = "exportOptions/multiPagePdfEditableLayers";
 constexpr auto kMissingFontsKey = "saveOptions/pdfMissingFontsAsImages";
 constexpr auto kKeepOriginalKey = "saveOptions/pdfKeepOriginalImages";
 constexpr auto kSearchableTextKey = "saveOptions/pdfSearchableText";
+constexpr auto kShowExportNotesKey = "saveOptions/pdfShowExportNotes";
+constexpr auto kReopenLayersKey = "saveOptions/pdfKeepLayersForReopening";
+
+// How far a check box's text sits from the box's leading edge in the dialog's style: the
+// indicator and the gap after it, never a pixel count of our own (GitHub issue 830).
+int checkbox_text_indent(const QCheckBox& box) {
+  QStyleOptionButton option;
+  option.initFrom(&box);
+  // Measured left to right: the layout mirrors the indent itself.
+  option.direction = Qt::LeftToRight;
+  option.rect = QRect(0, 0, 400, 40);
+  const auto* style = box.style();
+  const int contents = style->subElementRect(QStyle::SE_CheckBoxContents, &option, &box).left();
+  return contents > 0 ? contents
+                      : style->pixelMetric(QStyle::PM_IndicatorWidth, &option, &box) +
+                            style->pixelMetric(QStyle::PM_CheckBoxLabelSpacing, &option, &box);
+}
+
+// A wrapped note under `box`, starting where the box's text does (the layout mirrors the
+// indent in a right-to-left language).
+QLabel* add_check_note(QVBoxLayout& layout, const QCheckBox& box, const QString& text, const QString& object_name,
+                       QWidget* parent) {
+  auto* note = new QLabel(text, parent);
+  note->setObjectName(object_name);
+  note->setWordWrap(true);
+  auto* row = new QHBoxLayout();
+  row->setContentsMargins(0, 0, 0, 0);
+  row->setSpacing(0);
+  row->addSpacing(checkbox_text_indent(box));
+  row->addWidget(note, 1);
+  layout.addLayout(row);
+  return note;
+}
+
+// The scrolling body of PDF Options (GitHub issue 831): as tall as its content at its width
+// (QScrollArea's own hint stops at 24 lines of text), so the dialog opens without a scroll bar
+// whenever the screen has the room.
+class PdfOptionsBodyScroll final : public QScrollArea {
+public:
+  explicit PdfOptionsBodyScroll(QWidget* parent) : QScrollArea(parent) {
+    auto policy = sizePolicy();
+    policy.setHeightForWidth(true);
+    setSizePolicy(policy);
+  }
+
+  [[nodiscard]] int heightForWidth(int area_width) const override {
+    const auto* body = widget();
+    if (body == nullptr) {
+      return QScrollArea::heightForWidth(area_width);
+    }
+    const int frame = 2 * frameWidth();
+    const int body_width = std::max(body->minimumSizeHint().width(), area_width - frame);
+    const int height = body->hasHeightForWidth() ? body->heightForWidth(body_width) : body->sizeHint().height();
+    return height + frame;
+  }
+
+  [[nodiscard]] QSize sizeHint() const override {
+    const auto* body = widget();
+    if (body == nullptr) {
+      return QScrollArea::sizeHint();
+    }
+    const int width = body->sizeHint().width() + 2 * frameWidth() + scroll_bar_extent();
+    return {width, heightForWidth(width)};
+  }
+
+  [[nodiscard]] QSize minimumSizeHint() const override {
+    const auto* body = widget();
+    if (body == nullptr) {
+      return QScrollArea::minimumSizeHint();
+    }
+    // Room for the scroll bar is kept, so the body never narrows when it shows.
+    return {body->minimumSizeHint().width() + 2 * frameWidth() + scroll_bar_extent(),
+            std::min(body->minimumSizeHint().height(), 4 * fontMetrics().height())};
+  }
+
+private:
+  [[nodiscard]] int scroll_bar_extent() const {
+    return style()->pixelMetric(QStyle::PM_ScrollBarExtent, nullptr, verticalScrollBar());
+  }
+};
+
+// Keeps PDF Options as tall as its content wants at its width, up to the screen's available
+// height (and the dialog's maximum): past that the body scrolls, with the summary and the
+// buttons in view. A section that hides (Security unticked) gives its height back. It stands in
+// for keep_dialog_tall_enough_for_wrapped_text, whose minimum would be the whole content.
+class PdfOptionsHeightFit final : public QObject {
+public:
+  PdfOptionsHeightFit(QDialog& dialog, QScrollArea& scroll) : QObject(&dialog), dialog_(dialog), scroll_(scroll) {
+    dialog.installEventFilter(this);
+    if (auto* body = scroll.widget(); body != nullptr) {
+      body->installEventFilter(this);
+    }
+  }
+
+  void fit() {
+    auto* layout = dialog_.layout();
+    if (layout == nullptr || fitting_) {
+      return;
+    }
+    fitting_ = true;
+    layout->activate();
+    const int width = dialog_.width();
+    const int wanted = layout->totalHeightForWidth(width);
+    const int target = std::min({wanted, height_bound(), dialog_.maximumHeight()});
+    if (target > 0) {
+      if (dialog_.minimumHeight() != target) {
+        dialog_.setMinimumHeight(target);
+      }
+      // Grow to the content; shrink only when the content did (a section hid), so a dialog
+      // the user made taller stays so.
+      if (dialog_.height() < target || (wanted < last_wanted_ && dialog_.height() > target)) {
+        dialog_.resize(width, target);
+      }
+      last_wanted_ = wanted;
+    }
+    fitting_ = false;
+  }
+
+protected:
+  bool eventFilter(QObject* watched, QEvent* event) override {
+    const auto type = event->type();
+    if (watched == scroll_.widget() && type == QEvent::LayoutRequest) {
+      // A row of the body showed or hid: the area's height follows it (the dialog then gets
+      // its own layout request).
+      scroll_.updateGeometry();
+    } else if (watched == &dialog_ &&
+               (type == QEvent::LayoutRequest || type == QEvent::Resize || type == QEvent::Show)) {
+      fit();
+    }
+    return false;
+  }
+
+private:
+  [[nodiscard]] int height_bound() const {
+    QScreen* screen = dialog_.isVisible() ? dialog_.screen() : nullptr;
+    if (screen == nullptr && dialog_.parentWidget() != nullptr) {
+      screen = dialog_.parentWidget()->screen();
+    }
+    if (screen == nullptr) {
+      screen = QGuiApplication::primaryScreen();
+    }
+    if (screen == nullptr) {
+      return QWIDGETSIZE_MAX;
+    }
+    // The window frame is known once shown; before that the style's title bar stands in.
+    const int frame = dialog_.isVisible() && dialog_.frameGeometry().height() > dialog_.height()
+                          ? dialog_.frameGeometry().height() - dialog_.height()
+                          : dialog_.style()->pixelMetric(QStyle::PM_TitleBarHeight, nullptr, &dialog_) + 8;
+    return std::max(1, screen->availableGeometry().height() - frame);
+  }
+
+  QDialog& dialog_;
+  QScrollArea& scroll_;
+  int last_wanted_{0};
+  bool fitting_{false};
+};
+
+QString pdf_preset_label(const QString& id) {
+  if (id == QStringLiteral("print")) {
+    return QObject::tr("High quality print");
+  }
+  if (id == QStringLiteral("standard")) {
+    return QObject::tr("Standard");
+  }
+  if (id == QStringLiteral("smallest")) {
+    return QObject::tr("Smallest file size");
+  }
+  return QObject::tr("Custom");
+}
+
+QString pdf_preset_tooltip(const QString& id) {
+  if (id == QStringLiteral("print")) {
+    return QObject::tr("Every image at its full resolution, JPEG quality 90.");
+  }
+  if (id == QStringLiteral("standard")) {
+    return QObject::tr("Images above 300 pixels per inch are reduced to 300, JPEG quality 90.");
+  }
+  if (id == QStringLiteral("smallest")) {
+    return QObject::tr("Images above 150 pixels per inch are reduced to 150, JPEG quality 75. For email and screens.");
+  }
+  return QObject::tr("Choose the compression, quality and downsampling yourself.");
+}
+
+QString pdf_compression_label(const QString& id) {
+  if (id == QLatin1String(kPdfCompressionZipId)) {
+    return QObject::tr("Lossless (ZIP)");
+  }
+  if (id == QLatin1String(kPdfCompressionJpeg2000Id)) {
+    return QObject::tr("JPEG 2000");
+  }
+  return QObject::tr("JPEG");
+}
+
+QString pdf_compression_tooltip(const QString& id) {
+  if (id == QLatin1String(kPdfCompressionZipId)) {
+    return QObject::tr("Every pixel is kept exactly. The largest file.");
+  }
+  if (id == QLatin1String(kPdfCompressionJpeg2000Id)) {
+    return QObject::tr("At least as good as JPEG at the same quality and never larger, often much smaller. "
+                       "Slower to save. Used for pages saved as images.");
+  }
+  return QObject::tr("Smaller files for photos and scans; every PDF reader opens it.");
+}
+
+QString pdf_level_label(const QString& id) {
+  if (id == QLatin1String("medium")) {
+    return QObject::tr("Medium");
+  }
+  if (id == QLatin1String("low")) {
+    return QObject::tr("Low (smallest file)");
+  }
+  return QObject::tr("High");
+}
+
+// Whether the writer's notice is about text drawn in a substitute face (kSubstituteFontNote).
+bool names_substitute_font(const std::string& notice) {
+  return notice.find(kSubstituteFontNote) != std::string::npos;
+}
 
 }  // namespace
 
@@ -45,29 +277,32 @@ std::optional<MultiPagePdfExportChoice> run_pdf_options_dialog(QWidget* parent,
   QDialog dialog(parent);
   dialog.setObjectName(QStringLiteral("multiPagePdfExportDialog"));
   dialog.setWindowTitle(context.title.isEmpty() ? QObject::tr("Export Multi-Page PDF") : context.title);
-  dialog.resize(520, documents_available ? 520 : 380);
+  // The height follows the content (PdfOptionsHeightFit, GitHub issue 831); the Save dialog
+  // before this one already named the file, so it is not repeated here.
+  dialog.resize(520, 1);
   auto* layout = new QVBoxLayout(&dialog);
-  if (!context.file_name.isEmpty()) {
-    auto* file_label = new QLabel(context.file_name, &dialog);
-    file_label->setObjectName(QStringLiteral("multiPagePdfFileLabel"));
-    file_label->setTextFormat(Qt::PlainText);
-    layout->addWidget(file_label);
-  }
+  auto* scroll = new PdfOptionsBodyScroll(&dialog);
+  scroll->setObjectName(QStringLiteral("multiPagePdfBodyScroll"));
+  scroll->setWidgetResizable(true);
+  scroll->setFrameShape(QFrame::NoFrame);
+  scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+  set_themed_style(*scroll, QStringLiteral("QScrollArea#multiPagePdfBodyScroll { background: transparent; }"
+                                           "QScrollArea#multiPagePdfBodyScroll > QWidget > QWidget { "
+                                           "background: transparent; }"));
+  auto* body = new QWidget(scroll);
+  body->setObjectName(QStringLiteral("multiPagePdfBody"));
+  auto* body_layout = new QVBoxLayout(body);
+  body_layout->setContentsMargins(0, 0, 0, 0);
 
-  auto* source_group = new QGroupBox(QObject::tr("Pages"), &dialog);
+  auto* source_group = new QGroupBox(QObject::tr("Pages"), body);
+  source_group->setObjectName(QStringLiteral("multiPagePdfPagesGroup"));
   auto* source_layout = new QVBoxLayout(source_group);
 
+  // Whole canvas, groups, artboards, open documents: the artboard choice, disabled for most
+  // documents, sits after the two every layered document can use (GitHub issue 831).
   auto* canvas_radio = new QRadioButton(QObject::tr("One page of the whole canvas"), source_group);
   canvas_radio->setObjectName(QStringLiteral("multiPagePdfCanvasRadio"));
   source_layout->addWidget(canvas_radio);
-  auto* artboards_radio = new QRadioButton(
-      artboards_available ? QObject::tr("One page per artboard of the current document (%n artboard(s))", nullptr,
-                                        artboard_count)
-                          : QObject::tr("One page per artboard (the current document has none)"),
-      source_group);
-  artboards_radio->setObjectName(QStringLiteral("multiPagePdfArtboardsRadio"));
-  artboards_radio->setEnabled(artboards_available);
-  source_layout->addWidget(artboards_radio);
   auto* groups_radio = new QRadioButton(
       groups_available ? QObject::tr("One page per top-level layer group of the current document (%n group(s))",
                                      nullptr, top_level_group_count)
@@ -88,6 +323,14 @@ std::optional<MultiPagePdfExportChoice> run_pdf_options_dialog(QWidget* parent,
                                         "are still pages."));
   hidden_groups->setVisible(hidden_group_count > 0);
   source_layout->addWidget(hidden_groups);
+  auto* artboards_radio = new QRadioButton(
+      artboards_available ? QObject::tr("One page per artboard of the current document (%n artboard(s))", nullptr,
+                                        artboard_count)
+                          : QObject::tr("One page per artboard (the current document has none)"),
+      source_group);
+  artboards_radio->setObjectName(QStringLiteral("multiPagePdfArtboardsRadio"));
+  artboards_radio->setEnabled(artboards_available);
+  source_layout->addWidget(artboards_radio);
 
   auto* documents_radio = new QRadioButton(QObject::tr("One page per open document"), source_group);
   documents_radio->setObjectName(QStringLiteral("multiPagePdfDocumentsRadio"));
@@ -99,9 +342,9 @@ std::optional<MultiPagePdfExportChoice> run_pdf_options_dialog(QWidget* parent,
   auto* list = order.list;
   order.row->setVisible(documents_available);
   source_layout->addWidget(order.row);
-  layout->addWidget(source_group);
+  body_layout->addWidget(source_group);
 
-  auto* options_group = new QGroupBox(QObject::tr("PDF Options"), &dialog);
+  auto* options_group = new QGroupBox(QObject::tr("PDF Options"), body);
   auto* options_layout = new QVBoxLayout(options_group);
   auto* editable = new QCheckBox(QObject::tr("Keep layers as editable objects"), options_group);
   editable->setObjectName(QStringLiteral("multiPagePdfEditableCheck"));
@@ -110,14 +353,21 @@ std::optional<MultiPagePdfExportChoice> run_pdf_options_dialog(QWidget* parent,
   editable->setChecked(context.editable_default.value_or(settings.value(QLatin1String(kEditableKey), true).toBool()));
   editable->setVisible(context.layered);
   options_layout->addWidget(editable);
+  // The note belongs to the check box above it, so it starts where that box's text does
+  // (the layout mirrors the indent in a right-to-left language).
   auto* editable_note = new QLabel(
-      QObject::tr("Shapes and text stay editable; blend modes, adjustment layers, and layer styles flatten to "
-                  "images on each page."),
+      QObject::tr("Shapes and text stay editable, with opacity, masks and most blend modes. Adjustments, "
+                  "layer styles and clipping masks are saved as matching images."),
       options_group);
   editable_note->setObjectName(QStringLiteral("multiPagePdfEditableNote"));
   editable_note->setWordWrap(true);
   editable_note->setVisible(context.layered);
-  options_layout->addWidget(editable_note);
+  auto* editable_note_row = new QHBoxLayout();
+  editable_note_row->setContentsMargins(0, 0, 0, 0);
+  editable_note_row->setSpacing(0);
+  editable_note_row->addSpacing(checkbox_text_indent(*editable));
+  editable_note_row->addWidget(editable_note, 1);
+  options_layout->addLayout(editable_note_row);
   auto* missing_fonts = new QCheckBox(
       QObject::tr("When a font is missing, export that text as an image instead of substituting a font"),
       options_group);
@@ -129,35 +379,165 @@ std::optional<MultiPagePdfExportChoice> run_pdf_options_dialog(QWidget* parent,
   missing_fonts->setChecked(settings.value(QLatin1String(kMissingFontsKey), false).toBool());
   missing_fonts->setVisible(context.layered);
   options_layout->addWidget(missing_fonts);
-  // One image-quality preference for every PDF save.
-  auto* quality_row = new QHBoxLayout();
-  auto* quality_label = new QLabel(QObject::tr("Image quality:"), options_group);
-  auto* quality = new QComboBox(options_group);
-  quality->setObjectName(QStringLiteral("multiPagePdfImageQualityCombo"));
-  populate_pdf_image_quality_combo(*quality, stored_pdf_image_quality_id());
-  quality_label->setBuddy(quality);
-  quality_row->addWidget(quality_label);
-  quality_row->addWidget(quality, 1);
-  options_layout->addLayout(quality_row);
-  auto* keep_original = new QCheckBox(pdf_keep_original_images_label(), options_group);
-  keep_original->setObjectName(QStringLiteral("multiPagePdfKeepOriginalCheck"));
-  keep_original->setChecked(settings.value(QLatin1String(kKeepOriginalKey), true).toBool());
-  keep_original->setToolTip(pdf_keep_original_images_tooltip());
-  keep_original->setVisible(context.original_image_data_available);
-  options_layout->addWidget(keep_original);
+  // The document's missing fonts, with the way to replace them before the save (GitHub
+  // issue 831): text in a replaced font is real text that looks like the canvas.
+  auto* missing_fonts_row_widget = new QWidget(options_group);
+  missing_fonts_row_widget->setObjectName(QStringLiteral("multiPagePdfMissingFontsRow"));
+  auto* missing_fonts_row = new QHBoxLayout(missing_fonts_row_widget);
+  missing_fonts_row->setContentsMargins(checkbox_text_indent(*missing_fonts), 0, 0, 0);
+  auto* missing_fonts_count = new QLabel(missing_fonts_row_widget);
+  missing_fonts_count->setObjectName(QStringLiteral("multiPagePdfMissingFontsCountLabel"));
+  missing_fonts_count->setWordWrap(true);
+  missing_fonts_row->addWidget(missing_fonts_count, 1);
+  auto* resolve_fonts = new QPushButton(QObject::tr("Resolve Missing Fonts..."), missing_fonts_row_widget);
+  resolve_fonts->setObjectName(QStringLiteral("multiPagePdfResolveMissingFontsButton"));
+  resolve_fonts->setToolTip(QObject::tr("Opens Type > Resolve Missing Fonts, to replace each missing font with an "
+                                        "installed one before the PDF is saved."));
+  resolve_fonts->setAutoDefault(false);
+  resolve_fonts->setVisible(static_cast<bool>(context.resolve_missing_fonts));
+  missing_fonts_row->addWidget(resolve_fonts);
+  options_layout->addWidget(missing_fonts_row_widget);
+  int missing_font_count = context.missing_font_count;
+  const auto show_missing_font_count = [&] {
+    missing_fonts_count->setText(
+        QObject::tr("This document uses %n missing font(s).", nullptr, missing_font_count));
+    missing_fonts_row_widget->setVisible(missing_font_count > 0);
+  };
+  show_missing_font_count();
+  // Layers for reopening: the layered document rides in the file in Photoshop's form
+  // (docs/pdf-photoshop-layers.md, "Writing"). Unlike the editable objects above it changes
+  // nothing other PDF programs see.
+  auto* reopen = new QCheckBox(QObject::tr("Keep layers for reopening in Patchy or Photoshop"), options_group);
+  reopen->setObjectName(QStringLiteral("multiPagePdfReopenLayersCheck"));
+  reopen->setChecked(settings.value(QLatin1String(kReopenLayersKey), false).toBool());
+  reopen->setVisible(context.layered);
+  options_layout->addWidget(reopen);
+  const QString reopen_text =
+      QObject::tr("Patchy and Photoshop reopen the PDF with all its layers. Other PDF programs show only the page, "
+                  "and the file is larger.");
+  auto* reopen_note = add_check_note(*options_layout, *reopen, reopen_text,
+                                     QStringLiteral("multiPagePdfReopenLayersNote"), options_group);
+  reopen_note->setVisible(context.layered);
+
   auto* searchable_text = new QCheckBox(pdf_searchable_text_label(), options_group);
   searchable_text->setObjectName(QStringLiteral("multiPagePdfSearchableTextCheck"));
   searchable_text->setChecked(settings.value(QLatin1String(kSearchableTextKey), true).toBool());
   searchable_text->setToolTip(pdf_searchable_text_tooltip());
   searchable_text->setVisible(context.recognized_text_available);
   options_layout->addWidget(searchable_text);
-  layout->addWidget(options_group);
+  body_layout->addWidget(options_group);
+
+  // Images (GitHub issue 832): one form, so the labels and the combos line up. A preset sets
+  // the compression, quality and downsampling together; Custom opens all three.
+  auto* images_group = new QGroupBox(QObject::tr("Images"), body);
+  images_group->setObjectName(QStringLiteral("multiPagePdfImagesGroup"));
+  auto* images_layout = new QVBoxLayout(images_group);
+  auto* images_form = new QFormLayout();
+  images_layout->addLayout(images_form);
+  auto* preset_label = new QLabel(QObject::tr("Preset:"), images_group);
+  auto* preset = new QComboBox(images_group);
+  preset->setObjectName(QStringLiteral("multiPagePdfPresetCombo"));
+  for (const auto& entry : pdf_presets()) {
+    const QString id = QLatin1String(entry.id);
+    preset->addItem(pdf_preset_label(id), id);
+    preset->setItemData(preset->count() - 1, pdf_preset_tooltip(id), Qt::ToolTipRole);
+  }
+  preset->addItem(pdf_preset_label(QLatin1String(kCustomPdfPresetId)), QLatin1String(kCustomPdfPresetId));
+  preset->setItemData(preset->count() - 1, pdf_preset_tooltip(QLatin1String(kCustomPdfPresetId)), Qt::ToolTipRole);
+  preset->setCurrentIndex(std::max(0, preset->findData(stored_pdf_preset_id())));
+  preset_label->setBuddy(preset);
+  images_form->addRow(preset_label, preset);
+  // One compression preference for every PDF save; the level lives on in
+  // saveOptions/pdfImageQuality (store_pdf_image_compression).
+  auto* compression_label = new QLabel(QObject::tr("Compression:"), images_group);
+  auto* compression = new QComboBox(images_group);
+  compression->setObjectName(QStringLiteral("multiPagePdfCompressionCombo"));
+  for (const char* id : pdf_image_compression_ids()) {
+    const QString key = QLatin1String(id);
+    compression->addItem(pdf_compression_label(key), key);
+    compression->setItemData(compression->count() - 1, pdf_compression_tooltip(key), Qt::ToolTipRole);
+  }
+  compression->setCurrentIndex(std::max(0, compression->findData(stored_pdf_image_compression_id())));
+  compression_label->setBuddy(compression);
+  images_form->addRow(compression_label, compression);
+  auto* quality_label = new QLabel(QObject::tr("Quality:"), images_group);
+  auto* quality = new QComboBox(images_group);
+  quality->setObjectName(QStringLiteral("multiPagePdfImageQualityCombo"));
+  for (const char* id : pdf_image_level_ids()) {
+    quality->addItem(pdf_level_label(QLatin1String(id)), QLatin1String(id));
+  }
+  quality->setToolTip(QObject::tr("Lower quality makes a smaller file. Pages that keep editable shapes or text use a "
+                                  "fixed high JPEG quality for their images."));
+  quality->setCurrentIndex(std::max(0, quality->findData(stored_pdf_image_level_id())));
+  quality_label->setBuddy(quality);
+  images_form->addRow(quality_label, quality);
+  auto* downsample_label = new QLabel(QObject::tr("Downsampling:"), images_group);
+  auto* downsample = new QComboBox(images_group);
+  downsample->setObjectName(QStringLiteral("multiPagePdfDownsampleCombo"));
+  downsample->setToolTip(QObject::tr("Images with more pixels per inch than this on the page are reduced to it. "
+                                     "Images at or below it are never enlarged."));
+  for (const int ppi : pdf_downsample_choices()) {
+    downsample->addItem(ppi == 0 ? QObject::tr("Off (full resolution)") : QObject::tr("%1 pixels per inch").arg(ppi),
+                        ppi);
+  }
+  downsample->setCurrentIndex(std::max(0, downsample->findData(stored_pdf_downsample_ppi())));
+  downsample_label->setBuddy(downsample);
+  images_form->addRow(downsample_label, downsample);
+  // JPEG 2000 reaches only the pages Patchy writes as one image; Qt's engine, which writes
+  // pages with editable objects, knows JPEG alone, so say so rather than fall back quietly.
+  auto* jpeg2000_note = new QLabel(QObject::tr("Pages with editable objects store their images as JPEG. JPEG 2000 "
+                                               "is used for pages saved as one image."),
+                                   images_group);
+  jpeg2000_note->setObjectName(QStringLiteral("multiPagePdfJpeg2000Note"));
+  jpeg2000_note->setWordWrap(true);
+  images_layout->addWidget(jpeg2000_note);
+  auto* keep_original = new QCheckBox(pdf_keep_original_images_label(), images_group);
+  keep_original->setObjectName(QStringLiteral("multiPagePdfKeepOriginalCheck"));
+  keep_original->setChecked(settings.value(QLatin1String(kKeepOriginalKey), true).toBool());
+  keep_original->setToolTip(pdf_keep_original_images_tooltip());
+  keep_original->setVisible(context.original_image_data_available);
+  images_layout->addWidget(keep_original);
+  body_layout->addWidget(images_group);
+
+  // An open password: the whole file is encrypted (formats/pdf_finish.hpp). It is never
+  // stored, so the fields always start empty. Only the check box shows until it is ticked
+  // (GitHub issue 831): the fields and the note under them take room few saves need.
+  auto* security_group = new QGroupBox(QObject::tr("Security"), body);
+  security_group->setObjectName(QStringLiteral("multiPagePdfSecurityGroup"));
+  auto* security_layout = new QVBoxLayout(security_group);
+  auto* password_check = new QCheckBox(QObject::tr("Require a password to open the PDF"), security_group);
+  password_check->setObjectName(QStringLiteral("multiPagePdfPasswordCheck"));
+  security_layout->addWidget(password_check);
+  auto* password_fields = new QWidget(security_group);
+  password_fields->setObjectName(QStringLiteral("multiPagePdfPasswordFields"));
+  auto* password_fields_layout = new QVBoxLayout(password_fields);
+  password_fields_layout->setContentsMargins(0, 0, 0, 0);
+  auto* password_form = new QFormLayout();
+  password_form->setContentsMargins(checkbox_text_indent(*password_check), 0, 0, 0);
+  auto* password = new QLineEdit(password_fields);
+  password->setObjectName(QStringLiteral("multiPagePdfPasswordEdit"));
+  password->setEchoMode(QLineEdit::Password);
+  auto* password_confirm = new QLineEdit(password_fields);
+  password_confirm->setObjectName(QStringLiteral("multiPagePdfPasswordConfirmEdit"));
+  password_confirm->setEchoMode(QLineEdit::Password);
+  password_form->addRow(QObject::tr("Password:"), password);
+  password_form->addRow(QObject::tr("Confirm password:"), password_confirm);
+  password_fields_layout->addLayout(password_form);
+  auto* password_note = add_check_note(
+      *password_fields_layout, *password_check,
+      QObject::tr("The PDF is encrypted with AES-256. Patchy does not keep the password anywhere, and without "
+                  "it nobody can open the file, so keep it somewhere safe."),
+      QStringLiteral("multiPagePdfPasswordNote"), password_fields);
+  security_layout->addWidget(password_fields);
+  body_layout->addWidget(security_group);
+  body_layout->addStretch(1);
+  scroll->setWidget(body);
+  layout->addWidget(scroll, 1);
 
   auto* summary = new QLabel(&dialog);
   summary->setObjectName(QStringLiteral("multiPagePdfSummaryLabel"));
   summary->setWordWrap(true);
   layout->addWidget(summary);
-  layout->addStretch(1);
 
   auto* buttons = new QDialogButtonBox(&dialog);
   auto* export_button = buttons->addButton(
@@ -169,6 +549,10 @@ std::optional<MultiPagePdfExportChoice> run_pdf_options_dialog(QWidget* parent,
   QObject::connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
   layout->addWidget(buttons);
 
+  // The wrapped notes need as many lines as the dialog's width and font give them (GitHub
+  // issue 830), and a screen too short for all of it scrolls the body (issue 831).
+  auto* height_fit = new PdfOptionsHeightFit(dialog, *scroll);
+
   const auto sync = [&] {
     const bool by_groups = groups_radio->isChecked();
     const bool by_artboards = artboards_radio->isChecked();
@@ -178,13 +562,53 @@ std::optional<MultiPagePdfExportChoice> run_pdf_options_dialog(QWidget* parent,
     hidden_groups->setEnabled(by_groups);
     editable_note->setEnabled(editable->isChecked());
     missing_fonts->setEnabled(editable->isChecked());
+    // Layers for reopening need one page of the whole canvas within Photoshop's limits.
+    const bool reopen_available = canvas_radio->isChecked() && context.reopen_layers_unavailable.isEmpty();
+    reopen->setEnabled(reopen_available);
+    reopen_note->setEnabled(reopen_available);
+    reopen_note->setText(reopen_available || !context.reopen_layers_unavailable.isEmpty()
+                             ? (reopen_available ? reopen_text : context.reopen_layers_unavailable)
+                             : QObject::tr("Available for one page of the whole canvas."));
+    // A named preset shows its values (JPEG at its level); Custom lets them change.
+    const auto preset_id = preset->currentData().toString();
+    const bool custom = preset_id == QLatin1String(kCustomPdfPresetId);
+    if (!custom) {
+      for (const auto& entry : pdf_presets()) {
+        if (preset_id == QLatin1String(entry.id)) {
+          compression->setCurrentIndex(std::max(0, compression->findData(QLatin1String(kPdfCompressionJpegId))));
+          quality->setCurrentIndex(std::max(0, quality->findData(QLatin1String(entry.image_quality_id))));
+          downsample->setCurrentIndex(std::max(0, downsample->findData(entry.downsample_ppi)));
+        }
+      }
+    }
+    const auto compression_id = compression->currentData().toString();
+    // Quality is a level of the lossy codecs only.
+    const bool lossy = compression_id != QLatin1String(kPdfCompressionZipId);
+    compression->setEnabled(custom);
+    compression_label->setEnabled(custom);
+    quality->setEnabled(custom && lossy);
+    quality_label->setEnabled(custom && lossy);
+    downsample->setEnabled(custom);
+    downsample_label->setEnabled(custom);
+    compression->setToolTip(pdf_compression_tooltip(compression_id));
+    jpeg2000_note->setVisible(context.layered && editable->isChecked() &&
+                              compression_id == QLatin1String(kPdfCompressionJpeg2000Id));
+    preset->setToolTip(pdf_preset_tooltip(preset_id));
+    password_fields->setVisible(password_check->isChecked());
+    password->setEnabled(password_check->isChecked());
+    password_confirm->setEnabled(password_check->isChecked());
+    password_note->setEnabled(password_check->isChecked());
+    const bool password_missing = password_check->isChecked() && password->text().isEmpty();
+    const bool password_mismatch = password_check->isChecked() && password->text() != password_confirm->text();
     const int page_count = by_groups      ? top_level_group_count - (hidden_groups->isChecked() ? 0 : hidden_group_count)
                            : by_artboards ? artboard_count
                            : by_documents ? static_cast<int>(selected_session_ids(*list).size())
                                           : 1;
-    export_button->setEnabled(page_count > 0);
-    summary->setText(page_count > 0 ? QObject::tr("%n page(s) will be written.", nullptr, page_count)
-                                    : QObject::tr("Select at least one document."));
+    export_button->setEnabled(page_count > 0 && !password_missing && !password_mismatch);
+    summary->setText(page_count <= 0       ? QObject::tr("Select at least one document.")
+                     : password_missing    ? QObject::tr("Enter the password to open the PDF with.")
+                     : password_mismatch   ? QObject::tr("The two passwords are not the same.")
+                                           : QObject::tr("%n page(s) will be written.", nullptr, page_count));
   };
   // Where to start: the caller's pick, else the remembered source when it is offered;
   // an artboard document opens on its artboards (that is what its pages are).
@@ -211,6 +635,7 @@ std::optional<MultiPagePdfExportChoice> run_pdf_options_dialog(QWidget* parent,
                                                   : canvas_radio)
       ->setChecked(true);
   sync();
+  height_fit->fit();
   QObject::connect(canvas_radio, &QRadioButton::toggled, &dialog, sync);
   QObject::connect(documents_radio, &QRadioButton::toggled, &dialog, sync);
   QObject::connect(groups_radio, &QRadioButton::toggled, &dialog, sync);
@@ -220,6 +645,28 @@ std::optional<MultiPagePdfExportChoice> run_pdf_options_dialog(QWidget* parent,
   QObject::connect(order.select_all, &QPushButton::clicked, &dialog, sync);
   QObject::connect(editable, &QCheckBox::toggled, &dialog, sync);
   QObject::connect(hidden_groups, &QCheckBox::toggled, &dialog, sync);
+  QObject::connect(preset, &QComboBox::currentIndexChanged, &dialog, sync);
+  QObject::connect(compression, &QComboBox::currentIndexChanged, &dialog, sync);
+  QObject::connect(resolve_fonts, &QPushButton::clicked, &dialog, [&] {
+    missing_font_count = context.resolve_missing_fonts();
+    show_missing_font_count();
+  });
+  QObject::connect(password_check, &QCheckBox::toggled, &dialog, sync);
+  QObject::connect(password_check, &QCheckBox::toggled, &dialog,
+                   [password, password_fields, security_group, scroll, height_fit](bool checked) {
+    // Re-fit now (sync above showed or hid the fields): the dialog grows for them, or shrinks
+    // back, without waiting for each nested layout's request in turn.
+    security_group->updateGeometry();
+    scroll->updateGeometry();
+    height_fit->fit();
+    if (checked) {
+      password->setFocus(Qt::OtherFocusReason);
+      // On a short screen the fields can open below the scrolled part (after the re-fit).
+      QTimer::singleShot(0, scroll, [scroll, password_fields] { scroll->ensureWidgetVisible(password_fields); });
+    }
+  });
+  QObject::connect(password, &QLineEdit::textChanged, &dialog, sync);
+  QObject::connect(password_confirm, &QLineEdit::textChanged, &dialog, sync);
 
   remember_dialog_position(dialog);
   if (exec_dialog(dialog) != QDialog::Accepted) {
@@ -234,7 +681,15 @@ std::optional<MultiPagePdfExportChoice> run_pdf_options_dialog(QWidget* parent,
   choice.session_ids = selected_session_ids(*list);
   choice.include_ungrouped_layers = ungrouped->isChecked();
   choice.include_hidden_groups = hidden_groups->isChecked();
-  apply_pdf_image_quality(quality->currentData().toString(), choice.options);
+  apply_pdf_image_compression(compression->currentData().toString(), quality->currentData().toString(),
+                              choice.options);
+  choice.options.downsample_ppi = downsample->currentData().toInt();
+  const auto chosen_preset = preset->currentData().toString();
+  static_cast<void>(apply_pdf_preset(chosen_preset, choice.options));
+  choice.options.photoshop_layers = context.layered && reopen->isEnabled() && reopen->isChecked();
+  if (password_check->isChecked()) {
+    choice.options.open_password = password->text();
+  }
   choice.options.editable_layers = context.layered && editable->isChecked();
   choice.options.missing_fonts_as_images = missing_fonts->isChecked();
   choice.options.pages = choice.source == MultiPagePdfSource::TopLevelGroups ? PdfPageSource::Groups
@@ -254,7 +709,15 @@ std::optional<MultiPagePdfExportChoice> run_pdf_options_dialog(QWidget* parent,
     settings.setValue(QLatin1String(kEditableKey), editable->isChecked());
     settings.setValue(QLatin1String(kMissingFontsKey), choice.options.missing_fonts_as_images);
   }
-  store_pdf_image_quality_id(quality->currentData().toString());
+  store_pdf_preset_id(chosen_preset);
+  // A named preset's values are its own: the Custom choices stay for when Custom comes back.
+  if (chosen_preset == QLatin1String(kCustomPdfPresetId)) {
+    store_pdf_image_compression(compression->currentData().toString(), quality->currentData().toString());
+    store_pdf_downsample_ppi(choice.options.downsample_ppi);
+  }
+  if (context.layered && reopen->isEnabled()) {
+    settings.setValue(QLatin1String(kReopenLayersKey), reopen->isChecked());
+  }
   choice.options.keep_original_image_data = settings.value(QLatin1String(kKeepOriginalKey), true).toBool();
   if (context.original_image_data_available) {
     choice.options.keep_original_image_data = keep_original->isChecked();
@@ -268,9 +731,75 @@ std::optional<MultiPagePdfExportChoice> run_pdf_options_dialog(QWidget* parent,
   return choice;
 }
 
+bool pdf_export_notes_shown_after_save() {
+  return app_settings().value(QLatin1String(kShowExportNotesKey), true).toBool();
+}
+
+void set_pdf_export_notes_shown_after_save(bool shown) {
+  app_settings().setValue(QLatin1String(kShowExportNotesKey), shown);
+}
+
+void show_pdf_export_notes(QWidget* parent, const std::vector<std::string>& notices) {
+  if (!pdf_export_notes_shown_after_save()) {
+    return;
+  }
+  // Only what can make the page look different from the canvas (GitHub issue 831): text in
+  // a substitute face. A layer saved as an image looks the same; its note stays in the
+  // status bar and the log.
+  QStringList lines;
+  for (const auto& notice : notices) {
+    if (names_substitute_font(notice)) {
+      lines << translate_data_text(notice);
+    }
+  }
+  if (lines.isEmpty()) {
+    return;
+  }
+  QDialog dialog(parent);
+  dialog.setObjectName(QStringLiteral("pdfExportNotesDialog"));
+  dialog.setWindowTitle(QObject::tr("PDF Export Notes"));
+  auto* layout = new QVBoxLayout(&dialog);
+  auto* summary = new QLabel(QObject::tr("The PDF was saved. Text in these layers uses a substitute font, so it "
+                                         "can look different from the canvas:"),
+                             &dialog);
+  summary->setObjectName(QStringLiteral("pdfExportNotesSummary"));
+  summary->setWordWrap(true);
+  layout->addWidget(summary);
+  auto* details = new QPlainTextEdit(lines.join(QLatin1Char('\n')), &dialog);
+  details->setObjectName(QStringLiteral("pdfExportNotesText"));
+  details->setReadOnly(true);
+  details->setMinimumSize(520, 160);
+  layout->addWidget(details, 1);
+  auto* hint = new QLabel(QObject::tr("To keep that text as it looks on the canvas, replace the fonts with Type > "
+                                      "Resolve Missing Fonts, or save again with \"When a font is missing, export "
+                                      "that text as an image\" checked in PDF Options."),
+                          &dialog);
+  hint->setObjectName(QStringLiteral("pdfExportNotesHint"));
+  hint->setWordWrap(true);
+  layout->addWidget(hint);
+  auto* dont_show = new QCheckBox(QObject::tr("Don't show this again"), &dialog);
+  dont_show->setObjectName(QStringLiteral("pdfExportNotesDontShowCheck"));
+  dont_show->setToolTip(QObject::tr("Export notes go to the status bar from now on. Turn this window back on in "
+                                    "Preferences > Application."));
+  layout->addWidget(dont_show);
+  auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok, &dialog);
+  QObject::connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
+  layout->addWidget(buttons);
+  keep_dialog_tall_enough_for_wrapped_text(dialog);
+  remember_dialog_position(dialog);
+  exec_dialog(dialog);
+  if (dont_show->isChecked()) {
+    set_pdf_export_notes_shown_after_save(false);
+  }
+}
+
 void apply_pdf_choice_to_save_options(const MultiPagePdfExportChoice& choice, ImageSaveOptions& options) {
   options.pdf_lossless = choice.options.lossless;
   options.pdf_jpeg_quality = choice.options.jpeg_quality;
+  options.pdf_jpeg2000 = choice.options.jpeg2000;
+  options.pdf_downsample_ppi = choice.options.downsample_ppi;
+  options.pdf_photoshop_layers = choice.options.photoshop_layers;
+  options.pdf_open_password = choice.options.open_password;
   options.pdf_editable_layers = choice.options.editable_layers;
   options.pdf_missing_fonts_as_images = choice.options.missing_fonts_as_images;
   options.pdf_keep_original_images = choice.options.keep_original_image_data;

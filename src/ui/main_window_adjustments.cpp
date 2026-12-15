@@ -1350,7 +1350,19 @@ std::optional<AdjustmentSettings> MainWindow::request_adjustment_settings(
         settings.vibrance = vibrance;
         preview(settings);
       };
-      const auto result = request_vibrance_settings(this, preview_changed, original.vibrance);
+      // The White Balance eyedropper reads the layers below, as Levels' pickers do; a clipped
+      // layer or an adjustment Smart Filter gets none.
+      CurvesDialogHooks hooks;
+      if (const auto* context = adjustment_layer_id.has_value()
+                                    ? std::as_const(document()).find_layer(*adjustment_layer_id)
+                                    : nullptr;
+          context != nullptr && !context->clipped()) {
+        const auto layer_id = *adjustment_layer_id;
+        hooks = curves_canvas_hooks(canvas_, [this, layer_id](QPoint point) {
+          return curves_sample_before_layer(std::as_const(document()), layer_id, point);
+        });
+      }
+      const auto result = request_vibrance_settings(this, preview_changed, original.vibrance, hooks);
       if (result.has_value()) {
         accepted_settings = original;
         accepted_settings->vibrance = *result;

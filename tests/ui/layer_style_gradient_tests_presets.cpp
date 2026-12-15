@@ -44,6 +44,7 @@
 #include "ui/gradient_manager_dialog.hpp"
 #include "ui/layer_style_dialog.hpp"
 #include "ui/main_window.hpp"
+#include "ui/multipage_pdf_export_dialog.hpp"
 #include "ui/theme_manager.hpp"
 #include "ui/color_panel.hpp"
 #include "ui/splash_dialog.hpp"
@@ -100,6 +101,7 @@
 #include <string_view>
 #include <utility>
 #include <vector>
+#include "ui/find_matching_font_dialog.hpp"
 #include "ui_test_access.hpp"
 #include "ui_test_groups.hpp"
 #include "ui_test_support.hpp"
@@ -2399,6 +2401,16 @@ void ui_offscreen_dialog_sweep_is_themed_in_both_schemes() {
     (void)patchy::ui::request_view_extras_options(nullptr, patchy::ui::kAllViewExtras);
     grab_dialog(QStringLiteral("paintedPixelOutlineOptionsDialog"), "painted_pixel_outline_options");
     (void)patchy::ui::request_painted_pixel_outline_options(nullptr, {});
+    grab_dialog(QStringLiteral("multiPagePdfExportDialog"), "pdf_options");
+    (void)patchy::ui::run_pdf_options_dialog(nullptr, patchy::ui::PdfOptionsDialogContext{});
+    {
+      SettingsValueRestorer notes_shown(QStringLiteral("saveOptions/pdfShowExportNotes"));
+      patchy::ui::app_settings().remove(QStringLiteral("saveOptions/pdfShowExportNotes"));
+      grab_dialog(QStringLiteral("pdfExportNotesDialog"), "pdf_export_notes");
+      patchy::ui::show_pdf_export_notes(
+          nullptr, {"'Badge' was flattened to an image for PDF export (layer style)",
+                    "'Title' text uses a substitute font: font 'Brush Script Pro' is not installed"});
+    }
     grab_dialog(QStringLiteral("quickMaskOptionsDialog"), "quick_mask_options");
     (void)patchy::ui::request_quick_mask_options(nullptr, {});
     grab_dialog(QStringLiteral("toolPaletteCustomizeDialog"), "tool_palette_customize");
@@ -2483,6 +2495,15 @@ void ui_offscreen_dialog_sweep_is_themed_in_both_schemes() {
       viewer_ocr.accept_text = QStringLiteral("Recognize");
       (void)patchy::ui::request_ocr_choice(nullptr, viewer_ocr);
     }
+    // Find Matching Font before a search: the selection, the text row, Find Fonts.
+    grab_dialog(QStringLiteral("findMatchingFontDialog"), "find_matching_font");
+    {
+      patchy::ui::FindMatchingFontContext font_match;
+      font_match.all_layers = QImage(220, 40, QImage::Format_RGBA8888);
+      font_match.all_layers.fill(Qt::white);
+      font_match.read_text_unavailable = QStringLiteral("No text recognition engine is available.");
+      (void)patchy::ui::request_find_matching_font(nullptr, font_match);
+    }
     // The color picker is a top-level widget, not a dialog.
     patchy::ui::PatchyColorPicker picker(QColor(120, 60, 30));
     picker.show();
@@ -2520,7 +2541,7 @@ void ui_offscreen_dialog_sweep_is_themed_in_both_schemes() {
     find_replace.close();
     QApplication::processEvents();
   }
-  CHECK(captured == 68);
+  CHECK(captured == 74);
 }
 
 void ui_style_manager_lists_renames_and_uses_styles() {

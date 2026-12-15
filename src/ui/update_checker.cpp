@@ -236,7 +236,7 @@ QUrl update_manifest_url() {
   if (!override_url.isEmpty()) {
     return QUrl(override_url);
   }
-  return QUrl(QStringLiteral("https://raw.githubusercontent.com/SethRobinson/Patchy/main/latest_version.json"));
+  return QUrl(QStringLiteral("https://api.github.com/repos/cybershenyi/Patchy-Super/releases/latest"));
 }
 
 bool update_version_is_newer(const QString& latest_version, const QString& current_version) {
@@ -297,6 +297,30 @@ UpdateCheckResult inspect_update_manifest(const QByteArray& json, const QString&
   if (parse_error.error != QJsonParseError::NoError || !document.isObject()) {
     result.status = UpdateCheckStatus::InvalidManifest;
     result.detail = parse_error.errorString();
+    return result;
+  }
+
+  const auto release = document.object();
+  if (release.contains("tag_name")) {
+    const auto tag = release.value("tag_name").toString();
+    static const QRegularExpression stable(QStringLiteral(R"(^studio-v([0-9]+\.[0-9]+\.[0-9]+)$)"));
+    const auto version = stable.match(tag).captured(1);
+    const QString page = QString::fromLatin1(kAllReleaseNotesUrl) + "/tag/" + tag;
+    if (version.isEmpty() || release.value("draft").toBool(true) || release.value("prerelease").toBool(true) ||
+        release.value("html_url").toString() != page || !parse_dotted_version(version) ||
+        !parse_dotted_version(current_version)) {
+      result.status = UpdateCheckStatus::InvalidManifest;
+      return result;
+    }
+    result.latest_version = version;
+    result.status = UpdateCheckStatus::NoUpdateAvailable;
+    if (update_version_is_newer(version, current_version)) {
+      result.status = UpdateCheckStatus::UpdateAvailable;
+      result.update = UpdateInfo{platform, version, QUrl(page)};
+      result.update->studio_notes = release.value("body").toString();
+      result.update->studio_date = QDateTime::fromString(release.value("published_at").toString(), Qt::ISODate).date();
+      result.update->appimage_url = QUrl(page);
+    }
     return result;
   }
 
@@ -374,6 +398,7 @@ void start_manifest_request(const QPointer<QObject>& owner_guard, const QUrl& ur
   QNetworkRequest request(url);
   request.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy);
   request.setAttribute(QNetworkRequest::CacheLoadControlAttribute, QNetworkRequest::AlwaysNetwork);
+  request.setRawHeader("User-Agent", "Patchy-Super");
   request.setRawHeader("Cache-Control", "no-cache");
   request.setRawHeader("Pragma", "no-cache");
   request.setTransferTimeout(10000);
@@ -384,7 +409,13 @@ void start_manifest_request(const QPointer<QObject>& owner_guard, const QUrl& ur
                     callback = std::move(callback)]() mutable {
                      UpdateCheckResult result;
                      if (reply->error() == QNetworkReply::NoError) {
-                       result = inspect_update_manifest(reply->readAll(), current_update_platforms(), current_version);
+                       const auto bytes = reply->readAll();
+                       if (!QJsonDocument::fromJson(bytes).object().contains("tag_name") &&
+                           qEnvironmentVariableIsEmpty("PATCHY_UPDATE_MANIFEST_URL")) {
+                         result.status = UpdateCheckStatus::InvalidManifest;
+                       } else {
+                         result = inspect_update_manifest(bytes, current_update_platforms(), current_version);
+                       }
                      } else {
                        result = network_error_result();
                        result.detail = reply->errorString();

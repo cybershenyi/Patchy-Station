@@ -7092,7 +7092,7 @@ bool MainWindow::save_document_as() {
   } else if (is_pdf_extension(extension) && !linked_external_child) {
     // PDF Options answers everything a PDF save asks, the flatten-or-editable question
     // included (docs/pdf.md).
-    const auto choice = prompt_pdf_options(path, /*export_pages*/ false);
+    const auto choice = prompt_pdf_options(/*export_pages*/ false);
     if (!choice.has_value() || !still_saving_same_session()) {
       return false;
     }
@@ -7333,7 +7333,7 @@ void MainWindow::show_cmyk_proof_open_notice(const CmykProofOpenNotice& notice) 
 // (saveOptions/pdfLayerPolicy: "ask" / "flatten" / "editable", also in Preferences)
 // answers without a dialog; the dialog's "Remember this choice" sets it. Returns the
 // choice (true = keep layers editable) or nullopt for Cancel.
-std::optional<MultiPagePdfExportChoice> MainWindow::prompt_pdf_options(const QString& path, bool export_pages) {
+std::optional<MultiPagePdfExportChoice> MainWindow::prompt_pdf_options(bool export_pages) {
   if (!has_active_document()) {
     return std::nullopt;
   }
@@ -7353,6 +7353,14 @@ std::optional<MultiPagePdfExportChoice> MainWindow::prompt_pdf_options(const QSt
   };
   context.original_image_data_available = carries_source(doc);
   context.recognized_text_available = document_has_recognized_text(doc);
+  // Photoshop's limits for the layers a PDF keeps (docs/pdf-photoshop-layers.md, "Writing").
+  if (doc.color_state().bit_depth == BitDepth::Float32) {
+    context.reopen_layers_unavailable = tr("Not available for a 32-bit document: layers for reopening are kept up "
+                                           "to 16 bits, as in Photoshop.");
+  } else if (std::max(doc.width(), doc.height()) > psd::kPhotoshopPdfLayersMaxPixels) {
+    context.reopen_layers_unavailable = tr("Not available for a document over 30000 pixels wide or high, as in "
+                                           "Photoshop.");
+  }
   if (export_pages) {
     context.documents.reserve(sessions_.size());
     for (const auto& candidate : sessions_) {
@@ -7388,7 +7396,12 @@ std::optional<MultiPagePdfExportChoice> MainWindow::prompt_pdf_options(const QSt
   } else if (policy == QStringLiteral("flatten")) {
     context.editable_default = false;
   }
-  context.file_name = QFileInfo(path).fileName();
+  // Missing fonts can be replaced right here, before the save (GitHub issue 831).
+  context.missing_font_count = active_document_missing_font_count();
+  context.resolve_missing_fonts = [this] {
+    show_resolve_missing_fonts_dialog(false);
+    return active_document_missing_font_count();
+  };
   return run_pdf_options_dialog(this, context);
 }
 
@@ -7413,9 +7426,9 @@ std::optional<bool> MainWindow::resolve_pdf_layer_choice(bool for_export, bool a
   box.setText(tr("How should this document's layers be written to the PDF?"));
   box.setInformativeText(
       tr("Keep layers editable: shape layers become paths, text stays real text, and pixel layers "
-         "become images, so the PDF opens as separate pieces in Patchy and other editors. Blend modes, "
-         "adjustment layers, group opacity, layer styles, and pixel masks are flattened into images "
-         "where needed, so the page may not look exactly like the canvas.\n\n"
+         "become images, so the PDF opens as separate pieces in Patchy and other editors. Adjustment "
+         "layers, layer styles, and clipping masks are flattened into images where needed, so the page "
+         "may not look exactly like the canvas.\n\n"
          "Flatten to one image: the page looks exactly like the canvas.\n\n"
          "Either way Patchy writes a copy; the open document keeps its layers and unsaved changes. "
          "Preferences > Saving layered documents as PDF sets a default that skips this question."));
@@ -7657,6 +7670,10 @@ bool MainWindow::save_document_to_path(QString path, std::optional<ImageSaveOpti
                                    .arg(path) +
                                export_notes_suffix);
       if (!property("studioExportSaving").toBool()) fire_theme_event(ThemeSoundEvent::SaveDone);
+      if (!quiet && is_pdf_extension(extension) && effective_image_options.pdf_editable_layers) {
+        // Each layer that became an image, and why (GitHub issue 831).
+        show_pdf_export_notes(this, saved->notices);
+      }
       return true;
     }
     statusBar()->showMessage(
@@ -7732,7 +7749,7 @@ void MainWindow::export_flat_image() {
     std::optional<ImageSaveOptions> image_options;
     if (is_pdf_extension(extension)) {
       // The one PDF Options dialog (docs/pdf.md), like Save As.
-      const auto choice = prompt_pdf_options(path, /*export_pages*/ false);
+      const auto choice = prompt_pdf_options(/*export_pages*/ false);
       if (!choice.has_value()) {
         return;
       }
@@ -7762,7 +7779,32 @@ void MainWindow::export_flat_image() {
       }
     }
     const auto effective_image_options = image_options.value_or(image_save_defaults_for_document());
-    const auto export_notes_suffix = write_recorded_flat_export(path,extension,effective_image_options);
+    QString export_notes_suffix;
+    std::vector<std::string> pdf_export_notes;  // an editable PDF's, for the notes window
+    if (is_photoshop_document_extension(extension)) {
+      psd::DocumentIo::write_flat_rgb8_file(document(), to_filesystem_path(path));
+    } else if (svg_export) {
+      // The same structure-preserving writer as Save As: shape layers export
+      // as real vectors even from the "flat" export flow.
+      std::vector<std::string> svg_notices;
+      std::optional<Document> narrowed;
+      svg::DocumentIo::write_file(document_for_8bit_writer(document(), narrowed), to_filesystem_path(path),
+                                  &svg_notices);
+      export_notes_suffix = export_notes_suffix_for(svg_notices);
+    } else {
+      std::vector<std::string> writer_notices;
+      // The Saving dialog, like Save: the export writes a snapshot on a worker.
+      const Document snapshot = std::as_const(document());
+      run_save_write(path, /*on_worker*/ true, /*show_progress*/ true,
+                     [&snapshot, &path, &extension, &effective_image_options, &writer_notices](SaveProgress& progress) {
+                       const ScopedSaveProgress scope(progress);
+                       write_flat_image_file(snapshot, path, extension, effective_image_options, &writer_notices);
+                     });
+      export_notes_suffix = export_notes_suffix_for(writer_notices);
+      if (is_pdf_extension(extension) && effective_image_options.pdf_editable_layers) {
+        pdf_export_notes = std::move(writer_notices);
+      }
+    }
     offer_browser_download_for_saved_file(path);
     if (!is_photoshop_document_extension(extension) && image_save_options_apply_to_extension(extension)) {
       persist_image_save_defaults(effective_image_options);
@@ -7771,6 +7813,9 @@ void MainWindow::export_flat_image() {
     remember_save_directory_for_path(path);
     finish_file_export(tr("Exported %1").arg(path) + export_notes_suffix,
                        effective_image_options.export_reveal_in_file_explorer, path, /*reveal_is_file*/ true);
+    if (!unattended_automation()) {
+      show_pdf_export_notes(this, pdf_export_notes);
+    }
   } catch (const std::exception& error) {
     show_critical_message(this, tr("Export failed"), translated_file_message(error.what()),
                           QStringLiteral("exportFailedMessageBox"));
@@ -8716,7 +8761,7 @@ void MainWindow::export_multipage_pdf() {
   if (!path.endsWith(QStringLiteral(".pdf"), Qt::CaseInsensitive)) {
     path += QStringLiteral(".pdf");
   }
-  const auto choice = prompt_pdf_options(path, /*export_pages*/ true);
+  const auto choice = prompt_pdf_options(/*export_pages*/ true);
   if (!choice.has_value() || !has_active_document()) {
     return;
   }
@@ -8779,6 +8824,9 @@ void MainWindow::export_multipage_pdf() {
     remember_save_directory_for_path(path);
     finish_file_export(tr("Exported %n page(s) to %1", nullptr, page_count).arg(path) +
                        export_notes_suffix_for(writer_notices));
+    if (write_options.editable_layers && !unattended_automation()) {
+      show_pdf_export_notes(this, writer_notices);
+    }
   } catch (const std::exception& error) {
     show_critical_message(this, tr("Export failed"), translated_file_message(error.what()),
                           QStringLiteral("exportFailedMessageBox"));
@@ -9330,12 +9378,11 @@ void MainWindow::show_update_available(const UpdateInfo& update) {
   }
   dialog.addButton(tr("Not Now"), QDialogButtonBox::RejectRole)->setObjectName(QStringLiteral("updateNotNowButton"));
   auto* skip_check = dialog.checkBox();
-  // The notes of every version since this one (GitHub issue 794) load while the prompt is
-  // open; it never waits for them. The requests belong to the dialog, so closing it first
-  // cancels them and the callback never runs.
-  request_release_notes(&dialog, QStringLiteral(PATCHY_VERSION), update.version,
-                        LocalizationManager::instance().current_language(),
-                        [&dialog](ReleaseNotesResult result) { dialog.set_release_notes(result); });
+  // Show notes from the very release the Download button opens.
+  ReleaseNotesResult notes;
+  notes.loaded = !update.studio_notes.isEmpty();
+  if (notes.loaded) notes.selection.sections.push_back({update.version, update.studio_date, update.studio_notes});
+  dialog.set_release_notes(notes);
 
   exec_dialog(dialog);
   if (install_button != nullptr && dialog.clickedButton() == install_button) {

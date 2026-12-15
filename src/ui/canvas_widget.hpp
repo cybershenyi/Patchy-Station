@@ -276,7 +276,7 @@ public:
   [[nodiscard]] bool rotating_view() const noexcept;
   // True while the view is upright (rotation 0): the axis-aligned fast paths apply.
   [[nodiscard]] bool view_axis_aligned() const noexcept;
-  // In-canvas seamless tiling mode (View > Seamless Tiling in Window): paints wrap
+  // In-canvas seamless tiling mode (View > Seamless Tiling > Seamless Tiling in Window): paints wrap
   // copies of the committed composite around the document so tile seams are visible
   // and update live while painting. Overlays/gizmos and session previews stay on the
   // center tile by design. Per-canvas (per-document) state, default off.
@@ -973,6 +973,26 @@ public:
   }
   // Drops the overlay tiles, so the next paint builds each from the selection and the stroke.
   void clear_selection_brush_tiles_for_testing() { selection_brush_tiles_.clear(); }
+  // The live marching ants of a stroke (GitHub issue 834 follow-up): the selection the stroke
+  // makes so far, as its ants show it (folded up to the last retrace), the retraces finished
+  // on the worker, and the stroke plane's rect (it follows the stroke, never the canvas).
+  [[nodiscard]] QRegion selection_brush_live_region_for_testing() const { return selection_brush_live_region_; }
+  [[nodiscard]] int selection_brush_live_traces_for_testing() const noexcept { return selection_brush_live_traces_; }
+  [[nodiscard]] bool selection_brush_live_outline_shown_for_testing() const noexcept {
+    return selection_brushing_ && selection_brush_live_paths_valid_;
+  }
+  // The live outline shows everything painted so far: no job runs and nothing waits for one.
+  [[nodiscard]] bool selection_brush_live_outline_settled_for_testing() const noexcept {
+    return selection_brushing_ && selection_brush_live_paths_valid_ && !selection_brush_live_in_flight_ &&
+           selection_brush_live_pending_.isEmpty();
+  }
+  [[nodiscard]] QRect selection_brush_stroke_plane_for_testing() const;
+  // A release's outline trace still runs on its worker (the ants on screen are the bridge), and
+  // the traces such jobs installed so far.
+  [[nodiscard]] bool selection_outline_tracing_for_testing() const noexcept { return selection_outline_tracing_; }
+  [[nodiscard]] int selection_outline_background_traces_for_testing() const noexcept {
+    return selection_outline_background_traces_;
+  }
   // Magnetic Lasso options (Photoshop parity): Width = edge search diameter in document px,
   // Edge Contrast = minimum gradient percentage that counts as an edge, Frequency = how
   // eagerly anchors drop while tracing.
@@ -2802,14 +2822,23 @@ private:
   [[nodiscard]] QPoint snapped_rect_delta(QRect source_rect, QPoint raw_delta) const;
   [[nodiscard]] QPoint snapped_marquee_current_point(QPoint anchor, QPoint current) const;
   [[nodiscard]] QPoint snapped_move_delta(QPoint raw_delta) const;
-  [[nodiscard]] MoveSnapResult snapped_move_delta_with_matches(QPoint raw_delta) const;
+  // `exact_only` (Ctrl held, below) keeps `raw_delta` and reports only the lines a
+  // source feature already sits on, so their guides show without any pull.
+  [[nodiscard]] MoveSnapResult snapped_move_delta_with_matches(QPoint raw_delta, bool exact_only = false) const;
+  // Ctrl (Cmd on macOS) held in a Move tool drag turns snapping off for that move
+  // (GitHub issue 843), read from each event's own modifiers; the guides of exact
+  // line-ups still show. Only the Move tool itself: where Ctrl is what makes another
+  // tool's drag a move, it snaps as before.
+  [[nodiscard]] bool move_tool_drag_skips_snap(Qt::KeyboardModifiers modifiers) const noexcept;
   // The scan behind it, shared with the whole-shape drag (docs/alignment.md): both
   // edges and the center of every source rect (document space, at a zero delta)
   // against the snap targets, `exclude_ids` left out. `whole_pixel_delta` rounds
-  // the result for layers; shapes keep the exact landing.
+  // the result for layers; shapes keep the exact landing. `exact_only` matches only
+  // lines at zero distance and returns `raw_delta` unchanged (GitHub issue 843).
   [[nodiscard]] RectSnapResult snapped_rects_delta_with_matches(const std::vector<QRectF>& source_rects,
                                                                 const std::vector<LayerId>& exclude_ids,
-                                                                QPointF raw_delta, bool whole_pixel_delta) const;
+                                                                QPointF raw_delta, bool whole_pixel_delta,
+                                                                bool exact_only = false) const;
   // Alignment-guide overlay bookkeeping (the drag-readout pattern: bounded
   // repaints over the previous and next widget rects, cleared on release).
   [[nodiscard]] QRect move_snap_guides_widget_rect() const;
@@ -3156,8 +3185,9 @@ private:
   // (begin_move_selected_pixels_drag) and any other press the painting tools' layer move.
   // Available only while nothing else owns the press: no selection gesture or trace in
   // progress, no transform session, no Quick Mask, no filter dialog lock, and not on a resize
-  // handle of a committed marquee, which keeps its own grab.
-  [[nodiscard]] bool selection_temporary_move_available(QPoint widget_position) const;
+  // handle of a committed marquee, which keeps its own grab. `ignoring_edit_lock` asks whether
+  // the press would be that Move were there no dialog lock (the lock refuses it, GitHub issue 847).
+  [[nodiscard]] bool selection_temporary_move_available(QPoint widget_position, bool ignoring_edit_lock = false) const;
   [[nodiscard]] bool selection_temporary_move_held(Qt::KeyboardModifiers modifiers) const noexcept;
   void begin_selection_temporary_move(QMouseEvent* event, QPoint document_point);
   void select_paint_layer_at(QPoint document_point);
@@ -3396,10 +3426,10 @@ private:
   // tool, a live polygon's center point): the Move tool's scan of `sources` (the moved
   // shapes' bounds at a zero delta) for the travel `total`, a pinned axis keeping its
   // value, with the matches stored for the alignment-guide overlay. Returns the total
-  // to apply.
+  // to apply; `exact_only` returns `total` and stores only exact line-ups.
   [[nodiscard]] QPointF snap_whole_shape_drag(const std::vector<QRectF>& sources,
                                               const std::vector<LayerId>& exclude_ids, QPointF total, bool pinned_x,
-                                              bool pinned_y);
+                                              bool pinned_y, bool exact_only = false);
   // The tight bounds of one shape group's curves, the source rect of that scan.
   [[nodiscard]] static std::optional<QRectF> shape_group_snap_bounds(const VectorPath& path, int shape_group);
   // Applies the drag at the latest pointer position if mouse moves arrived since the
@@ -3579,6 +3609,15 @@ private:
   [[nodiscard]] QImage selection_brush_tile(QPoint tile_origin, const std::array<QRgb, 256>& colors) const;
   void draw_selection_brush_overlay(QPainter& painter, const QRectF& target_rect, QRect exposed);
   [[nodiscard]] QCursor selection_brush_cursor(SelectionMode mode) const;
+  // The live ants (docs/selection-brush.md, Overlay): a marching-ants tick hands what the stroke
+  // painted since the last retrace to a worker, which folds it into the live region and traces
+  // it for the view; the paint draws those paths, mapped to the current view, instead of the
+  // committed selection's.
+  void schedule_selection_brush_live_outline();
+  void reset_selection_brush_live_outline();
+  [[nodiscard]] std::optional<SelectionOutlineScreenPaths> selection_brush_live_outline_paths() const;
+  void trace_selection_outline_in_background(SelectionOutlineScreenPaths bridge);
+  [[nodiscard]] const SelectionOutlineScreenPaths* selection_outline_bridge() const;
   // Object Selection gesture (canvas_widget_object_select.cpp, docs/ai-selection.md). The
   // drag only draws a plain rectangle outline; the network solves ONCE on release from ONE
   // prompt (the box, or the click point) and the result combines by plain selection
@@ -4341,6 +4380,9 @@ private:
   // keeps the hand cursor, the tool's hover feedback goes, and this returns true. False when
   // the move is the tool's: no Space, a button down, or a lasso trace following the pointer.
   bool space_hand_hover(QMouseEvent* event);
+  // The Space key's first press: it slides a drag's rectangle while one is live, else takes the
+  // Hand. The same with or without a dialog's edit lock (GitHub issue 847).
+  void begin_space_key_hold(Qt::KeyboardModifiers modifiers);
   // The tool's hover highlights and hints (not its cursor), cleared while the Hand has the hover.
   void clear_tool_hover_feedback();
   // Space released: the tool's hover cursor and feedback at the pointer, without a move.
@@ -5015,6 +5057,27 @@ private:
   mutable int selection_brush_tile_builds_{0};
   int selection_brush_tile_patches_{0};
   bool committing_selection_brush_{false};
+  // Live ants during a stroke: the result's display region as far as folded, the document rect
+  // painted since, the stroke the worker's job belongs to, and the traced paths with the
+  // document-to-widget map they were built for.
+  QRegion selection_brush_live_region_;
+  QRect selection_brush_live_pending_;
+  std::uint64_t selection_brush_live_generation_{0};
+  bool selection_brush_live_in_flight_{false};
+  SelectionOutlineScreenPaths selection_brush_live_paths_;
+  QTransform selection_brush_live_paths_map_;
+  QRect selection_brush_live_paths_viewport_;
+  bool selection_brush_live_paths_valid_{false};
+  int selection_brush_live_traces_{0};
+  // A Selection Brush release traces the committed ants on a worker
+  // (trace_selection_outline_in_background): the job is current while selection_outline_tracing_
+  // holds and selection_outline_generation_ (bumped by every outline invalidation or shift) is the
+  // one it started with; the bridge paths are drawn meanwhile.
+  std::uint64_t selection_outline_generation_{0};
+  bool selection_outline_tracing_{false};
+  SelectionOutlineScreenPaths selection_outline_bridge_paths_;
+  QTransform selection_outline_bridge_map_;
+  int selection_outline_background_traces_{0};
   bool object_selecting_{false};
   QPoint object_select_press_widget_{};
   QPoint object_select_release_widget_{};

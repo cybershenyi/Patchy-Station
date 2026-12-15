@@ -26,8 +26,10 @@ struct ImageSaveOptions {
   metadata::MetadataPolicy metadata_policy{metadata::MetadataPolicy::All};
   int jpeg_quality{100};
   // JPEG coding (File > Export for Web, docs/web-export.md; scripts pass `progressive` and
-  // `optimizeCoding`): progressive scans and optimized Huffman tables. Off here, so Save,
-  // Save As and Export Flat Image keep their bytes; the Export for Web dialog turns both on.
+  // `optimizeCoding`): progressive scans and optimized Huffman tables. Off here, so a save
+  // nobody asked for them in keeps its bytes. The JPEG Options dialog (Save As, Export Flat
+  // Image) offers both and persists them as saveOptions/jpegProgressive and
+  // saveOptions/jpegOptimize (default off); the Export for Web dialog keeps its own choice.
   bool jpeg_progressive{false};
   bool jpeg_optimize{false};
   // JPEG: a save that writes EXIF adds an IFD1 thumbnail of the saved image
@@ -52,6 +54,18 @@ struct ImageSaveOptions {
   // nothing is stored, while this struct default stays lossless for scripts and the CLI.
   bool pdf_lossless{true};
   int pdf_jpeg_quality{90};
+  // With pdf_lossless off: JPEG 2000 instead of JPEG on image pages (PdfExportOptions::jpeg2000;
+  // saveOptions/pdfImageCompression).
+  bool pdf_jpeg2000{false};
+  // PDF downsampling target in pixels per inch, 0 for none (PdfExportOptions::downsample_ppi):
+  // from the PDF preset (saveOptions/pdfPreset), or saveOptions/pdfDownsamplePpi for Custom.
+  int pdf_downsample_ppi{0};
+  // PDF: keep the layered document in the file for reopening (PdfExportOptions::photoshop_layers).
+  // Persists as saveOptions/pdfKeepLayersForReopening (default off).
+  bool pdf_photoshop_layers{false};
+  // PDF: the password to open the file, empty for none. Per save, NEVER persisted: no settings
+  // key, recent-file entry or script default holds it.
+  QString pdf_open_password;
   // PDF: a page imported from a PDF and not visibly changed since is written with its
   // original image bytes (PdfExportOptions::keep_original_image_data). Persists as
   // saveOptions/pdfKeepOriginalImages. pdf_original_image_data_available is per save and
@@ -183,6 +197,11 @@ struct ImageSaveOptions {
   int jxl_quality{90};
   bool jxl_lossless{false};
   int jxl_effort{7};
+  // JPEG 2000 (docs/hdr-formats.md): lossless 5/3, the default and every save's bytes before
+  // GitHub issue 845, or lossy 9/7 at jp2_quality 1-100 (jp2::jp2_quality_psnr_db). Persist as
+  // saveOptions/jp2Lossless and saveOptions/jp2Quality; scripts pass `lossless` and `quality`.
+  bool jp2_lossless{true};
+  int jp2_quality{80};
   // AVIF (docs/avif.md): 0-100 on libavif's quality scale, lossless (identity matrix), and
   // encoder speed 0-10 (0 slowest and smallest, 6 avifenc's default). Persist as
   // saveOptions/avifQuality, saveOptions/avifLossless and saveOptions/avifSpeed.

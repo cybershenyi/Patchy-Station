@@ -409,11 +409,12 @@ doc.exportAs("page.pdf", {imageQuality: "high", editableLayers: true});
 
 | Extension | Keys |
 | --- | --- |
-| `.jpg`, `.jpeg` | `quality` (0 to 100), `progressive` and `optimizeCoding` (smaller web files, both off by default), `thumbnail` (the EXIF preview thumbnail, on by default; written when EXIF is kept, and with every `metadata` choice when set to `true` explicitly) |
+| `.jpg`, `.jpeg` | `quality` (0 to 100), `progressive` and `optimizeCoding` (smaller web files; without them, the JPEG Options dialog's choice, off until turned on there), `thumbnail` (the EXIF preview thumbnail, on by default; written when EXIF is kept, and with every `metadata` choice when set to `true` explicitly) |
 | `.webp` | `quality` (0 to 100), `lossless` |
 | `.jxr` | `quality` (1 to 100), `lossless` |
 | `.jxl` | `quality` (1 to 100), `lossless`, `effort` (1 to 9), `animate` (visible top-level layers become frames, top first), `frameDelayMs`, `loopCount` (0 loops forever), `keepEarlierFrames` |
 | `.avif` | `quality` (0 to 100), `lossless`, `speed` (0 to 10, lower is smaller and slower) |
+| `.jp2`, `.j2k`, `.j2c`, `.jpc`, `.jpx`, `.jpf` | `lossless` (on by default), `quality` (1 to 100, default 80; used when `lossless` is `false`) |
 | `.dds` | `compression` (`"auto"`, `"uncompressed"`, `"bc1"`, `"bc3"`, `"bc4"`, `"bc5"`, `"bc7"`), `mipmaps` (`"auto"`, `"on"`, `"off"`). Automatic keeps an opened .dds file's format and otherwise picks BC1 for opaque images and BC3 with transparency. |
 | `.ico`, `.cur` | `sizes` (an array from 16, 24, 32, 48, 64, 128, 256), `resample` (`"auto"`, `"nearest"`, `"smooth"`); `.cur` also `hotspot: {x, y}` |
 | `.bmp` | `encoding` (`"rgba32"`, `"rgb24"`, `"indexed8"`, `"indexed4"`, `"indexed2"`), `paletteMode` (`"exact"`, `"quantize"`, `"paletteFile"`), `palettePath` |
@@ -615,7 +616,7 @@ doc.exportArtboards("out", {format: "png"});
 | `doc.selection.exists` / `doc.selection.bounds` | Whether something is selected, and its box. |
 | `selectAll()` / `deselect()` | The classics. On a layer inside an artboard, All is that artboard. |
 | `selectRect(x, y, w, h)` / `selectEllipse(x, y, w, h)` | Shape selections (sides up to 30000). |
-| `smooth(radius)` / `feather(radius)` | Select > Smooth (whole radius 1 to 500: rounds corners, removes specks and holes) and Select > Feather (0.1 to 1000 px: softens the edge). Nothing happens without a selection. |
+| `smooth(radius)` / `feather(radius)` | Select > Modify > Smooth (whole radius 1 to 500: rounds corners, removes specks and holes) and Select > Modify > Feather (0.1 to 1000 px: softens the edge). Nothing happens without a selection. |
 | `selectColorRange(options)` | Select > Color Range: selects pixels by color with a soft edge. `range` is `"sampled"` (the default: the `"#rrggbb"` colors in `colors`, less those in `subtractColors`), a hue band (`"reds"`, `"yellows"`, `"greens"`, `"cyans"`, `"blues"`, `"magentas"`) or a tone range (`"highlights"`, `"midtones"`, `"shadows"`). Also `fuzziness` (0 to 200, default 40; 0 selects exact matches only), `invert`, `operation` (`"replace"`, `"add"`, `"subtract"`, `"intersect"`) and `sampleAllLayers` (default true). Example, cutting out a white background: `doc.selection.selectColorRange({colors: ["#ffffff"], fuzziness: 30, invert: true})`. |
 | `selectSubject(options?)` | Select > Subject: the main subject from the bundled model, one pass over the merged document (several seconds on the CPU). Options: `operation` (`"replace"`, `"add"`, `"subtract"`, `"intersect"`), `feather`, `antialias`. |
 | `selectBackground(options?)` | Select > Select Background: everything `selectSubject` would not select. Same options. `selectSubject`, `selectBackground` and `layer.removeBackground` also take `sampleAllLayers` (default true; false analyzes the active layer alone). |
@@ -766,6 +767,23 @@ if (patchy.ocr.available) {
   const read = app.activeDocument.activeLayer.recognizeText({layers: "hidden"});
   console.log(read.lines.length + " lines:\n" + read.text);
 }
+```
+
+### Find Matching Font
+
+Ranks the installed fonts (bundled and user-added ones included, each style on its own) by how closely each draws a given text like one line of text in the image. The script passes the text the line shows; Patchy draws it in every font that has all its characters, fits each drawing to the line's ink and compares the two after a slight blur. Works best on clean digital text (screenshots, flat graphics) of five or more characters; photos and decorative lettering match poorly. Nothing is guessed from the image except the comparison itself, and nothing leaves the computer.
+
+| Member | Meaning |
+| --- | --- |
+| `layer.findMatchingFonts(text, options?)` | Compares against the layer rendered on its own. Returns `{matches, fontsTried, fontsSkipped}`: each match is `{family, style, difference, size, pixelSize, tracking}`, best first. `difference` is 0 for an identical drawing; `size` is in points at the document's resolution and `pixelSize` in pixels, from fitting the font's ink to the line's; `tracking` is the letter spacing (a fraction of the size) that matched best. `fontsSkipped` counts fonts missing a character of the text. |
+| `doc.findMatchingFonts(text, options?)` | The same over the image as composited. |
+
+Options: `rect` (`{x, y, width, height}`, the line to compare; default the whole layer or image, so pass the line's box); `count` (1 to 200, default 20); `families` (an array of family names as `app.listFonts()` gives them: only those are compared). An unknown option throws. Throws when the area holds no ink or the text is empty.
+
+```js
+const doc = app.activeDocument;
+const found = doc.findMatchingFonts("Grand Opening", {rect: {x: 40, y: 30, width: 420, height: 60}, count: 5});
+found.matches.forEach(m => console.log(m.family + " " + m.style + ": " + m.difference));
 ```
 
 ### G'MIC filters (patchy.gmic)

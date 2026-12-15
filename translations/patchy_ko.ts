@@ -5855,10 +5855,6 @@ Download only artwork you have permission to use. Continuing downloads, validate
         <translation>이미지 품질:</translation>
     </message>
     <message>
-        <source>Layers are kept as editable objects (paths, text, images). The PDF may not look exactly like the canvas: blend modes, adjustment layers, group opacity, layer styles, and pixel masks have no editable PDF form here and are flattened into images where needed.</source>
-        <translation>레이어를 편집 가능한 개체(패스, 텍스트, 이미지)로 유지합니다. PDF가 캔버스와 완전히 같아 보이지 않을 수 있습니다. 혼합 모드, 조정 레이어, 그룹 불투명도, 레이어 스타일, 픽셀 마스크는 편집 가능한 PDF 개체로 표현할 수 없어 필요한 부분을 이미지로 병합합니다.</translation>
-    </message>
-    <message>
         <source>When a font is missing, export that text as an image instead of substituting a font</source>
         <translation>글꼴이 누락된 경우 글꼴을 대체하는 대신 해당 텍스트를 이미지로 내보냅니다.</translation>
     </message>
@@ -7725,10 +7721,6 @@ Download only artwork you have permission to use. Continuing downloads, validate
     <message>
         <source>Keep layers as editable objects</source>
         <translation>레이어를 편집 가능한 개체로 유지</translation>
-    </message>
-    <message>
-        <source>Shapes and text stay editable; blend modes, adjustment layers, and layer styles flatten to images on each page.</source>
-        <translation>도형과 텍스트는 편집 가능한 상태로 유지됩니다. 혼합 모드, 조정 레이어 및 레이어 스타일이 각 페이지의 이미지에 병합됩니다.</translation>
     </message>
     <message numerus="yes">
         <source>%n page(s) will be written.</source>
@@ -17539,6 +17531,323 @@ Each item&apos;s own View setting still applies.</source>
         <source>Quick Mask Color</source>
         <translation>빠른 마스크 색상</translation>
     </message>
+    <message>
+        <source>Layers are kept as editable objects (paths, text, images). The PDF may not look exactly like the canvas: adjustment layers, layer styles, and clipping masks have no editable PDF form here and are flattened into images where needed.</source>
+        <translation>레이어를 편집 가능한 개체(패스, 텍스트, 이미지)로 유지합니다. PDF가 캔버스와 완전히 같아 보이지 않을 수 있습니다. 조정 레이어, 레이어 스타일, 클리핑 마스크는 편집 가능한 PDF 개체로 표현할 수 없어 필요한 부분을 이미지로 병합합니다.</translation>
+    </message>
+    <message>
+        <source>PDF Export Notes</source>
+        <translation>PDF 내보내기 노트</translation>
+    </message>
+    <message>
+        <source>Export notes go to the status bar from now on. Turn this window back on in Preferences &gt; Application.</source>
+        <translation>이제부터 내보내기 노트는 상태 표시줄에 표시됩니다. 이 창은 환경설정 &gt; 애플리케이션에서 다시 켤 수 있습니다.</translation>
+    </message>
+    <message>
+        <source>layer style</source>
+        <translation>레이어 스타일</translation>
+    </message>
+    <message>
+        <source>fill opacity</source>
+        <translation>칠 불투명도</translation>
+    </message>
+    <message>
+        <source>mask settings</source>
+        <translation>마스크 설정</translation>
+    </message>
+    <message>
+        <source>opacity, blend mode or layer mask</source>
+        <translation>불투명도, 혼합 모드 또는 레이어 마스크</translation>
+    </message>
+    <message>
+        <source>shape features PDF export cannot keep as a path</source>
+        <translation>PDF 내보내기에서 패스로 유지할 수 없는 모양 기능</translation>
+    </message>
+    <message>
+        <source>text features PDF export cannot keep as text</source>
+        <translation>PDF 내보내기에서 텍스트로 유지할 수 없는 텍스트 기능</translation>
+    </message>
+    <message>
+        <source>&apos;%1&apos; was flattened to an image for PDF export (%2)</source>
+        <translation>&apos;%1&apos;이(가) PDF 내보내기를 위해 이미지로 병합되었습니다(%2)</translation>
+    </message>
+    <message>
+        <source>Merged into one flattened image for PDF export (%1): %2</source>
+        <translation>PDF 내보내기를 위해 하나의 병합된 이미지로 합쳐졌습니다(%1): %2</translation>
+    </message>
+    <message>
+        <source>adjustment layers, or blend modes PDF does not have</source>
+        <translation>조정 레이어 또는 PDF에 없는 혼합 모드</translation>
+    </message>
+    <message>
+        <source>clipping mask</source>
+        <translation>클리핑 마스크</translation>
+    </message>
+    <message>
+        <source>Set Temperature and Tint from a color in the image that should be neutral</source>
+        <translation>중립색이어야 하는 이미지의 색에서 온도와 색조를 설정합니다.</translation>
+    </message>
+    <message>
+        <source>Use the older Vibrance and Saturation algorithm (Photoshop 2026 and earlier)</source>
+        <translation>이전 활기 및 채도 알고리즘을 사용합니다(Photoshop 2026 이하).</translation>
+    </message>
+    <message>
+        <source>The PDF could not be finished: Patchy could not read back what it wrote.</source>
+        <translation>PDF를 마무리하지 못했습니다. Patchy가 기록한 내용을 다시 읽을 수 없습니다.</translation>
+    </message>
+    <message>
+        <source>The PDF would pass the size its cross-reference table can address.</source>
+        <translation>PDF가 상호 참조 테이블이 다룰 수 있는 크기를 넘습니다.</translation>
+    </message>
+    <message>
+        <source>Layers for reopening are kept only in a PDF of one page.</source>
+        <translation>다시 열기용 레이어는 한 페이지짜리 PDF에서만 유지됩니다.</translation>
+    </message>
+    <message>
+        <source>Layers for reopening are not kept for a 32-bit document: Photoshop keeps them up to 16 bits.</source>
+        <translation>32비트 문서에서는 다시 열기용 레이어가 유지되지 않습니다. Photoshop은 16비트까지 유지합니다.</translation>
+    </message>
+    <message>
+        <source>Layers for reopening are kept only up to 30000 pixels wide and high, as in Photoshop.</source>
+        <translation>다시 열기용 레이어는 Photoshop과 마찬가지로 너비와 높이가 30000픽셀 이하일 때만 유지됩니다.</translation>
+    </message>
+    <message>
+        <source>High quality print</source>
+        <translation>고품질 인쇄</translation>
+    </message>
+    <message>
+        <source>Smallest file size</source>
+        <translation>최소 파일 크기</translation>
+    </message>
+    <message>
+        <source>Every image at its full resolution, JPEG quality 90.</source>
+        <translation>모든 이미지를 전체 해상도로, JPEG 품질 90.</translation>
+    </message>
+    <message>
+        <source>Images above 300 pixels per inch are reduced to 300, JPEG quality 90.</source>
+        <translation>인치당 300픽셀을 넘는 이미지는 300으로 줄이고, JPEG 품질 90.</translation>
+    </message>
+    <message>
+        <source>Images above 150 pixels per inch are reduced to 150, JPEG quality 75. For email and screens.</source>
+        <translation>인치당 150픽셀을 넘는 이미지는 150으로 줄이고, JPEG 품질 75. 이메일과 화면용.</translation>
+    </message>
+    <message>
+        <source>Keep layers for reopening in Patchy or Photoshop</source>
+        <translation>Patchy 또는 Photoshop에서 다시 열 수 있도록 레이어 유지</translation>
+    </message>
+    <message>
+        <source>Images with more pixels per inch than this on the page are reduced to it. Images at or below it are never enlarged.</source>
+        <translation>페이지에서 인치당 픽셀이 이 값보다 많은 이미지는 이 값으로 줄어듭니다. 이 값 이하인 이미지는 절대 확대되지 않습니다.</translation>
+    </message>
+    <message>
+        <source>Off (full resolution)</source>
+        <translation>끔 (전체 해상도)</translation>
+    </message>
+    <message>
+        <source>%1 pixels per inch</source>
+        <translation>인치당 %1픽셀</translation>
+    </message>
+    <message>
+        <source>Security</source>
+        <translation>보안</translation>
+    </message>
+    <message>
+        <source>Require a password to open the PDF</source>
+        <translation>PDF를 열 때 암호 요구</translation>
+    </message>
+    <message>
+        <source>Password:</source>
+        <translation>암호:</translation>
+    </message>
+    <message>
+        <source>Confirm password:</source>
+        <translation>암호 확인:</translation>
+    </message>
+    <message>
+        <source>The PDF is encrypted with AES-256. Patchy does not keep the password anywhere, and without it nobody can open the file, so keep it somewhere safe.</source>
+        <translation>PDF는 AES-256으로 암호화됩니다. Patchy는 암호를 어디에도 저장하지 않으며, 암호가 없으면 아무도 파일을 열 수 없으니 안전한 곳에 보관하세요.</translation>
+    </message>
+    <message>
+        <source>Available for one page of the whole canvas.</source>
+        <translation>전체 캔버스의 한 페이지에서 사용할 수 있습니다.</translation>
+    </message>
+    <message>
+        <source>Enter the password to open the PDF with.</source>
+        <translation>PDF를 열 때 사용할 암호를 입력하세요.</translation>
+    </message>
+    <message>
+        <source>The two passwords are not the same.</source>
+        <translation>두 암호가 같지 않습니다.</translation>
+    </message>
+    <message>
+        <source>Layers for reopening are kept only in a PDF of one page of the whole canvas, so this PDF has none.</source>
+        <translation>다시 열기용 레이어는 전체 캔버스를 한 페이지로 담은 PDF에서만 유지되므로 이 PDF에는 없습니다.</translation>
+    </message>
+    <message>
+        <source>Choose the compression, quality and downsampling yourself.</source>
+        <translation>압축, 품질, 다운샘플링을 직접 선택합니다.</translation>
+    </message>
+    <message>
+        <source>Lossless (ZIP)</source>
+        <translation>무손실(ZIP)</translation>
+    </message>
+    <message>
+        <source>JPEG 2000</source>
+        <translation>JPEG 2000</translation>
+    </message>
+    <message>
+        <source>JPEG</source>
+        <translation>JPEG</translation>
+    </message>
+    <message>
+        <source>Every pixel is kept exactly. The largest file.</source>
+        <translation>모든 픽셀을 정확히 유지합니다. 파일이 가장 큽니다.</translation>
+    </message>
+    <message>
+        <source>At least as good as JPEG at the same quality and never larger, often much smaller. Slower to save. Used for pages saved as images.</source>
+        <translation>같은 품질의 JPEG만큼 좋고 결코 더 크지 않으며, 대개 훨씬 작습니다. 저장이 더 느립니다. 이미지로 저장되는 페이지에 사용됩니다.</translation>
+    </message>
+    <message>
+        <source>Smaller files for photos and scans; every PDF reader opens it.</source>
+        <translation>사진과 스캔의 파일이 작아집니다. 모든 PDF 리더에서 열립니다.</translation>
+    </message>
+    <message>
+        <source>Low (smallest file)</source>
+        <translation>낮음(가장 작은 파일)</translation>
+    </message>
+    <message>
+        <source>Resolve Missing Fonts...</source>
+        <translation>누락된 글꼴 해결...</translation>
+    </message>
+    <message>
+        <source>Opens Type &gt; Resolve Missing Fonts, to replace each missing font with an installed one before the PDF is saved.</source>
+        <translation>문자 &gt; 누락된 글꼴 해결을 열어 PDF를 저장하기 전에 누락된 각 글꼴을 설치된 글꼴로 바꿉니다.</translation>
+    </message>
+    <message numerus="yes">
+        <source>This document uses %n missing font(s).</source>
+        <translation>
+            <numerusform>이 문서에서 누락된 글꼴 %n개를 사용합니다.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Lower quality makes a smaller file. Pages that keep editable shapes or text use a fixed high JPEG quality for their images.</source>
+        <translation>품질이 낮을수록 파일이 작아집니다. 편집 가능한 모양이나 텍스트를 유지하는 페이지의 이미지는 고정된 높은 JPEG 품질을 사용합니다.</translation>
+    </message>
+    <message>
+        <source>Downsampling:</source>
+        <translation>다운샘플링:</translation>
+    </message>
+    <message>
+        <source>Pages with editable objects store their images as JPEG. JPEG 2000 is used for pages saved as one image.</source>
+        <translation>편집 가능한 개체가 있는 페이지는 이미지를 JPEG로 저장합니다. JPEG 2000은 하나의 이미지로 저장되는 페이지에 사용됩니다.</translation>
+    </message>
+    <message>
+        <source>The PDF was saved. Text in these layers uses a substitute font, so it can look different from the canvas:</source>
+        <translation>PDF를 저장했습니다. 다음 레이어의 텍스트는 대체 글꼴을 사용하므로 캔버스와 다르게 보일 수 있습니다:</translation>
+    </message>
+    <message>
+        <source>To keep that text as it looks on the canvas, replace the fonts with Type &gt; Resolve Missing Fonts, or save again with &quot;When a font is missing, export that text as an image&quot; checked in PDF Options.</source>
+        <translation>텍스트를 캔버스와 같은 모양으로 유지하려면 문자 &gt; 누락된 글꼴 해결로 글꼴을 바꾸거나, PDF 옵션에서 &quot;글꼴이 누락된 경우 해당 텍스트를 이미지로 내보냅니다&quot;를 선택하고 다시 저장하십시오.</translation>
+    </message>
+    <message>
+        <source>%1 %2</source>
+        <comment>font family, then style</comment>
+        <translation>%1 %2</translation>
+    </message>
+    <message>
+        <source>Find Matching Font</source>
+        <translation>일치하는 글꼴 찾기</translation>
+    </message>
+    <message>
+        <source>Type the text the selection shows. Patchy draws it in each installed font and lists the closest ones first.</source>
+        <translation>선택 영역에 보이는 텍스트를 입력하세요. Patchy가 설치된 각 글꼴로 그려 보고 가장 비슷한 글꼴부터 보여 줍니다.</translation>
+    </message>
+    <message>
+        <source>The text in the selection</source>
+        <translation>선택 영역의 텍스트</translation>
+    </message>
+    <message>
+        <source>Read Text</source>
+        <translation>텍스트 읽기</translation>
+    </message>
+    <message>
+        <source>Fill in the text with text recognition</source>
+        <translation>텍스트 인식으로 텍스트 채우기</translation>
+    </message>
+    <message>
+        <source>Text:</source>
+        <translation>텍스트:</translation>
+    </message>
+    <message>
+        <source>Compare all layers</source>
+        <translation>모든 레이어 비교</translation>
+    </message>
+    <message>
+        <source>Find Fonts</source>
+        <translation>글꼴 찾기</translation>
+    </message>
+    <message>
+        <source>Use Font</source>
+        <translation>글꼴 사용</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>정지</translation>
+    </message>
+    <message>
+        <source>Stopped.</source>
+        <translation>중지되었습니다.</translation>
+    </message>
+    <message>
+        <source>Type the text the selection shows.</source>
+        <translation>선택 영역에 보이는 텍스트를 입력하세요.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n fonts compared</source>
+        <translation>
+            <numerusform>글꼴 %n개를 비교했습니다</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>about %1 pt</source>
+        <translation>약 %1pt</translation>
+    </message>
+    <message>
+        <source>No installed font can draw that text.</source>
+        <translation>그 텍스트를 그릴 수 있는 설치된 글꼴이 없습니다.</translation>
+    </message>
+    <message>
+        <source>Reading the text...</source>
+        <translation>텍스트를 읽는 중...</translation>
+    </message>
+    <message>
+        <source>No text was recognized in the selection.</source>
+        <translation>선택 영역에서 텍스트를 인식하지 못했습니다.</translation>
+    </message>
+    <message>
+        <source>Check the text, then press Find Fonts.</source>
+        <translation>텍스트를 확인한 다음 [글꼴 찾기]를 누르세요.</translation>
+    </message>
+    <message>
+        <source>There is nothing in the selection to compare.</source>
+        <translation>선택 영역에 비교할 것이 없습니다.</translation>
+    </message>
+    <message>
+        <source>The selection holds no text to compare: select one line of text.</source>
+        <translation>선택 영역에 비교할 텍스트가 없습니다. 텍스트 한 줄을 선택하세요.</translation>
+    </message>
+    <message>
+        <source>JPEG 2000 Options</source>
+        <translation>JPEG 2000 옵션</translation>
+    </message>
+    <message>
+        <source>Shapes and text stay editable, with opacity, masks and most blend modes. Adjustments, layer styles and clipping masks are saved as matching images.</source>
+        <translation>모양과 텍스트는 불투명도, 마스크, 대부분의 혼합 모드를 유지한 채 편집할 수 있습니다. 조정 레이어, 레이어 스타일, 클리핑 마스크는 같은 모양의 이미지로 저장됩니다.</translation>
+    </message>
+    <message>
+        <source>Patchy and Photoshop reopen the PDF with all its layers. Other PDF programs show only the page, and the file is larger.</source>
+        <translation>Patchy와 Photoshop에서 모든 레이어와 함께 PDF를 다시 열 수 있습니다. 다른 PDF 프로그램에서는 페이지만 보이며 파일이 커집니다.</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -24296,6 +24605,10 @@ Each item&apos;s own View setting still applies.</source>
         <source>Read the release notes of this version and the ones before it</source>
         <translation>이 버전과 이전 버전의 릴리스 노트 읽기</translation>
     </message>
+    <message>
+        <source>List installed typefaces that look like the selected text</source>
+        <translation>선택한 텍스트와 비슷한 설치된 서체 나열</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CompanionMenu</name>
@@ -25736,18 +26049,6 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Edit Layer &amp;Styles...</source>
         <translation>레이어 스타일 편집(&amp;S)...</translation>
-    </message>
-    <message>
-        <source>Copy Layer Style</source>
-        <translation>레이어 스타일 복사</translation>
-    </message>
-    <message>
-        <source>Paste Layer Style</source>
-        <translation>레이어 스타일 붙여넣기</translation>
-    </message>
-    <message>
-        <source>Delete Layer Style</source>
-        <translation>레이어 스타일 삭제</translation>
     </message>
     <message>
         <source>Rasterize</source>
@@ -29865,26 +30166,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>업데이트된 레이어 스타일</translation>
     </message>
     <message>
-        <source>Copied layer style</source>
-        <translation>복사된 레이어 스타일</translation>
-    </message>
-    <message>
-        <source>Paste layer style</source>
-        <translation>레이어 스타일 붙여넣기</translation>
-    </message>
-    <message>
-        <source>Pasted layer style to %1 layer(s)</source>
-        <translation>레이어 스타일을 %1 레이어에 붙여넣었습니다</translation>
-    </message>
-    <message>
-        <source>Delete layer style</source>
-        <translation>레이어 스타일 삭제</translation>
-    </message>
-    <message>
-        <source>Deleted layer style from %1 layer(s)</source>
-        <translation>레이어 %1개에서 레이어 스타일을 삭제했습니다</translation>
-    </message>
-    <message>
         <source>Delete layer</source>
         <translation>레이어 삭제</translation>
     </message>
@@ -29911,10 +30192,6 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Vertical Text</source>
         <translation>세로 텍스트</translation>
-    </message>
-    <message>
-        <source>Layer Style</source>
-        <translation>레이어 스타일</translation>
     </message>
     <message>
         <source>New</source>
@@ -31249,10 +31526,6 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Keep layers as editable objects</source>
         <translation>레이어를 편집 가능한 개체로 유지</translation>
-    </message>
-    <message>
-        <source>Editable objects keep shape layers as paths, text as real text, and pixel layers as images, so the PDF opens as separate pieces; blend modes, adjustments, layer styles, and pixel masks are flattened into images where needed, so the page may not look exactly like the canvas. One flattened image always looks exactly like the canvas.</source>
-        <translation>편집 가능한 개체는 모양 레이어를 경로로, 텍스트를 실제 텍스트로, 픽셀 레이어를 이미지로 유지하므로 PDF가 별도의 조각으로 열립니다. 혼합 모드, 조정, 레이어 스타일 및 픽셀 마스크는 필요한 경우 이미지로 병합되므로 페이지가 캔버스와 정확히 일치하지 않을 수 있습니다. 하나의 평면화된 이미지는 항상 캔버스와 똑같이 보입니다.</translation>
     </message>
     <message>
         <source>Saving layered documents as PDF:</source>
@@ -33431,10 +33704,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>이미지 &gt; 모드 &gt; CMYK 교정으로 열었으므로 JPEG, TIFF 또는 PDF로 저장하면 다시 CMYK로 기록됩니다</translation>
     </message>
     <message>
-        <source>Patchy edits in RGB. This profile sets what CMYK numbers mean in the color picker, the Info panel and CMYK swatches. Image &gt; Mode &gt; CMYK Proof, View &gt; Proof Colors, and CMYK saves and exports also convert colors through it.</source>
-        <translation>Patchy는 RGB로 편집합니다. 이 프로파일은 색상 피커, 정보 패널, CMYK 견본에서 CMYK 값의 의미를 정합니다. 이미지 &gt; 모드 &gt; CMYK 교정, 보기 &gt; 색상 교정, CMYK 저장 및 내보내기도 이 프로파일로 색상을 변환합니다.</translation>
-    </message>
-    <message>
         <source>%1 returns a %2 x %3 pixel image. Only the part over the selection is applied, and the layer keeps its size. Deselect to apply the whole result.</source>
         <translation>%1은(는) %2 x %3 픽셀 이미지를 반환합니다. 선택 영역에 겹치는 부분만 적용되며 레이어 크기는 그대로 유지됩니다. 전체 결과를 적용하려면 선택을 해제하세요.</translation>
     </message>
@@ -33626,10 +33895,6 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Make the selected top-level group an artboard around its content</source>
         <translation>선택한 최상위 그룹을 내용을 감싸는 대지로 만듭니다</translation>
-    </message>
-    <message>
-        <source>Artboard from &amp;Layers</source>
-        <translation>레이어에서 대지(&amp;L)</translation>
     </message>
     <message>
         <source>Put the selected layers on a new artboard around them</source>
@@ -35501,6 +35766,10 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Apply</source>
         <translation>적용</translation>
+    </message>
+    <message>
+        <source>Move: drag to move, Shift+drag keeps it horizontal or vertical, %ALT%+drag duplicates, and %CTRL% held while dragging turns snapping off. %CTRL%+click selects a layer, Shift+click toggles it. %CTRL%+drag selects a rectangle, as does a drag on empty space with Auto-Select on.</source>
+        <translation>이동: 드래그하여 이동하고, Shift+드래그로 수평 또는 수직으로 이동하며, %ALT%+드래그로 복제하며, 드래그 중 %CTRL%를 누르고 있으면 스냅이 꺼집니다. %CTRL%+클릭으로 레이어를 선택하고 Shift+클릭으로 전환합니다. %CTRL%+드래그로 사각형을 선택하며, 자동 선택이 켜져 있으면 빈 곳을 드래그해도 됩니다.</translation>
     </message>
     <message>
         <source>&amp;Target Path</source>
@@ -37391,10 +37660,6 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>&amp;Hide &amp;&amp; Lock</source>
         <translation>숨기기 및 잠금(&amp;H)</translation>
-    </message>
-    <message>
-        <source>Layer &amp;Style</source>
-        <translation>레이어 스타일(&amp;S)</translation>
     </message>
     <message>
         <source>Blending Options...</source>
@@ -39310,10 +39575,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>어떤 장치에서 스크롤했는지 시스템이 알려 주지 않는 환경(Windows, X11, 웹 버전)에서 스크롤을 해석하는 방식입니다. 트랙패드는 모든 방향으로 이동하고 핀치하면 확대/축소합니다. 마우스 휠은 위의 옵션을 따릅니다. 자동 감지가 맞지 않으면 사용하는 장치를 선택하세요. 트랙패드를 선택해도 마우스 휠을 한 칸씩 돌리면 계속 휠로 작동합니다.</translation>
     </message>
     <message>
-        <source>Move: drag to move, Shift+drag keeps it horizontal or vertical, %ALT%+drag duplicates. %CTRL%+click selects a layer, Shift+click toggles it. %CTRL%+drag selects a rectangle, as does a drag on empty space with Auto-Select on.</source>
-        <translation>이동: 드래그하여 이동하고, Shift+드래그로 수평 또는 수직으로 이동하며, %ALT%+드래그로 복제합니다. %CTRL%+클릭으로 레이어를 선택하고 Shift+클릭으로 전환합니다. %CTRL%+드래그로 사각형을 선택하며, 자동 선택이 켜져 있으면 빈 곳을 드래그해도 됩니다.</translation>
-    </message>
-    <message>
         <source>Pen: click to add points, drag for curves. On a path, click a segment to add a point, click a point to delete it, %ALT%+click converts it, %CTRL%+drag selects or moves points.</source>
         <translation>펜: 클릭하여 점을 추가하고 드래그하여 곡선을 만듭니다. 패스의 선분을 클릭하면 점이 추가되고, 점을 클릭하면 삭제됩니다. %ALT%+클릭으로 점을 변환하고, %CTRL%+드래그로 점을 선택하거나 이동합니다.</translation>
     </message>
@@ -39508,18 +39769,6 @@ Baked into images: %1.</source>
         <translation>SVG는 모양 레이어를 벡터로 유지하지만 이 문서에는 SVG가 벡터로 담을 수 없는 콘텐츠가 있으므로 Patchy는 해당 콘텐츠를 이미지에 구운 복사본을 저장합니다. 열려 있는 문서는 레이어와 저장되지 않은 변경 사항을 유지합니다. 모든 내용을 편집 가능한 상태로 유지하려면 대신 Photoshop 문서(.psd)로 저장하세요.
 
 이미지에 적용됨: %1.</translation>
-    </message>
-    <message>
-        <source>Keep layers editable: shape layers become paths, text stays real text, and pixel layers become images, so the PDF opens as separate pieces in Patchy and other editors. Blend modes, adjustment layers, group opacity, layer styles, and pixel masks are flattened into images where needed, so the page may not look exactly like the canvas.
-
-Flatten to one image: the page looks exactly like the canvas.
-
-Either way Patchy writes a copy; the open document keeps its layers and unsaved changes. Preferences &gt; Saving layered documents as PDF sets a default that skips this question.</source>
-        <translation>레이어를 편집 가능하게 유지: 모양 레이어는 경로가 되고, 텍스트는 실제 텍스트로 유지되고, 픽셀 레이어는 이미지가 되므로 PDF가 Patchy 및 기타 편집기에서 별도의 조각으로 열립니다. 혼합 모드, 조정 레이어, 그룹 불투명도, 레이어 스타일 및 픽셀 마스크는 필요한 경우 이미지로 병합되므로 페이지가 캔버스와 정확히 일치하지 않을 수 있습니다.
-
-하나의 이미지로 병합: 페이지가 캔버스와 똑같아 보입니다.
-
-어느 쪽이든 Patchy는 사본을 작성합니다. 열려 있는 문서는 레이어와 저장되지 않은 변경 사항을 유지합니다. 기본 설정 &gt; 레이어가 있는 문서를 PDF로 저장하면 이 질문을 건너뛰는 기본값이 설정됩니다.</translation>
     </message>
     <message>
         <source>OpenRaster keeps layers, groups, opacity and blend modes, but some of this document&apos;s content cannot be stored as it is. Continue saving with it baked into layer pixels or left out? To keep everything editable, also save a Photoshop document (.psd).
@@ -39922,6 +40171,166 @@ Y: %2
     <message>
         <source>Shows the release notes once, the first time a newer version of Patchy starts. Help &gt; What&apos;s New opens them at any time.</source>
         <translation>새 버전의 Patchy를 처음 시작할 때 릴리스 노트를 한 번 표시합니다. 도움말 &gt; 새로운 기능에서 언제든지 열 수 있습니다.</translation>
+    </message>
+    <message>
+        <source>&amp;Modify</source>
+        <translation>수정(&amp;M)</translation>
+    </message>
+    <message>
+        <source>Keep layers editable: shape layers become paths, text stays real text, and pixel layers become images, so the PDF opens as separate pieces in Patchy and other editors. Adjustment layers, layer styles, and clipping masks are flattened into images where needed, so the page may not look exactly like the canvas.
+
+Flatten to one image: the page looks exactly like the canvas.
+
+Either way Patchy writes a copy; the open document keeps its layers and unsaved changes. Preferences &gt; Saving layered documents as PDF sets a default that skips this question.</source>
+        <translation>레이어를 편집 가능하게 유지: 모양 레이어는 경로가 되고, 텍스트는 실제 텍스트로 유지되고, 픽셀 레이어는 이미지가 되므로 PDF가 Patchy 및 기타 편집기에서 별도의 조각으로 열립니다. 조정 레이어, 레이어 스타일 및 클리핑 마스크는 필요한 경우 이미지로 병합되므로 페이지가 캔버스와 정확히 일치하지 않을 수 있습니다.
+
+하나의 이미지로 병합: 페이지가 캔버스와 똑같아 보입니다.
+
+어느 쪽이든 Patchy는 사본을 작성합니다. 열려 있는 문서는 레이어와 저장되지 않은 변경 사항을 유지합니다. 기본 설정 &gt; 레이어가 있는 문서를 PDF로 저장하면 이 질문을 건너뛰는 기본값이 설정됩니다.</translation>
+    </message>
+    <message>
+        <source>Editable objects keep shape layers as paths, text as real text, and pixel layers as images, so the PDF opens as separate pieces; adjustment layers, layer styles, and clipping masks are flattened into images where needed, so the page may not look exactly like the canvas. One flattened image always looks exactly like the canvas.</source>
+        <translation>편집 가능한 개체는 모양 레이어를 경로로, 텍스트를 실제 텍스트로, 픽셀 레이어를 이미지로 유지하므로 PDF가 별도의 조각으로 열립니다. 조정 레이어, 레이어 스타일 및 클리핑 마스크는 필요한 경우 이미지로 병합되므로 페이지가 캔버스와 정확히 일치하지 않을 수 있습니다. 하나의 평면화된 이미지는 항상 캔버스와 똑같이 보입니다.</translation>
+    </message>
+    <message>
+        <source>Show the export notes after saving a PDF with editable layers</source>
+        <translation>편집 가능한 레이어가 있는 PDF를 저장한 후 내보내기 노트 표시</translation>
+    </message>
+    <message>
+        <source>Copy Layer Styles</source>
+        <translation>레이어 스타일 복사</translation>
+    </message>
+    <message>
+        <source>Paste Layer Styles</source>
+        <translation>레이어 스타일 붙여넣기</translation>
+    </message>
+    <message>
+        <source>Delete Layer Styles</source>
+        <translation>레이어 스타일 삭제</translation>
+    </message>
+    <message>
+        <source>Artboard from &amp;Layers...</source>
+        <translation>레이어에서 대지(&amp;L)...</translation>
+    </message>
+    <message>
+        <source>Copy Shape Attributes</source>
+        <translation>모양 속성 복사</translation>
+    </message>
+    <message>
+        <source>Take the active shape&apos;s fill and stroke to put on other shapes</source>
+        <translation>활성 모양의 칠과 획을 다른 모양에 넣을 수 있도록 가져옵니다</translation>
+    </message>
+    <message>
+        <source>Paste Shape Attributes</source>
+        <translation>모양 속성 붙여넣기</translation>
+    </message>
+    <message>
+        <source>Give the selected shapes the copied fill and stroke</source>
+        <translation>선택한 모양에 복사한 칠과 획을 적용합니다</translation>
+    </message>
+    <message>
+        <source>Layer &amp;Styles</source>
+        <translation>레이어 스타일(&amp;S)</translation>
+    </message>
+    <message>
+        <source>Artboard from Layers</source>
+        <translation>레이어에서 대지</translation>
+    </message>
+    <message>
+        <source>Copied layer styles</source>
+        <translation>레이어 스타일을 복사했습니다</translation>
+    </message>
+    <message>
+        <source>Paste layer styles</source>
+        <translation>레이어 스타일 붙여넣기</translation>
+    </message>
+    <message>
+        <source>Pasted layer styles to %1 layer(s)</source>
+        <translation>레이어 스타일을 레이어 %1개에 붙여넣었습니다</translation>
+    </message>
+    <message>
+        <source>Delete layer styles</source>
+        <translation>레이어 스타일 삭제</translation>
+    </message>
+    <message>
+        <source>Deleted layer styles from %1 layer(s)</source>
+        <translation>레이어 %1개에서 레이어 스타일을 삭제했습니다</translation>
+    </message>
+    <message>
+        <source>Select a shape layer to copy its attributes</source>
+        <translation>속성을 복사할 모양 레이어를 선택하세요</translation>
+    </message>
+    <message>
+        <source>Copied the shape attributes of %1</source>
+        <translation>%1의 모양 속성을 복사했습니다</translation>
+    </message>
+    <message>
+        <source>Select the shape layers to paste the attributes on</source>
+        <translation>속성을 붙여넣을 모양 레이어를 선택하세요</translation>
+    </message>
+    <message>
+        <source>The selected shapes already have these attributes</source>
+        <translation>선택한 모양에 이미 이 속성이 있습니다</translation>
+    </message>
+    <message>
+        <source>Paste shape attributes</source>
+        <translation>모양 속성 붙여넣기</translation>
+    </message>
+    <message>
+        <source>Pasted the shape attributes on %1 shape layer(s)</source>
+        <translation>모양 레이어 %1개에 모양 속성을 붙여넣었습니다</translation>
+    </message>
+    <message>
+        <source>Not available for a 32-bit document: layers for reopening are kept up to 16 bits, as in Photoshop.</source>
+        <translation>32비트 문서에서는 사용할 수 없습니다. 다시 열기용 레이어는 Photoshop과 마찬가지로 16비트까지 유지됩니다.</translation>
+    </message>
+    <message>
+        <source>Not available for a document over 30000 pixels wide or high, as in Photoshop.</source>
+        <translation>Photoshop과 마찬가지로 너비나 높이가 30000픽셀을 넘는 문서에서는 사용할 수 없습니다.</translation>
+    </message>
+    <message>
+        <source>Shape Attributes</source>
+        <translation>모양 속성</translation>
+    </message>
+    <message>
+        <source>The notes name text that was saved in a substitute font, which can look different from the canvas. Unchecked, they go to the status bar only.</source>
+        <translation>대체 글꼴로 저장되어 캔버스와 다르게 보일 수 있는 텍스트를 알려 줍니다. 선택하지 않으면 상태 표시줄에만 표시됩니다.</translation>
+    </message>
+    <message>
+        <source>Find Matching Font...</source>
+        <translation>일치하는 글꼴 찾기...</translation>
+    </message>
+    <message>
+        <source>Find Matching Font</source>
+        <translation>일치하는 글꼴 찾기</translation>
+    </message>
+    <message>
+        <source>Select one line of text in the image first, then choose Find Matching Font.</source>
+        <translation>먼저 이미지에서 텍스트 한 줄을 선택한 다음 [일치하는 글꼴 찾기]를 선택하세요.</translation>
+    </message>
+    <message>
+        <source>Type tool font: %1</source>
+        <translation>문자 도구 글꼴: %1</translation>
+    </message>
+    <message>
+        <source>Proof</source>
+        <translation>교정</translation>
+    </message>
+    <message>
+        <source>Seamless Tiling</source>
+        <translation>이음새 없는 타일</translation>
+    </message>
+    <message>
+        <source>Patchy edits in RGB. This profile sets what CMYK numbers mean in the color picker, the Info panel and CMYK swatches. Image &gt; Mode &gt; CMYK Proof, View &gt; Proof &gt; Proof Colors, and CMYK saves and exports also convert colors through it.</source>
+        <translation>Patchy는 RGB로 편집합니다. 이 프로파일은 색상 피커, 정보 패널, CMYK 견본에서 CMYK 값의 의미를 정합니다. 이미지 &gt; 모드 &gt; CMYK 교정, 보기 &gt; 교정 &gt; 색상 교정, CMYK 저장 및 내보내기도 이 프로파일로 색상을 변환합니다.</translation>
+    </message>
+    <message>
+        <source>Delete layer style</source>
+        <translation>레이어 스타일 삭제</translation>
+    </message>
+    <message>
+        <source>Layer Style</source>
+        <translation>레이어 스타일</translation>
     </message>
 </context>
 <context>
@@ -43904,6 +44313,10 @@ Dashed · reference</source>
         <source>%1: the text to find must not be empty.</source>
         <translation>%1: 찾을 텍스트는 비워 둘 수 없습니다.</translation>
     </message>
+    <message>
+        <source>Invalid findMatchingFonts option: %1.</source>
+        <translation>잘못된 findMatchingFonts 옵션: %1.</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::ScriptSaveOptions</name>
@@ -44447,8 +44860,12 @@ Dashed · reference</source>
         <translation>릴리스 노트를 불러올 수 없습니다.</translation>
     </message>
     <message>
-        <source>Never show again</source>
-        <translation>다시 표시하지 않음</translation>
+        <source>These notes show once after each update. Help &gt; What&apos;s New opens them at any time.</source>
+        <translation>이 노트는 업데이트할 때마다 한 번 표시됩니다. 도움말 &gt; 새로운 기능에서 언제든지 열 수 있습니다.</translation>
+    </message>
+    <message>
+        <source>Don&apos;t show What&apos;s New after future updates</source>
+        <translation>이후 업데이트 후에 새로운 기능 표시 안 함</translation>
     </message>
 </context>
 </TS>

@@ -3,10 +3,12 @@
 #include "color/color_management.hpp"
 #include "core/document.hpp"
 #include "formats/pdf_image_writer.hpp"
+#include "formats/pdf_transparency_groups.hpp"
 #include "support/atomic_file_write.hpp"
 
 #include <QFile>
 #include <QPageSize>
+#include <QSize>
 #include <QString>
 
 #include <optional>
@@ -46,9 +48,9 @@ struct PdfExportOptions {
   bool lossless{true};
   // Keep layers as editable objects instead of one flattened image: shape layers become
   // PDF paths, text layers real text with embedded fonts, pixel and smart-object layers
-  // images. What Qt's PDF engine cannot composite per object (blend modes, adjustment
-  // layers, group opacity, raster masks on vectors, layer styles) flattens into an
-  // image chunk with a notice, so the page can look different from the canvas.
+  // images; a blend mode PDF has, a folder's opacity and a layer mask ride a transparency
+  // group (transparency_groups, below). What is left (adjustment layers, layer styles,
+  // blend modes PDF lacks, clipping masks) flattens into an image chunk with a notice.
   bool editable_layers{false};
   // Editable mode only: a text layer whose font is not installed is embedded as its pixels
   // instead of being drawn as real text in a substitute face (the default keeps it text,
@@ -84,6 +86,32 @@ struct PdfExportOptions {
   // and copies it (docs/pdf-searchable-text.md). A page through Qt's engine holds the text
   // it shows as real text instead. Persists as saveOptions/pdfSearchableText.
   bool searchable_text{true};
+  // Editable mode: a layer or folder with a blend mode PDF has, a folder with an opacity
+  // and a layer mask on a shape, text or folder are written as PDF transparency groups
+  // (/BM, /ca, /SMask), so they stay objects (docs/pdf-editable-export.md). Off: the
+  // rules of Qt's engine alone, where each of those flattens into an image. The writer
+  // also falls back to that by itself when its pass over Qt's file refuses the file.
+  bool transparency_groups{true};
+  // Downsampling (docs/pdf.md, "Presets and downsampling"): an image whose resolution on the
+  // page is above this many pixels per inch is resampled down to it (Bicubic), on image pages
+  // and on the images of a page through Qt's engine alike; 0 never resamples, and nothing is
+  // ever upsampled. A page that would be resampled is re-encoded even when
+  // keep_original_image_data could pass it through.
+  int downsample_ppi{0};
+  // Layers for reopening (docs/pdf-photoshop-layers.md, "Writing"): the layered document goes
+  // into the file beside the page in Photoshop's form, so Patchy and Photoshop open the PDF
+  // with its layers. Kept only in a one-page PDF of a whole canvas at 8 or 16 bits up to
+  // 30000 pixels a side (Photoshop's limits); otherwise the PDF is written without it and a
+  // notice says why. Persists as saveOptions/pdfKeepLayersForReopening.
+  bool photoshop_layers{false};
+  // A password to open the document: the finished file is encrypted with AES-256
+  // (formats/pdf_finish.hpp). Empty writes no encryption. Never persisted anywhere.
+  QString open_password{};
+  // With lossless off: image pages (encode_page_image) are JPEG 2000 (/JPXDecode) instead of
+  // JPEG, sized against the JPEG that jpeg_quality would give (jp2::encode_jp2_like_reference:
+  // no larger, at least as faithful where 9/7 can be). Pages through Qt's engine keep its
+  // JPEG. Persists as saveOptions/pdfImageCompression "jpeg2000" (pdf_image_compression_ids).
+  bool jpeg2000{false};
 };
 
 // The "did this page change since import" fingerprint: the size and RGBA bytes of
@@ -111,8 +139,8 @@ struct PdfImageQualityPreset {
 };
 [[nodiscard]] std::span<const PdfImageQualityPreset> pdf_image_quality_presets();
 inline constexpr const char* kDefaultPdfImageQualityId = "high";
-// Sets lossless and jpeg_quality from a preset id; false (options untouched) when the
-// id is unknown.
+// Sets lossless and jpeg_quality from a preset id (and jpeg2000 off: these ids mean JPEG);
+// false (options untouched) when the id is unknown.
 bool apply_pdf_image_quality(const QString& id, PdfExportOptions& options);
 // The preset an option pair corresponds to (lossless wins; else the nearest quality).
 [[nodiscard]] QString pdf_image_quality_id(bool lossless, int jpeg_quality);
@@ -121,6 +149,57 @@ bool apply_pdf_image_quality(const QString& id, PdfExportOptions& options);
 // (and it says "JPEG"); with the new key absent the answer is the default preset.
 [[nodiscard]] QString stored_pdf_image_quality_id();
 void store_pdf_image_quality_id(const QString& id);
+
+// Image compression in PDF Options (docs/pdf.md, "Image compression"): "zip" (lossless
+// Flate), "jpeg" or "jpeg2000", with a level ("high", "medium", "low", the lossy
+// pdf_image_quality_presets ids) for the two lossy ones. Persisted ids, never changed. The
+// level stays in saveOptions/pdfImageQuality ("lossless" for zip), so a build without this
+// choice reads JPEG at the same level; the codec is saveOptions/pdfImageCompression, which
+// only says something when pdfImageQuality holds a level.
+inline constexpr const char* kPdfCompressionZipId = "zip";
+inline constexpr const char* kPdfCompressionJpegId = "jpeg";
+inline constexpr const char* kPdfCompressionJpeg2000Id = "jpeg2000";
+[[nodiscard]] std::span<const char* const> pdf_image_compression_ids();
+// The lossy levels, best first: the lossy pdf_image_quality_presets ids.
+[[nodiscard]] std::span<const char* const> pdf_image_level_ids();
+// Sets lossless, jpeg_quality and jpeg2000 from a compression and a level (the level is
+// ignored for zip); false (options untouched) for an unknown id.
+bool apply_pdf_image_compression(const QString& compression, const QString& level, PdfExportOptions& options);
+// The compression id options stand for, and their level (the nearest one; "high" for zip).
+[[nodiscard]] QString pdf_image_compression_id(const PdfExportOptions& options);
+[[nodiscard]] QString pdf_image_level_id(const PdfExportOptions& options);
+// The stored choice: zip when saveOptions/pdfImageQuality is "lossless" (whatever wrote it),
+// else jpeg2000 when saveOptions/pdfImageCompression says so, else jpeg; the level is the
+// stored quality id, or the default one for zip.
+[[nodiscard]] QString stored_pdf_image_compression_id();
+[[nodiscard]] QString stored_pdf_image_level_id();
+void store_pdf_image_compression(const QString& compression, const QString& level);
+
+// PDF presets (docs/pdf.md, "Presets and downsampling"): each sets a downsampling target and
+// an image-quality preset together. The ids are persisted (saveOptions/pdfPreset) and never
+// change; "custom" (kCustomPdfPresetId) takes the separate choices (saveOptions/pdfImageQuality
+// and saveOptions/pdfDownsamplePpi).
+struct PdfPreset {
+  const char* id;
+  int downsample_ppi;
+  const char* image_quality_id;
+};
+[[nodiscard]] std::span<const PdfPreset> pdf_presets();
+inline constexpr const char* kCustomPdfPresetId = "custom";
+inline constexpr const char* kDefaultPdfPresetId = "print";
+// Sets lossless, jpeg_quality (JPEG, jpeg2000 off) and downsample_ppi from a preset id other than "custom"; false
+// (options untouched) for "custom" or an unknown id.
+bool apply_pdf_preset(const QString& id, PdfExportOptions& options);
+// The stored preset: saveOptions/pdfPreset when it names one; without it "custom" when an
+// older build stored an image quality other than the default (that choice is kept), else
+// the default preset, which writes exactly what those builds wrote by default.
+[[nodiscard]] QString stored_pdf_preset_id();
+void store_pdf_preset_id(const QString& id);
+// The downsampling targets the Custom choice offers, 0 (none) first.
+[[nodiscard]] std::span<const int> pdf_downsample_choices();
+// saveOptions/pdfDownsamplePpi, one of pdf_downsample_choices (0 when unset or not one).
+[[nodiscard]] int stored_pdf_downsample_ppi();
+void store_pdf_downsample_ppi(int ppi);
 
 // Writes a one-page PDF of the document. Flat mode holds the flattened composite
 // (document alpha becomes a PDF /SMask); editable mode walks the layer stack (see
@@ -199,9 +278,12 @@ public:
   // Throws std::runtime_error when the temporary file cannot be created.
   explicit QtPdfOutput(const QString& path);
   [[nodiscard]] QIODevice* device() noexcept { return &file_; }
-  // Call once the painter on device() has ended. Throws std::runtime_error when a write
-  // to the temporary failed or the rename does.
-  void commit(bool merge_text);
+  // Call once the painter on device() has ended. Runs the post-passes on the temporary
+  // (apply_qt_pdf_post_passes) and replaces the destination. Throws std::runtime_error
+  // when a write to the temporary failed or the rename does. False, with the destination
+  // untouched, only when `groups` has groups and the group pass refused the file: export
+  // again without groups.
+  [[nodiscard]] bool commit(bool merge_text, const pdf::TransparencyPlan* groups = nullptr);
 
 private:
   // Declared before file_ so the file closes before the temporary is removed.
@@ -218,12 +300,28 @@ void configure_document_page(QPdfWriter& writer, const Document& document);
 // The editable-layers writer.
 void write_editable_pdf_document_file(const Document& document, const QString& path, const PdfExportOptions& options,
                                       std::vector<std::string>* notices);
+// The transparency groups of one file Qt's engine writes. A layer or folder that needs a
+// blend mode, a group opacity or a soft mask is painted on a page of its own, started
+// through `writer` right after the page it belongs to, and `plan` records which pages
+// those are and how each group is drawn: what QtPdfOutput::commit hands to
+// formats/pdf_transparency_groups.
+struct EditablePdfGroups {
+  QPdfWriter* writer{nullptr};
+  pdf::TransparencyPlan plan{};
+  std::uint32_t next_id{1};
+};
 // The editable walk onto a painter that is already begun on a PDF device: sets the
 // window to the document's pixel grid and draws every layer. One page's worth; the
 // multi-page writer calls it per page.
 // `text_drawn` (optional) is set, never cleared, when a layer went out as real text.
+// `groups` (optional) turns transparency groups on: the call adds the page it draws and
+// the pages of its groups to the plan, and leaves the painter on the last of them. Null
+// keeps to what Qt's engine expresses, flattening the rest.
 void paint_editable_document(QPainter& painter, const Document& document, const PdfExportOptions& options,
-                             std::vector<std::string>* notices, bool* text_drawn = nullptr);
+                             std::vector<std::string>* notices, bool* text_drawn = nullptr,
+                             EditablePdfGroups* groups = nullptr);
+// Adds the notices `notices` does not hold yet (a null `notices` takes none).
+void append_export_notices(std::vector<std::string>* notices, std::vector<std::string> more);
 // True when the document's visible content is exactly one pixel layer (no shape, text,
 // or second layer anywhere): an editable export of it could only ever be one image, so
 // it takes the image writer and its codecs instead of Qt's engine.
@@ -235,11 +333,23 @@ void paint_editable_document(QPainter& painter, const Document& document, const 
                                                const PdfExportOptions& options);
 // The page an unchanged import writes: the source's bytes, page box, /Rotate, and placement.
 [[nodiscard]] pdf::ImagePage source_image_page(const PdfSourcePage& source);
-// The glyph-run merge (formats/pdf_text_merge.hpp) over a file Qt just wrote, so
-// importers see words rather than one object per letter. A file the pass cannot
-// handle is left as written. Run after an editable export that drew text, on the
-// temporary file (QtPdfOutput::commit), never on the destination: it rewrites in place.
-void apply_text_merge_post_pass(const QString& path);
+// How many of the document's pixels fall on an inch of its page (document_page_size, so a
+// page shrunk to the 14400 pt cap counts its pixels as denser).
+[[nodiscard]] double document_page_pixels_per_inch(const Document& document);
+// The pixel size an image of `width` x `height` at `pixels_per_inch` takes once downsampled to
+// `target_ppi`: unchanged when target_ppi is 0 or the image is not above it.
+[[nodiscard]] QSize downsampled_size(int width, int height, double pixels_per_inch, int target_ppi);
+// `image` resampled to `size` (Bicubic, alpha premultiplied while it is filtered), RGBA8888.
+// Safe on a worker thread.
+[[nodiscard]] QImage resampled_page_image(const QImage& image, QSize size);
+// The passes over a file Qt just wrote, on the temporary file (QtPdfOutput::commit), never
+// on the destination: they rewrite in place. With `merge_text`, the glyph-run merge
+// (formats/pdf_text_merge.hpp), so importers see words rather than one object per letter;
+// a file that pass cannot handle is left as written. With `groups`, the pages painted for
+// transparency groups become those groups (formats/pdf_transparency_groups.hpp); false
+// when that pass refuses the file, which is then unusable.
+[[nodiscard]] bool apply_qt_pdf_post_passes(const QString& path, bool merge_text,
+                                            const pdf::TransparencyPlan* groups);
 }  // namespace pdf_detail
 
 }  // namespace patchy::ui

@@ -16,6 +16,7 @@
 
 #include <cstddef>
 #include <functional>
+#include <memory>
 #include <optional>
 #include <string>
 #include <vector>
@@ -166,6 +167,10 @@ struct FilterDialogPreviewSource {
   Rect bounds{};
   FilterSelection selection;
   const FilterRegistry* registry{nullptr};
+  // The same pixels, owned: with it, a reduced preview renders the visible area from the
+  // full-size layer at 100% and above, on a worker that may outlive the call (GitHub issue
+  // 846). Without it the preview stays the reduced proxy at every zoom.
+  std::shared_ptr<const PixelBuffer> shared_pixels{};
 };
 
 // Lets the canvas selection change while request_filter_settings runs (local-028; docs/
@@ -247,9 +252,11 @@ void blend_by_selection_coverage(PixelBuffer& result, const PixelBuffer& origina
 [[nodiscard]] std::optional<SelectiveColorSettings> request_selective_color_settings(
     QWidget* parent, std::function<void(bool, const SelectiveColorSettings&)> preview_changed = {},
     SelectiveColorSettings initial = {});
+// Use Legacy picks the algorithm; the White Balance eyedropper needs the canvas hooks (none
+// disables it) and sets Temperature and Tint from the color the hooks sample.
 [[nodiscard]] std::optional<VibranceSettings> request_vibrance_settings(
     QWidget* parent, std::function<void(bool, const VibranceSettings&)> preview_changed = {},
-    VibranceSettings initial = {});
+    VibranceSettings initial = {}, CurvesDialogHooks hooks = {});
 // Load LUT picks a .cube or .3dl file the user owns (docs/legal-constraints.md); without
 // one the lookup is identity.
 [[nodiscard]] std::optional<ColorLookupSettings> request_color_lookup_settings(

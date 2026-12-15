@@ -810,6 +810,12 @@ void MainWindow::build_menu_bar_actions(ActionBuildContext& ctx) {
     transform_menu->addAction(warp_transform_action);
     warp_transform_action->setMenuRole(QAction::NoRole);
     warp_transform_action_ = warp_transform_action;
+    // The canvas right-click menu's copy (GitHub #842): the same actions, ids and hotkeys.
+    canvas_transform_menu_ = new QMenu(tr("Transform"), this);
+    bind_widget_text(canvas_transform_menu_, QT_TR_NOOP("Transform"));
+    canvas_transform_menu_->setObjectName(QStringLiteral("canvasTransformMenu"));
+    canvas_transform_menu_->menuAction()->setMenuRole(QAction::NoRole);
+    canvas_transform_menu_->addActions(transform_menu->actions());
   }
   create_canvas_session_context_actions();
   edit_menu->addSeparator();
@@ -1236,11 +1242,21 @@ void MainWindow::build_menu_bar_actions(ActionBuildContext& ctx) {
   select_menu->addSeparator();
   select_menu->addAction(grow_selection_action);
   select_menu->addAction(similar_selection_action);
-  select_menu->addAction(expand_selection_action);
-  select_menu->addAction(contract_selection_action);
-  select_menu->addAction(border_selection_action);
-  select_menu->addAction(smooth_selection_action);
-  select_menu->addAction(feather_selection_action);
+  // Expand, Contract, Border, Smooth and Feather share Select > Modify, which keeps the
+  // Select menu short enough for a small screen (GitHub issue 836). Only the menu place
+  // moved: the object names, command ids and keys (Shift+F6 for Feather) stay.
+  auto* select_modify_menu = select_menu->addMenu(QString());
+  select_modify_menu->setObjectName(QStringLiteral("selectModifyMenu"));
+  select_modify_menu->menuAction()->setMenuRole(QAction::NoRole);
+  select_modify_menu->menuAction()->setProperty("patchy.quickMaskBlocked", true);
+  bind_action_text(select_modify_menu->menuAction(), QT_TRANSLATE_NOOP("patchy::ui::MainWindow", "&Modify"));
+  register_document_action(select_modify_menu->menuAction());
+  for (auto* action : {expand_selection_action, contract_selection_action, border_selection_action,
+                       smooth_selection_action, feather_selection_action}) {
+    // A submenu row with a text-heuristic role can be merged into the macOS app menu (issue 29).
+    action->setMenuRole(QAction::NoRole);
+    select_modify_menu->addAction(action);
+  }
   select_menu->addAction(layer_transparency_action);
   save_selection_action_ = add_menu_command(
       select_menu, QT_TRANSLATE_NOOP("patchy::ui::MainWindow", "Save Selection to Alpha Channel..."), "selectSaveSelectionAction",
@@ -1254,24 +1270,33 @@ void MainWindow::build_menu_bar_actions(ActionBuildContext& ctx) {
   select_menu->addSeparator();
   select_menu->addAction(transform_selection_action);
   // Grayed without a selection while the menu is open; the previous state comes back
-  // on hide so a bound hotkey is never left disabled by a stale check.
-  const QList<QAction*> needs_selection_actions{transform_selection_action, smooth_selection_action,
-                                                feather_selection_action};
-  connect(select_menu, &QMenu::aboutToShow, this, [this, needs_selection_actions] {
-    for (auto* action : needs_selection_actions) {
-      action->setProperty("patchy.enabledBeforeMenu", action->isEnabled());
-      action->setEnabled(action->isEnabled() && canvas_ != nullptr && canvas_->has_selection());
-    }
-  });
-  connect(select_menu, &QMenu::aboutToHide, this, [needs_selection_actions] {
-    for (auto* action : needs_selection_actions) {
-      const auto before = action->property("patchy.enabledBeforeMenu");
-      if (before.isValid()) {
-        action->setEnabled(before.toBool());
-        action->setProperty("patchy.enabledBeforeMenu", QVariant());
+  // on hide so a bound hotkey is never left disabled by a stale check. The Modify submenu
+  // does the same for its own two rows: it opens inside the Select menu, so the state the
+  // first of the two saved is the one that comes back, and a later open never saves the
+  // grayed state over it.
+  const std::pair<QMenu*, QList<QAction*>> needs_selection_menus[] = {
+      {select_menu, {transform_selection_action, smooth_selection_action, feather_selection_action}},
+      {select_modify_menu, {smooth_selection_action, feather_selection_action}},
+  };
+  for (const auto& [menu, needs_selection_actions] : needs_selection_menus) {
+    connect(menu, &QMenu::aboutToShow, this, [this, needs_selection_actions = needs_selection_actions] {
+      for (auto* action : needs_selection_actions) {
+        const auto saved = action->property("patchy.enabledBeforeMenu");
+        const bool before = saved.isValid() ? saved.toBool() : action->isEnabled();
+        action->setProperty("patchy.enabledBeforeMenu", before);
+        action->setEnabled(before && canvas_ != nullptr && canvas_->has_selection());
       }
-    }
-  });
+    });
+    connect(menu, &QMenu::aboutToHide, this, [needs_selection_actions = needs_selection_actions] {
+      for (auto* action : needs_selection_actions) {
+        const auto before = action->property("patchy.enabledBeforeMenu");
+        if (before.isValid()) {
+          action->setEnabled(before.toBool());
+          action->setProperty("patchy.enabledBeforeMenu", QVariant());
+        }
+      }
+    });
+  }
   select_menu->addAction(stroke_selection_action);
   select_menu->addAction(remove_object_action);
 
@@ -1337,7 +1362,7 @@ void MainWindow::build_menu_bar_actions(ActionBuildContext& ctx) {
                    "layerArtboardFromGroupAction", "layer.artboard_from_group",
                    QT_TRANSLATE_NOOP("patchy::ui::MainWindow", "Make the selected top-level group an artboard around its content"),
                    [this] { artboard_from_group(); });
-  add_menu_command(layer_new_menu, QT_TRANSLATE_NOOP("patchy::ui::MainWindow", "Artboard from &Layers"),
+  add_menu_command(layer_new_menu, QT_TRANSLATE_NOOP("patchy::ui::MainWindow", "Artboard from &Layers..."),
                    "layerArtboardFromLayersAction", "layer.artboard_from_layers",
                    QT_TRANSLATE_NOOP("patchy::ui::MainWindow", "Put the selected layers on a new artboard around them"),
                    [this] { artboard_from_layers(); });
@@ -1393,9 +1418,9 @@ void MainWindow::build_menu_bar_actions(ActionBuildContext& ctx) {
   auto* edit_adjustment_action = new QAction(tr("&Adjustment Layer Settings..."), layer_menu);
   layer_blending_options_action_ = new QAction(tr("Edit Layer &Styles..."), layer_menu);
   layer_style_presets_action_ = new QAction(tr("Style Presets..."), this);
-  layer_copy_style_action_ = new QAction(tr("Copy Layer Style"), this);
-  layer_paste_style_action_ = new QAction(tr("Paste Layer Style"), this);
-  layer_delete_style_action_ = new QAction(tr("Delete Layer Style"), this);
+  layer_copy_style_action_ = new QAction(tr("Copy Layer Styles"), this);
+  layer_paste_style_action_ = new QAction(tr("Paste Layer Styles"), this);
+  layer_delete_style_action_ = new QAction(tr("Delete Layer Styles"), this);
   layer_rasterize_action_ = new QAction(tr("Rasterize"), this);
   layer_rasterize_layer_style_action_ = new QAction(tr("Rasterize (including layer style)"), this);
   layer_convert_smart_object_action_ = new QAction(tr("Convert to Smart Object"), this);
@@ -1452,6 +1477,20 @@ void MainWindow::build_menu_bar_actions(ActionBuildContext& ctx) {
   connect(layer_shape_appearance_action_, &QAction::triggered, this, [this] { edit_active_shape_appearance(); });
   register_document_action(layer_shape_appearance_action_);
   layer_shape_appearance_action_->setEnabled(false);
+  // The fill and stroke of one shape onto others (#839); the layer context menu's Shape
+  // Attributes submenu holds the same two actions.
+  layer_copy_shape_attributes_action_ = add_menu_command(
+      layer_shape_menu, QT_TRANSLATE_NOOP("patchy::ui::MainWindow", "Copy Shape Attributes"),
+      "layerCopyShapeAttributesAction", "layer.copy_shape_attributes",
+      QT_TRANSLATE_NOOP("patchy::ui::MainWindow", "Take the active shape's fill and stroke to put on other shapes"),
+      [this] { copy_shape_attributes(); });
+  layer_paste_shape_attributes_action_ = add_menu_command(
+      layer_shape_menu, QT_TRANSLATE_NOOP("patchy::ui::MainWindow", "Paste Shape Attributes"),
+      "layerPasteShapeAttributesAction", "layer.paste_shape_attributes",
+      QT_TRANSLATE_NOOP("patchy::ui::MainWindow", "Give the selected shapes the copied fill and stroke"),
+      [this] { paste_shape_attributes(); });
+  layer_copy_shape_attributes_action_->setEnabled(false);
+  layer_paste_shape_attributes_action_->setEnabled(false);
   layer_shape_menu->addSeparator();
   path_simplify_action_ = layer_shape_menu->addAction(tr("Simplify Path..."));
   path_simplify_action_->setObjectName(QStringLiteral("pathSimplifyAction"));
@@ -1662,6 +1701,14 @@ void MainWindow::build_menu_bar_actions(ActionBuildContext& ctx) {
   layer_rotate_flip_menu->addSeparator();
   auto* flip_h_action = layer_rotate_flip_menu->addAction(tr("Flip Layer &Horizontal"));
   auto* flip_v_action = layer_rotate_flip_menu->addAction(tr("Flip Layer &Vertical"));
+  // The canvas right-click menu's copy (GitHub #842): the same actions, ids and hotkeys.
+  canvas_rotate_flip_menu_ = new QMenu(tr("Ro&tate && Flip"), this);
+  canvas_rotate_flip_menu_->setObjectName(QStringLiteral("canvasRotateFlipMenu"));
+  bind_action_text(canvas_rotate_flip_menu_->menuAction(),
+                   QT_TRANSLATE_NOOP("patchy::ui::MainWindow", "Ro&tate && Flip"));
+  canvas_rotate_flip_menu_->menuAction()->setIcon(simple_icon(QStringLiteral("rotate")));
+  canvas_rotate_flip_menu_->menuAction()->setMenuRole(QAction::NoRole);
+  canvas_rotate_flip_menu_->addActions(layer_rotate_flip_menu->actions());
   // Align / Distribute nest under Arrange: the Layer menu keeps its 21-row
   // cap (ui_main_window_renders_color_controls). The Move tool's options-bar
   // buttons wrap these same QActions (docs/alignment.md).
@@ -2099,15 +2146,17 @@ void MainWindow::build_menu_bar_actions(ActionBuildContext& ctx) {
   // layer context menu and the styles button.
   addAction(layer_blending_options_action_);
   addAction(layer_style_presets_action_);
-  auto* layer_style_menu = new QMenu(tr("Layer &Style"), layer_menu);
+  auto* layer_style_menu = new QMenu(tr("Layer &Styles"), layer_menu);
   layer_style_menu->setObjectName(QStringLiteral("layerStyleMenu"));
-  bind_action_text(layer_style_menu->menuAction(), QT_TRANSLATE_NOOP("patchy::ui::MainWindow", "Layer &Style"));
+  bind_action_text(layer_style_menu->menuAction(), QT_TRANSLATE_NOOP("patchy::ui::MainWindow", "Layer &Styles"));
   const auto add_style_page = [this, layer_style_menu](const char* text, const char* object_name,
                                                        std::optional<LayerStyleEffect> effect) {
     auto* action = layer_style_menu->addAction(QString());
     action->setObjectName(QLatin1String(object_name));
     bind_action_text(action, text);
     action->setMenuRole(QAction::NoRole);
+    // The fx badge menu builds its own entries from these (#841).
+    action->setProperty(kLayerStylePageEffectProperty, effect.has_value() ? static_cast<int>(*effect) : -1);
     connect(action, &QAction::triggered, this, [this, effect] { edit_active_layer_style(effect); });
     layer_menu_style_page_actions_.push_back(action);
   };
@@ -2977,6 +3026,13 @@ void MainWindow::build_menu_bar_actions(ActionBuildContext& ctx) {
     register_document_action(action);
   }
 
+  // Share the submenu actions, including shortcuts, translation and enabled state.
+  filter_menu->addSeparator();
+  for (const auto* id : {"patchy.filters.gaussian_blur", "patchy.filters.add_noise", "patchy.filters.unsharp_mask"}) {
+    if (auto* action = filter_menu->findChild<QAction*>(filter_action_object_name(QString::fromLatin1(id))))
+      filter_menu->addAction(action);
+  }
+
 #ifdef Q_OS_WIN
   // These two repeat the plug-in that ran last: a plug-in never previews on the canvas, so
   // "apply, look, undo, adjust" is the loop and they keep it short. Neither has a default
@@ -3107,14 +3163,23 @@ void MainWindow::build_menu_bar_actions(ActionBuildContext& ctx) {
   view_menu->addSeparator();
   // Views of the canvas through the working CMYK profile (docs/cmyk.md). Application-wide
   // and deliberately not remembered: a forgotten proof view would make every document
-  // look dull on the next start.
-  view_proof_colors_action_ = view_menu->addAction(tr("Proof Colors"));
+  // look dull on the next start. The two share View > Proof, which keeps the View menu
+  // short enough for a small screen (GitHub issue 827 follow-up); only the menu place
+  // moved, never an id.
+  auto* proof_menu = view_menu->addMenu(QString());
+  proof_menu->setObjectName(QStringLiteral("viewProofMenu"));
+  proof_menu->menuAction()->setMenuRole(QAction::NoRole);
+  bind_action_text(proof_menu->menuAction(), QT_TR_NOOP("Proof"));
+  register_document_action(proof_menu->menuAction());
+  view_proof_colors_action_ = proof_menu->addAction(tr("Proof Colors"));
   view_proof_colors_action_->setObjectName(QStringLiteral("viewProofColorsAction"));
+  view_proof_colors_action_->setMenuRole(QAction::NoRole);
   view_proof_colors_action_->setCheckable(true);
   register_hotkey(view_proof_colors_action_, "view.proof_colors");
   connect(view_proof_colors_action_, &QAction::toggled, this, [this] { refresh_proof_display(); });
-  view_gamut_warning_action_ = view_menu->addAction(tr("Gamut Warning"));
+  view_gamut_warning_action_ = proof_menu->addAction(tr("Gamut Warning"));
   view_gamut_warning_action_->setObjectName(QStringLiteral("viewGamutWarningAction"));
+  view_gamut_warning_action_->setMenuRole(QAction::NoRole);
   view_gamut_warning_action_->setCheckable(true);
   register_hotkey(view_gamut_warning_action_, "view.gamut_warning");
   connect(view_gamut_warning_action_, &QAction::toggled, this, [this] { refresh_proof_display(); });
@@ -3192,14 +3257,23 @@ void MainWindow::build_menu_bar_actions(ActionBuildContext& ctx) {
   auto* clear_selected_guides_action = guides_menu->addAction(tr("Clear Selected Guides"));
   auto* clear_guides_action = guides_menu->addAction(tr("Clear Guides"));
   view_menu->addSeparator();
-  auto* tile_preview_action = view_menu->addAction(tr("Seamless &Tile Preview"));
+  // The two seamless tiling views share View > Seamless Tiling (GitHub issue 827 follow-up:
+  // the View menu has to fit a small screen); only the menu place moved, never an id.
+  auto* seamless_menu = view_menu->addMenu(QString());
+  seamless_menu->setObjectName(QStringLiteral("viewSeamlessTilingMenu"));
+  seamless_menu->menuAction()->setMenuRole(QAction::NoRole);
+  bind_action_text(seamless_menu->menuAction(), QT_TR_NOOP("Seamless Tiling"));
+  register_document_action(seamless_menu->menuAction());
+  auto* tile_preview_action = seamless_menu->addAction(tr("Seamless &Tile Preview"));
   tile_preview_action->setObjectName(QStringLiteral("viewTilePreviewAction"));
+  tile_preview_action->setMenuRole(QAction::NoRole);
   tile_preview_action->setCheckable(true);
   register_hotkey(tile_preview_action, "view.tile_preview");
   connect(tile_preview_action, &QAction::toggled, this,
           [this, tile_preview_action](bool checked) { set_tile_preview_visible(checked, tile_preview_action); });
-  tiling_mode_action_ = view_menu->addAction(tr("Seamless Tiling in &Window"));
+  tiling_mode_action_ = seamless_menu->addAction(tr("Seamless Tiling in &Window"));
   tiling_mode_action_->setObjectName(QStringLiteral("viewTilingModeAction"));
+  tiling_mode_action_->setMenuRole(QAction::NoRole);
   tiling_mode_action_->setCheckable(true);
   tiling_mode_action_->setStatusTip(tr("Repeat the document around itself in the window so tile seams are visible while painting"));
   bind_translated_status_tip(

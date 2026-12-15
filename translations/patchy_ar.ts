@@ -9945,10 +9945,6 @@ Download only artwork you have permission to use. Continuing downloads, validate
         <translation>صفحات ألواح الرسم والمجموعات تأخذ كل منها حجمها الخاص؛ والمجموعات المخفية صفحات أيضا.</translation>
     </message>
     <message>
-        <source>Layers are kept as editable objects (paths, text, images). The PDF may not look exactly like the canvas: blend modes, adjustment layers, group opacity, layer styles, and pixel masks have no editable PDF form here and are flattened into images where needed.</source>
-        <translation>تبقى الطبقات كائنات قابلة للتحرير (مسارات ونص وصور). قد لا يطابق ملف PDF مظهر لوحة الرسم تماما: أوضاع المزج وطبقات الضبط وعتامة المجموعة وأنماط الطبقة وأقنعة البكسل ليس لها هنا شكل PDF قابل للتحرير، فيتم تسطيحها إلى صور عند الحاجة.</translation>
-    </message>
-    <message>
         <source>When a font is missing, export that text as an image instead of substituting a font</source>
         <translation>عند فقدان خط، تصدير ذلك النص كصورة بدلا من استخدام خط بديل</translation>
     </message>
@@ -12905,10 +12901,6 @@ Download only artwork you have permission to use. Continuing downloads, validate
     <message>
         <source>Keep layers as editable objects</source>
         <translation>إبقاء الطبقات ككائنات قابلة للتحرير</translation>
-    </message>
-    <message>
-        <source>Shapes and text stay editable; blend modes, adjustment layers, and layer styles flatten to images on each page.</source>
-        <translation>تبقى الأشكال والنصوص قابلة للتحرير؛ أما أوضاع المزج وطبقات الضبط وأنماط الطبقة فتسطّح إلى صور في كل صفحة.</translation>
     </message>
     <message numerus="yes">
         <source>%n page(s) will be written.</source>
@@ -17838,6 +17830,333 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Quick Mask Color</source>
         <translation>لون القناع السريع</translation>
+    </message>
+    <message>
+        <source>Layers are kept as editable objects (paths, text, images). The PDF may not look exactly like the canvas: adjustment layers, layer styles, and clipping masks have no editable PDF form here and are flattened into images where needed.</source>
+        <translation>تبقى الطبقات كائنات قابلة للتحرير (مسارات ونص وصور). قد لا يطابق ملف PDF مظهر لوحة الرسم تماما: طبقات الضبط وأنماط الطبقة وأقنعة القطع ليس لها هنا شكل PDF قابل للتحرير، فيتم تسطيحها إلى صور عند الحاجة.</translation>
+    </message>
+    <message>
+        <source>PDF Export Notes</source>
+        <translation>ملاحظات تصدير PDF</translation>
+    </message>
+    <message>
+        <source>Export notes go to the status bar from now on. Turn this window back on in Preferences &gt; Application.</source>
+        <translation>ستظهر ملاحظات التصدير في شريط الحالة من الآن فصاعدا. يمكن إعادة تفعيل هذه النافذة من التفضيلات &gt; التطبيق.</translation>
+    </message>
+    <message>
+        <source>layer style</source>
+        <translation>نمط الطبقة</translation>
+    </message>
+    <message>
+        <source>fill opacity</source>
+        <translation>عتامة التعبئة</translation>
+    </message>
+    <message>
+        <source>mask settings</source>
+        <translation>إعدادات القناع</translation>
+    </message>
+    <message>
+        <source>opacity, blend mode or layer mask</source>
+        <translation>العتامة أو وضع المزج أو قناع الطبقة</translation>
+    </message>
+    <message>
+        <source>shape features PDF export cannot keep as a path</source>
+        <translation>خصائص شكل لا يستطيع تصدير PDF إبقاءها كمسار</translation>
+    </message>
+    <message>
+        <source>text features PDF export cannot keep as text</source>
+        <translation>خصائص نص لا يستطيع تصدير PDF إبقاءها كنص</translation>
+    </message>
+    <message>
+        <source>&apos;%1&apos; was flattened to an image for PDF export (%2)</source>
+        <translation>تم تسطيح «%1» إلى صورة عند تصدير PDF (%2)</translation>
+    </message>
+    <message>
+        <source>Merged into one flattened image for PDF export (%1): %2</source>
+        <translation>تم الدمج في صورة مسطحة واحدة عند تصدير PDF (%1): %2</translation>
+    </message>
+    <message>
+        <source>adjustment layers, or blend modes PDF does not have</source>
+        <translation>طبقات الضبط، أو أوضاع مزج غير موجودة في PDF</translation>
+    </message>
+    <message>
+        <source>clipping mask</source>
+        <translation>قناع قطع</translation>
+    </message>
+    <message>
+        <source>Set Temperature and Tint from a color in the image that should be neutral</source>
+        <translation>اضبط درجة الحرارة والصبغة الثانوية من لون في الصورة يجب أن يكون محايدًا</translation>
+    </message>
+    <message>
+        <source>Use the older Vibrance and Saturation algorithm (Photoshop 2026 and earlier)</source>
+        <translation>استخدام خوارزمية الحيوية والتشبع الأقدم (Photoshop 2026 وما قبله)</translation>
+    </message>
+    <message>
+        <source>The PDF could not be finished: Patchy could not read back what it wrote.</source>
+        <translation>تعذّر إكمال ملف PDF: لم يتمكن Patchy من قراءة ما كتبه.</translation>
+    </message>
+    <message>
+        <source>The PDF would pass the size its cross-reference table can address.</source>
+        <translation>سيتجاوز ملف PDF الحجم الذي يمكن لجدول الإسناد الترافقي معالجته.</translation>
+    </message>
+    <message>
+        <source>Layers for reopening are kept only in a PDF of one page.</source>
+        <translation>لا تُحفظ الطبقات لإعادة الفتح إلا في ملف PDF من صفحة واحدة.</translation>
+    </message>
+    <message>
+        <source>Layers for reopening are not kept for a 32-bit document: Photoshop keeps them up to 16 bits.</source>
+        <translation>لا تُحفظ الطبقات لإعادة الفتح في مستند 32 بت: يحفظها Photoshop حتى 16 بت.</translation>
+    </message>
+    <message>
+        <source>Layers for reopening are kept only up to 30000 pixels wide and high, as in Photoshop.</source>
+        <translation>لا تُحفظ الطبقات لإعادة الفتح إلا حتى 30000 بكسل عرضًا وارتفاعًا، كما في Photoshop.</translation>
+    </message>
+    <message>
+        <source>High quality print</source>
+        <translation>طباعة عالية الجودة</translation>
+    </message>
+    <message>
+        <source>Smallest file size</source>
+        <translation>أصغر حجم ملف</translation>
+    </message>
+    <message>
+        <source>Every image at its full resolution, JPEG quality 90.</source>
+        <translation>كل صورة بدقتها الكاملة، جودة JPEG 90.</translation>
+    </message>
+    <message>
+        <source>Images above 300 pixels per inch are reduced to 300, JPEG quality 90.</source>
+        <translation>تُخفَّض الصور التي تتجاوز 300 بكسل لكل بوصة إلى 300، جودة JPEG 90.</translation>
+    </message>
+    <message>
+        <source>Images above 150 pixels per inch are reduced to 150, JPEG quality 75. For email and screens.</source>
+        <translation>تُخفَّض الصور التي تتجاوز 150 بكسل لكل بوصة إلى 150، جودة JPEG 75. للبريد الإلكتروني والشاشات.</translation>
+    </message>
+    <message>
+        <source>Keep layers for reopening in Patchy or Photoshop</source>
+        <translation>الاحتفاظ بالطبقات لإعادة الفتح في Patchy أو Photoshop</translation>
+    </message>
+    <message>
+        <source>Images with more pixels per inch than this on the page are reduced to it. Images at or below it are never enlarged.</source>
+        <translation>تُخفَّض الصور التي تزيد بكسلاتها لكل بوصة على الصفحة عن هذه القيمة إليها. لا تُكبَّر أبدًا الصور التي تساويها أو تقل عنها.</translation>
+    </message>
+    <message>
+        <source>Off (full resolution)</source>
+        <translation>إيقاف (الدقة الكاملة)</translation>
+    </message>
+    <message>
+        <source>%1 pixels per inch</source>
+        <translation>%1 بكسل لكل بوصة</translation>
+    </message>
+    <message>
+        <source>Security</source>
+        <translation>الأمان</translation>
+    </message>
+    <message>
+        <source>Require a password to open the PDF</source>
+        <translation>طلب كلمة مرور لفتح ملف PDF</translation>
+    </message>
+    <message>
+        <source>Password:</source>
+        <translation>كلمة المرور:</translation>
+    </message>
+    <message>
+        <source>Confirm password:</source>
+        <translation>تأكيد كلمة المرور:</translation>
+    </message>
+    <message>
+        <source>The PDF is encrypted with AES-256. Patchy does not keep the password anywhere, and without it nobody can open the file, so keep it somewhere safe.</source>
+        <translation>يُشفَّر ملف PDF بمعيار AES-256. لا يحتفظ Patchy بكلمة المرور في أي مكان، ودونها لا يمكن لأحد فتح الملف، لذا احفظها في مكان آمن.</translation>
+    </message>
+    <message>
+        <source>Available for one page of the whole canvas.</source>
+        <translation>متاح لصفحة واحدة من اللوحة كاملة.</translation>
+    </message>
+    <message>
+        <source>Enter the password to open the PDF with.</source>
+        <translation>أدخل كلمة المرور التي سيُفتح بها ملف PDF.</translation>
+    </message>
+    <message>
+        <source>The two passwords are not the same.</source>
+        <translation>كلمتا المرور غير متطابقتين.</translation>
+    </message>
+    <message>
+        <source>Layers for reopening are kept only in a PDF of one page of the whole canvas, so this PDF has none.</source>
+        <translation>لا تُحفظ الطبقات لإعادة الفتح إلا في ملف PDF من صفحة واحدة للوحة كاملة، لذا لا يحتوي هذا الملف عليها.</translation>
+    </message>
+    <message>
+        <source>Choose the compression, quality and downsampling yourself.</source>
+        <translation>اختر الضغط والجودة وتقليل الدقة بنفسك.</translation>
+    </message>
+    <message>
+        <source>Lossless (ZIP)</source>
+        <translation>بلا فقد (ZIP)</translation>
+    </message>
+    <message>
+        <source>JPEG 2000</source>
+        <translation>JPEG 2000</translation>
+    </message>
+    <message>
+        <source>JPEG</source>
+        <translation>JPEG</translation>
+    </message>
+    <message>
+        <source>Every pixel is kept exactly. The largest file.</source>
+        <translation>يُحفظ كل بكسل كما هو تماما. أكبر ملف.</translation>
+    </message>
+    <message>
+        <source>At least as good as JPEG at the same quality and never larger, often much smaller. Slower to save. Used for pages saved as images.</source>
+        <translation>جيد على الأقل مثل JPEG بالجودة نفسها ولا يكون أكبر أبدا، وغالبا أصغر بكثير. الحفظ أبطأ. يُستخدم للصفحات المحفوظة كصور.</translation>
+    </message>
+    <message>
+        <source>Smaller files for photos and scans; every PDF reader opens it.</source>
+        <translation>ملفات أصغر للصور الفوتوغرافية والمستندات الممسوحة؛ يفتحه كل قارئ PDF.</translation>
+    </message>
+    <message>
+        <source>Low (smallest file)</source>
+        <translation>منخفضة (أصغر ملف)</translation>
+    </message>
+    <message>
+        <source>Resolve Missing Fonts...</source>
+        <translation>معالجة الخطوط المفقودة...</translation>
+    </message>
+    <message>
+        <source>Opens Type &gt; Resolve Missing Fonts, to replace each missing font with an installed one before the PDF is saved.</source>
+        <translation>يفتح نص &gt; معالجة الخطوط المفقودة، لاستبدال كل خط مفقود بخط مثبت قبل حفظ ملف PDF.</translation>
+    </message>
+    <message numerus="yes">
+        <source>This document uses %n missing font(s).</source>
+        <translation>
+            <numerusform>لا يستخدم هذا المستند أي خط مفقود (%n).</numerusform>
+            <numerusform>يستخدم هذا المستند خطا مفقودا واحدا (%n).</numerusform>
+            <numerusform>يستخدم هذا المستند خطين مفقودين (%n).</numerusform>
+            <numerusform>يستخدم هذا المستند %n خطوط مفقودة.</numerusform>
+            <numerusform>يستخدم هذا المستند %n خطا مفقودا.</numerusform>
+            <numerusform>يستخدم هذا المستند %n خط مفقود.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Lower quality makes a smaller file. Pages that keep editable shapes or text use a fixed high JPEG quality for their images.</source>
+        <translation>الجودة الأقل تعطي ملفا أصغر. تستخدم الصفحات التي تحتفظ بأشكال أو نصوص قابلة للتحرير جودة JPEG عالية ثابتة لصورها.</translation>
+    </message>
+    <message>
+        <source>Downsampling:</source>
+        <translation>تقليل الدقة:</translation>
+    </message>
+    <message>
+        <source>Pages with editable objects store their images as JPEG. JPEG 2000 is used for pages saved as one image.</source>
+        <translation>تخزن الصفحات ذات الكائنات القابلة للتحرير صورها بتنسيق JPEG. يُستخدم JPEG 2000 للصفحات المحفوظة كصورة واحدة.</translation>
+    </message>
+    <message>
+        <source>The PDF was saved. Text in these layers uses a substitute font, so it can look different from the canvas:</source>
+        <translation>تم حفظ ملف PDF. يستخدم النص في هذه الطبقات خطا بديلا، لذا قد يبدو مختلفا عن اللوحة:</translation>
+    </message>
+    <message>
+        <source>To keep that text as it looks on the canvas, replace the fonts with Type &gt; Resolve Missing Fonts, or save again with &quot;When a font is missing, export that text as an image&quot; checked in PDF Options.</source>
+        <translation>لإبقاء هذا النص كما يبدو على اللوحة، استبدل الخطوط عبر نص &gt; معالجة الخطوط المفقودة، أو احفظ مرة أخرى مع تحديد «عند فقدان خط، تصدير ذلك النص كصورة» في خيارات PDF.</translation>
+    </message>
+    <message>
+        <source>%1 %2</source>
+        <comment>font family, then style</comment>
+        <translation>%1 %2</translation>
+    </message>
+    <message>
+        <source>Find Matching Font</source>
+        <translation>البحث عن خط مطابق</translation>
+    </message>
+    <message>
+        <source>Type the text the selection shows. Patchy draws it in each installed font and lists the closest ones first.</source>
+        <translation>اكتب النص الظاهر في التحديد. يرسمه Patchy بكل خط مثبت ويعرض الأقرب أولاً.</translation>
+    </message>
+    <message>
+        <source>The text in the selection</source>
+        <translation>النص الموجود في التحديد</translation>
+    </message>
+    <message>
+        <source>Read Text</source>
+        <translation>قراءة النص</translation>
+    </message>
+    <message>
+        <source>Fill in the text with text recognition</source>
+        <translation>ملء النص باستخدام التعرف على النص</translation>
+    </message>
+    <message>
+        <source>Text:</source>
+        <translation>النص:</translation>
+    </message>
+    <message>
+        <source>Compare all layers</source>
+        <translation>مقارنة كل الطبقات</translation>
+    </message>
+    <message>
+        <source>Find Fonts</source>
+        <translation>البحث عن الخطوط</translation>
+    </message>
+    <message>
+        <source>Use Font</source>
+        <translation>استخدام الخط</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>إيقاف</translation>
+    </message>
+    <message>
+        <source>Stopped.</source>
+        <translation>تم الإيقاف.</translation>
+    </message>
+    <message>
+        <source>Type the text the selection shows.</source>
+        <translation>اكتب النص الظاهر في التحديد.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n fonts compared</source>
+        <translation>
+            <numerusform>لم تتم مقارنة أي خط</numerusform>
+            <numerusform>تمت مقارنة خط واحد</numerusform>
+            <numerusform>تمت مقارنة خطين</numerusform>
+            <numerusform>تمت مقارنة %n خطوط</numerusform>
+            <numerusform>تمت مقارنة %n خطًا</numerusform>
+            <numerusform>تمت مقارنة %n خط</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>about %1 pt</source>
+        <translation>حوالي %1 نقطة</translation>
+    </message>
+    <message>
+        <source>No installed font can draw that text.</source>
+        <translation>لا يوجد خط مثبت يمكنه رسم هذا النص.</translation>
+    </message>
+    <message>
+        <source>Reading the text...</source>
+        <translation>جارٍ قراءة النص...</translation>
+    </message>
+    <message>
+        <source>No text was recognized in the selection.</source>
+        <translation>لم يتم التعرف على أي نص في التحديد.</translation>
+    </message>
+    <message>
+        <source>Check the text, then press Find Fonts.</source>
+        <translation>تحقق من النص، ثم اضغط البحث عن الخطوط.</translation>
+    </message>
+    <message>
+        <source>There is nothing in the selection to compare.</source>
+        <translation>لا يوجد شيء في التحديد للمقارنة.</translation>
+    </message>
+    <message>
+        <source>The selection holds no text to compare: select one line of text.</source>
+        <translation>لا يحتوي التحديد على نص للمقارنة: حدد سطرًا واحدًا من النص.</translation>
+    </message>
+    <message>
+        <source>JPEG 2000 Options</source>
+        <translation>خيارات JPEG 2000</translation>
+    </message>
+    <message>
+        <source>Shapes and text stay editable, with opacity, masks and most blend modes. Adjustments, layer styles and clipping masks are saved as matching images.</source>
+        <translation>تبقى الأشكال والنصوص قابلة للتحرير، مع العتامة والأقنعة ومعظم أوضاع الدمج. تُحفظ طبقات الضبط وأنماط الطبقات وأقنعة القص كصور مطابقة.</translation>
+    </message>
+    <message>
+        <source>Patchy and Photoshop reopen the PDF with all its layers. Other PDF programs show only the page, and the file is larger.</source>
+        <translation>يعيد Patchy وPhotoshop فتح ملف PDF بكل طبقاته. تعرض برامج PDF الأخرى الصفحة فقط، ويكون الملف أكبر.</translation>
     </message>
 </context>
 <context>
@@ -24711,6 +25030,10 @@ Each item&apos;s own View setting still applies.</source>
         <source>Read the release notes of this version and the ones before it</source>
         <translation>قراءة ملاحظات هذا الإصدار والإصدارات السابقة</translation>
     </message>
+    <message>
+        <source>List installed typefaces that look like the selected text</source>
+        <translation>عرض الخطوط المثبتة التي تشبه النص المحدد</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CompanionMenu</name>
@@ -26510,18 +26833,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>تحرير أنماط الطبقة (&amp;S)...</translation>
     </message>
     <message>
-        <source>Copy Layer Style</source>
-        <translation>نسخ نمط الطبقة</translation>
-    </message>
-    <message>
-        <source>Paste Layer Style</source>
-        <translation>لصق نمط الطبقة</translation>
-    </message>
-    <message>
-        <source>Delete Layer Style</source>
-        <translation>حذف نمط الطبقة</translation>
-    </message>
-    <message>
         <source>Rasterize</source>
         <translation>تنقيط</translation>
     </message>
@@ -27342,10 +27653,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>جعل المجموعة المحددة من المستوى الأعلى لوح رسم يحيط بمحتواها</translation>
     </message>
     <message>
-        <source>Artboard from &amp;Layers</source>
-        <translation>لوح رسم من طبقات (&amp;L)</translation>
-    </message>
-    <message>
         <source>Put the selected layers on a new artboard around them</source>
         <translation>وضع الطبقات المحددة على لوح رسم جديد يحيط بها</translation>
     </message>
@@ -27656,10 +27963,6 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>&amp;Hide &amp;&amp; Lock</source>
         <translation>إخفاء وقفل (&amp;H)</translation>
-    </message>
-    <message>
-        <source>Layer &amp;Style</source>
-        <translation>نمط الطبقة (&amp;S)</translation>
     </message>
     <message>
         <source>Blending Options...</source>
@@ -29784,6 +30087,122 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Click a color to erase it. Tolerance sets how close a color must be; Contiguous keeps to the area connected to the click.</source>
         <translation>انقر على لون لمحوه. &quot;التفاوت&quot; يحدد مدى القرب المطلوب للون؛ و&quot;متجاور&quot; يقصر المحو على المنطقة المتصلة بموضع النقر.</translation>
+    </message>
+    <message>
+        <source>Move: drag to move, Shift+drag keeps it horizontal or vertical, %ALT%+drag duplicates, and %CTRL% held while dragging turns snapping off. %CTRL%+click selects a layer, Shift+click toggles it. %CTRL%+drag selects a rectangle, as does a drag on empty space with Auto-Select on.</source>
+        <translation>تحريك: اسحب للتحريك، والسحب مع Shift يبقيه أفقيا أو رأسيا، والسحب مع %ALT% يكرره، والضغط على %CTRL% أثناء السحب يوقف الانجذاب. النقر مع %CTRL% يحدد طبقة، والنقر مع Shift يبدّل تحديدها. السحب مع %CTRL% يحدد مستطيلا، وكذلك السحب في مساحة فارغة عند تفعيل التحديد التلقائي.</translation>
+    </message>
+    <message>
+        <source>Pen: click to add points, drag for curves. On a path, click a segment to add a point, click a point to delete it, %ALT%+click converts it, %CTRL%+drag selects or moves points.</source>
+        <translation>القلم: انقر لإضافة نقاط، واسحب لرسم المنحنيات. على مسار، انقر على مقطع لإضافة نقطة، وانقر على نقطة لحذفها، و %ALT%+نقرة تحولها، و %CTRL%+سحب يحدد النقاط أو يحركها.</translation>
+    </message>
+    <message>
+        <source>Path Select: click a shape to select it, drag to move it, %ALT%+drag to duplicate it. %CTRL%+T transforms the path, Delete removes the selected shape.</source>
+        <translation>تحديد المسار: انقر على شكل لتحديده، اسحب لتحريكه، %ALT%+سحب لتكراره. %CTRL%+T يحوّل المسار، Delete يزيل الشكل المحدد.</translation>
+    </message>
+    <message>
+        <source>Direct Select: click or marquee points, drag points or handles. Shift adds, arrows nudge, Delete removes, %CTRL%+T transforms the selected points.</source>
+        <translation>تحديد مباشر: انقر على النقاط أو حددها بمستطيل، واسحب النقاط أو المقابض. المفتاح Shift يضيف، والأسهم تزيح، و Delete يزيل، و %CTRL%+T يحول النقاط المحددة.</translation>
+    </message>
+    <message>
+        <source>Crop: drag the handles to crop or extend the canvas (%ALT% resizes about the center), drag inside to lay out a new box, drag outside it to rotate. Enter crops, Esc resets the box.</source>
+        <translation>اقتصاص: اسحب المقابض للاقتصاص أو لتوسيع لوحة الرسم (%ALT% يغيّر الحجم حول المركز)، اسحب في الداخل لرسم مربع جديد، اسحب خارجه للتدوير. Enter يقتص، و Esc يعيد تعيين المربع.</translation>
+    </message>
+    <message>
+        <source>Perspective Crop: drag a box or click four corners, then drag the corners or sides onto the edges of the area. Drag inside to move it, just outside a corner to rotate it (Shift snaps to 15 degrees). The arrow marks the top of the result. Enter crops and straightens, Esc clears the corners.</source>
+        <translation>اقتصاص المنظور: اسحب مربعا أو انقر على أربع زوايا، ثم اسحب الزوايا أو الجوانب إلى حواف المنطقة. اسحب في الداخل لتحريكه، أو خارج إحدى الزوايا مباشرة لتدويره (يجذب Shift إلى مضاعفات 15 درجة). يحدد السهم أعلى الناتج. يقتص Enter ويقوّم، ويمسح Esc الزوايا.</translation>
+    </message>
+    <message>
+        <source>Ruler: drag to measure, Shift keeps 45 degrees. Drag an end or the line to adjust it, %ALT%+drag an end to add a second leg and measure the angle between them. Straighten levels the line.</source>
+        <translation>المسطرة: اسحب للقياس، ويقيّد Shift الزاوية بمضاعفات 45 درجة. اسحب أحد الطرفين أو الخط لتعديله، واسحب أحد الطرفين مع %ALT% لإضافة ضلع ثانٍ وقياس الزاوية بينهما. التقويم يجعل الخط أفقيا.</translation>
+    </message>
+    <message>
+        <source>Add Anchor Point: click a path segment to insert a point.</source>
+        <translation>إضافة نقطة ربط: انقر على مقطع من المسار لإدراج نقطة.</translation>
+    </message>
+    <message>
+        <source>Delete Anchor Point: click a point to remove it.</source>
+        <translation>حذف نقطة ربط: انقر على نقطة لإزالتها.</translation>
+    </message>
+    <message>
+        <source>Convert Point: click a point to switch it between corner and smooth.</source>
+        <translation>تحويل النقطة: انقر على نقطة للتبديل بين نقطة زاوية ونقطة ناعمة.</translation>
+    </message>
+    <message>
+        <source>Artboard: drag on empty space to add an artboard, drag one or its name to move it with its content (%ALT% copies it), drag a handle to resize it, click + to add one beside it, double-click a name to rename it. Arrows nudge.</source>
+        <translation>لوح الرسم: اسحب في مساحة فارغة لإضافة لوح رسم، اسحب لوحا أو اسمه لتحريكه مع محتواه (%ALT% ينسخه)، اسحب مقبضا لتغيير حجمه، انقر على + لإضافة لوح بجانبه، انقر نقرا مزدوجا على اسم لإعادة تسميته. الأسهم تزيحه قليلا.</translation>
+    </message>
+    <message>
+        <source>Red Eye: click a red pupil, or drag a box around the eye. Pupil Size takes in more of the reddish rim, Darken Amount sets how dark the pupil gets.</source>
+        <translation>العين الحمراء: انقر على بؤبؤ أحمر، أو اسحب مربعا حول العين. حجم البؤبؤ يشمل قدرا أكبر من الحافة المحمرّة، ومقدار التغميق يحدد مدى قتامة البؤبؤ.</translation>
+    </message>
+    <message>
+        <source>Patch: draw around the area to fix, then drag the selection to a clean source area, or press Enter to remove the object automatically</source>
+        <translation>رقعة: ارسم حول المنطقة المراد إصلاحها، ثم اسحب التحديد إلى منطقة مصدر نظيفة، أو اضغط Enter لإزالة الكائن تلقائيا</translation>
+    </message>
+    <message>
+        <source>Content-Aware Move: draw around an object, then drag the selection to its new place. Move fills the spot it leaves, Extend keeps the original.</source>
+        <translation>تحريك مدرك للمحتوى: ارسم حول كائن، ثم اسحب التحديد إلى موضعه الجديد. &quot;تحريك&quot; يملأ الموضع الذي يتركه، و&quot;تمديد&quot; يُبقي الأصل.</translation>
+    </message>
+    <message>
+        <source>Rotate View: drag to turn the view like a sheet of paper, Shift snaps to 15 degrees. Esc turns it upright. Only the view turns; the image is unchanged.</source>
+        <translation>تدوير العرض: اسحب لتدوير العرض كورقة، ويجذب Shift إلى مضاعفات 15 درجة. يعيده Esc قائما. العرض وحده يدور؛ والصورة لا تتغير.</translation>
+    </message>
+    <message>
+        <source>Type Mask: click or drag a box and type. %CTRL%+Enter makes a selection from the letters; Shift adds, %ALT% subtracts, Shift+%ALT% intersects. Esc cancels.</source>
+        <translation>قناع النص: انقر أو اسحب مربعا ثم اكتب. %CTRL%+Enter ينشئ تحديدا من الحروف؛ Shift للإضافة، %ALT% للطرح، Shift+%ALT% للتقاطع. Esc للإلغاء.</translation>
+    </message>
+    <message>
+        <source>Rectangular Marquee: drag to select. Shift+drag adds, %SUBTRACT_KEY%+drag subtracts, Shift+%SUBTRACT_KEY%+drag intersects. With nothing selected, Shift draws a square and %SUBTRACT_KEY% draws from the center.</source>
+        <translation>تحديد مستطيل: اسحب للتحديد. Shift+سحب للإضافة، %SUBTRACT_KEY%+سحب للطرح، Shift+%SUBTRACT_KEY%+سحب للتقاطع. عند عدم وجود تحديد، Shift يرسم مربعا و %SUBTRACT_KEY% يرسم من المركز.</translation>
+    </message>
+    <message>
+        <source>Elliptical Marquee: drag to select. Shift+drag adds, %SUBTRACT_KEY%+drag subtracts, Shift+%SUBTRACT_KEY%+drag intersects. With nothing selected, Shift draws a circle and %SUBTRACT_KEY% draws from the center.</source>
+        <translation>تحديد بيضاوي: اسحب للتحديد. Shift+سحب للإضافة، %SUBTRACT_KEY%+سحب للطرح، Shift+%SUBTRACT_KEY%+سحب للتقاطع. عند عدم وجود تحديد، Shift يرسم دائرة و %SUBTRACT_KEY% يرسم من المركز.</translation>
+    </message>
+    <message>
+        <source>Lasso: drag around the area to select. Shift+drag adds, %SUBTRACT_KEY%+drag subtracts, Shift+%SUBTRACT_KEY%+drag intersects. Press %ALT% mid-drag and let go of the button to click straight segments until %ALT% is released.</source>
+        <translation>الأنشوطة: اسحب حول المنطقة لتحديدها. اسحب مع Shift للإضافة، ومع %SUBTRACT_KEY% للطرح، ومع Shift+%SUBTRACT_KEY% للتقاطع. اضغط %ALT% أثناء السحب وحرّر الزر لنقر مقاطع مستقيمة إلى أن تحرّر %ALT%.</translation>
+    </message>
+    <message>
+        <source>Polygonal Lasso: click to place points. Start with Shift+click to add, %SUBTRACT_KEY%+click to subtract, Shift+%SUBTRACT_KEY%+click to intersect. Shift keeps 45 degrees, %ALT%+drag draws freehand. Click the start point, double-click or press Enter to close; Backspace removes the last point, Esc cancels.</source>
+        <translation>الأنشوطة المضلعة: انقر لوضع النقاط. ابدأ بالنقر مع Shift للإضافة، أو مع %SUBTRACT_KEY% للطرح، أو مع Shift+%SUBTRACT_KEY% للتقاطع. يقيّد Shift الزاوية بمضاعفات 45 درجة، والسحب مع %ALT% يرسم رسما حرا. انقر على نقطة البداية أو انقر نقرا مزدوجا أو اضغط Enter للإغلاق؛ يزيل Backspace آخر نقطة، ويلغي Esc العملية.</translation>
+    </message>
+    <message>
+        <source>Magnetic Lasso: click an edge and follow it; click to pin a point. Start with Shift+click to add, %SUBTRACT_KEY%+click to subtract, Shift+%SUBTRACT_KEY%+click to intersect. Backspace removes the last point, Enter closes, Esc cancels.</source>
+        <translation>الأنشوطة المغناطيسية: انقر على حافة واتبعها؛ انقر لتثبيت نقطة. ابدأ بـ Shift+نقر للإضافة، أو %SUBTRACT_KEY%+نقر للطرح، أو Shift+%SUBTRACT_KEY%+نقر للتقاطع. Backspace يزيل آخر نقطة، Enter يغلق، Esc يلغي.</translation>
+    </message>
+    <message>
+        <source>Magic Wand: click a color to select it. Shift+click adds, %SUBTRACT_KEY%+click subtracts, Shift+%SUBTRACT_KEY%+click intersects.</source>
+        <translation>العصا السحرية: انقر على لون لتحديده. Shift+نقر للإضافة، %SUBTRACT_KEY%+نقر للطرح، Shift+%SUBTRACT_KEY%+نقر للتقاطع.</translation>
+    </message>
+    <message>
+        <source>Quick Select: paint over the area to select; later strokes add to it. Shift+drag adds, %SUBTRACT_KEY%+drag subtracts.</source>
+        <translation>تحديد سريع: ارسم فوق المنطقة لتحديدها؛ الضربات اللاحقة تضيف إليها. Shift+سحب يضيف، %SUBTRACT_KEY%+سحب يطرح.</translation>
+    </message>
+    <message>
+        <source>Object Selection: drag a box around an object or click it. Shift+drag adds, %SUBTRACT_KEY%+drag subtracts.</source>
+        <translation>تحديد الكائن: اسحب مربعا حول كائن أو انقر عليه. Shift+سحب يضيف، %SUBTRACT_KEY%+سحب يطرح.</translation>
+    </message>
+    <message>
+        <source>%MOVE_KEY%+drag moves the selected pixels.</source>
+        <translation>%MOVE_KEY%+سحب يحرك البكسلات المحددة.</translation>
+    </message>
+    <message>
+        <source>%1: Shift+click draws a line, %PICK_KEY%+click picks a color, %ALT%+right-drag changes size and softness.</source>
+        <translation>%1: النقر مع Shift يرسم خطا، والنقر مع %PICK_KEY% يلتقط لونا، والسحب بالزر الأيمن مع %ALT% يغيّر الحجم والنعومة.</translation>
+    </message>
+    <message>
+        <source>%1: %SOURCE_KEY%+click sets the source, Shift+click draws a line, %ALT%+right-drag changes size and softness.</source>
+        <translation>%1: النقر مع %SOURCE_KEY% يعيّن المصدر، والنقر مع Shift يرسم خطا، والسحب بالزر الأيمن مع %ALT% يغيّر الحجم والنعومة.</translation>
+    </message>
+    <message>
+        <source>%1: %SWAP_KEY%+drag paints with %2, Shift+click draws a line, %ALT%+right-drag changes size and softness.</source>
+        <translation>%1: السحب مع %SWAP_KEY% يرسم بـ %2، والنقر مع Shift يرسم خطا، والسحب بالزر الأيمن مع %ALT% يغيّر الحجم والنعومة.</translation>
+    </message>
+    <message>
+        <source>%1: Shift+click draws a line, %ALT%+right-drag changes size and softness.</source>
+        <translation>%1: النقر مع Shift يرسم خطا، والسحب بالزر الأيمن مع %ALT% يغيّر الحجم والنعومة.</translation>
     </message>
     <message>
         <source>Customize Tool Palette...</source>
@@ -34140,26 +34559,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>تحرير %1...</translation>
     </message>
     <message>
-        <source>Copied layer style</source>
-        <translation>تم نسخ نمط الطبقة</translation>
-    </message>
-    <message>
-        <source>Paste layer style</source>
-        <translation>لصق نمط الطبقة</translation>
-    </message>
-    <message>
-        <source>Pasted layer style to %1 layer(s)</source>
-        <translation>تم لصق نمط الطبقة (عدد الطبقات: %1)</translation>
-    </message>
-    <message>
-        <source>Delete layer style</source>
-        <translation>حذف نمط الطبقة</translation>
-    </message>
-    <message>
-        <source>Deleted layer style from %1 layer(s)</source>
-        <translation>تم حذف نمط الطبقة (عدد الطبقات: %1)</translation>
-    </message>
-    <message>
         <source>Orange</source>
         <translation>برتقالي</translation>
     </message>
@@ -34262,10 +34661,6 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Vertical Text</source>
         <translation>نص رأسي</translation>
-    </message>
-    <message>
-        <source>Layer Style</source>
-        <translation>نمط الطبقة</translation>
     </message>
     <message>
         <source>New</source>
@@ -36780,10 +37175,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>إبقاء الطبقات ككائنات قابلة للتحرير</translation>
     </message>
     <message>
-        <source>Editable objects keep shape layers as paths, text as real text, and pixel layers as images, so the PDF opens as separate pieces; blend modes, adjustments, layer styles, and pixel masks are flattened into images where needed, so the page may not look exactly like the canvas. One flattened image always looks exactly like the canvas.</source>
-        <translation>الكائنات القابلة للتحرير تُبقي طبقات الأشكال مسارات، والنص نصا حقيقيا، وطبقات البكسل صورا، فيُفتح ملف PDF كقطع منفصلة؛ أما أوضاع المزج وعمليات الضبط وأنماط الطبقة وأقنعة البكسل فيتم تسطيحها إلى صور عند الحاجة، ولذلك قد لا تطابق الصفحة مظهر لوحة الرسم تماما. أما الصورة المسطحة الواحدة فتطابق مظهر لوحة الرسم تماما دائما.</translation>
-    </message>
-    <message>
         <source>Saving layered documents as PDF:</source>
         <translation>حفظ المستندات ذات الطبقات بتنسيق PDF:</translation>
     </message>
@@ -36826,10 +37217,6 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>CMYK</source>
         <translation>CMYK</translation>
-    </message>
-    <message>
-        <source>Patchy edits in RGB. This profile sets what CMYK numbers mean in the color picker, the Info panel and CMYK swatches. Image &gt; Mode &gt; CMYK Proof, View &gt; Proof Colors, and CMYK saves and exports also convert colors through it.</source>
-        <translation>يحرر Patchy بألوان RGB. يحدد ملف التعريف هذا معنى أرقام CMYK في منتقي الألوان ولوحة المعلومات وعينات ألوان CMYK. كما يتم تحويل الألوان عبره في صورة &gt; الوضع &gt; تجربة CMYK، وعرض &gt; تجربة الألوان، وعمليات الحفظ والتصدير بألوان CMYK.</translation>
     </message>
     <message>
         <source>Patchy includes one CMYK profile, ISO Coated v2 (basICColor). The other profiles in this list were found on this computer, installed by the operating system or by other software such as Adobe applications; Patchy does not include them.</source>
@@ -40040,122 +40427,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>كيفية تفسير التمرير عندما لا يحدد النظام الجهاز الذي صدر عنه: Windows و X11 ونسخة الويب. لوحة اللمس تحرك العرض في أي اتجاه وتكبّر وتصغّر بالقرص بإصبعين. عجلة الفأرة تتبع الخيار أعلاه. اختر جهازك إذا أخطأ الاكتشاف التلقائي. عند اختيار لوحة اللمس، تبقى نقرات عجلة الفأرة تعمل كعجلة.</translation>
     </message>
     <message>
-        <source>Move: drag to move, Shift+drag keeps it horizontal or vertical, %ALT%+drag duplicates. %CTRL%+click selects a layer, Shift+click toggles it. %CTRL%+drag selects a rectangle, as does a drag on empty space with Auto-Select on.</source>
-        <translation>تحريك: اسحب للتحريك، والسحب مع Shift يبقيه أفقيا أو رأسيا، والسحب مع %ALT% يكرره. النقر مع %CTRL% يحدد طبقة، والنقر مع Shift يبدّل تحديدها. السحب مع %CTRL% يحدد مستطيلا، وكذلك السحب في مساحة فارغة عند تفعيل التحديد التلقائي.</translation>
-    </message>
-    <message>
-        <source>Pen: click to add points, drag for curves. On a path, click a segment to add a point, click a point to delete it, %ALT%+click converts it, %CTRL%+drag selects or moves points.</source>
-        <translation>القلم: انقر لإضافة نقاط، واسحب لرسم المنحنيات. على مسار، انقر على مقطع لإضافة نقطة، وانقر على نقطة لحذفها، و %ALT%+نقرة تحولها، و %CTRL%+سحب يحدد النقاط أو يحركها.</translation>
-    </message>
-    <message>
-        <source>Path Select: click a shape to select it, drag to move it, %ALT%+drag to duplicate it. %CTRL%+T transforms the path, Delete removes the selected shape.</source>
-        <translation>تحديد المسار: انقر على شكل لتحديده، اسحب لتحريكه، %ALT%+سحب لتكراره. %CTRL%+T يحوّل المسار، Delete يزيل الشكل المحدد.</translation>
-    </message>
-    <message>
-        <source>Direct Select: click or marquee points, drag points or handles. Shift adds, arrows nudge, Delete removes, %CTRL%+T transforms the selected points.</source>
-        <translation>تحديد مباشر: انقر على النقاط أو حددها بمستطيل، واسحب النقاط أو المقابض. المفتاح Shift يضيف، والأسهم تزيح، و Delete يزيل، و %CTRL%+T يحول النقاط المحددة.</translation>
-    </message>
-    <message>
-        <source>Crop: drag the handles to crop or extend the canvas (%ALT% resizes about the center), drag inside to lay out a new box, drag outside it to rotate. Enter crops, Esc resets the box.</source>
-        <translation>اقتصاص: اسحب المقابض للاقتصاص أو لتوسيع لوحة الرسم (%ALT% يغيّر الحجم حول المركز)، اسحب في الداخل لرسم مربع جديد، اسحب خارجه للتدوير. Enter يقتص، و Esc يعيد تعيين المربع.</translation>
-    </message>
-    <message>
-        <source>Perspective Crop: drag a box or click four corners, then drag the corners or sides onto the edges of the area. Drag inside to move it, just outside a corner to rotate it (Shift snaps to 15 degrees). The arrow marks the top of the result. Enter crops and straightens, Esc clears the corners.</source>
-        <translation>اقتصاص المنظور: اسحب مربعا أو انقر على أربع زوايا، ثم اسحب الزوايا أو الجوانب إلى حواف المنطقة. اسحب في الداخل لتحريكه، أو خارج إحدى الزوايا مباشرة لتدويره (يجذب Shift إلى مضاعفات 15 درجة). يحدد السهم أعلى الناتج. يقتص Enter ويقوّم، ويمسح Esc الزوايا.</translation>
-    </message>
-    <message>
-        <source>Ruler: drag to measure, Shift keeps 45 degrees. Drag an end or the line to adjust it, %ALT%+drag an end to add a second leg and measure the angle between them. Straighten levels the line.</source>
-        <translation>المسطرة: اسحب للقياس، ويقيّد Shift الزاوية بمضاعفات 45 درجة. اسحب أحد الطرفين أو الخط لتعديله، واسحب أحد الطرفين مع %ALT% لإضافة ضلع ثانٍ وقياس الزاوية بينهما. التقويم يجعل الخط أفقيا.</translation>
-    </message>
-    <message>
-        <source>Add Anchor Point: click a path segment to insert a point.</source>
-        <translation>إضافة نقطة ربط: انقر على مقطع من المسار لإدراج نقطة.</translation>
-    </message>
-    <message>
-        <source>Delete Anchor Point: click a point to remove it.</source>
-        <translation>حذف نقطة ربط: انقر على نقطة لإزالتها.</translation>
-    </message>
-    <message>
-        <source>Convert Point: click a point to switch it between corner and smooth.</source>
-        <translation>تحويل النقطة: انقر على نقطة للتبديل بين نقطة زاوية ونقطة ناعمة.</translation>
-    </message>
-    <message>
-        <source>Artboard: drag on empty space to add an artboard, drag one or its name to move it with its content (%ALT% copies it), drag a handle to resize it, click + to add one beside it, double-click a name to rename it. Arrows nudge.</source>
-        <translation>لوح الرسم: اسحب في مساحة فارغة لإضافة لوح رسم، اسحب لوحا أو اسمه لتحريكه مع محتواه (%ALT% ينسخه)، اسحب مقبضا لتغيير حجمه، انقر على + لإضافة لوح بجانبه، انقر نقرا مزدوجا على اسم لإعادة تسميته. الأسهم تزيحه قليلا.</translation>
-    </message>
-    <message>
-        <source>Red Eye: click a red pupil, or drag a box around the eye. Pupil Size takes in more of the reddish rim, Darken Amount sets how dark the pupil gets.</source>
-        <translation>العين الحمراء: انقر على بؤبؤ أحمر، أو اسحب مربعا حول العين. حجم البؤبؤ يشمل قدرا أكبر من الحافة المحمرّة، ومقدار التغميق يحدد مدى قتامة البؤبؤ.</translation>
-    </message>
-    <message>
-        <source>Patch: draw around the area to fix, then drag the selection to a clean source area, or press Enter to remove the object automatically</source>
-        <translation>رقعة: ارسم حول المنطقة المراد إصلاحها، ثم اسحب التحديد إلى منطقة مصدر نظيفة، أو اضغط Enter لإزالة الكائن تلقائيا</translation>
-    </message>
-    <message>
-        <source>Content-Aware Move: draw around an object, then drag the selection to its new place. Move fills the spot it leaves, Extend keeps the original.</source>
-        <translation>تحريك مدرك للمحتوى: ارسم حول كائن، ثم اسحب التحديد إلى موضعه الجديد. &quot;تحريك&quot; يملأ الموضع الذي يتركه، و&quot;تمديد&quot; يُبقي الأصل.</translation>
-    </message>
-    <message>
-        <source>Rotate View: drag to turn the view like a sheet of paper, Shift snaps to 15 degrees. Esc turns it upright. Only the view turns; the image is unchanged.</source>
-        <translation>تدوير العرض: اسحب لتدوير العرض كورقة، ويجذب Shift إلى مضاعفات 15 درجة. يعيده Esc قائما. العرض وحده يدور؛ والصورة لا تتغير.</translation>
-    </message>
-    <message>
-        <source>Type Mask: click or drag a box and type. %CTRL%+Enter makes a selection from the letters; Shift adds, %ALT% subtracts, Shift+%ALT% intersects. Esc cancels.</source>
-        <translation>قناع النص: انقر أو اسحب مربعا ثم اكتب. %CTRL%+Enter ينشئ تحديدا من الحروف؛ Shift للإضافة، %ALT% للطرح، Shift+%ALT% للتقاطع. Esc للإلغاء.</translation>
-    </message>
-    <message>
-        <source>Rectangular Marquee: drag to select. Shift+drag adds, %SUBTRACT_KEY%+drag subtracts, Shift+%SUBTRACT_KEY%+drag intersects. With nothing selected, Shift draws a square and %SUBTRACT_KEY% draws from the center.</source>
-        <translation>تحديد مستطيل: اسحب للتحديد. Shift+سحب للإضافة، %SUBTRACT_KEY%+سحب للطرح، Shift+%SUBTRACT_KEY%+سحب للتقاطع. عند عدم وجود تحديد، Shift يرسم مربعا و %SUBTRACT_KEY% يرسم من المركز.</translation>
-    </message>
-    <message>
-        <source>Elliptical Marquee: drag to select. Shift+drag adds, %SUBTRACT_KEY%+drag subtracts, Shift+%SUBTRACT_KEY%+drag intersects. With nothing selected, Shift draws a circle and %SUBTRACT_KEY% draws from the center.</source>
-        <translation>تحديد بيضاوي: اسحب للتحديد. Shift+سحب للإضافة، %SUBTRACT_KEY%+سحب للطرح، Shift+%SUBTRACT_KEY%+سحب للتقاطع. عند عدم وجود تحديد، Shift يرسم دائرة و %SUBTRACT_KEY% يرسم من المركز.</translation>
-    </message>
-    <message>
-        <source>Lasso: drag around the area to select. Shift+drag adds, %SUBTRACT_KEY%+drag subtracts, Shift+%SUBTRACT_KEY%+drag intersects. Press %ALT% mid-drag and let go of the button to click straight segments until %ALT% is released.</source>
-        <translation>الأنشوطة: اسحب حول المنطقة لتحديدها. اسحب مع Shift للإضافة، ومع %SUBTRACT_KEY% للطرح، ومع Shift+%SUBTRACT_KEY% للتقاطع. اضغط %ALT% أثناء السحب وحرّر الزر لنقر مقاطع مستقيمة إلى أن تحرّر %ALT%.</translation>
-    </message>
-    <message>
-        <source>Polygonal Lasso: click to place points. Start with Shift+click to add, %SUBTRACT_KEY%+click to subtract, Shift+%SUBTRACT_KEY%+click to intersect. Shift keeps 45 degrees, %ALT%+drag draws freehand. Click the start point, double-click or press Enter to close; Backspace removes the last point, Esc cancels.</source>
-        <translation>الأنشوطة المضلعة: انقر لوضع النقاط. ابدأ بالنقر مع Shift للإضافة، أو مع %SUBTRACT_KEY% للطرح، أو مع Shift+%SUBTRACT_KEY% للتقاطع. يقيّد Shift الزاوية بمضاعفات 45 درجة، والسحب مع %ALT% يرسم رسما حرا. انقر على نقطة البداية أو انقر نقرا مزدوجا أو اضغط Enter للإغلاق؛ يزيل Backspace آخر نقطة، ويلغي Esc العملية.</translation>
-    </message>
-    <message>
-        <source>Magnetic Lasso: click an edge and follow it; click to pin a point. Start with Shift+click to add, %SUBTRACT_KEY%+click to subtract, Shift+%SUBTRACT_KEY%+click to intersect. Backspace removes the last point, Enter closes, Esc cancels.</source>
-        <translation>الأنشوطة المغناطيسية: انقر على حافة واتبعها؛ انقر لتثبيت نقطة. ابدأ بـ Shift+نقر للإضافة، أو %SUBTRACT_KEY%+نقر للطرح، أو Shift+%SUBTRACT_KEY%+نقر للتقاطع. Backspace يزيل آخر نقطة، Enter يغلق، Esc يلغي.</translation>
-    </message>
-    <message>
-        <source>Magic Wand: click a color to select it. Shift+click adds, %SUBTRACT_KEY%+click subtracts, Shift+%SUBTRACT_KEY%+click intersects.</source>
-        <translation>العصا السحرية: انقر على لون لتحديده. Shift+نقر للإضافة، %SUBTRACT_KEY%+نقر للطرح، Shift+%SUBTRACT_KEY%+نقر للتقاطع.</translation>
-    </message>
-    <message>
-        <source>Quick Select: paint over the area to select; later strokes add to it. Shift+drag adds, %SUBTRACT_KEY%+drag subtracts.</source>
-        <translation>تحديد سريع: ارسم فوق المنطقة لتحديدها؛ الضربات اللاحقة تضيف إليها. Shift+سحب يضيف، %SUBTRACT_KEY%+سحب يطرح.</translation>
-    </message>
-    <message>
-        <source>Object Selection: drag a box around an object or click it. Shift+drag adds, %SUBTRACT_KEY%+drag subtracts.</source>
-        <translation>تحديد الكائن: اسحب مربعا حول كائن أو انقر عليه. Shift+سحب يضيف، %SUBTRACT_KEY%+سحب يطرح.</translation>
-    </message>
-    <message>
-        <source>%MOVE_KEY%+drag moves the selected pixels.</source>
-        <translation>%MOVE_KEY%+سحب يحرك البكسلات المحددة.</translation>
-    </message>
-    <message>
-        <source>%1: Shift+click draws a line, %PICK_KEY%+click picks a color, %ALT%+right-drag changes size and softness.</source>
-        <translation>%1: النقر مع Shift يرسم خطا، والنقر مع %PICK_KEY% يلتقط لونا، والسحب بالزر الأيمن مع %ALT% يغيّر الحجم والنعومة.</translation>
-    </message>
-    <message>
-        <source>%1: %SOURCE_KEY%+click sets the source, Shift+click draws a line, %ALT%+right-drag changes size and softness.</source>
-        <translation>%1: النقر مع %SOURCE_KEY% يعيّن المصدر، والنقر مع Shift يرسم خطا، والسحب بالزر الأيمن مع %ALT% يغيّر الحجم والنعومة.</translation>
-    </message>
-    <message>
-        <source>%1: %SWAP_KEY%+drag paints with %2, Shift+click draws a line, %ALT%+right-drag changes size and softness.</source>
-        <translation>%1: السحب مع %SWAP_KEY% يرسم بـ %2، والنقر مع Shift يرسم خطا، والسحب بالزر الأيمن مع %ALT% يغيّر الحجم والنعومة.</translation>
-    </message>
-    <message>
-        <source>%1: Shift+click draws a line, %ALT%+right-drag changes size and softness.</source>
-        <translation>%1: النقر مع Shift يرسم خطا، والسحب بالزر الأيمن مع %ALT% يغيّر الحجم والنعومة.</translation>
-    </message>
-    <message>
         <source>Applying %1...
 %2</source>
         <translation>جارٍ تطبيق %1...
@@ -40238,18 +40509,6 @@ Baked into images: %1.</source>
         <translation>يحتفظ SVG بطبقات الشكل كمتجهات، لكن هذا المستند فيه محتوى لا يستطيع SVG حفظه كمتجهات، لذا سيحفظ Patchy نسخة يكون فيها ذلك المحتوى محوّلا إلى صور. سيحتفظ المستند المفتوح بطبقاته وتغييراته غير المحفوظة. لإبقاء كل شيء قابلا للتحرير، احفظ كمستند Photoshop (.psd) بدلا من ذلك.
 
 المحتوى المحوّل إلى صور: %1.</translation>
-    </message>
-    <message>
-        <source>Keep layers editable: shape layers become paths, text stays real text, and pixel layers become images, so the PDF opens as separate pieces in Patchy and other editors. Blend modes, adjustment layers, group opacity, layer styles, and pixel masks are flattened into images where needed, so the page may not look exactly like the canvas.
-
-Flatten to one image: the page looks exactly like the canvas.
-
-Either way Patchy writes a copy; the open document keeps its layers and unsaved changes. Preferences &gt; Saving layered documents as PDF sets a default that skips this question.</source>
-        <translation>إبقاء الطبقات قابلة للتحرير: تتحول طبقات الأشكال إلى مسارات، ويبقى النص نصا حقيقيا، وتتحول طبقات البكسل إلى صور، فيُفتح ملف PDF كقطع منفصلة في Patchy وفي المحررات الأخرى. أما أوضاع المزج وطبقات الضبط وعتامة المجموعة وأنماط الطبقة وأقنعة البكسل فيتم تسطيحها إلى صور عند الحاجة، ولذلك قد لا تطابق الصفحة مظهر لوحة الرسم تماما.
-
-التسطيح إلى صورة واحدة: تطابق الصفحة مظهر لوحة الرسم تماما.
-
-في الحالتين يكتب Patchy نسخة؛ ويحتفظ المستند المفتوح بطبقاته وبتغييراته غير المحفوظة. يمكن من التفضيلات &gt; حفظ المستندات ذات الطبقات بتنسيق PDF تعيين خيار افتراضي يتخطى هذا السؤال.</translation>
     </message>
     <message>
         <source>OpenRaster keeps layers, groups, opacity and blend modes, but some of this document&apos;s content cannot be stored as it is. Continue saving with it baked into layer pixels or left out? To keep everything editable, also save a Photoshop document (.psd).
@@ -40657,6 +40916,166 @@ Y: %2
     <message>
         <source>Shows the release notes once, the first time a newer version of Patchy starts. Help &gt; What&apos;s New opens them at any time.</source>
         <translation>يعرض ملاحظات الإصدار مرة واحدة عند أول تشغيل لإصدار أحدث من Patchy. يمكن فتحها في أي وقت من مساعدة &gt; ما الجديد.</translation>
+    </message>
+    <message>
+        <source>&amp;Modify</source>
+        <translation>تعديل (&amp;M)</translation>
+    </message>
+    <message>
+        <source>Keep layers editable: shape layers become paths, text stays real text, and pixel layers become images, so the PDF opens as separate pieces in Patchy and other editors. Adjustment layers, layer styles, and clipping masks are flattened into images where needed, so the page may not look exactly like the canvas.
+
+Flatten to one image: the page looks exactly like the canvas.
+
+Either way Patchy writes a copy; the open document keeps its layers and unsaved changes. Preferences &gt; Saving layered documents as PDF sets a default that skips this question.</source>
+        <translation>إبقاء الطبقات قابلة للتحرير: تتحول طبقات الأشكال إلى مسارات، ويبقى النص نصا حقيقيا، وتتحول طبقات البكسل إلى صور، فيُفتح ملف PDF كقطع منفصلة في Patchy وفي المحررات الأخرى. أما طبقات الضبط وأنماط الطبقة وأقنعة القطع فيتم تسطيحها إلى صور عند الحاجة، ولذلك قد لا تطابق الصفحة مظهر لوحة الرسم تماما.
+
+التسطيح إلى صورة واحدة: تطابق الصفحة مظهر لوحة الرسم تماما.
+
+في الحالتين يكتب Patchy نسخة؛ ويحتفظ المستند المفتوح بطبقاته وبتغييراته غير المحفوظة. يمكن من التفضيلات &gt; حفظ المستندات ذات الطبقات بتنسيق PDF تعيين خيار افتراضي يتخطى هذا السؤال.</translation>
+    </message>
+    <message>
+        <source>Editable objects keep shape layers as paths, text as real text, and pixel layers as images, so the PDF opens as separate pieces; adjustment layers, layer styles, and clipping masks are flattened into images where needed, so the page may not look exactly like the canvas. One flattened image always looks exactly like the canvas.</source>
+        <translation>الكائنات القابلة للتحرير تُبقي طبقات الأشكال مسارات، والنص نصا حقيقيا، وطبقات البكسل صورا، فيُفتح ملف PDF كقطع منفصلة؛ أما طبقات الضبط وأنماط الطبقة وأقنعة القطع فيتم تسطيحها إلى صور عند الحاجة، ولذلك قد لا تطابق الصفحة مظهر لوحة الرسم تماما. أما الصورة المسطحة الواحدة فتطابق مظهر لوحة الرسم تماما دائما.</translation>
+    </message>
+    <message>
+        <source>Show the export notes after saving a PDF with editable layers</source>
+        <translation>إظهار ملاحظات التصدير بعد حفظ ملف PDF بطبقات قابلة للتحرير</translation>
+    </message>
+    <message>
+        <source>Copy Layer Styles</source>
+        <translation>نسخ أنماط الطبقة</translation>
+    </message>
+    <message>
+        <source>Paste Layer Styles</source>
+        <translation>لصق أنماط الطبقة</translation>
+    </message>
+    <message>
+        <source>Delete Layer Styles</source>
+        <translation>حذف أنماط الطبقة</translation>
+    </message>
+    <message>
+        <source>Artboard from &amp;Layers...</source>
+        <translation>لوح رسم من طبقات (&amp;L)...</translation>
+    </message>
+    <message>
+        <source>Copy Shape Attributes</source>
+        <translation>نسخ سمات الشكل</translation>
+    </message>
+    <message>
+        <source>Take the active shape&apos;s fill and stroke to put on other shapes</source>
+        <translation>أخذ التعبئة والحد من الشكل النشط لوضعهما على أشكال أخرى</translation>
+    </message>
+    <message>
+        <source>Paste Shape Attributes</source>
+        <translation>لصق سمات الشكل</translation>
+    </message>
+    <message>
+        <source>Give the selected shapes the copied fill and stroke</source>
+        <translation>منح الأشكال المحددة التعبئة والحد المنسوخين</translation>
+    </message>
+    <message>
+        <source>Layer &amp;Styles</source>
+        <translation>أنماط الطبقة (&amp;S)</translation>
+    </message>
+    <message>
+        <source>Artboard from Layers</source>
+        <translation>لوح رسم من طبقات</translation>
+    </message>
+    <message>
+        <source>Copied layer styles</source>
+        <translation>تم نسخ أنماط الطبقة</translation>
+    </message>
+    <message>
+        <source>Paste layer styles</source>
+        <translation>لصق أنماط الطبقة</translation>
+    </message>
+    <message>
+        <source>Pasted layer styles to %1 layer(s)</source>
+        <translation>تم لصق أنماط الطبقة (عدد الطبقات: %1)</translation>
+    </message>
+    <message>
+        <source>Delete layer styles</source>
+        <translation>حذف أنماط الطبقة</translation>
+    </message>
+    <message>
+        <source>Deleted layer styles from %1 layer(s)</source>
+        <translation>تم حذف أنماط الطبقة (عدد الطبقات: %1)</translation>
+    </message>
+    <message>
+        <source>Select a shape layer to copy its attributes</source>
+        <translation>حدد طبقة شكل لنسخ سماتها</translation>
+    </message>
+    <message>
+        <source>Copied the shape attributes of %1</source>
+        <translation>تم نسخ سمات الشكل من %1</translation>
+    </message>
+    <message>
+        <source>Select the shape layers to paste the attributes on</source>
+        <translation>حدد طبقات الأشكال للصق السمات عليها</translation>
+    </message>
+    <message>
+        <source>The selected shapes already have these attributes</source>
+        <translation>الأشكال المحددة لديها هذه السمات بالفعل</translation>
+    </message>
+    <message>
+        <source>Paste shape attributes</source>
+        <translation>لصق سمات الشكل</translation>
+    </message>
+    <message>
+        <source>Pasted the shape attributes on %1 shape layer(s)</source>
+        <translation>تم لصق سمات الشكل (عدد طبقات الأشكال: %1)</translation>
+    </message>
+    <message>
+        <source>Not available for a 32-bit document: layers for reopening are kept up to 16 bits, as in Photoshop.</source>
+        <translation>غير متاح لمستند 32 بت: تُحفظ الطبقات لإعادة الفتح حتى 16 بت، كما في Photoshop.</translation>
+    </message>
+    <message>
+        <source>Not available for a document over 30000 pixels wide or high, as in Photoshop.</source>
+        <translation>غير متاح لمستند يتجاوز عرضه أو ارتفاعه 30000 بكسل، كما في Photoshop.</translation>
+    </message>
+    <message>
+        <source>Shape Attributes</source>
+        <translation>سمات الشكل</translation>
+    </message>
+    <message>
+        <source>The notes name text that was saved in a substitute font, which can look different from the canvas. Unchecked, they go to the status bar only.</source>
+        <translation>تذكر الملاحظات النص الذي حُفظ بخط بديل، والذي قد يبدو مختلفا عن اللوحة. عند إلغاء التحديد، تظهر في شريط الحالة فقط.</translation>
+    </message>
+    <message>
+        <source>Find Matching Font...</source>
+        <translation>البحث عن خط مطابق...</translation>
+    </message>
+    <message>
+        <source>Find Matching Font</source>
+        <translation>البحث عن خط مطابق</translation>
+    </message>
+    <message>
+        <source>Select one line of text in the image first, then choose Find Matching Font.</source>
+        <translation>حدد أولاً سطرًا واحدًا من النص في الصورة، ثم اختر البحث عن خط مطابق.</translation>
+    </message>
+    <message>
+        <source>Type tool font: %1</source>
+        <translation>خط أداة النص: %1</translation>
+    </message>
+    <message>
+        <source>Proof</source>
+        <translation>تجربة</translation>
+    </message>
+    <message>
+        <source>Seamless Tiling</source>
+        <translation>تبليط سلس</translation>
+    </message>
+    <message>
+        <source>Patchy edits in RGB. This profile sets what CMYK numbers mean in the color picker, the Info panel and CMYK swatches. Image &gt; Mode &gt; CMYK Proof, View &gt; Proof &gt; Proof Colors, and CMYK saves and exports also convert colors through it.</source>
+        <translation>يحرر Patchy بألوان RGB. يحدد ملف التعريف هذا معنى أرقام CMYK في منتقي الألوان ولوحة المعلومات وعينات ألوان CMYK. كما يتم تحويل الألوان عبره في صورة &gt; الوضع &gt; تجربة CMYK، وعرض &gt; تجربة &gt; تجربة الألوان، وعمليات الحفظ والتصدير بألوان CMYK.</translation>
+    </message>
+    <message>
+        <source>Delete layer style</source>
+        <translation>حذف نمط الطبقة</translation>
+    </message>
+    <message>
+        <source>Layer Style</source>
+        <translation>نمط الطبقة</translation>
     </message>
 </context>
 <context>
@@ -44664,6 +45083,10 @@ Dashed · reference</source>
         <source>%1: the text to find must not be empty.</source>
         <translation>%1: يجب ألا يكون النص المطلوب البحث عنه فارغًا.</translation>
     </message>
+    <message>
+        <source>Invalid findMatchingFonts option: %1.</source>
+        <translation>خيار findMatchingFonts غير صالح: %1.</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::ScriptSaveOptions</name>
@@ -45212,8 +45635,12 @@ Dashed · reference</source>
         <translation>تعذر تحميل ملاحظات الإصدار.</translation>
     </message>
     <message>
-        <source>Never show again</source>
-        <translation>عدم الإظهار مرة أخرى</translation>
+        <source>These notes show once after each update. Help &gt; What&apos;s New opens them at any time.</source>
+        <translation>تظهر هذه الملاحظات مرة واحدة بعد كل تحديث. يمكن فتحها في أي وقت من مساعدة &gt; ما الجديد.</translation>
+    </message>
+    <message>
+        <source>Don&apos;t show What&apos;s New after future updates</source>
+        <translation>عدم إظهار &quot;ما الجديد&quot; بعد التحديثات القادمة</translation>
     </message>
 </context>
 </TS>

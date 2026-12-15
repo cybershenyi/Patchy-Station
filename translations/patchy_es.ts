@@ -5685,10 +5685,6 @@ Descarga solo imágenes que tengas permiso para usar. Al continuar se descarga, 
         <translation>Opciones de PDF</translation>
     </message>
     <message>
-        <source>Layers are kept as editable objects (paths, text, images). The PDF may not look exactly like the canvas: blend modes, adjustment layers, group opacity, layer styles, and pixel masks have no editable PDF form here and are flattened into images where needed.</source>
-        <translation>Las capas se conservan como objetos editables (trazados, texto, imágenes). El PDF puede no tener exactamente el mismo aspecto que el lienzo: los modos de fusión, las capas de ajuste, la opacidad de grupo, los estilos de capa y las máscaras de píxeles no tienen aquí una forma PDF editable y se acoplan en imágenes cuando es necesario.</translation>
-    </message>
-    <message>
         <source>When a font is missing, export that text as an image instead of substituting a font</source>
         <translation>Cuando falte una fuente, exportar ese texto como imagen en lugar de sustituir la fuente</translation>
     </message>
@@ -9160,10 +9156,6 @@ Descarga solo imágenes que tengas permiso para usar. Al continuar se descarga, 
     <message>
         <source>Keep layers as editable objects</source>
         <translation>Mantener las capas como objetos editables</translation>
-    </message>
-    <message>
-        <source>Shapes and text stay editable; blend modes, adjustment layers, and layer styles flatten to images on each page.</source>
-        <translation>Las formas y el texto siguen siendo editables; los modos de fusión, las capas de ajuste y los estilos de capa se acoplan como imágenes en cada página.</translation>
     </message>
     <message numerus="yes">
         <source>%n page(s) will be written.</source>
@@ -17599,6 +17591,325 @@ El ajuste propio de cada elemento en el menú Vista sigue aplicándose.</transla
         <source>Quick Mask Color</source>
         <translation>Color de la máscara rápida</translation>
     </message>
+    <message>
+        <source>Layers are kept as editable objects (paths, text, images). The PDF may not look exactly like the canvas: adjustment layers, layer styles, and clipping masks have no editable PDF form here and are flattened into images where needed.</source>
+        <translation>Las capas se conservan como objetos editables (trazados, texto, imágenes). El PDF puede no tener exactamente el mismo aspecto que el lienzo: las capas de ajuste, los estilos de capa y las máscaras de recorte no tienen aquí una forma PDF editable y se acoplan en imágenes cuando es necesario.</translation>
+    </message>
+    <message>
+        <source>PDF Export Notes</source>
+        <translation>Notas de exportación de PDF</translation>
+    </message>
+    <message>
+        <source>Export notes go to the status bar from now on. Turn this window back on in Preferences &gt; Application.</source>
+        <translation>A partir de ahora, las notas de exportación aparecen en la barra de estado. Puede volver a activar esta ventana en Preferencias &gt; Aplicación.</translation>
+    </message>
+    <message>
+        <source>layer style</source>
+        <translation>estilo de capa</translation>
+    </message>
+    <message>
+        <source>fill opacity</source>
+        <translation>opacidad de relleno</translation>
+    </message>
+    <message>
+        <source>mask settings</source>
+        <translation>ajustes de máscara</translation>
+    </message>
+    <message>
+        <source>opacity, blend mode or layer mask</source>
+        <translation>opacidad, modo de fusión o máscara de capa</translation>
+    </message>
+    <message>
+        <source>shape features PDF export cannot keep as a path</source>
+        <translation>características de forma que la exportación a PDF no puede conservar como trazado</translation>
+    </message>
+    <message>
+        <source>text features PDF export cannot keep as text</source>
+        <translation>características de texto que la exportación a PDF no puede conservar como texto</translation>
+    </message>
+    <message>
+        <source>&apos;%1&apos; was flattened to an image for PDF export (%2)</source>
+        <translation>«%1» se acopló en una imagen para la exportación a PDF (%2)</translation>
+    </message>
+    <message>
+        <source>Merged into one flattened image for PDF export (%1): %2</source>
+        <translation>Combinadas en una sola imagen acoplada para la exportación a PDF (%1): %2</translation>
+    </message>
+    <message>
+        <source>adjustment layers, or blend modes PDF does not have</source>
+        <translation>capas de ajuste, o modos de fusión que PDF no tiene</translation>
+    </message>
+    <message>
+        <source>clipping mask</source>
+        <translation>máscara de recorte</translation>
+    </message>
+    <message>
+        <source>Set Temperature and Tint from a color in the image that should be neutral</source>
+        <translation>Ajustar Temperatura y Matiz a partir de un color de la imagen que debería ser neutro</translation>
+    </message>
+    <message>
+        <source>Use the older Vibrance and Saturation algorithm (Photoshop 2026 and earlier)</source>
+        <translation>Usar el algoritmo anterior de Intensidad y Saturación (Photoshop 2026 y anteriores)</translation>
+    </message>
+    <message>
+        <source>The PDF could not be finished: Patchy could not read back what it wrote.</source>
+        <translation>No se pudo terminar el PDF: Patchy no pudo volver a leer lo que escribió.</translation>
+    </message>
+    <message>
+        <source>The PDF would pass the size its cross-reference table can address.</source>
+        <translation>El PDF superaría el tamaño que puede direccionar su tabla de referencias cruzadas.</translation>
+    </message>
+    <message>
+        <source>Layers for reopening are kept only in a PDF of one page.</source>
+        <translation>Las capas para reabrir solo se conservan en un PDF de una página.</translation>
+    </message>
+    <message>
+        <source>Layers for reopening are not kept for a 32-bit document: Photoshop keeps them up to 16 bits.</source>
+        <translation>Las capas para reabrir no se conservan en un documento de 32 bits: Photoshop las conserva hasta 16 bits.</translation>
+    </message>
+    <message>
+        <source>Layers for reopening are kept only up to 30000 pixels wide and high, as in Photoshop.</source>
+        <translation>Las capas para reabrir solo se conservan hasta 30000 píxeles de ancho y alto, como en Photoshop.</translation>
+    </message>
+    <message>
+        <source>High quality print</source>
+        <translation>Impresión de alta calidad</translation>
+    </message>
+    <message>
+        <source>Smallest file size</source>
+        <translation>Tamaño de archivo mínimo</translation>
+    </message>
+    <message>
+        <source>Every image at its full resolution, JPEG quality 90.</source>
+        <translation>Cada imagen a su resolución completa, calidad JPEG 90.</translation>
+    </message>
+    <message>
+        <source>Images above 300 pixels per inch are reduced to 300, JPEG quality 90.</source>
+        <translation>Las imágenes de más de 300 píxeles por pulgada se reducen a 300, calidad JPEG 90.</translation>
+    </message>
+    <message>
+        <source>Images above 150 pixels per inch are reduced to 150, JPEG quality 75. For email and screens.</source>
+        <translation>Las imágenes de más de 150 píxeles por pulgada se reducen a 150, calidad JPEG 75. Para correo y pantallas.</translation>
+    </message>
+    <message>
+        <source>Keep layers for reopening in Patchy or Photoshop</source>
+        <translation>Conservar las capas para reabrir en Patchy o Photoshop</translation>
+    </message>
+    <message>
+        <source>Images with more pixels per inch than this on the page are reduced to it. Images at or below it are never enlarged.</source>
+        <translation>Las imágenes con más píxeles por pulgada que este valor en la página se reducen a él. Las imágenes iguales o inferiores nunca se amplían.</translation>
+    </message>
+    <message>
+        <source>Off (full resolution)</source>
+        <translation>Desactivado (resolución completa)</translation>
+    </message>
+    <message>
+        <source>%1 pixels per inch</source>
+        <translation>%1 píxeles por pulgada</translation>
+    </message>
+    <message>
+        <source>Security</source>
+        <translation>Seguridad</translation>
+    </message>
+    <message>
+        <source>Require a password to open the PDF</source>
+        <translation>Pedir una contraseña para abrir el PDF</translation>
+    </message>
+    <message>
+        <source>Password:</source>
+        <translation>Contraseña:</translation>
+    </message>
+    <message>
+        <source>Confirm password:</source>
+        <translation>Confirmar contraseña:</translation>
+    </message>
+    <message>
+        <source>The PDF is encrypted with AES-256. Patchy does not keep the password anywhere, and without it nobody can open the file, so keep it somewhere safe.</source>
+        <translation>El PDF se cifra con AES-256. Patchy no guarda la contraseña en ningún sitio y sin ella nadie puede abrir el archivo, así que guárdela en un lugar seguro.</translation>
+    </message>
+    <message>
+        <source>Available for one page of the whole canvas.</source>
+        <translation>Disponible para una página de todo el lienzo.</translation>
+    </message>
+    <message>
+        <source>Enter the password to open the PDF with.</source>
+        <translation>Escriba la contraseña con la que se abrirá el PDF.</translation>
+    </message>
+    <message>
+        <source>The two passwords are not the same.</source>
+        <translation>Las dos contraseñas no coinciden.</translation>
+    </message>
+    <message>
+        <source>Layers for reopening are kept only in a PDF of one page of the whole canvas, so this PDF has none.</source>
+        <translation>Las capas para reabrir solo se conservan en un PDF de una página de todo el lienzo, así que este PDF no las tiene.</translation>
+    </message>
+    <message>
+        <source>Choose the compression, quality and downsampling yourself.</source>
+        <translation>Elige tú mismo la compresión, la calidad y la reducción de resolución.</translation>
+    </message>
+    <message>
+        <source>Lossless (ZIP)</source>
+        <translation>Sin pérdida (ZIP)</translation>
+    </message>
+    <message>
+        <source>JPEG 2000</source>
+        <translation>JPEG 2000</translation>
+    </message>
+    <message>
+        <source>JPEG</source>
+        <translation>JPEG</translation>
+    </message>
+    <message>
+        <source>Every pixel is kept exactly. The largest file.</source>
+        <translation>Cada píxel se conserva exactamente. El archivo más grande.</translation>
+    </message>
+    <message>
+        <source>At least as good as JPEG at the same quality and never larger, often much smaller. Slower to save. Used for pages saved as images.</source>
+        <translation>Al menos tan bueno como JPEG con la misma calidad y nunca más grande, a menudo mucho más pequeño. Más lento al guardar. Se usa en las páginas guardadas como imagen.</translation>
+    </message>
+    <message>
+        <source>Smaller files for photos and scans; every PDF reader opens it.</source>
+        <translation>Archivos más pequeños para fotos y escaneos; cualquier lector de PDF lo abre.</translation>
+    </message>
+    <message>
+        <source>Low (smallest file)</source>
+        <translation>Baja (archivo más pequeño)</translation>
+    </message>
+    <message>
+        <source>Resolve Missing Fonts...</source>
+        <translation>Resolver fuentes que faltan...</translation>
+    </message>
+    <message>
+        <source>Opens Type &gt; Resolve Missing Fonts, to replace each missing font with an installed one before the PDF is saved.</source>
+        <translation>Abre Texto &gt; Resolver fuentes que faltan, para sustituir cada fuente que falta por una instalada antes de guardar el PDF.</translation>
+    </message>
+    <message numerus="yes">
+        <source>This document uses %n missing font(s).</source>
+        <translation>
+            <numerusform>Este documento usa %n fuente que falta.</numerusform>
+            <numerusform>Este documento usa %n fuentes que faltan.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Lower quality makes a smaller file. Pages that keep editable shapes or text use a fixed high JPEG quality for their images.</source>
+        <translation>Una calidad menor da un archivo más pequeño. Las páginas que conservan formas o texto editables usan una calidad JPEG alta fija para sus imágenes.</translation>
+    </message>
+    <message>
+        <source>Downsampling:</source>
+        <translation>Reducción de resolución:</translation>
+    </message>
+    <message>
+        <source>Pages with editable objects store their images as JPEG. JPEG 2000 is used for pages saved as one image.</source>
+        <translation>Las páginas con objetos editables guardan sus imágenes como JPEG. JPEG 2000 se usa en las páginas guardadas como una sola imagen.</translation>
+    </message>
+    <message>
+        <source>The PDF was saved. Text in these layers uses a substitute font, so it can look different from the canvas:</source>
+        <translation>El PDF se ha guardado. El texto de estas capas usa una fuente sustituta, así que puede verse distinto del lienzo:</translation>
+    </message>
+    <message>
+        <source>To keep that text as it looks on the canvas, replace the fonts with Type &gt; Resolve Missing Fonts, or save again with &quot;When a font is missing, export that text as an image&quot; checked in PDF Options.</source>
+        <translation>Para que ese texto se vea como en el lienzo, sustituye las fuentes con Texto &gt; Resolver fuentes que faltan, o vuelve a guardar con «Cuando falte una fuente, exportar ese texto como imagen» activado en Opciones de PDF.</translation>
+    </message>
+    <message>
+        <source>%1 %2</source>
+        <comment>font family, then style</comment>
+        <translation>%1 %2</translation>
+    </message>
+    <message>
+        <source>Find Matching Font</source>
+        <translation>Buscar fuente similar</translation>
+    </message>
+    <message>
+        <source>Type the text the selection shows. Patchy draws it in each installed font and lists the closest ones first.</source>
+        <translation>Escriba el texto que muestra la selección. Patchy lo dibuja con cada fuente instalada y muestra primero las más parecidas.</translation>
+    </message>
+    <message>
+        <source>The text in the selection</source>
+        <translation>El texto de la selección</translation>
+    </message>
+    <message>
+        <source>Read Text</source>
+        <translation>Leer texto</translation>
+    </message>
+    <message>
+        <source>Fill in the text with text recognition</source>
+        <translation>Rellenar el texto con el reconocimiento de texto</translation>
+    </message>
+    <message>
+        <source>Text:</source>
+        <translation>Texto:</translation>
+    </message>
+    <message>
+        <source>Compare all layers</source>
+        <translation>Comparar todas las capas</translation>
+    </message>
+    <message>
+        <source>Find Fonts</source>
+        <translation>Buscar fuentes</translation>
+    </message>
+    <message>
+        <source>Use Font</source>
+        <translation>Usar fuente</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>Detener</translation>
+    </message>
+    <message>
+        <source>Stopped.</source>
+        <translation>Detenido.</translation>
+    </message>
+    <message>
+        <source>Type the text the selection shows.</source>
+        <translation>Escriba el texto que muestra la selección.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n fonts compared</source>
+        <translation>
+            <numerusform>%n fuente comparada</numerusform>
+            <numerusform>%n fuentes comparadas</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>about %1 pt</source>
+        <translation>unos %1 pt</translation>
+    </message>
+    <message>
+        <source>No installed font can draw that text.</source>
+        <translation>Ninguna fuente instalada puede dibujar ese texto.</translation>
+    </message>
+    <message>
+        <source>Reading the text...</source>
+        <translation>Leyendo el texto...</translation>
+    </message>
+    <message>
+        <source>No text was recognized in the selection.</source>
+        <translation>No se reconoció texto en la selección.</translation>
+    </message>
+    <message>
+        <source>Check the text, then press Find Fonts.</source>
+        <translation>Revise el texto y pulse Buscar fuentes.</translation>
+    </message>
+    <message>
+        <source>There is nothing in the selection to compare.</source>
+        <translation>No hay nada en la selección para comparar.</translation>
+    </message>
+    <message>
+        <source>The selection holds no text to compare: select one line of text.</source>
+        <translation>La selección no contiene texto para comparar: seleccione una línea de texto.</translation>
+    </message>
+    <message>
+        <source>JPEG 2000 Options</source>
+        <translation>Opciones de JPEG 2000</translation>
+    </message>
+    <message>
+        <source>Shapes and text stay editable, with opacity, masks and most blend modes. Adjustments, layer styles and clipping masks are saved as matching images.</source>
+        <translation>Las formas y el texto siguen siendo editables, con opacidad, máscaras y la mayoría de los modos de fusión. Las capas de ajuste, los estilos de capa y las máscaras de recorte se guardan como imágenes equivalentes.</translation>
+    </message>
+    <message>
+        <source>Patchy and Photoshop reopen the PDF with all its layers. Other PDF programs show only the page, and the file is larger.</source>
+        <translation>Patchy y Photoshop vuelven a abrir el PDF con todas sus capas. Otros programas de PDF solo muestran la página, y el archivo es más grande.</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -24379,6 +24690,10 @@ El ajuste propio de cada elemento en el menú Vista sigue aplicándose.</transla
         <source>Read the release notes of this version and the ones before it</source>
         <translation>Leer las notas de versión de esta versión y de las anteriores</translation>
     </message>
+    <message>
+        <source>List installed typefaces that look like the selected text</source>
+        <translation>Mostrar las fuentes instaladas que se parecen al texto seleccionado</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CompanionMenu</name>
@@ -25697,18 +26012,6 @@ El ajuste propio de cada elemento en el menú Vista sigue aplicándose.</transla
     <message>
         <source>Edit Layer &amp;Styles...</source>
         <translation>Editar e&amp;stilos de capa...</translation>
-    </message>
-    <message>
-        <source>Copy Layer Style</source>
-        <translation>Copiar estilo de capa</translation>
-    </message>
-    <message>
-        <source>Paste Layer Style</source>
-        <translation>Pegar estilo de capa</translation>
-    </message>
-    <message>
-        <source>Delete Layer Style</source>
-        <translation>Eliminar estilo de capa</translation>
     </message>
     <message>
         <source>Rasterize</source>
@@ -29332,26 +29635,6 @@ El ajuste propio de cada elemento en el menú Vista sigue aplicándose.</transla
         <translation>Estilo de capa actualizado</translation>
     </message>
     <message>
-        <source>Copied layer style</source>
-        <translation>Estilo de capa copiado</translation>
-    </message>
-    <message>
-        <source>Paste layer style</source>
-        <translation>Pegar estilo de capa</translation>
-    </message>
-    <message>
-        <source>Pasted layer style to %1 layer(s)</source>
-        <translation>Estilo de capa pegado en %1 capa(s)</translation>
-    </message>
-    <message>
-        <source>Delete layer style</source>
-        <translation>Eliminar estilo de capa</translation>
-    </message>
-    <message>
-        <source>Deleted layer style from %1 layer(s)</source>
-        <translation>Estilo de capa eliminado de %1 capa(s)</translation>
-    </message>
-    <message>
         <source>Delete layer</source>
         <translation>Eliminar capa</translation>
     </message>
@@ -29370,10 +29653,6 @@ El ajuste propio de cada elemento en el menú Vista sigue aplicándose.</transla
     <message>
         <source>Warp Text...</source>
         <translation>Deformar texto...</translation>
-    </message>
-    <message>
-        <source>Layer Style</source>
-        <translation>Estilo de capa</translation>
     </message>
     <message>
         <source>New</source>
@@ -30434,10 +30713,6 @@ El ajuste propio de cada elemento en el menú Vista sigue aplicándose.</transla
     <message>
         <source>Keep layers as editable objects</source>
         <translation>Conservar las capas como objetos editables</translation>
-    </message>
-    <message>
-        <source>Editable objects keep shape layers as paths, text as real text, and pixel layers as images, so the PDF opens as separate pieces; blend modes, adjustments, layer styles, and pixel masks are flattened into images where needed, so the page may not look exactly like the canvas. One flattened image always looks exactly like the canvas.</source>
-        <translation>Los objetos editables conservan las capas de forma como trazados, el texto como texto real y las capas de píxeles como imágenes, de modo que el PDF se abre como piezas separadas; los modos de fusión, los ajustes, los estilos de capa y las máscaras de píxeles se acoplan en imágenes cuando es necesario, por lo que la página puede no verse exactamente igual que el lienzo. Una sola imagen acoplada siempre se ve exactamente igual que el lienzo.</translation>
     </message>
     <message>
         <source>Saving layered documents as PDF:</source>
@@ -33548,10 +33823,6 @@ El ajuste propio de cada elemento en el menú Vista sigue aplicándose.</transla
         <translation>Abierta en Imagen &gt; Modo &gt; Prueba CMYK, así que guardar como JPEG, TIFF o PDF vuelve a escribir CMYK</translation>
     </message>
     <message>
-        <source>Patchy edits in RGB. This profile sets what CMYK numbers mean in the color picker, the Info panel and CMYK swatches. Image &gt; Mode &gt; CMYK Proof, View &gt; Proof Colors, and CMYK saves and exports also convert colors through it.</source>
-        <translation>Patchy edita en RGB. Este perfil define qué significan los valores CMYK en el selector de color, el panel Información y las muestras CMYK. Imagen &gt; Modo &gt; Prueba CMYK, Vista &gt; Colores de prueba y los guardados y exportaciones CMYK también convierten los colores mediante él.</translation>
-    </message>
-    <message>
         <source>%1 returns a %2 x %3 pixel image. Only the part over the selection is applied, and the layer keeps its size. Deselect to apply the whole result.</source>
         <translation>%1 devuelve una imagen de %2 x %3 píxeles. Solo se aplica la parte que está sobre la selección y la capa conserva su tamaño. Deseleccione para aplicar el resultado completo.</translation>
     </message>
@@ -33743,10 +34014,6 @@ El ajuste propio de cada elemento en el menú Vista sigue aplicándose.</transla
     <message>
         <source>Make the selected top-level group an artboard around its content</source>
         <translation>Convertir el grupo de nivel superior seleccionado en una mesa de trabajo alrededor de su contenido</translation>
-    </message>
-    <message>
-        <source>Artboard from &amp;Layers</source>
-        <translation>Mesa de trabajo desde &amp;capas</translation>
     </message>
     <message>
         <source>Put the selected layers on a new artboard around them</source>
@@ -35623,6 +35890,10 @@ El ajuste propio de cada elemento en el menú Vista sigue aplicándose.</transla
     <message>
         <source>Apply</source>
         <translation>Aplicar</translation>
+    </message>
+    <message>
+        <source>Move: drag to move, Shift+drag keeps it horizontal or vertical, %ALT%+drag duplicates, and %CTRL% held while dragging turns snapping off. %CTRL%+click selects a layer, Shift+click toggles it. %CTRL%+drag selects a rectangle, as does a drag on empty space with Auto-Select on.</source>
+        <translation>Mover: arrastrar mueve, Mayús+arrastrar lo mantiene horizontal o vertical, %ALT%+arrastrar duplica, y mantener %CTRL% mientras arrastra desactiva Ajustar. %CTRL%+clic selecciona una capa, Mayús+clic la alterna. %CTRL%+arrastrar selecciona un rectángulo, igual que arrastrar en un espacio vacío con Selección automática activada.</translation>
     </message>
     <message>
         <source>&amp;Target Path</source>
@@ -37514,10 +37785,6 @@ El ajuste propio de cada elemento en el menú Vista sigue aplicándose.</transla
     <message>
         <source>&amp;Hide &amp;&amp; Lock</source>
         <translation>&amp;Ocultar y bloquear</translation>
-    </message>
-    <message>
-        <source>Layer &amp;Style</source>
-        <translation>E&amp;stilo de capa</translation>
     </message>
     <message>
         <source>Blending Options...</source>
@@ -39456,10 +39723,6 @@ El ajuste propio de cada elemento en el menú Vista sigue aplicándose.</transla
         <translation>Cómo se interpreta el desplazamiento cuando el sistema no indica de qué dispositivo procede: Windows, X11 y la versión web. Un trackpad desplaza el lienzo en cualquier dirección y hace zoom al pellizcar. La rueda del ratón sigue la opción anterior. Elija su dispositivo si la detección automática se equivoca. Con Trackpad elegido, los pasos de la rueda del ratón siguen funcionando como rueda.</translation>
     </message>
     <message>
-        <source>Move: drag to move, Shift+drag keeps it horizontal or vertical, %ALT%+drag duplicates. %CTRL%+click selects a layer, Shift+click toggles it. %CTRL%+drag selects a rectangle, as does a drag on empty space with Auto-Select on.</source>
-        <translation>Mover: arrastrar mueve, Mayús+arrastrar lo mantiene horizontal o vertical, %ALT%+arrastrar duplica. %CTRL%+clic selecciona una capa, Mayús+clic la alterna. %CTRL%+arrastrar selecciona un rectángulo, igual que arrastrar en un espacio vacío con Selección automática activada.</translation>
-    </message>
-    <message>
         <source>Pen: click to add points, drag for curves. On a path, click a segment to add a point, click a point to delete it, %ALT%+click converts it, %CTRL%+drag selects or moves points.</source>
         <translation>Pluma: haga clic para añadir puntos, arrastre para crear curvas. En un trazado, haga clic en un segmento para añadir un punto, haga clic en un punto para eliminarlo, %ALT%+clic lo convierte, %CTRL%+arrastrar selecciona o mueve puntos.</translation>
     </message>
@@ -39654,18 +39917,6 @@ Baked into images: %1.</source>
         <translation>SVG conserva las capas de forma como vectores, pero este documento tiene contenido que SVG no puede guardar como vectores, así que Patchy guardará una copia con ese contenido convertido en imágenes. El documento abierto conservará sus capas y los cambios sin guardar. Para mantener todo editable, guárdelo como documento de Photoshop (.psd).
 
 Convertido en imágenes: %1.</translation>
-    </message>
-    <message>
-        <source>Keep layers editable: shape layers become paths, text stays real text, and pixel layers become images, so the PDF opens as separate pieces in Patchy and other editors. Blend modes, adjustment layers, group opacity, layer styles, and pixel masks are flattened into images where needed, so the page may not look exactly like the canvas.
-
-Flatten to one image: the page looks exactly like the canvas.
-
-Either way Patchy writes a copy; the open document keeps its layers and unsaved changes. Preferences &gt; Saving layered documents as PDF sets a default that skips this question.</source>
-        <translation>Mantener capas editables: las capas de forma se convierten en trazados, el texto sigue siendo texto real y las capas de píxeles se convierten en imágenes, de modo que el PDF se abre como piezas separadas en Patchy y en otros editores. Los modos de fusión, las capas de ajuste, la opacidad de grupo, los estilos de capa y las máscaras de píxeles se acoplan en imágenes cuando es necesario, por lo que la página puede no verse exactamente igual que el lienzo.
-
-Acoplar en una sola imagen: la página se ve exactamente igual que el lienzo.
-
-En ambos casos Patchy escribe una copia; el documento abierto conserva sus capas y los cambios sin guardar. Preferencias &gt; Guardar documentos con capas como PDF define un valor por defecto que omite esta pregunta.</translation>
     </message>
     <message>
         <source>OpenRaster keeps layers, groups, opacity and blend modes, but some of this document&apos;s content cannot be stored as it is. Continue saving with it baked into layer pixels or left out? To keep everything editable, also save a Photoshop document (.psd).
@@ -40069,6 +40320,166 @@ Y: %2
     <message>
         <source>Shows the release notes once, the first time a newer version of Patchy starts. Help &gt; What&apos;s New opens them at any time.</source>
         <translation>Muestra las notas de versión una vez, la primera vez que se inicia una versión más reciente de Patchy. Ayuda &gt; Novedades las abre en cualquier momento.</translation>
+    </message>
+    <message>
+        <source>&amp;Modify</source>
+        <translation>Modific&amp;ar</translation>
+    </message>
+    <message>
+        <source>Keep layers editable: shape layers become paths, text stays real text, and pixel layers become images, so the PDF opens as separate pieces in Patchy and other editors. Adjustment layers, layer styles, and clipping masks are flattened into images where needed, so the page may not look exactly like the canvas.
+
+Flatten to one image: the page looks exactly like the canvas.
+
+Either way Patchy writes a copy; the open document keeps its layers and unsaved changes. Preferences &gt; Saving layered documents as PDF sets a default that skips this question.</source>
+        <translation>Mantener capas editables: las capas de forma se convierten en trazados, el texto sigue siendo texto real y las capas de píxeles se convierten en imágenes, de modo que el PDF se abre como piezas separadas en Patchy y en otros editores. Las capas de ajuste, los estilos de capa y las máscaras de recorte se acoplan en imágenes cuando es necesario, por lo que la página puede no verse exactamente igual que el lienzo.
+
+Acoplar en una sola imagen: la página se ve exactamente igual que el lienzo.
+
+En ambos casos Patchy escribe una copia; el documento abierto conserva sus capas y los cambios sin guardar. Preferencias &gt; Guardar documentos con capas como PDF define un valor por defecto que omite esta pregunta.</translation>
+    </message>
+    <message>
+        <source>Editable objects keep shape layers as paths, text as real text, and pixel layers as images, so the PDF opens as separate pieces; adjustment layers, layer styles, and clipping masks are flattened into images where needed, so the page may not look exactly like the canvas. One flattened image always looks exactly like the canvas.</source>
+        <translation>Los objetos editables conservan las capas de forma como trazados, el texto como texto real y las capas de píxeles como imágenes, de modo que el PDF se abre como piezas separadas; las capas de ajuste, los estilos de capa y las máscaras de recorte se acoplan en imágenes cuando es necesario, por lo que la página puede no verse exactamente igual que el lienzo. Una sola imagen acoplada siempre se ve exactamente igual que el lienzo.</translation>
+    </message>
+    <message>
+        <source>Show the export notes after saving a PDF with editable layers</source>
+        <translation>Mostrar las notas de exportación después de guardar un PDF con capas editables</translation>
+    </message>
+    <message>
+        <source>Copy Layer Styles</source>
+        <translation>Copiar estilos de capa</translation>
+    </message>
+    <message>
+        <source>Paste Layer Styles</source>
+        <translation>Pegar estilos de capa</translation>
+    </message>
+    <message>
+        <source>Delete Layer Styles</source>
+        <translation>Eliminar estilos de capa</translation>
+    </message>
+    <message>
+        <source>Artboard from &amp;Layers...</source>
+        <translation>Mesa de trabajo desde &amp;capas...</translation>
+    </message>
+    <message>
+        <source>Copy Shape Attributes</source>
+        <translation>Copiar atributos de forma</translation>
+    </message>
+    <message>
+        <source>Take the active shape&apos;s fill and stroke to put on other shapes</source>
+        <translation>Tomar el relleno y el trazo de la forma activa para ponerlos en otras formas</translation>
+    </message>
+    <message>
+        <source>Paste Shape Attributes</source>
+        <translation>Pegar atributos de forma</translation>
+    </message>
+    <message>
+        <source>Give the selected shapes the copied fill and stroke</source>
+        <translation>Dar a las formas seleccionadas el relleno y el trazo copiados</translation>
+    </message>
+    <message>
+        <source>Layer &amp;Styles</source>
+        <translation>E&amp;stilos de capa</translation>
+    </message>
+    <message>
+        <source>Artboard from Layers</source>
+        <translation>Mesa de trabajo desde capas</translation>
+    </message>
+    <message>
+        <source>Copied layer styles</source>
+        <translation>Estilos de capa copiados</translation>
+    </message>
+    <message>
+        <source>Paste layer styles</source>
+        <translation>Pegar estilos de capa</translation>
+    </message>
+    <message>
+        <source>Pasted layer styles to %1 layer(s)</source>
+        <translation>Estilos de capa pegados en %1 capa(s)</translation>
+    </message>
+    <message>
+        <source>Delete layer styles</source>
+        <translation>Eliminar estilos de capa</translation>
+    </message>
+    <message>
+        <source>Deleted layer styles from %1 layer(s)</source>
+        <translation>Estilos de capa eliminados de %1 capa(s)</translation>
+    </message>
+    <message>
+        <source>Select a shape layer to copy its attributes</source>
+        <translation>Seleccione una capa de forma para copiar sus atributos</translation>
+    </message>
+    <message>
+        <source>Copied the shape attributes of %1</source>
+        <translation>Atributos de forma de %1 copiados</translation>
+    </message>
+    <message>
+        <source>Select the shape layers to paste the attributes on</source>
+        <translation>Seleccione las capas de forma en las que pegar los atributos</translation>
+    </message>
+    <message>
+        <source>The selected shapes already have these attributes</source>
+        <translation>Las formas seleccionadas ya tienen estos atributos</translation>
+    </message>
+    <message>
+        <source>Paste shape attributes</source>
+        <translation>Pegar atributos de forma</translation>
+    </message>
+    <message>
+        <source>Pasted the shape attributes on %1 shape layer(s)</source>
+        <translation>Atributos de forma pegados en %1 capa(s) de forma</translation>
+    </message>
+    <message>
+        <source>Not available for a 32-bit document: layers for reopening are kept up to 16 bits, as in Photoshop.</source>
+        <translation>No disponible para un documento de 32 bits: las capas para reabrir se conservan hasta 16 bits, como en Photoshop.</translation>
+    </message>
+    <message>
+        <source>Not available for a document over 30000 pixels wide or high, as in Photoshop.</source>
+        <translation>No disponible para un documento de más de 30000 píxeles de ancho o alto, como en Photoshop.</translation>
+    </message>
+    <message>
+        <source>Shape Attributes</source>
+        <translation>Atributos de forma</translation>
+    </message>
+    <message>
+        <source>The notes name text that was saved in a substitute font, which can look different from the canvas. Unchecked, they go to the status bar only.</source>
+        <translation>Las notas indican el texto que se guardó con una fuente sustituta, que puede verse distinto del lienzo. Desactivado, solo aparecen en la barra de estado.</translation>
+    </message>
+    <message>
+        <source>Find Matching Font...</source>
+        <translation>Buscar fuente similar...</translation>
+    </message>
+    <message>
+        <source>Find Matching Font</source>
+        <translation>Buscar fuente similar</translation>
+    </message>
+    <message>
+        <source>Select one line of text in the image first, then choose Find Matching Font.</source>
+        <translation>Seleccione primero una línea de texto en la imagen y luego elija Buscar fuente similar.</translation>
+    </message>
+    <message>
+        <source>Type tool font: %1</source>
+        <translation>Fuente de la herramienta Texto: %1</translation>
+    </message>
+    <message>
+        <source>Proof</source>
+        <translation>Prueba</translation>
+    </message>
+    <message>
+        <source>Seamless Tiling</source>
+        <translation>Mosaico continuo</translation>
+    </message>
+    <message>
+        <source>Patchy edits in RGB. This profile sets what CMYK numbers mean in the color picker, the Info panel and CMYK swatches. Image &gt; Mode &gt; CMYK Proof, View &gt; Proof &gt; Proof Colors, and CMYK saves and exports also convert colors through it.</source>
+        <translation>Patchy edita en RGB. Este perfil define qué significan los valores CMYK en el selector de color, el panel Información y las muestras CMYK. Imagen &gt; Modo &gt; Prueba CMYK, Vista &gt; Prueba &gt; Colores de prueba y los guardados y exportaciones CMYK también convierten los colores mediante él.</translation>
+    </message>
+    <message>
+        <source>Delete layer style</source>
+        <translation>Eliminar estilo de capa</translation>
+    </message>
+    <message>
+        <source>Layer Style</source>
+        <translation>Estilo de capa</translation>
     </message>
 </context>
 <context>
@@ -44056,6 +44467,10 @@ Discontinua · referencia</translation>
         <source>%1: the text to find must not be empty.</source>
         <translation>%1: el texto que se busca no puede estar vacío.</translation>
     </message>
+    <message>
+        <source>Invalid findMatchingFonts option: %1.</source>
+        <translation>Opción de findMatchingFonts no válida: %1.</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::ScriptSaveOptions</name>
@@ -44600,8 +45015,12 @@ Discontinua · referencia</translation>
         <translation>No se pudieron cargar las notas de versión.</translation>
     </message>
     <message>
-        <source>Never show again</source>
-        <translation>No volver a mostrar</translation>
+        <source>These notes show once after each update. Help &gt; What&apos;s New opens them at any time.</source>
+        <translation>Estas notas se muestran una vez después de cada actualización. Ayuda &gt; Novedades las abre en cualquier momento.</translation>
+    </message>
+    <message>
+        <source>Don&apos;t show What&apos;s New after future updates</source>
+        <translation>No mostrar Novedades después de futuras actualizaciones</translation>
     </message>
 </context>
 </TS>

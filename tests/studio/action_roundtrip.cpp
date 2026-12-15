@@ -67,6 +67,7 @@
 #include "ui/text_document.hpp"
 #include "ui/text_font_service.hpp"
 #include "ui/update_available_dialog.hpp"
+#include "ui/update_checker.hpp"
 #include "ui/text_layout.hpp"
 #include <QRawFont>
 #include "ui/theme_manager.hpp"
@@ -727,8 +728,46 @@ public:
     require(vault->load()==remembered, "programmatic loopback key never overwrites remembered credentials");
     std::cout<<"PASS independent selections, reversed replies, session isolation and prompt revision"<<std::endl;
   }
+  static void check_studio_release() {
+    require(update_manifest_url().host() == "api.github.com" &&
+            update_manifest_url().path() == "/repos/cybershenyi/Patchy-Super/releases/latest", "Super update feed");
+    const QByteArray data = R"({"tag_name":"studio-v1.54.90","draft":false,"prerelease":false,
+      "html_url":"https://github.com/cybershenyi/Patchy-Super/releases/tag/studio-v1.54.90","body":"notes"})";
+    for (const QString& platform : {QStringLiteral("macos"), QStringLiteral("windows")}) {
+      const auto result = inspect_update_manifest(data, platform, "1.54.89.001");
+      require(result.update && result.update->studio_notes == "notes" && !update_has_installer(*result.update) &&
+              result.update->download_url.path() == "/cybershenyi/Patchy-Super/releases/tag/studio-v1.54.90",
+              "GitHub release opens the matching version");
+      require(!inspect_update_manifest(data, platform, "1.54.90").update &&
+              !inspect_update_manifest(QByteArray(data).replace("false","true"), platform, "1.54.89").update &&
+              !inspect_update_manifest(QByteArray(data).replace("cybershenyi","SethRobinson"), platform, "1.54.89").update &&
+              !inspect_update_manifest(QByteArray(data).replace("studio-v","v"), platform, "1.54.89").update,
+              "ignore same, preview and foreign releases");
+    }
+    MainWindow w;
+    w.show();
+    Document dataDoc(32, 32, PixelFormat::rgba8());
+    dataDoc.add_pixel_layer("Sample", PixelBuffer(32, 32, PixelFormat::rgba8()));
+    w.add_document_session(std::move(dataDoc), "Sample");
+    auto* filters = w.findChild<QMenu*>("filterMenu");
+    require(filters && filters->actions().size() >= 3, "Filter menu present");
+    int index = filters->actions().size() - 3;
+    for (auto* id : {"gaussian_blur", "add_noise", "unsharp_mask"}) {
+      auto* action = filters->actions().at(index++);
+      require(action->property("patchy.filterIdentifier").toString() == QStringLiteral("patchy.filters.") + id &&
+              std::ranges::any_of(filters->findChildren<QMenu*>(),[action](QMenu* m){return m->actions().contains(action);}),
+              "common filter also stays in its submenu");
+    }
+    QMenu context(&w);
+    context.addAction("anchor");
+    w.add_layer_context_export_menu(&context, false);
+    auto* sub = context.findChild<QMenu*>("layerContextExportMenu");
+    require(context.actions().at(1) == w.layer_quick_export_png_action_ && sub &&
+            !sub->actions().contains(w.layer_quick_export_png_action_) && sub->actions().contains(w.layer_export_as_action_),
+            "PNG belongs to first level only");
+  }
   static void check_compact_home() {
-    QCoreApplication::setApplicationVersion("1.53.88");
+    QCoreApplication::setApplicationVersion("1.54.89.001");
     MainWindow w;
     w.show();
     const auto dir = qEnvironmentVariable("PATCHY_HOME_CAPTURE");
@@ -770,17 +809,20 @@ public:
       settings.setValue("updates/lastRunVersion", "1.52.86.001");
       settings.setValue("updates/neverShowReleaseNotes", false);
       QString text;
-      QTimer::singleShot(0, &w, [&] {
+      QTimer notesProbe;
+      QObject::connect(&notesProbe, &QTimer::timeout, &w, [&] {
         auto* dialog = w.findChild<QDialog*>("postUpgradeNotesDialog");
-        if (!dialog) return;
+        if (!dialog || !dialog->isVisible()) return;
+        notesProbe.stop();
         text = dialog->findChild<QTextBrowser*>()->toPlainText();
         if (!dir.isEmpty()) dialog->grab().save(dir + (scheme == ColorSchemePreference::Dark ?
             "/dialog-dark.png" : "/dialog-light.png"));
         dialog->reject();
       });
-      show_upgrade_notes_if_due(w, settings, "1.53.88", true);
-      require(text.contains("自动布局") && text.indexOf("Auto layout") >
-              text.indexOf("自动布局"), "upgrade notes Chinese before English");
+      notesProbe.start(30);
+      show_upgrade_notes_if_due(w, settings, "1.54.89.001", true);
+      require(text.contains("合并 Patchy 1.54") && text.indexOf("Merge Patchy 1.54") >
+              text.indexOf("合并 Patchy 1.54"), "upgrade notes Chinese before English");
       lang->click();
     }
     require(!library->isVisible(), "folders collapsed");
@@ -790,7 +832,7 @@ public:
     QApplication::processEvents();
     for (int i=0; i<5; ++i) QApplication::processEvents();
     const auto* heading = notes->findChild<QLabel*>("welcomeReleaseTitle");
-    require(notes->isVisible() && heading && heading->isVisible() && heading->text().contains("1.53.88")
+    require(notes->isVisible() && heading && heading->isVisible() && heading->text().contains("1.54.89.001")
             && notes->findChild<QToolButton*>("welcomeReleaseDetails")->isVisible(), "offline notes expanded");
     if (!dir.isEmpty()) notes->grab().save(dir + "/notes.png");
   }
@@ -11173,6 +11215,10 @@ int main(int argc, char **argv) {
     if (argc == 2 && QByteArray(argv[1]) == "--check-studio-preview") { patchy::ui::StudioActionTest::check_studio_preview();return 0; }
     if (argc == 2 && QByteArray(argv[1]) == "--check-startup-layers") {
       patchy::ui::StudioActionTest::check_startup_layers();
+      return 0;
+    }
+    if (argc == 2 && QByteArray(argv[1]) == "--check-studio-release") {
+      patchy::ui::StudioActionTest::check_studio_release();
       return 0;
     }
     if (argc == 2 && QByteArray(argv[1]) == "--check-compact-home") {

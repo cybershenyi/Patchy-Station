@@ -1182,7 +1182,7 @@ int color_luminance(const QColor& color) {
   return static_cast<int>(std::round((0.2126 * color.red()) + (0.7152 * color.green()) + (0.0722 * color.blue())));
 }
 
-QColor readable_text_thumbnail_color(const QColor& preferred, const QColor& background) {
+[[maybe_unused]] QColor readable_text_thumbnail_color(const QColor& preferred, const QColor& background) {
   const auto fallback = color_luminance(background) < 128 ? QColor(238, 244, 252) : QColor(32, 38, 48);
   if (!preferred.isValid()) {
     return fallback;

@@ -734,6 +734,12 @@ interface PatchyLayer {
    * hidden or empty. See PatchyOcrOptions.
    */
   recognizeText(options?: PatchyOcrOptions): PatchyOcrResult;
+  /**
+   * Find Matching Font over this layer rendered on its own: the installed fonts ranked by how
+   * closely each draws `text` like the line of text in `options.rect` (default: the whole
+   * layer). Throws when the area holds no ink or `text` is empty, and on an unknown option.
+   */
+  findMatchingFonts(text: string, options?: PatchyFontMatchOptions): PatchyFontMatchResult;
   removeObject(options?: {
     method?: "contentAware" | "nearestEdge";
     attempt?: number;
@@ -950,12 +956,12 @@ interface PatchySelection {
   selectRect(x: number, y: number, width: number, height: number): void;
   selectEllipse(x: number, y: number, width: number, height: number): void;
   /**
-   * Select > Smooth: a majority vote over a square window of `radius` px (a whole number, 1..500)
+   * Select > Modify > Smooth: a majority vote over a square window of `radius` px (a whole number, 1..500)
    * rounds corners and removes specks and holes smaller than about the radius. No-op without a
    * selection; throws for a radius out of range.
    */
   smooth(radius: number): void;
-  /** Select > Feather: softens the selection edge by `radius` px (0.1..1000). Same rules as smooth. */
+  /** Select > Modify > Feather: softens the selection edge by `radius` px (0.1..1000). Same rules as smooth. */
   feather(radius: number): void;
   /**
    * Select > Color Range: selects pixels by their own color, with a soft edge.
@@ -1025,9 +1031,12 @@ interface PatchySelection {
  * Tokens are the persisted spellings and never change.
  */
 interface PatchySaveOptions {
-  /** .jpg/.jpeg (0..100), .webp (0..100), .jxr (1..100), .jxl (1..100), .avif (0..100), .rttex JPEG encoding (1..100). */
+  /** .jpg/.jpeg (0..100), .webp (0..100), .jxr (1..100), .jxl (1..100), .avif (0..100), .jp2 and the other
+   *  JPEG 2000 extensions with lossless false (1..100, default 80), .rttex JPEG encoding (1..100). */
   quality?: number;
-  /** .webp, .jxr, .jxl, .avif: lossless compression; .pdf: Flate image data (an imageQuality preset wins). */
+  /** .webp, .jxr, .jxl, .avif: lossless compression; JPEG 2000 (.jp2, .j2k, .j2c, .jpc, .jpx, .jpf):
+   *  lossless, the default, or false for a smaller lossy file at `quality`; .pdf: Flate image data
+   *  (an imageQuality preset wins). */
   lossless?: boolean;
   /** .gif, and .png with pngColors "palette": at most this many colors, 2..256 (default 256;
    *  a transparent entry counts toward it). */
@@ -1040,11 +1049,11 @@ interface PatchySaveOptions {
   /** .png: "palette" writes an indexed PNG (up to 256 colors, pixels under 50% alpha transparent);
    *  "full" (the default) writes full color. colors, dither and ditherAmount need "palette". */
   pngColors?: "full" | "palette";
-  /** .jpg/.jpeg: progressive scans (a rough image shows first while a page loads). Default false;
-   *  File > Export for Web turns it on. */
+  /** .jpg/.jpeg: progressive scans (a rough image shows first while a page loads). Default: the
+   *  JPEG Options dialog's choice, off until the user turns it on there. */
   progressive?: boolean;
-  /** .jpg/.jpeg: optimized Huffman tables, a smaller file with the same image. Default false;
-   *  File > Export for Web turns it on. */
+  /** .jpg/.jpeg: optimized Huffman tables, a smaller file with the same image. Default: the
+   *  JPEG Options dialog's choice, off until the user turns it on there. */
   optimizeCoding?: boolean;
   /** .jpg/.jpeg: write a small preview thumbnail into the EXIF data. Without the key it is
    *  written when the file keeps EXIF; an explicit true writes it with every metadata choice
@@ -1419,6 +1428,11 @@ interface PatchyDocument {
    * layer on its own). Same options, result and errors.
    */
   recognizeText(options?: PatchyOcrOptions): PatchyOcrResult;
+  /**
+   * Find Matching Font over the image as composited (layer.findMatchingFonts reads one layer
+   * on its own). Same options, result and errors.
+   */
+  findMatchingFonts(text: string, options?: PatchyFontMatchOptions): PatchyFontMatchResult;
   /**
    * Files as Layers: adds each image file as a new layer directly above the
    * active layer, bottom to top in argument order (the last file ends on top
@@ -2389,6 +2403,34 @@ interface PatchyOcrOptions {
   matchStyle?: boolean;
   /** "sample" (default, with matchStyle) or a fixed "#rrggbb". */
   color?: string;
+}
+
+interface PatchyFontMatchOptions {
+  /** The line of text to compare, in document pixels. Default: the whole layer or image. */
+  rect?: { x: number; y: number; width: number; height: number };
+  /** How many matches to return, 1 to 200. Default 20. */
+  count?: number;
+  /** Only these families (names as app.listFonts() gives them). Default: every installed family. */
+  families?: string[];
+}
+
+interface PatchyFontMatchResult {
+  /** Best first. */
+  matches: {
+    family: string;
+    style: string;
+    /** 0 for an identical drawing; larger is further apart. */
+    difference: number;
+    /** Points at the document's resolution, from fitting the font's ink to the line's. */
+    size: number;
+    pixelSize: number;
+    /** The letter spacing that matched best, as a fraction of the size. */
+    tracking: number;
+  }[];
+  /** Fonts (faces) that could draw every character of the text. */
+  fontsTried: number;
+  /** Fonts missing a character of the text. */
+  fontsSkipped: number;
 }
 
 interface PatchyOcr {

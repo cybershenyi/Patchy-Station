@@ -270,9 +270,18 @@ ReleaseNotesSelection releases_through(const std::vector<ReleaseNotesSection>& s
   return select_release_notes(sections, QStringLiteral("0"), running_version, count);
 }
 
-// The offline What's New dialog. Its Never show again box shows the stored choice and writes
-// it at once, so it and the Preferences checkbox always agree.
-void exec_release_notes_dialog(QWidget& parent, QSettings& settings, ReleaseNotesSelection selection) {
+// Who opens the offline What's New dialog: the first start after an upgrade, or Help > What's New.
+enum class ReleaseNotesOpening { AfterUpgrade, FromHelp };
+
+// The offline What's New dialog. After an upgrade it has a "Don't show What's New after
+// future updates" box under a muted "These notes show once" line; the box shows
+// the stored choice and writes it at once, so it and the Preferences checkbox always agree.
+// Opened from Help it has none: the user asked for the notes, and Preferences holds the setting.
+void exec_release_notes_dialog(QWidget& parent, QSettings& settings, ReleaseNotesSelection selection,
+                               ReleaseNotesOpening opening) {
+  // Its parent is the main window (or a window of it), so the dialog is that window's
+  // transient child: a Wayland compositor, which alone places windows there, centers it on
+  // the parent.
   for (auto& section : selection.sections) {
     const auto body = bilingual_release_body(section.version);
     if (!body.isEmpty()) section.markdown = body;
@@ -290,14 +299,25 @@ void exec_release_notes_dialog(QWidget& parent, QSettings& settings, ReleaseNote
   }
   layout->addWidget(notes, 1);
   add_all_notes_link(*layout);
-  auto* never = new QCheckBox(UpdateAvailableDialog::tr("Never show again"), &dialog);
-  never->setObjectName(QStringLiteral("postUpgradeNotesNeverCheck"));
-  never->setChecked(!release_notes_after_update_enabled(settings));
-  layout->addWidget(never);
-  QObject::connect(never, &QCheckBox::toggled, &dialog, [&settings](bool checked) {
-    set_release_notes_after_update_enabled(settings, !checked);
-    settings.sync();
-  });
+  if (opening == ReleaseNotesOpening::AfterUpgrade) {
+    // The box turns off the dialog for every later upgrade, not just these notes (local-083):
+    // the line above it says the notes show once anyway, and the box's text names the future.
+    auto* once = new QLabel(UpdateAvailableDialog::tr("These notes show once after each update. "
+                                                      "Help > What's New opens them at any time."),
+                            &dialog);
+    once->setObjectName(QStringLiteral("postUpgradeNotesOnceLabel"));
+    once->setWordWrap(true);
+    set_themed_style(*once, QStringLiteral("color: @hint_text;"));
+    layout->addWidget(once);
+    auto* never = new QCheckBox(UpdateAvailableDialog::tr("Don't show What's New after future updates"), &dialog);
+    never->setObjectName(QStringLiteral("postUpgradeNotesNeverCheck"));
+    never->setChecked(!release_notes_after_update_enabled(settings));
+    layout->addWidget(never);
+    QObject::connect(never, &QCheckBox::toggled, &dialog, [&settings](bool checked) {
+      set_release_notes_after_update_enabled(settings, !checked);
+      settings.sync();
+    });
+  }
   auto* buttons = new QDialogButtonBox(QDialogButtonBox::Close, &dialog);
   QObject::connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
   layout->addWidget(buttons);
@@ -338,12 +358,19 @@ void show_upgrade_notes_if_due(QWidget& parent, QSettings& settings, const QStri
   if (selection.sections.empty()) {
     return;
   }
-  exec_release_notes_dialog(parent, settings, std::move(selection));
+  // Startup calls this right after the main window's first show(), before the window system
+  // has placed the window: wait for its final frame so the dialog centers on it (GitHub issue
+  // 811, a maximized window on KDE). Nothing to show to a window closed meanwhile.
+  if (parent.window()->isVisible() && !wait_for_window_to_settle(parent)) {
+    return;
+  }
+  exec_release_notes_dialog(parent, settings, std::move(selection), ReleaseNotesOpening::AfterUpgrade);
 }
 
 void show_whats_new(QWidget& parent, QSettings& settings, const QString& running_version) {
   exec_release_notes_dialog(parent, settings,
-                            releases_through(bundled_release_notes(), running_version, kReleaseNotesMaxVersions));
+                            releases_through(bundled_release_notes(), running_version, kReleaseNotesMaxVersions),
+                            ReleaseNotesOpening::FromHelp);
 }
 
 }  // namespace patchy::ui

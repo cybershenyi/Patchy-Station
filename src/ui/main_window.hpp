@@ -1667,10 +1667,10 @@ private:
   // preference alone and never shows the question.
   std::optional<bool> resolve_pdf_layer_choice(bool for_export, bool allow_prompt);
   // PDF Options (run_pdf_options_dialog, docs/pdf.md) for the active document, after the
-  // file name `path` is chosen: Save As and Export Flat Image page the active document
+  // file name is chosen: Save As and Export Flat Image page the active document
   // only; `export_pages` (File > Export > Multi-Page PDF) also offers the open documents.
   // nullopt = cancelled.
-  std::optional<MultiPagePdfExportChoice> prompt_pdf_options(const QString& path, bool export_pages);
+  std::optional<MultiPagePdfExportChoice> prompt_pdf_options(bool export_pages);
   // The Saving dialog around a writer (docs/file-formats-saving.md, "Save progress"): appears
   // when a save runs past kSaveProgressDelayMs, names the step (compositing, layer or
   // artboard N of M, page N of M, writing), and blocks input while it runs. `on_worker`
@@ -1782,7 +1782,7 @@ private:
   void choose_custom_canvas_backdrop_color();
   void apply_canvas_aid_settings(CanvasWidget* canvas) const;
   void refresh_vector_preview_action();
-  // Rebuilds the canvas proof view (View > Proof Colors / Gamut Warning, docs/cmyk.md)
+  // Rebuilds the canvas proof view (View > Proof > Proof Colors / Gamut Warning, docs/cmyk.md)
   // from the two toggles, each session's CMYK Proof mode and the working CMYK space, and
   // hands each canvas its transform. announce_view shows the View toggles' status line.
   void refresh_proof_display(bool announce_view = true);
@@ -2184,6 +2184,17 @@ private:
   void add_adjacent_artboard(LayerId id, int side);
   void rename_artboard(LayerId id);
   void new_artboard();
+  // The New Artboard dialog: Name, Size preset, Width, Height, Background. `layers_size`
+  // (Artboard from Layers, #838) starts Width and Height there with Size on Custom, and the
+  // size is not remembered for the next New Artboard. Nullopt on Cancel.
+  struct NewArtboardChoice {
+    std::string name;
+    QSize size;
+    ArtboardBackground background{ArtboardBackground::White};
+    RgbColor color{255, 255, 255};
+  };
+  [[nodiscard]] std::optional<NewArtboardChoice> request_new_artboard(const QString& title,
+                                                                      std::optional<QSize> layers_size);
   void artboard_from_group();
   void artboard_from_layers();
   void convert_artboard_to_group();
@@ -2505,6 +2516,12 @@ private:
   void simplify_target_path();
   void combine_selected_shape_layers(patchy::PathCombineOp op);
   void refresh_combine_shapes_action_states();
+  // Copy / Paste Shape Attributes (#839): the active shape's fill and stroke, pasted onto every
+  // selected editable shape with a path in one undo step; the geometry stays.
+  void copy_shape_attributes();
+  void paste_shape_attributes();
+  // The shape Copy Shape Attributes reads: the active layer when it is a shape with a path.
+  [[nodiscard]] const Layer* shape_attributes_source() const;
   // Point, segment and component commands (GitHub #555, main_window_path_components.cpp;
   // docs/vector-path-edits.md "Point and segment commands", "Component commands").
   void create_path_component_actions(QMenu* layer_shape_menu);
@@ -3818,6 +3835,8 @@ private:
   // document's text layers name but cannot draw, and replaces each one the user maps to an
   // installed family in every text layer that uses it, as one undo step.
   void show_resolve_missing_fonts_dialog(bool on_open = false);
+  // How many families the dialog above would list for the active document (0 without one).
+  [[nodiscard]] int active_document_missing_font_count() const;
   // The replacement pass behind the dialog: keys are text_font_replacement_key(missing),
   // values the installed family. Returns the number of layers changed; locked layers are
   // skipped and counted in `skipped_locked`.
@@ -3882,6 +3901,8 @@ private:
   // engine and language and copies the text, opening the dialog only when no engine can run.
   void recognize_text();
   void copy_text_from_image();
+  // Type > Find Matching Font... (main_window_ocr.cpp, docs/font-matching.md).
+  void find_matching_font();
   [[nodiscard]] RecognizeTextDialogContext recognize_text_context();
   void run_recognize_text_choice(const RecognizeTextChoice& choice);
   // Sets a box session's frame height to its laid-out text, centered on document row
@@ -4384,12 +4405,19 @@ private:
   QAction* path_new_action_{nullptr};
   QAction* path_simplify_action_{nullptr};
   QAction* layer_shape_appearance_action_{nullptr};
+  QAction* layer_copy_shape_attributes_action_{nullptr};
+  QAction* layer_paste_shape_attributes_action_{nullptr};
   // Edit-menu actions the canvas right-click menu's shape section reuses.
   QAction* free_transform_action_{nullptr};
   QAction* transform_selection_action_{nullptr};
   // Edit > Transform's type entries (Scale to Perspective) and Warp, for the session menu.
   QList<QAction*> transform_mode_actions_;
   QAction* warp_transform_action_{nullptr};
+  // Copies of Edit > Transform and Layer > Rotate & Flip holding the same QActions, for the
+  // canvas right-click menu's layer and shape sections (GitHub #842). Never in the menu bar,
+  // so a popup never borrows a native menu bar submenu.
+  QMenu* canvas_transform_menu_{nullptr};
+  QMenu* canvas_rotate_flip_menu_{nullptr};
   // Context-menu-only commands (no hotkey ids, never in the menu bar).
   QAction* transform_context_apply_action_{nullptr};
   QAction* transform_context_cancel_action_{nullptr};
@@ -4490,7 +4518,7 @@ private:
   // separator; the actions are the menus' own).
   QAction* remove_object_action_{nullptr};
   QList<QAction*> selection_context_actions_;
-  // View > Seamless Tiling in Window: per-canvas state, so the check syncs on tab switch.
+  // View > Seamless Tiling > Seamless Tiling in Window: per-canvas state, so the check syncs on tab switch.
   QAction* tiling_mode_action_{nullptr};
   // The color well's swatches, inside tool_palette_footer_ (tool_palette_footer.hpp).
   ColorWellSwatch* primary_color_button_{nullptr};
@@ -5270,6 +5298,14 @@ private:
     std::vector<PatternResource> patterns;
   };
   std::optional<LayerStyleClipboard> layer_style_clipboard_;
+  // What Copy Shape Attributes took (#839), for this app session only: the fill, the stroke,
+  // and the pattern tiles they reference so a paste into another document can embed them.
+  struct ShapeAttributesClipboard {
+    VectorFill fill;
+    VectorStroke stroke;
+    std::vector<PatternResource> patterns;
+  };
+  std::optional<ShapeAttributesClipboard> shape_attributes_clipboard_;
   // The folder of the last successful Relink to File, the next relink dialog's starting
   // folder for this app session only (in memory, never a settings key; GitHub issue 257).
   QString last_relink_directory_;
@@ -5445,7 +5481,8 @@ private:
   QSpinBox* polygon_sides_spin_{nullptr};
   QSpinBox* polygon_star_inset_spin_{nullptr};
   QSpinBox* polygon_corner_radius_spin_{nullptr};
-  bool polygon_option_edit_active_{false};
+  // The Polygon bar field whose edit is being applied, so it is not read back meanwhile.
+  QSpinBox* polygon_option_edit_field_{nullptr};
   QColor foreground_color_{Qt::black};
   QColor background_color_{Qt::white};
   // The pair's Intensity in stops (core/hdr_color.hpp), carried across canvases like the
@@ -5555,6 +5592,12 @@ private:
   // The open size-field gesture and the timer that ends it a quarter second after its last value.
   std::shared_ptr<ShapeSizeEdit> shape_size_edit_;
   QTimer* vector_shape_size_apply_timer_{nullptr};
+  // Ends a gesture on a live-shape field of the options bar or the Properties panel: the
+  // stay-open Shape Appearance window reads the shape again then, once (GitHub #834).
+  QTimer* live_shape_field_end_timer_{nullptr};
+  // The tool colors the Shape Appearance window was last asked to show (refresh_color_buttons).
+  std::optional<std::pair<QRgb, QRgb>> shape_appearance_window_colors_;
+  void schedule_live_shape_field_end();
   double vector_shape_size_ratio_{1.0};  // width / height at the last sync (link button)
   // Per-mode refinement of the shape tools' options bar, applied after the
   // per-tool pass in refresh_options_bar: raster-only controls hide in the

@@ -5681,10 +5681,6 @@ Download only artwork you have permission to use. Continuing downloads, validate
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Layers are kept as editable objects (paths, text, images). The PDF may not look exactly like the canvas: blend modes, adjustment layers, group opacity, layer styles, and pixel masks have no editable PDF form here and are flattened into images where needed.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>When a font is missing, export that text as an image instead of substituting a font</source>
         <translation type="unfinished"></translation>
     </message>
@@ -9155,10 +9151,6 @@ Download only artwork you have permission to use. Continuing downloads, validate
     </message>
     <message>
         <source>Keep layers as editable objects</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Shapes and text stay editable; blend modes, adjustment layers, and layer styles flatten to images on each page.</source>
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
@@ -17573,6 +17565,325 @@ Each item&apos;s own View setting still applies.</source>
         <source>Quick Mask Color</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>Layers are kept as editable objects (paths, text, images). The PDF may not look exactly like the canvas: adjustment layers, layer styles, and clipping masks have no editable PDF form here and are flattened into images where needed.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>PDF Export Notes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Export notes go to the status bar from now on. Turn this window back on in Preferences &gt; Application.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>layer style</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>fill opacity</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>mask settings</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>opacity, blend mode or layer mask</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>shape features PDF export cannot keep as a path</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>text features PDF export cannot keep as text</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>&apos;%1&apos; was flattened to an image for PDF export (%2)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Merged into one flattened image for PDF export (%1): %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>adjustment layers, or blend modes PDF does not have</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>clipping mask</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Set Temperature and Tint from a color in the image that should be neutral</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Use the older Vibrance and Saturation algorithm (Photoshop 2026 and earlier)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The PDF could not be finished: Patchy could not read back what it wrote.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The PDF would pass the size its cross-reference table can address.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Layers for reopening are kept only in a PDF of one page.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Layers for reopening are not kept for a 32-bit document: Photoshop keeps them up to 16 bits.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Layers for reopening are kept only up to 30000 pixels wide and high, as in Photoshop.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>High quality print</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Smallest file size</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Every image at its full resolution, JPEG quality 90.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Images above 300 pixels per inch are reduced to 300, JPEG quality 90.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Images above 150 pixels per inch are reduced to 150, JPEG quality 75. For email and screens.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Keep layers for reopening in Patchy or Photoshop</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Images with more pixels per inch than this on the page are reduced to it. Images at or below it are never enlarged.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Off (full resolution)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 pixels per inch</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Security</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Require a password to open the PDF</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Password:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Confirm password:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The PDF is encrypted with AES-256. Patchy does not keep the password anywhere, and without it nobody can open the file, so keep it somewhere safe.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Available for one page of the whole canvas.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Enter the password to open the PDF with.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The two passwords are not the same.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Layers for reopening are kept only in a PDF of one page of the whole canvas, so this PDF has none.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Choose the compression, quality and downsampling yourself.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Lossless (ZIP)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>JPEG 2000</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>JPEG</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Every pixel is kept exactly. The largest file.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>At least as good as JPEG at the same quality and never larger, often much smaller. Slower to save. Used for pages saved as images.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Smaller files for photos and scans; every PDF reader opens it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Low (smallest file)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Resolve Missing Fonts...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Opens Type &gt; Resolve Missing Fonts, to replace each missing font with an installed one before the PDF is saved.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message numerus="yes">
+        <source>This document uses %n missing font(s).</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Lower quality makes a smaller file. Pages that keep editable shapes or text use a fixed high JPEG quality for their images.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Downsampling:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Pages with editable objects store their images as JPEG. JPEG 2000 is used for pages saved as one image.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The PDF was saved. Text in these layers uses a substitute font, so it can look different from the canvas:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>To keep that text as it looks on the canvas, replace the fonts with Type &gt; Resolve Missing Fonts, or save again with &quot;When a font is missing, export that text as an image&quot; checked in PDF Options.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 %2</source>
+        <comment>font family, then style</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Find Matching Font</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Type the text the selection shows. Patchy draws it in each installed font and lists the closest ones first.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The text in the selection</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Read Text</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Fill in the text with text recognition</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Text:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Compare all layers</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Find Fonts</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Use Font</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Stopped.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Type the text the selection shows.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message numerus="yes">
+        <source>%n fonts compared</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>about %1 pt</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No installed font can draw that text.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Reading the text...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No text was recognized in the selection.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Check the text, then press Find Fonts.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>There is nothing in the selection to compare.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The selection holds no text to compare: select one line of text.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>JPEG 2000 Options</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Shapes and text stay editable, with opacity, masks and most blend modes. Adjustments, layer styles and clipping masks are saved as matching images.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Patchy and Photoshop reopen the PDF with all its layers. Other PDF programs show only the page, and the file is larger.</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -24353,6 +24664,10 @@ Each item&apos;s own View setting still applies.</source>
         <source>Read the release notes of this version and the ones before it</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>List installed typefaces that look like the selected text</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CompanionMenu</name>
@@ -25670,18 +25985,6 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Edit Layer &amp;Styles...</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Copy Layer Style</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Paste Layer Style</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Delete Layer Style</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -29306,26 +29609,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Copied layer style</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Paste layer style</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Pasted layer style to %1 layer(s)</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Delete layer style</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Deleted layer style from %1 layer(s)</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Delete layer</source>
         <translation type="unfinished"></translation>
     </message>
@@ -29343,10 +29626,6 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Warp Text...</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Layer Style</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -30407,10 +30686,6 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Keep layers as editable objects</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Editable objects keep shape layers as paths, text as real text, and pixel layers as images, so the PDF opens as separate pieces; blend modes, adjustments, layer styles, and pixel masks are flattened into images where needed, so the page may not look exactly like the canvas. One flattened image always looks exactly like the canvas.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -33522,10 +33797,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Patchy edits in RGB. This profile sets what CMYK numbers mean in the color picker, the Info panel and CMYK swatches. Image &gt; Mode &gt; CMYK Proof, View &gt; Proof Colors, and CMYK saves and exports also convert colors through it.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>%1 returns a %2 x %3 pixel image. Only the part over the selection is applied, and the layer keeps its size. Deselect to apply the whole result.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -33716,10 +33987,6 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Make the selected top-level group an artboard around its content</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Artboard from &amp;Layers</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -35596,6 +35863,10 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Apply</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Move: drag to move, Shift+drag keeps it horizontal or vertical, %ALT%+drag duplicates, and %CTRL% held while dragging turns snapping off. %CTRL%+click selects a layer, Shift+click toggles it. %CTRL%+drag selects a rectangle, as does a drag on empty space with Auto-Select on.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -37487,10 +37758,6 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>&amp;Hide &amp;&amp; Lock</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Layer &amp;Style</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -39430,10 +39697,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Move: drag to move, Shift+drag keeps it horizontal or vertical, %ALT%+drag duplicates. %CTRL%+click selects a layer, Shift+click toggles it. %CTRL%+drag selects a rectangle, as does a drag on empty space with Auto-Select on.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Pen: click to add points, drag for curves. On a path, click a segment to add a point, click a point to delete it, %ALT%+click converts it, %CTRL%+drag selects or moves points.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -39605,14 +39868,6 @@ Baked into images: %1.</source>
         <source>SVG keeps shape layers as vectors, but this document has content SVG cannot hold as vectors, so Patchy will save a copy with that content baked into images. The open document will keep its layers and unsaved changes. To keep everything editable, save as a Photoshop document (.psd) instead.
 
 Baked into images: %1.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Keep layers editable: shape layers become paths, text stays real text, and pixel layers become images, so the PDF opens as separate pieces in Patchy and other editors. Blend modes, adjustment layers, group opacity, layer styles, and pixel masks are flattened into images where needed, so the page may not look exactly like the canvas.
-
-Flatten to one image: the page looks exactly like the canvas.
-
-Either way Patchy writes a copy; the open document keeps its layers and unsaved changes. Preferences &gt; Saving layered documents as PDF sets a default that skips this question.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -39974,6 +40229,162 @@ Y: %2
     </message>
     <message>
         <source>Shows the release notes once, the first time a newer version of Patchy starts. Help &gt; What&apos;s New opens them at any time.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>&amp;Modify</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Keep layers editable: shape layers become paths, text stays real text, and pixel layers become images, so the PDF opens as separate pieces in Patchy and other editors. Adjustment layers, layer styles, and clipping masks are flattened into images where needed, so the page may not look exactly like the canvas.
+
+Flatten to one image: the page looks exactly like the canvas.
+
+Either way Patchy writes a copy; the open document keeps its layers and unsaved changes. Preferences &gt; Saving layered documents as PDF sets a default that skips this question.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Editable objects keep shape layers as paths, text as real text, and pixel layers as images, so the PDF opens as separate pieces; adjustment layers, layer styles, and clipping masks are flattened into images where needed, so the page may not look exactly like the canvas. One flattened image always looks exactly like the canvas.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Show the export notes after saving a PDF with editable layers</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Copy Layer Styles</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Paste Layer Styles</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Delete Layer Styles</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Artboard from &amp;Layers...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Copy Shape Attributes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Take the active shape&apos;s fill and stroke to put on other shapes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Paste Shape Attributes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Give the selected shapes the copied fill and stroke</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Layer &amp;Styles</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Artboard from Layers</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Copied layer styles</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Paste layer styles</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Pasted layer styles to %1 layer(s)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Delete layer styles</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Deleted layer styles from %1 layer(s)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Select a shape layer to copy its attributes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Copied the shape attributes of %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Select the shape layers to paste the attributes on</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The selected shapes already have these attributes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Paste shape attributes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Pasted the shape attributes on %1 shape layer(s)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Not available for a 32-bit document: layers for reopening are kept up to 16 bits, as in Photoshop.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Not available for a document over 30000 pixels wide or high, as in Photoshop.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Shape Attributes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The notes name text that was saved in a substitute font, which can look different from the canvas. Unchecked, they go to the status bar only.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Find Matching Font...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Find Matching Font</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Select one line of text in the image first, then choose Find Matching Font.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Type tool font: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Proof</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Seamless Tiling</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Patchy edits in RGB. This profile sets what CMYK numbers mean in the color picker, the Info panel and CMYK swatches. Image &gt; Mode &gt; CMYK Proof, View &gt; Proof &gt; Proof Colors, and CMYK saves and exports also convert colors through it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Delete layer style</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Layer Style</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -43960,6 +44371,10 @@ Dashed · reference</source>
         <source>%1: the text to find must not be empty.</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>Invalid findMatchingFonts option: %1.</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::ScriptSaveOptions</name>
@@ -44503,7 +44918,11 @@ Dashed · reference</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Never show again</source>
+        <source>These notes show once after each update. Help &gt; What&apos;s New opens them at any time.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Don&apos;t show What&apos;s New after future updates</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

@@ -1094,6 +1094,13 @@ bool CanvasWidget::target_path_outline_tool_allows() const {
   if (!panel_path_targeted_) {
     return false;
   }
+  // Right after an open the active layer's own text boundary (path or area text) stays
+  // hidden with the Move box until a layer pick (GitHub issue 785): the open made that layer
+  // active, the user did not target its contour.
+  if (move_transform_box_awaits_layer_pick_ && !active_document_path_.has_value() &&
+      layer_edit_target_ != LayerEditTarget::VectorMask && text_area_edit_target_path() != nullptr) {
+    return false;
+  }
   // A work path, saved path or vector mask outline draws with any tool. A shape layer's own
   // path draws only under the shape tools: under Brush or Move, Photoshop shows none, and
   // the outline read as part of the artwork.
@@ -2812,12 +2819,14 @@ QPointF CanvasWidget::snapped_shape_drag_total(const VectorPath& path, QPointF r
   const bool pinned_x = shift && constrained.x() == 0.0;
   const bool pinned_y = shift && constrained.y() == 0.0;
   const bool diagonal = shift && !pinned_x && !pinned_y;
+  // Ctrl held while the Move tool drags an unlinked vector mask skips snapping but
+  // keeps the guides of exact line-ups, as for a layer drag (GitHub issue 843).
   if (path_drag_snap_armed_ && snap_enabled_ && !diagonal && document_ != nullptr) {
     if (!path_drag_snap_sources_ready_) {
       collect_shape_drag_snap_sources(path);
     }
     return snap_whole_shape_drag(path_drag_snap_sources_, path_drag_snap_exclude_ids_, constrained, pinned_x,
-                                 pinned_y);
+                                 pinned_y, move_tool_drag_skips_snap(modifiers));
   }
   move_snap_x_.reset();
   move_snap_y_.reset();
@@ -2827,10 +2836,10 @@ QPointF CanvasWidget::snapped_shape_drag_total(const VectorPath& path, QPointF r
 
 QPointF CanvasWidget::snap_whole_shape_drag(const std::vector<QRectF>& sources,
                                             const std::vector<LayerId>& exclude_ids, QPointF total, bool pinned_x,
-                                            bool pinned_y) {
+                                            bool pinned_y, bool exact_only) {
   // Every edge and the center of every moved shape is a source, whatever point
   // was grabbed (docs/legal-constraints.md, alignment guides): the Move tool's scan.
-  const auto snap = snapped_rects_delta_with_matches(sources, exclude_ids, total, false);
+  const auto snap = snapped_rects_delta_with_matches(sources, exclude_ids, total, false, exact_only);
   // Constrain, snap, constrain again: the pinned axis takes no correction and
   // shows no guide (docs/alignment.md).
   const QPointF snapped(pinned_x ? total.x() : snap.delta.x(), pinned_y ? total.y() : snap.delta.y());

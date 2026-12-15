@@ -10,10 +10,10 @@ Home hides document tabs and keeps the session open. Choose Return to editor to 
 
 Related documents:
 
-- [Painting, selections, and retouching](features-painting.md): painting and retouching tools, brushes, transforms, selections, filters, guides and measurement, and pen input
-- [Files and formats](features-files.md): multiple documents, templates, import, recovery, Export for Web, the formats Patchy reads and writes, camera raw and HDR photos, PDF documents, and what layered files from other editors keep
-- [Platforms, privacy, and interface](features-interface.md): supported platforms, privacy and file metadata, panels, Search Commands, screen modes, customization, menus, languages and themes
-- [Vectors and typography](features-vectors.md): the pen and shape tools, Shape Appearance, paths, vector preview, image tracing, point, paragraph, area and path text, fonts, Find and Replace Text and text recognition
+- [Painting, selections, and retouching](features-painting.md)
+- [Files and formats](features-files.md)
+- [Platforms, privacy, and interface](features-interface.md)
+- [Vectors and typography](features-vectors.md)
 
 ## Photoshop documents and non-destructive editing
 
@@ -28,7 +28,7 @@ Related documents:
 - Smart Objects: place files (several at once with File > Place Embedded or Place Linked, one layer each, one undo step) or convert layers to embedded or linked smart objects, edit or replace their contents (SVG and the like in your default app), transform them non-destructively, and build native Smart Filter stacks (blur, sharpen, noise, distort, stylize, pixelate, render, adjustments) with paintable shared masks and per-filter blending; scripts can list, add, hide, reorder and edit Smart Filters too, and Studio actions can append compatible filters with recorded settings, show or hide the stack or individual filters, and replay reordering on the selected Smart Object
 - Linked files and Krita file layers on a network server open only from servers you allow, so a downloaded document cannot make Patchy connect to an unknown server
 - Use Global Light links the angle of shadows and the lighting of Bevel & Emboss across layers. Pasted styles use the destination document’s light.
-- Style Presets... at the top of the Layers panel's fx menu, Layer > Layer Style and a layer's right-click Layer Style menu opens the Layer Style dialog on your saved and imported styles
+- Style Presets... at the top of the Layers panel's fx menu, Layer > Layer Styles and a layer's right-click Layer Styles menu opens the Layer Style dialog on your saved and imported styles
 - A + button beside the Pattern Overlay and Bevel Texture pattern pickers in Layer Style saves a pattern that came with a document as a preset in your pattern library
 - A layer style or shape that uses a pattern the file does not carry is drawn with the pattern from your pattern library, and the next save puts the pattern in the file
 - Layer style, pattern and gradient preset libraries with .asl, .pat and .grd import/export (.asl and .pat files up to 512 MB, with progress and Cancel on large ones), 39 built-in styles (grid or list; your own saved default per effect, with a way back to the built-in one; round angle dials; a live preview swatch of the current style, on letters for a text layer and a square otherwise), 20 CC0 photo textures, and Edit > Define New Preset > Define Pattern to make a pattern from the open image or the selected rectangle of it; a contour editor for Bevel, Drop Shadow, Inner Shadow, Inner Glow, Outer Glow and Satin (points, corners, Input and Output in percent, live preview) with saved contours (a new one starts from a straight line; the pickers open as a grid of curves), a Contour Manager and Photoshop .shc load/save; Edit > Presets opens all managers, Shapes Manager (.csh, grids, resizable picker, 878 game-icons.net shapes)
@@ -80,7 +80,7 @@ Related documents:
 ## Color and print
 
 - CMYK ink percentages in the color picker (with a gamut warning and the closest printable color) and the Info panel, converted through an ICC profile: a bundled ISO Coated v2 profile by default, or an installed or chosen one (Preferences > Application > CMYK). CMYK swatches in `.aco` and `.ase` files import through the same profile
-- View > Proof Colors shows the canvas as that profile would print it (and lists the Cyan, Magenta, Yellow and Black plates in the Channels panel), and View > Gamut Warning paints colors it cannot reproduce flat gray. Both are views only: pixels, saves and exports are unchanged
+- View > Proof > Proof Colors shows the canvas as that profile would print it (and lists the Cyan, Magenta, Yellow and Black plates in the Channels panel), and View > Proof > Gamut Warning paints colors it cannot reproduce flat gray. Both are views only: pixels, saves and exports are unchanged
 - Image > Mode > CMYK Proof keeps a document in that proof view and makes JPEG, TIFF and flattened PDF saves CMYK by default. CMYK JPEG, TIFF and PSD files open through their embedded profile into CMYK Proof, with one notice that names the profile, says when it differs from the working profile and which saves write CMYK; it can be turned off there or in Preferences > Application > CMYK. Documents are still edited in RGB
 - File > Export writes JPEG, TIFF and flattened PDF in CMYK through that profile, with the profile embedded, for print shops, optionally with black text and grays on the black plate alone
 - Channels panel: New Layer from Channel turns any channel or ink plate into a grayscale layer, and New Layer from Channel Color turns components and plates into colored layers that stack back into the image
@@ -90,7 +90,7 @@ Related documents:
 ## Artboards
 
 - Photoshop-style artboards: several canvases of different sizes in one document, each with a white, black, transparent or custom background, and layers that show only inside their artboard. Layers outside every artboard still render
-- The Artboard tool (in the Move tool's flyout) draws, moves, copies (Alt-drag), resizes, and nudges artboards, and its + buttons add one beside the selected artboard. Size presets, Auto-Nest Layers, the Properties panel, and Layer > New commands (Artboard, Artboard from Group, Artboard from Layers, Convert Artboard to Group) cover the rest, and New Document can start with one
+- The Artboard tool (in the Move tool's flyout) draws, moves, copies (Alt-drag), resizes, and nudges artboards, and its + buttons add one beside the selected artboard. Size presets, Auto-Nest Layers, the Properties panel, and Layer > New commands (Artboard, Artboard from Group, Artboard from Layers, Convert Artboard to Group) cover the rest; Artboard from Layers... is in a layer's right-click New menu too and asks for the name and size, starting from the layers' bounds, and New Document can start with one
 - Artboards open and save in Photoshop's own PSD format, export to PDF one page per artboard, export as separate files (File > Export > Artboards to Files), and print one sheet per artboard, optionally on paper the artboard's size. Affinity artboards import as artboards, and scripts can create and edit them
 
 ## Plug-ins, scripting, and AI control
@@ -126,7 +126,7 @@ Patchy does not cover the full PSD surface yet, but a Photoshop round-trip mostl
 Photoshop features not supported yet, or only partly:
 
 - Editable Smart Filters cover many classic filters and Image > Adjustments commands with paintable shared masks and per-filter opacity and blend modes. In 8-bit and 16-bit RGB Photoshop files, the shared mask blends the original and filtered pixels on open and stays editable on save for supported stacks. Exporting an integer Smart Filter stack at 32 bits saves its displayed layer as a raster. Unsupported filter types, including Blur Gallery and Liquify, retain their saved previews and native records.
-- **Vibrance** has Photoshop's **Temperature** and **Tint** sliders (a white balance on the finished picture, read from and saved to the same PSD layer). A **Color and Vibrance** layer from Photoshop 27 that uses only Temperature and Tint applies as well. Photoshop's newer Vibrance and Saturation algorithm, **Clarity and Dehaze** and **Grain** adjustments open as preserved placeholders that name their kind and settings, without applying their effect
+- **Vibrance** has Photoshop's **Temperature** and **Tint** sliders (a white balance on the finished picture, read from and saved to the same PSD layer), a **White Balance** eyedropper that sets them from a color in the image that should be neutral, and a **Use Legacy** box that picks between Photoshop's older Vibrance and Saturation and the newer one Photoshop 27 uses for its **Color and Vibrance** layers, both applied. **Clarity and Dehaze** and **Grain** adjustments open as preserved placeholders that name their kind and settings, without applying their effect
 - True CMYK and Lab editing, CMYK saves of edited PSD files, editable spot separations and RGB component channels, multi-channel overlays, and full color-management parity (Patchy edits in RGB and converts the other modes on open; for print output see [Color and print](#color-and-print))
 - OpenEXR imports single-part scanline or tiled RGB/RGBA or luminance images with supported compression; multipart, deep, and some compression types are unsupported. AVIF is desktop-only and exports still images, although sequences can be imported
 - 16 and 32-bit gaps: filters without a deep version run on an 8-bit copy at 16 bits (unchanged pixels keep full precision) and are disabled at 32 bits, as are Liquify and the Filter Gallery; Smart Object contents and their Smart Filters render at 8 bits; Spot Healing, Remove Object, and Patch heal at 8-bit precision. Duplicate to New Layer copies a Remove Object variation at the source layer's native depth

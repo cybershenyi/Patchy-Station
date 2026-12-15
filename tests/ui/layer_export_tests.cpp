@@ -79,17 +79,20 @@ struct RowMenuSeen {
   QStringList texts;
   QStringList submenus;
   QStringList merge;
+  QStringList merge_submenus;  // the Merge submenu's own submenus (Combine Shapes, #839)
+  QStringList shape_attributes;
   QStringList rasterize;
   QStringList export_entries;
   QStringList export_texts;
 };
 
 // Right-clicks the named row's name label and reads the row menu; `artifact` saves the
-// menu with its Export submenu open over the window.
+// menu with its `open_menu` submenu (Export unless named) open over the window.
 RowMenuSeen read_row_menu(patchy::ui::MainWindow& window, QListWidget& layers, const QString& row_name,
-                          const std::string& artifact = std::string()) {
+                          const std::string& artifact = std::string(),
+                          const QString& open_menu = QStringLiteral("layerContextExportMenu")) {
   RowMenuSeen seen;
-  QTimer::singleShot(0, guarded([&] {
+  QTimer::singleShot(0, guarded([&, open_menu] {
     QMenu* row_menu = nullptr;
     for (auto* widget : QApplication::topLevelWidgets()) {
       auto* menu = qobject_cast<QMenu*>(widget);
@@ -113,8 +116,18 @@ RowMenuSeen read_row_menu(patchy::ui::MainWindow& window, QListWidget& layers, c
       seen.texts.push_back(action->text().remove(QLatin1Char('&')));
       if (auto* submenu = action->menu(); submenu != nullptr) {
         seen.submenus.push_back(submenu->objectName());
+        if (submenu->objectName() == open_menu) {
+          export_entry = action;
+        }
         if (submenu->objectName() == QStringLiteral("layerContextMergeMenu")) {
           seen.merge = action_names(*submenu);
+          for (auto* entry : submenu->actions()) {
+            if (entry->menu() != nullptr) {
+              seen.merge_submenus.push_back(entry->menu()->objectName());
+            }
+          }
+        } else if (submenu->objectName() == QStringLiteral("layerContextShapeAttributesMenu")) {
+          seen.shape_attributes = action_names(*submenu);
         } else if (submenu->objectName() == QStringLiteral("layerContextRasterizeMenu")) {
           seen.rasterize = action_names(*submenu);
         } else if (submenu->objectName() == QStringLiteral("layerContextExportMenu")) {
@@ -122,7 +135,6 @@ RowMenuSeen read_row_menu(patchy::ui::MainWindow& window, QListWidget& layers, c
           for (auto* entry : submenu->actions()) {
             seen.export_texts.push_back(entry->text().remove(QLatin1Char('&')));
           }
-          export_entry = action;
         }
       }
     }
@@ -150,7 +162,9 @@ RowMenuSeen read_row_menu(patchy::ui::MainWindow& window, QListWidget& layers, c
             painter.drawPixmap(popup->mapToGlobal(QPoint(0, 0)) - origin - crop.topLeft(), popup->grab());
           }
         }
-        save_image_artifact(artifact + "_export_submenu", shot);
+        save_image_artifact(artifact + (open_menu == QStringLiteral("layerContextExportMenu") ? "_export_submenu"
+                                                                                             : "_submenu"),
+                            shot);
         submenu->close();
       }
     }
@@ -236,6 +250,59 @@ void ui_layer_context_menu_fits_short_screens() {
   CHECK(folder.height > 0 && folder.height < kLayerMenuMaxHeight);
   CHECK(folder.texts.contains(QStringLiteral("Ungroup Layers")));
   CHECK(folder.export_texts.value(3) == QStringLiteral("Duplicate Group to Document..."));
+  CHECK(!folder.submenus.contains(QStringLiteral("layerContextShapeAttributesMenu")));
+  CHECK(!pixel.submenus.contains(QStringLiteral("layerContextShapeAttributesMenu")));
+  CHECK(!text.submenus.contains(QStringLiteral("layerContextShapeAttributesMenu")));
+  // The plural labels (#840).
+  CHECK(pixel.texts.contains(QStringLiteral("Layer Styles")));
+
+  // A shape layer adds Edit Shape Appearance... and the Shape Attributes submenu right after Layer
+  // Styles (#839: Copy and Paste Shape Attributes only); two shapes add Link Layers, and Combine
+  // Shapes and Merge Shapes go in the Merge submenu, so they stay inside the text layer's bound
+  // and the height.
+  namespace script = patchy::test::ui::scripting_support;
+  CHECK(script::run_script(window, QStringLiteral(R"JS(
+    var doc = app.activeDocument;
+    doc.addShape('Box', {type: 'rectangle', x: 110, y: 10, width: 60, height: 40},
+                 {fill: '#ffcc00', stroke: {enabled: true, width: 4, paint: '#102030'}});
+    doc.addShape('Box 2', {type: 'ellipse', x: 120, y: 60, width: 50, height: 40}, {fill: '#3070d0'});
+  )JS")));
+  QApplication::processEvents();
+  layers->clearSelection();
+  layers->setCurrentItem(require_layer_item(*layers, QStringLiteral("Box")));
+  QApplication::processEvents();
+  require_action(window, "layerCopyShapeAttributesAction")->trigger();
+  const auto shape = read_row_menu(window, *layers, QStringLiteral("Box"), "issue840_shape_layer_menu",
+                                   QStringLiteral("layerContextStyleMenu"));
+  CHECK(shape.shown);
+  CHECK(shape.rows <= 19);
+  CHECK(shape.height > 0 && shape.height < kLayerMenuMaxHeight);
+  std::printf("[INFO] shape layer menu: %d rows, %d px\n", shape.rows, shape.height);
+  const auto styles = shape.submenus.indexOf(QStringLiteral("layerContextStyleMenu"));
+  CHECK(styles >= 0 && shape.submenus.value(styles + 1) == QStringLiteral("layerContextShapeAttributesMenu"));
+  CHECK(shape.texts.contains(QStringLiteral("Layer Styles")) &&
+        shape.texts.contains(QStringLiteral("Shape Attributes")) && !shape.texts.contains(QStringLiteral("Shape")));
+  CHECK(shape.shape_attributes == (QStringList{QStringLiteral("layerCopyShapeAttributesAction"),
+                                               QStringLiteral("layerPasteShapeAttributesAction")}));
+  CHECK(shape.merge_submenus.isEmpty() && !shape.merge.contains(QStringLiteral("pathMergeShapesAction")));
+  read_row_menu(window, *layers, QStringLiteral("Box"), "issue839_shape_layer_menu",
+                QStringLiteral("layerContextShapeAttributesMenu"));
+  require_layer_item(*layers, QStringLiteral("Box 2"))->setSelected(true);
+  QApplication::processEvents();
+  const auto shapes = read_row_menu(window, *layers, QStringLiteral("Box"), "issue839_two_shapes_menu",
+                                    QStringLiteral("layerContextMergeMenu"));
+  CHECK(shapes.shown);
+  CHECK(shapes.rows <= 20);
+  CHECK(shapes.height > 0 && shapes.height < kLayerMenuMaxHeight);
+  std::printf("[INFO] two shape layers menu: %d rows, %d px\n", shapes.rows, shapes.height);
+  CHECK(!shapes.submenus.contains(QStringLiteral("layerContextCombineShapesMenu")));
+  CHECK(shapes.submenus.contains(QStringLiteral("layerContextShapeAttributesMenu")));
+  CHECK(shapes.shape_attributes == (QStringList{QStringLiteral("layerCopyShapeAttributesAction"),
+                                                QStringLiteral("layerPasteShapeAttributesAction")}));
+  // Merge: the four document merges, then Combine Shapes and Merge Shapes (#839).
+  CHECK(shapes.merge_submenus == QStringList{QStringLiteral("layerContextCombineShapesMenu")});
+  CHECK(shapes.merge.mid(0, 4) == pixel.merge && shapes.merge.value(4) == QStringLiteral("-") &&
+        shapes.merge.value(6) == QStringLiteral("pathMergeShapesAction") && shapes.merge.size() == 7);
 }
 
 // Layer > Export > Copy CSS (GitHub issue 688): the selected layers as CSS classes on the
@@ -1081,11 +1148,156 @@ void ui_layer_mask_thumbnails_frame_the_mask() {
   CHECK(qGray(vector_image.pixel(20, 3)) == 0);
 }
 
+// The row menu's New submenu has New Fill Layer above New Adjustment Layer, with the entries of
+// Layer > New Fill Layer, and Solid Color there makes the fill layer above the clicked row
+// (#848). The menu's top level keeps its rows: ui_layer_context_menu_fits_short_screens.
+void ui_layer_context_menu_new_offers_fill_layers() {
+  VectorSettingsGuard settings_guard;
+  patchy::ui::MainWindow window;
+  window.resize(1100, 720);
+  patchy::Document built(200, 120, patchy::PixelFormat::rgba8());
+  built.add_layer(solid_layer(built, "Paper", QRect(0, 0, 200, 120), QColor(Qt::white)));
+  built.add_layer(solid_layer(built, "Sun", QRect(40, 20, 50, 50), QColor(240, 180, 40)));
+  built.add_layer(solid_layer(built, "Top", QRect(120, 30, 40, 40), QColor(40, 90, 200)));
+  window.add_document_session(std::move(built), QStringLiteral("Fill Menu"));
+  show_window(window);
+  auto* layers = window.findChild<QListWidget*>(QStringLiteral("layerList"));
+  auto* layer_menu_fill = window.findChild<QMenu*>(QStringLiteral("layerNewFillMenu"));
+  CHECK(layers != nullptr && layer_menu_fill != nullptr);
+  if (layers == nullptr || layer_menu_fill == nullptr) {
+    return;
+  }
+  const auto entry_texts = [](const QMenu& menu) {
+    QStringList texts;
+    for (auto* action : menu.actions()) {
+      texts.push_back(action->isSeparator() ? QStringLiteral("-") : action->text().remove(QLatin1Char('&')));
+    }
+    return texts;
+  };
+  const auto layer_menu_entries = entry_texts(*layer_menu_fill);
+  CHECK(layer_menu_entries == (QStringList{QStringLiteral("Solid Color..."), QStringLiteral("Gradient..."),
+                                           QStringLiteral("Pattern...")}));
+
+  QStringList new_entries;
+  QStringList fill_entries;
+  bool fill_submenu_shown = false;
+  QTimer::singleShot(0, guarded([&] {
+    QMenu* row_menu = nullptr;
+    for (auto* widget : QApplication::topLevelWidgets()) {
+      auto* menu = qobject_cast<QMenu*>(widget);
+      if (menu != nullptr && menu->isVisible() && menu->objectName() == QStringLiteral("layerContextMenu")) {
+        row_menu = menu;
+        break;
+      }
+    }
+    CHECK(row_menu != nullptr);
+    if (row_menu == nullptr) {
+      return;
+    }
+    QAction* new_entry = nullptr;
+    for (auto* action : row_menu->actions()) {
+      if (action->menu() != nullptr && action->menu()->objectName() == QStringLiteral("layerContextNewMenu")) {
+        new_entry = action;
+      }
+    }
+    CHECK(new_entry != nullptr);
+    if (new_entry == nullptr) {
+      row_menu->close();
+      return;
+    }
+    auto* new_menu = new_entry->menu();
+    QAction* fill_entry = nullptr;
+    for (auto* action : new_menu->actions()) {
+      new_entries.push_back(action->isSeparator() ? QStringLiteral("-") : action->text().remove(QLatin1Char('&')));
+      if (action->menu() != nullptr && action->menu()->objectName() == QStringLiteral("layerContextNewFillMenu")) {
+        fill_entry = action;
+      }
+    }
+    CHECK(fill_entry != nullptr);
+    if (fill_entry == nullptr) {
+      row_menu->close();
+      return;
+    }
+    auto* fill_menu = fill_entry->menu();
+    fill_entries = entry_texts(*fill_menu);
+    // Open New, then New Fill Layer, the way the keyboard does, and save the three popups.
+    row_menu->setActiveAction(new_entry);
+    QTest::keyClick(row_menu, Qt::Key_Right);
+    QApplication::processEvents();
+    new_menu->setActiveAction(fill_entry);
+    QTest::keyClick(new_menu, Qt::Key_Right);
+    QApplication::processEvents();
+    fill_submenu_shown = new_menu->isVisible() && fill_menu->isVisible();
+    if (fill_submenu_shown) {
+      const auto origin = window.mapToGlobal(QPoint(0, 0));
+      const std::vector<QWidget*> popups{row_menu, new_menu, fill_menu};
+      QRect crop;
+      for (auto* popup : popups) {
+        crop = crop.united(QRect(popup->mapToGlobal(QPoint(0, 0)) - origin, popup->size()));
+      }
+      crop = crop.adjusted(-12, -12, 12, 12);
+      QImage shot(crop.size(), QImage::Format_ARGB32_Premultiplied);
+      shot.fill(window.palette().color(QPalette::Window));
+      {
+        QPainter painter(&shot);
+        painter.drawPixmap(-crop.topLeft(), window.grab());
+        for (auto* popup : popups) {
+          painter.drawPixmap(popup->mapToGlobal(QPoint(0, 0)) - origin - crop.topLeft(), popup->grab());
+        }
+      }
+      save_image_artifact("issue848_row_menu_new_fill_layer", shot);
+    }
+    // Solid Color... from the open submenu, as a click would; its color window takes the
+    // foreground color.
+    QTimer::singleShot(0, guarded([] {
+      auto* dialog = find_top_level_dialog(QStringLiteral("patchyColorDialog"));
+      CHECK(dialog != nullptr);
+      if (dialog != nullptr) {
+        dialog->accept();
+      }
+    }));
+    fill_menu->setActiveAction(fill_menu->actions().value(0));
+    QTest::keyClick(fill_menu, Qt::Key_Return);
+    QApplication::processEvents();
+    if (row_menu->isVisible()) {
+      row_menu->close();
+    }
+  }));
+  auto* row = layers->itemWidget(require_layer_item(*layers, QStringLiteral("Sun")));
+  auto* name = row != nullptr ? row->findChild<QWidget*>(QStringLiteral("layerRowName")) : nullptr;
+  CHECK(name != nullptr);
+  if (name == nullptr) {
+    return;
+  }
+  const auto local = name->rect().center();
+  QContextMenuEvent event(QContextMenuEvent::Mouse, local, name->mapToGlobal(local));
+  QApplication::sendEvent(name, &event);
+  QApplication::processEvents();
+
+  CHECK(fill_submenu_shown);
+  const auto fill_row = new_entries.indexOf(QStringLiteral("New Fill Layer"));
+  CHECK(fill_row >= 0 && new_entries.value(fill_row + 1) == QStringLiteral("New Adjustment Layer"));
+  CHECK(new_entries.mid(0, 2) == (QStringList{QStringLiteral("New Layer"), QStringLiteral("New Folder")}));
+  CHECK(fill_entries == layer_menu_entries);
+
+  const auto& doc = std::as_const(patchy::ui::MainWindowTestAccess::document(window));
+  const auto& stack = doc.layers();
+  CHECK(stack.size() == 4U);
+  if (stack.size() != 4U) {
+    return;
+  }
+  CHECK(stack[1].name() == "Sun");
+  CHECK(patchy::layer_is_fill_layer(stack[2]));
+  CHECK(stack[3].name() == "Top");
+  CHECK(doc.active_layer_id() == stack[2].id());
+}
+
 }  // namespace
 
 std::vector<patchy::test::TestCase> layer_export_tests() {
   return {
       {"ui_layer_context_menu_fits_short_screens", ui_layer_context_menu_fits_short_screens},
+      {"ui_layer_context_menu_new_offers_fill_layers", ui_layer_context_menu_new_offers_fill_layers},
       {"ui_layer_thumbnail_menu_offers_layer_export", ui_layer_thumbnail_menu_offers_layer_export},
       {"ui_copy_css_copies_selected_layers_as_classes", ui_copy_css_copies_selected_layers_as_classes},
       {"ui_copy_css_describes_shape_text_and_pixel_layers", ui_copy_css_describes_shape_text_and_pixel_layers},

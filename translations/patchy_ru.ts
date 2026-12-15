@@ -5873,10 +5873,6 @@ Download only artwork you have permission to use. Continuing downloads, validate
         <translation>Качество изображения:</translation>
     </message>
     <message>
-        <source>Layers are kept as editable objects (paths, text, images). The PDF may not look exactly like the canvas: blend modes, adjustment layers, group opacity, layer styles, and pixel masks have no editable PDF form here and are flattened into images where needed.</source>
-        <translation>Слои сохраняются как редактируемые объекты (контуры, текст, изображения). PDF-файл может выглядеть не совсем так, как холст: режимы наложения, корректирующие слои, непрозрачность группы, стили слоев и пиксельные маски здесь не имеют редактируемой PDF-формы и при необходимости сводятся к изображениям.</translation>
-    </message>
-    <message>
         <source>When a font is missing, export that text as an image instead of substituting a font</source>
         <translation>Если шрифт отсутствует, экспортируйте этот текст как изображение вместо замены шрифта.</translation>
     </message>
@@ -7751,10 +7747,6 @@ Download only artwork you have permission to use. Continuing downloads, validate
     <message>
         <source>Keep layers as editable objects</source>
         <translation>Сохраняйте слои как редактируемые объекты</translation>
-    </message>
-    <message>
-        <source>Shapes and text stay editable; blend modes, adjustment layers, and layer styles flatten to images on each page.</source>
-        <translation>Фигуры и текст остаются редактируемыми; режимы наложения, корректирующие слои и стили слоёв сводятся в растровые изображения на каждой странице.</translation>
     </message>
     <message numerus="yes">
         <source>%n page(s) will be written.</source>
@@ -17659,6 +17651,327 @@ Each item&apos;s own View setting still applies.</source>
         <source>Quick Mask Color</source>
         <translation>Цвет быстрой маски</translation>
     </message>
+    <message>
+        <source>Layers are kept as editable objects (paths, text, images). The PDF may not look exactly like the canvas: adjustment layers, layer styles, and clipping masks have no editable PDF form here and are flattened into images where needed.</source>
+        <translation>Слои сохраняются как редактируемые объекты (контуры, текст, изображения). PDF-файл может выглядеть не совсем так, как холст: корректирующие слои, стили слоёв и обтравочные маски здесь не имеют редактируемой PDF-формы и при необходимости сводятся к изображениям.</translation>
+    </message>
+    <message>
+        <source>PDF Export Notes</source>
+        <translation>Примечания об экспорте PDF</translation>
+    </message>
+    <message>
+        <source>Export notes go to the status bar from now on. Turn this window back on in Preferences &gt; Application.</source>
+        <translation>Теперь примечания об экспорте показываются в строке состояния. Это окно можно снова включить в разделе Настройки &gt; Приложение.</translation>
+    </message>
+    <message>
+        <source>layer style</source>
+        <translation>стиль слоя</translation>
+    </message>
+    <message>
+        <source>fill opacity</source>
+        <translation>непрозрачность заливки</translation>
+    </message>
+    <message>
+        <source>mask settings</source>
+        <translation>параметры маски</translation>
+    </message>
+    <message>
+        <source>opacity, blend mode or layer mask</source>
+        <translation>непрозрачность, режим наложения или слой-маска</translation>
+    </message>
+    <message>
+        <source>shape features PDF export cannot keep as a path</source>
+        <translation>свойства фигуры, которые экспорт PDF не может сохранить как контур</translation>
+    </message>
+    <message>
+        <source>text features PDF export cannot keep as text</source>
+        <translation>свойства текста, которые экспорт PDF не может сохранить как текст</translation>
+    </message>
+    <message>
+        <source>&apos;%1&apos; was flattened to an image for PDF export (%2)</source>
+        <translation>Слой «%1» сведён в изображение при экспорте PDF (%2)</translation>
+    </message>
+    <message>
+        <source>Merged into one flattened image for PDF export (%1): %2</source>
+        <translation>Объединены в одно сведённое изображение при экспорте PDF (%1): %2</translation>
+    </message>
+    <message>
+        <source>adjustment layers, or blend modes PDF does not have</source>
+        <translation>корректирующие слои или режимы наложения, которых нет в PDF</translation>
+    </message>
+    <message>
+        <source>clipping mask</source>
+        <translation>обтравочная маска</translation>
+    </message>
+    <message>
+        <source>Set Temperature and Tint from a color in the image that should be neutral</source>
+        <translation>Задать температуру и оттенок по цвету изображения, который должен быть нейтральным</translation>
+    </message>
+    <message>
+        <source>Use the older Vibrance and Saturation algorithm (Photoshop 2026 and earlier)</source>
+        <translation>Использовать прежний алгоритм сочности и насыщенности (Photoshop 2026 и более ранние)</translation>
+    </message>
+    <message>
+        <source>The PDF could not be finished: Patchy could not read back what it wrote.</source>
+        <translation>Не удалось завершить PDF: Patchy не смог прочитать то, что записал.</translation>
+    </message>
+    <message>
+        <source>The PDF would pass the size its cross-reference table can address.</source>
+        <translation>PDF превысит размер, который может адресовать его таблица перекрёстных ссылок.</translation>
+    </message>
+    <message>
+        <source>Layers for reopening are kept only in a PDF of one page.</source>
+        <translation>Слои для повторного открытия сохраняются только в PDF из одной страницы.</translation>
+    </message>
+    <message>
+        <source>Layers for reopening are not kept for a 32-bit document: Photoshop keeps them up to 16 bits.</source>
+        <translation>Слои для повторного открытия не сохраняются для 32-битного документа: Photoshop сохраняет их до 16 бит.</translation>
+    </message>
+    <message>
+        <source>Layers for reopening are kept only up to 30000 pixels wide and high, as in Photoshop.</source>
+        <translation>Слои для повторного открытия сохраняются только до 30000 пикселей в ширину и высоту, как в Photoshop.</translation>
+    </message>
+    <message>
+        <source>High quality print</source>
+        <translation>Высококачественная печать</translation>
+    </message>
+    <message>
+        <source>Smallest file size</source>
+        <translation>Наименьший размер файла</translation>
+    </message>
+    <message>
+        <source>Every image at its full resolution, JPEG quality 90.</source>
+        <translation>Каждое изображение в полном разрешении, качество JPEG 90.</translation>
+    </message>
+    <message>
+        <source>Images above 300 pixels per inch are reduced to 300, JPEG quality 90.</source>
+        <translation>Изображения выше 300 пикселей на дюйм уменьшаются до 300, качество JPEG 90.</translation>
+    </message>
+    <message>
+        <source>Images above 150 pixels per inch are reduced to 150, JPEG quality 75. For email and screens.</source>
+        <translation>Изображения выше 150 пикселей на дюйм уменьшаются до 150, качество JPEG 75. Для почты и экранов.</translation>
+    </message>
+    <message>
+        <source>Keep layers for reopening in Patchy or Photoshop</source>
+        <translation>Сохранить слои для повторного открытия в Patchy или Photoshop</translation>
+    </message>
+    <message>
+        <source>Images with more pixels per inch than this on the page are reduced to it. Images at or below it are never enlarged.</source>
+        <translation>Изображения, у которых на странице больше пикселей на дюйм, чем это значение, уменьшаются до него. Изображения с этим значением или меньше никогда не увеличиваются.</translation>
+    </message>
+    <message>
+        <source>Off (full resolution)</source>
+        <translation>Выкл. (полное разрешение)</translation>
+    </message>
+    <message>
+        <source>%1 pixels per inch</source>
+        <translation>%1 пикселей на дюйм</translation>
+    </message>
+    <message>
+        <source>Security</source>
+        <translation>Безопасность</translation>
+    </message>
+    <message>
+        <source>Require a password to open the PDF</source>
+        <translation>Запрашивать пароль для открытия PDF</translation>
+    </message>
+    <message>
+        <source>Password:</source>
+        <translation>Пароль:</translation>
+    </message>
+    <message>
+        <source>Confirm password:</source>
+        <translation>Подтвердите пароль:</translation>
+    </message>
+    <message>
+        <source>The PDF is encrypted with AES-256. Patchy does not keep the password anywhere, and without it nobody can open the file, so keep it somewhere safe.</source>
+        <translation>PDF шифруется по AES-256. Patchy нигде не хранит пароль, и без него никто не сможет открыть файл, поэтому сохраните его в надёжном месте.</translation>
+    </message>
+    <message>
+        <source>Available for one page of the whole canvas.</source>
+        <translation>Доступно для одной страницы всего холста.</translation>
+    </message>
+    <message>
+        <source>Enter the password to open the PDF with.</source>
+        <translation>Введите пароль для открытия PDF.</translation>
+    </message>
+    <message>
+        <source>The two passwords are not the same.</source>
+        <translation>Пароли не совпадают.</translation>
+    </message>
+    <message>
+        <source>Layers for reopening are kept only in a PDF of one page of the whole canvas, so this PDF has none.</source>
+        <translation>Слои для повторного открытия сохраняются только в PDF из одной страницы всего холста, поэтому в этом PDF их нет.</translation>
+    </message>
+    <message>
+        <source>Choose the compression, quality and downsampling yourself.</source>
+        <translation>Выберите сжатие, качество и понижение разрешения самостоятельно.</translation>
+    </message>
+    <message>
+        <source>Lossless (ZIP)</source>
+        <translation>Без потерь (ZIP)</translation>
+    </message>
+    <message>
+        <source>JPEG 2000</source>
+        <translation>JPEG 2000</translation>
+    </message>
+    <message>
+        <source>JPEG</source>
+        <translation>JPEG</translation>
+    </message>
+    <message>
+        <source>Every pixel is kept exactly. The largest file.</source>
+        <translation>Каждый пиксель сохраняется точно. Самый большой файл.</translation>
+    </message>
+    <message>
+        <source>At least as good as JPEG at the same quality and never larger, often much smaller. Slower to save. Used for pages saved as images.</source>
+        <translation>Не хуже JPEG того же качества и никогда не больше, часто намного меньше. Сохраняется медленнее. Применяется к страницам, сохраняемым как изображения.</translation>
+    </message>
+    <message>
+        <source>Smaller files for photos and scans; every PDF reader opens it.</source>
+        <translation>Файлы меньше для фотографий и сканов; открывается в любой программе для PDF.</translation>
+    </message>
+    <message>
+        <source>Low (smallest file)</source>
+        <translation>Низкое (самый маленький файл)</translation>
+    </message>
+    <message>
+        <source>Resolve Missing Fonts...</source>
+        <translation>Заменить отсутствующие шрифты...</translation>
+    </message>
+    <message>
+        <source>Opens Type &gt; Resolve Missing Fonts, to replace each missing font with an installed one before the PDF is saved.</source>
+        <translation>Открывает Текст &gt; Заменить отсутствующие шрифты, чтобы до сохранения PDF заменить каждый отсутствующий шрифт установленным.</translation>
+    </message>
+    <message numerus="yes">
+        <source>This document uses %n missing font(s).</source>
+        <translation>
+            <numerusform>В документе используется %n отсутствующий шрифт.</numerusform>
+            <numerusform>В документе используются %n отсутствующих шрифта.</numerusform>
+            <numerusform>В документе используется %n отсутствующих шрифтов.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Lower quality makes a smaller file. Pages that keep editable shapes or text use a fixed high JPEG quality for their images.</source>
+        <translation>Чем ниже качество, тем меньше файл. Страницы с редактируемыми фигурами или текстом используют для своих изображений фиксированное высокое качество JPEG.</translation>
+    </message>
+    <message>
+        <source>Downsampling:</source>
+        <translation>Понижение разрешения:</translation>
+    </message>
+    <message>
+        <source>Pages with editable objects store their images as JPEG. JPEG 2000 is used for pages saved as one image.</source>
+        <translation>Страницы с редактируемыми объектами хранят свои изображения в JPEG. JPEG 2000 используется для страниц, сохраняемых одним изображением.</translation>
+    </message>
+    <message>
+        <source>The PDF was saved. Text in these layers uses a substitute font, so it can look different from the canvas:</source>
+        <translation>PDF сохранён. Текст в этих слоях использует замещающий шрифт, поэтому может выглядеть иначе, чем на холсте:</translation>
+    </message>
+    <message>
+        <source>To keep that text as it looks on the canvas, replace the fonts with Type &gt; Resolve Missing Fonts, or save again with &quot;When a font is missing, export that text as an image&quot; checked in PDF Options.</source>
+        <translation>Чтобы текст выглядел как на холсте, замените шрифты через Текст &gt; Заменить отсутствующие шрифты или сохраните снова, включив «Если шрифт отсутствует, экспортировать текст как изображение» в параметрах PDF.</translation>
+    </message>
+    <message>
+        <source>%1 %2</source>
+        <comment>font family, then style</comment>
+        <translation>%1 %2</translation>
+    </message>
+    <message>
+        <source>Find Matching Font</source>
+        <translation>Найти похожий шрифт</translation>
+    </message>
+    <message>
+        <source>Type the text the selection shows. Patchy draws it in each installed font and lists the closest ones first.</source>
+        <translation>Введите текст, который виден в выделении. Patchy рисует его каждым установленным шрифтом и показывает сначала самые похожие.</translation>
+    </message>
+    <message>
+        <source>The text in the selection</source>
+        <translation>Текст в выделении</translation>
+    </message>
+    <message>
+        <source>Read Text</source>
+        <translation>Прочитать текст</translation>
+    </message>
+    <message>
+        <source>Fill in the text with text recognition</source>
+        <translation>Заполнить текст с помощью распознавания текста</translation>
+    </message>
+    <message>
+        <source>Text:</source>
+        <translation>Текст:</translation>
+    </message>
+    <message>
+        <source>Compare all layers</source>
+        <translation>Сравнивать все слои</translation>
+    </message>
+    <message>
+        <source>Find Fonts</source>
+        <translation>Найти шрифты</translation>
+    </message>
+    <message>
+        <source>Use Font</source>
+        <translation>Использовать шрифт</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>Остановить</translation>
+    </message>
+    <message>
+        <source>Stopped.</source>
+        <translation>Остановлено.</translation>
+    </message>
+    <message>
+        <source>Type the text the selection shows.</source>
+        <translation>Введите текст, который виден в выделении.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n fonts compared</source>
+        <translation>
+            <numerusform>Сравнён %n шрифт</numerusform>
+            <numerusform>Сравнено %n шрифта</numerusform>
+            <numerusform>Сравнено %n шрифтов</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>about %1 pt</source>
+        <translation>около %1 пт</translation>
+    </message>
+    <message>
+        <source>No installed font can draw that text.</source>
+        <translation>Ни один установленный шрифт не может нарисовать этот текст.</translation>
+    </message>
+    <message>
+        <source>Reading the text...</source>
+        <translation>Чтение текста...</translation>
+    </message>
+    <message>
+        <source>No text was recognized in the selection.</source>
+        <translation>В выделении текст не распознан.</translation>
+    </message>
+    <message>
+        <source>Check the text, then press Find Fonts.</source>
+        <translation>Проверьте текст и нажмите «Найти шрифты».</translation>
+    </message>
+    <message>
+        <source>There is nothing in the selection to compare.</source>
+        <translation>В выделении нечего сравнивать.</translation>
+    </message>
+    <message>
+        <source>The selection holds no text to compare: select one line of text.</source>
+        <translation>В выделении нет текста для сравнения: выделите одну строку текста.</translation>
+    </message>
+    <message>
+        <source>JPEG 2000 Options</source>
+        <translation>Параметры JPEG 2000</translation>
+    </message>
+    <message>
+        <source>Shapes and text stay editable, with opacity, masks and most blend modes. Adjustments, layer styles and clipping masks are saved as matching images.</source>
+        <translation>Фигуры и текст остаются редактируемыми, с непрозрачностью, масками и большинством режимов наложения. Корректирующие слои, стили слоёв и обтравочные маски сохраняются как изображения того же вида.</translation>
+    </message>
+    <message>
+        <source>Patchy and Photoshop reopen the PDF with all its layers. Other PDF programs show only the page, and the file is larger.</source>
+        <translation>Patchy и Photoshop снова открывают PDF со всеми слоями. Другие программы для PDF показывают только страницу, а файл становится больше.</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -24462,6 +24775,10 @@ Each item&apos;s own View setting still applies.</source>
         <source>Read the release notes of this version and the ones before it</source>
         <translation>Прочитать список изменений этой и предыдущих версий</translation>
     </message>
+    <message>
+        <source>List installed typefaces that look like the selected text</source>
+        <translation>Показать установленные гарнитуры, похожие на выделенный текст</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CompanionMenu</name>
@@ -25906,18 +26223,6 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Edit Layer &amp;Styles...</source>
         <translation>Изменить &amp;стили слоя...</translation>
-    </message>
-    <message>
-        <source>Copy Layer Style</source>
-        <translation>Копировать стиль слоя</translation>
-    </message>
-    <message>
-        <source>Paste Layer Style</source>
-        <translation>Вставить стиль слоя</translation>
-    </message>
-    <message>
-        <source>Delete Layer Style</source>
-        <translation>Удалить стиль слоя</translation>
     </message>
     <message>
         <source>Rasterize</source>
@@ -30061,26 +30366,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>Обновлен стиль слоя</translation>
     </message>
     <message>
-        <source>Copied layer style</source>
-        <translation>Скопированный стиль слоя</translation>
-    </message>
-    <message>
-        <source>Paste layer style</source>
-        <translation>Вставить стиль слоя</translation>
-    </message>
-    <message>
-        <source>Pasted layer style to %1 layer(s)</source>
-        <translation>Стиль слоя вставлен в %1 слой(и).</translation>
-    </message>
-    <message>
-        <source>Delete layer style</source>
-        <translation>Удалить стиль слоя</translation>
-    </message>
-    <message>
-        <source>Deleted layer style from %1 layer(s)</source>
-        <translation>Удален стиль слоя из %1 слоев.</translation>
-    </message>
-    <message>
         <source>Delete layer</source>
         <translation>Удалить слой</translation>
     </message>
@@ -30107,10 +30392,6 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Vertical Text</source>
         <translation>Вертикальный текст</translation>
-    </message>
-    <message>
-        <source>Layer Style</source>
-        <translation>Стиль слоя</translation>
     </message>
     <message>
         <source>New</source>
@@ -31459,10 +31740,6 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Keep layers as editable objects</source>
         <translation>Сохраняйте слои как редактируемые объекты</translation>
-    </message>
-    <message>
-        <source>Editable objects keep shape layers as paths, text as real text, and pixel layers as images, so the PDF opens as separate pieces; blend modes, adjustments, layer styles, and pixel masks are flattened into images where needed, so the page may not look exactly like the canvas. One flattened image always looks exactly like the canvas.</source>
-        <translation>Редактируемые объекты сохраняют слои-фигуры как контуры, текст как текст, растровые слои как изображения, поэтому PDF открывается отдельными частями. Режимы наложения, коррекции, стили слоёв и растровые маски при необходимости сводятся в изображения; вид страницы может отличаться от холста. Одно сведённое изображение всегда выглядит в точности как холст.</translation>
     </message>
     <message>
         <source>Saving layered documents as PDF:</source>
@@ -33665,10 +33942,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>Открыто в режиме Изображение &gt; Режим &gt; CMYK-цветопроба, поэтому при сохранении в JPEG, TIFF или PDF снова записывается CMYK</translation>
     </message>
     <message>
-        <source>Patchy edits in RGB. This profile sets what CMYK numbers mean in the color picker, the Info panel and CMYK swatches. Image &gt; Mode &gt; CMYK Proof, View &gt; Proof Colors, and CMYK saves and exports also convert colors through it.</source>
-        <translation>Patchy редактирует в RGB. Этот профиль определяет значение чисел CMYK в палитре цветов, панели «Инфо» и образцах CMYK. Изображение &gt; Режим &gt; CMYK-цветопроба, Вид &gt; Цветопроба, а также сохранение и экспорт в CMYK тоже преобразуют цвета через него.</translation>
-    </message>
-    <message>
         <source>%1 returns a %2 x %3 pixel image. Only the part over the selection is applied, and the layer keeps its size. Deselect to apply the whole result.</source>
         <translation>%1 возвращает изображение размером %2 x %3 пикселей. Применяется только часть над выделением, а слой сохраняет свой размер. Снимите выделение, чтобы применить весь результат.</translation>
     </message>
@@ -33860,10 +34133,6 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Make the selected top-level group an artboard around its content</source>
         <translation>Сделать выбранную группу верхнего уровня монтажной областью вокруг её содержимого</translation>
-    </message>
-    <message>
-        <source>Artboard from &amp;Layers</source>
-        <translation>Монтажная область из &amp;слоёв</translation>
     </message>
     <message>
         <source>Put the selected layers on a new artboard around them</source>
@@ -35745,6 +36014,10 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Apply</source>
         <translation>Применить</translation>
+    </message>
+    <message>
+        <source>Move: drag to move, Shift+drag keeps it horizontal or vertical, %ALT%+drag duplicates, and %CTRL% held while dragging turns snapping off. %CTRL%+click selects a layer, Shift+click toggles it. %CTRL%+drag selects a rectangle, as does a drag on empty space with Auto-Select on.</source>
+        <translation>Перемещение: перетаскивание перемещает, Shift+перетаскивание держит движение по горизонтали или вертикали, %ALT%+перетаскивание дублирует, а удержание %CTRL% во время перетаскивания отключает привязку. %CTRL%+щелчок выбирает слой, Shift+щелчок переключает его. %CTRL%+перетаскивание выбирает прямоугольник, как и перетаскивание по пустому месту при включённом автоматическом выборе.</translation>
     </message>
     <message>
         <source>&amp;Target Path</source>
@@ -37637,10 +37910,6 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>&amp;Hide &amp;&amp; Lock</source>
         <translation>&amp;Скрыть и заблокировать</translation>
-    </message>
-    <message>
-        <source>Layer &amp;Style</source>
-        <translation>Сти&amp;ль слоя</translation>
     </message>
     <message>
         <source>Blending Options...</source>
@@ -39602,10 +39871,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>Как понимать прокрутку там, где система не сообщает, с какого устройства она пришла: Windows, X11 и веб-версия. Трекпад перемещает холст в любом направлении и изменяет масштаб сведением и разведением пальцев. Колесо мыши подчиняется параметру выше. Выберите своё устройство, если автоматическое определение ошибается. Если выбран трекпад, щелчки колеса мыши по-прежнему работают как колесо.</translation>
     </message>
     <message>
-        <source>Move: drag to move, Shift+drag keeps it horizontal or vertical, %ALT%+drag duplicates. %CTRL%+click selects a layer, Shift+click toggles it. %CTRL%+drag selects a rectangle, as does a drag on empty space with Auto-Select on.</source>
-        <translation>Перемещение: перетаскивание перемещает, Shift+перетаскивание держит движение по горизонтали или вертикали, %ALT%+перетаскивание дублирует. %CTRL%+щелчок выбирает слой, Shift+щелчок переключает его. %CTRL%+перетаскивание выбирает прямоугольник, как и перетаскивание по пустому месту при включённом автоматическом выборе.</translation>
-    </message>
-    <message>
         <source>Pen: click to add points, drag for curves. On a path, click a segment to add a point, click a point to delete it, %ALT%+click converts it, %CTRL%+drag selects or moves points.</source>
         <translation>Перо: щёлкайте для добавления точек, перетаскивайте для создания кривых. На контуре: щелчок по сегменту добавляет точку, по точке удаляет её; %ALT%+щелчок преобразует точку, %CTRL%+перетаскивание выделяет или перемещает точки.</translation>
     </message>
@@ -39800,18 +40065,6 @@ Baked into images: %1.</source>
         <translation>SVG сохраняет слои-фигуры в векторном виде, но часть содержимого этого документа нельзя представить в SVG как векторы. Patchy сохранит копию с этим содержимым в виде растровых изображений. Открытый документ сохранит слои и несохранённые изменения. Чтобы всё осталось редактируемым, сохраните документ Photoshop (.psd).
 
 Будет растрировано: %1.</translation>
-    </message>
-    <message>
-        <source>Keep layers editable: shape layers become paths, text stays real text, and pixel layers become images, so the PDF opens as separate pieces in Patchy and other editors. Blend modes, adjustment layers, group opacity, layer styles, and pixel masks are flattened into images where needed, so the page may not look exactly like the canvas.
-
-Flatten to one image: the page looks exactly like the canvas.
-
-Either way Patchy writes a copy; the open document keeps its layers and unsaved changes. Preferences &gt; Saving layered documents as PDF sets a default that skips this question.</source>
-        <translation>Сохраняйте редактируемые слои: слои-фигуры становятся путями, текст остается реальным текстом, а пиксельные слои становятся изображениями, поэтому PDF-файл открывается как отдельные части в Patchy и других редакторах. Режимы наложения, корректирующие слои, непрозрачность группы, стили слоев и пиксельные маски сводятся к изображениям там, где это необходимо, поэтому страница может выглядеть не совсем так, как холст.
-
-Сведение к одному изображению: страница выглядит точно так же, как холст.
-
-В любом случае Patchy пишет копию; открытый документ сохраняет свои слои и несохраненные изменения. «Настройки» &gt; «Сохранение многослойных документов в формате PDF» устанавливает значение по умолчанию, которое пропускает этот вопрос.</translation>
     </message>
     <message>
         <source>OpenRaster keeps layers, groups, opacity and blend modes, but some of this document&apos;s content cannot be stored as it is. Continue saving with it baked into layer pixels or left out? To keep everything editable, also save a Photoshop document (.psd).
@@ -40216,6 +40469,166 @@ Y: %2
     <message>
         <source>Shows the release notes once, the first time a newer version of Patchy starts. Help &gt; What&apos;s New opens them at any time.</source>
         <translation>Показывает список изменений один раз, при первом запуске более новой версии Patchy. Справка &gt; Что нового открывает его в любое время.</translation>
+    </message>
+    <message>
+        <source>&amp;Modify</source>
+        <translation>&amp;Модификация</translation>
+    </message>
+    <message>
+        <source>Keep layers editable: shape layers become paths, text stays real text, and pixel layers become images, so the PDF opens as separate pieces in Patchy and other editors. Adjustment layers, layer styles, and clipping masks are flattened into images where needed, so the page may not look exactly like the canvas.
+
+Flatten to one image: the page looks exactly like the canvas.
+
+Either way Patchy writes a copy; the open document keeps its layers and unsaved changes. Preferences &gt; Saving layered documents as PDF sets a default that skips this question.</source>
+        <translation>Сохраняйте редактируемые слои: слои-фигуры становятся путями, текст остается реальным текстом, а пиксельные слои становятся изображениями, поэтому PDF-файл открывается как отдельные части в Patchy и других редакторах. Корректирующие слои, стили слоёв и обтравочные маски сводятся к изображениям там, где это необходимо, поэтому страница может выглядеть не совсем так, как холст.
+
+Сведение к одному изображению: страница выглядит точно так же, как холст.
+
+В любом случае Patchy пишет копию; открытый документ сохраняет свои слои и несохраненные изменения. «Настройки» &gt; «Сохранение многослойных документов в формате PDF» устанавливает значение по умолчанию, которое пропускает этот вопрос.</translation>
+    </message>
+    <message>
+        <source>Editable objects keep shape layers as paths, text as real text, and pixel layers as images, so the PDF opens as separate pieces; adjustment layers, layer styles, and clipping masks are flattened into images where needed, so the page may not look exactly like the canvas. One flattened image always looks exactly like the canvas.</source>
+        <translation>Редактируемые объекты сохраняют слои-фигуры как контуры, текст как текст, растровые слои как изображения, поэтому PDF открывается отдельными частями. Корректирующие слои, стили слоёв и обтравочные маски при необходимости сводятся в изображения; вид страницы может отличаться от холста. Одно сведённое изображение всегда выглядит в точности как холст.</translation>
+    </message>
+    <message>
+        <source>Show the export notes after saving a PDF with editable layers</source>
+        <translation>Показывать примечания об экспорте после сохранения PDF с редактируемыми слоями</translation>
+    </message>
+    <message>
+        <source>Copy Layer Styles</source>
+        <translation>Копировать стили слоя</translation>
+    </message>
+    <message>
+        <source>Paste Layer Styles</source>
+        <translation>Вставить стили слоя</translation>
+    </message>
+    <message>
+        <source>Delete Layer Styles</source>
+        <translation>Удалить стили слоя</translation>
+    </message>
+    <message>
+        <source>Artboard from &amp;Layers...</source>
+        <translation>Монтажная область из &amp;слоёв...</translation>
+    </message>
+    <message>
+        <source>Copy Shape Attributes</source>
+        <translation>Копировать атрибуты фигуры</translation>
+    </message>
+    <message>
+        <source>Take the active shape&apos;s fill and stroke to put on other shapes</source>
+        <translation>Взять заливку и обводку активной фигуры, чтобы применить их к другим фигурам</translation>
+    </message>
+    <message>
+        <source>Paste Shape Attributes</source>
+        <translation>Вставить атрибуты фигуры</translation>
+    </message>
+    <message>
+        <source>Give the selected shapes the copied fill and stroke</source>
+        <translation>Применить скопированные заливку и обводку к выбранным фигурам</translation>
+    </message>
+    <message>
+        <source>Layer &amp;Styles</source>
+        <translation>Сти&amp;ли слоя</translation>
+    </message>
+    <message>
+        <source>Artboard from Layers</source>
+        <translation>Монтажная область из слоёв</translation>
+    </message>
+    <message>
+        <source>Copied layer styles</source>
+        <translation>Стили слоя скопированы</translation>
+    </message>
+    <message>
+        <source>Paste layer styles</source>
+        <translation>Вставить стили слоя</translation>
+    </message>
+    <message>
+        <source>Pasted layer styles to %1 layer(s)</source>
+        <translation>Стили слоя вставлены в %1 слой(и)</translation>
+    </message>
+    <message>
+        <source>Delete layer styles</source>
+        <translation>Удалить стили слоя</translation>
+    </message>
+    <message>
+        <source>Deleted layer styles from %1 layer(s)</source>
+        <translation>Стили слоя удалены из %1 слоя(ёв)</translation>
+    </message>
+    <message>
+        <source>Select a shape layer to copy its attributes</source>
+        <translation>Выберите слой-фигуру, чтобы скопировать её атрибуты</translation>
+    </message>
+    <message>
+        <source>Copied the shape attributes of %1</source>
+        <translation>Атрибуты фигуры скопированы из %1</translation>
+    </message>
+    <message>
+        <source>Select the shape layers to paste the attributes on</source>
+        <translation>Выберите слои-фигуры, на которые нужно вставить атрибуты</translation>
+    </message>
+    <message>
+        <source>The selected shapes already have these attributes</source>
+        <translation>У выбранных фигур уже есть эти атрибуты</translation>
+    </message>
+    <message>
+        <source>Paste shape attributes</source>
+        <translation>Вставить атрибуты фигуры</translation>
+    </message>
+    <message>
+        <source>Pasted the shape attributes on %1 shape layer(s)</source>
+        <translation>Атрибуты фигуры вставлены в слои-фигуры: %1</translation>
+    </message>
+    <message>
+        <source>Not available for a 32-bit document: layers for reopening are kept up to 16 bits, as in Photoshop.</source>
+        <translation>Недоступно для 32-битного документа: слои для повторного открытия сохраняются до 16 бит, как в Photoshop.</translation>
+    </message>
+    <message>
+        <source>Not available for a document over 30000 pixels wide or high, as in Photoshop.</source>
+        <translation>Недоступно для документа шире или выше 30000 пикселей, как в Photoshop.</translation>
+    </message>
+    <message>
+        <source>Shape Attributes</source>
+        <translation>Атрибуты фигуры</translation>
+    </message>
+    <message>
+        <source>The notes name text that was saved in a substitute font, which can look different from the canvas. Unchecked, they go to the status bar only.</source>
+        <translation>Примечания называют текст, сохранённый замещающим шрифтом, который может выглядеть иначе, чем на холсте. Если флажок снят, они выводятся только в строке состояния.</translation>
+    </message>
+    <message>
+        <source>Find Matching Font...</source>
+        <translation>Найти похожий шрифт...</translation>
+    </message>
+    <message>
+        <source>Find Matching Font</source>
+        <translation>Найти похожий шрифт</translation>
+    </message>
+    <message>
+        <source>Select one line of text in the image first, then choose Find Matching Font.</source>
+        <translation>Сначала выделите одну строку текста на изображении, затем выберите «Найти похожий шрифт».</translation>
+    </message>
+    <message>
+        <source>Type tool font: %1</source>
+        <translation>Шрифт инструмента «Текст»: %1</translation>
+    </message>
+    <message>
+        <source>Proof</source>
+        <translation>Проба</translation>
+    </message>
+    <message>
+        <source>Seamless Tiling</source>
+        <translation>Бесшовная мозаика</translation>
+    </message>
+    <message>
+        <source>Patchy edits in RGB. This profile sets what CMYK numbers mean in the color picker, the Info panel and CMYK swatches. Image &gt; Mode &gt; CMYK Proof, View &gt; Proof &gt; Proof Colors, and CMYK saves and exports also convert colors through it.</source>
+        <translation>Patchy редактирует в RGB. Этот профиль определяет значение чисел CMYK в палитре цветов, панели «Инфо» и образцах CMYK. Изображение &gt; Режим &gt; CMYK-цветопроба, Вид &gt; Проба &gt; Цветопроба, а также сохранение и экспорт в CMYK тоже преобразуют цвета через него.</translation>
+    </message>
+    <message>
+        <source>Delete layer style</source>
+        <translation>Удалить стиль слоя</translation>
+    </message>
+    <message>
+        <source>Layer Style</source>
+        <translation>Стиль слоя</translation>
     </message>
 </context>
 <context>
@@ -44208,6 +44621,10 @@ Dashed · reference</source>
         <source>%1: the text to find must not be empty.</source>
         <translation>%1: искомый текст не должен быть пустым.</translation>
     </message>
+    <message>
+        <source>Invalid findMatchingFonts option: %1.</source>
+        <translation>Недопустимый параметр findMatchingFonts: %1.</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::ScriptSaveOptions</name>
@@ -44753,8 +45170,12 @@ Dashed · reference</source>
         <translation>Не удалось загрузить список изменений.</translation>
     </message>
     <message>
-        <source>Never show again</source>
-        <translation>Больше не показывать</translation>
+        <source>These notes show once after each update. Help &gt; What&apos;s New opens them at any time.</source>
+        <translation>Этот список изменений показывается один раз после каждого обновления. Справка &gt; Что нового открывает его в любое время.</translation>
+    </message>
+    <message>
+        <source>Don&apos;t show What&apos;s New after future updates</source>
+        <translation>Не показывать «Что нового» после следующих обновлений</translation>
     </message>
 </context>
 </TS>

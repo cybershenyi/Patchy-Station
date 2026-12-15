@@ -11,15 +11,22 @@
 #include "core/layer_metadata.hpp"
 #include "core/vector_shape.hpp"
 #include "core/worker_budget.hpp"
+#include "core/resample.hpp"
 #include "formats/miniz/miniz.h"
+#include "formats/jp2_document_io.hpp"
+#include "formats/pdf_finish.hpp"
+#include "psd/psd_tiff.hpp"
+#include "support/translate_noop.hpp"
 #include "ui/app_settings.hpp"
 #include "ui/background_workers.hpp"
+#include "ui/edit_conversions.hpp"
 #include "ui/image_document_io.hpp"
 #include "ui/print_internal.hpp"
 #include "ui/qt_paths.hpp"
 #include "ui/ui_profile.hpp"
 
 #include <QBuffer>
+#include <QFile>
 #include <QByteArray>
 #include <QImage>
 #include <QImageWriter>
@@ -157,6 +164,35 @@ std::vector<std::uint8_t> jpeg_bytes(const QImage& image, int quality) {
   return std::vector<std::uint8_t>(data, data + encoded.size());
 }
 
+// The tightly packed 8-bit samples of a Grayscale8, RGB888 or CMYK8888 image.
+std::vector<std::uint8_t> packed_samples(const QImage& image, int channels) {
+  const auto row_bytes = static_cast<std::size_t>(image.width()) * static_cast<std::size_t>(channels);
+  std::vector<std::uint8_t> samples(row_bytes * static_cast<std::size_t>(image.height()));
+  for (int y = 0; y < image.height(); ++y) {
+    std::memcpy(samples.data() + static_cast<std::size_t>(y) * row_bytes, image.constScanLine(y), row_bytes);
+  }
+  return samples;
+}
+
+// JPEG 2000 in place of the JPEG `jpeg` that `source` gave at the chosen quality
+// (docs/pdf.md, "Image compression"): at least that JPEG's fidelity and never its size.
+// CMYK is sized to the JPEG alone: Qt hands its Adobe-style inks back in a form the
+// comparison cannot rely on.
+std::vector<std::uint8_t> jpeg2000_like_jpeg(const QImage& source, int channels, const std::vector<std::uint8_t>& jpeg) {
+  const auto samples = packed_samples(source, channels);
+  const jp2::SampleImage image{samples, source.width(), source.height(), channels};
+  if (channels != 4) {
+    const QImage decoded = QImage::fromData(jpeg.data(), static_cast<int>(jpeg.size()), "JPEG");
+    if (decoded.size() == source.size()) {
+      const auto reference =
+          packed_samples(decoded.convertToFormat(channels == 1 ? QImage::Format_Grayscale8 : QImage::Format_RGB888),
+                         channels);
+      return jp2::encode_jp2_like_reference(image, reference, jpeg.size());
+    }
+  }
+  return jp2::encode_jp2_at_size(image, jpeg.size());
+}
+
 QSizeF document_page_points(const Document& document) {
   return pdf_detail::document_page_size(document).size(QPageSize::Point);
 }
@@ -239,7 +275,14 @@ bool write_image_pages(std::span<const Document* const> pages, const QString& pa
     if (image.isNull()) {
       throw std::runtime_error("The document could not be rendered for PDF export.");
     }
-    if (options.keep_original_image_data && options.cmyk_space == nullptr &&
+    const QSizeF points = document_page_points(document);
+    // A page above the downsampling target is resampled and re-encoded, even when its
+    // imported bytes could pass through.
+    const QSize page_pixels = pdf_detail::downsampled_size(image.width(), image.height(),
+                                                           image.width() * kPointsPerInch / points.width(),
+                                                           options.downsample_ppi);
+    const bool downsample = page_pixels != image.size();
+    if (!downsample && options.keep_original_image_data && options.cmyk_space == nullptr &&
         document_matches_pdf_source(document, image)) {
       // Nothing visible changed since this page came out of a PDF: its own bytes go
       // back, in order behind whatever is still encoding.
@@ -256,18 +299,24 @@ bool write_image_pages(std::span<const Document* const> pages, const QString& pa
       }
       continue;
     }
-    const QSizeF points = document_page_points(document);
     // The lines are read here, on the thread that owns the document; only the encode moves.
     auto text = page_text_lines(document, options, points, 0);
     if (window < 2U) {
       const UiProfileScope profile_scope("pdf_export.encode", profile_detail);
+      if (downsample) {
+        image = pdf_detail::resampled_page_image(image, page_pixels);
+      }
       auto page = pdf_detail::encode_page_image(image, points.width(), points.height(), options);
       page.text = std::move(text);
       writer.add_page(page);
       continue;
     }
-    pending.push_back(launch_async([image = std::move(image), points, options, text = std::move(text)]() mutable {
+    pending.push_back(launch_async([image = std::move(image), points, options, text = std::move(text), downsample,
+                                    page_pixels]() mutable {
       const UiProfileScope profile_scope("pdf_export.encode");
+      if (downsample) {
+        image = pdf_detail::resampled_page_image(image, page_pixels);
+      }
       auto page = pdf_detail::encode_page_image(image, points.width(), points.height(), options);
       page.text = std::move(text);
       return page;
@@ -301,6 +350,7 @@ bool apply_pdf_image_quality(const QString& id, PdfExportOptions& options) {
     if (id == QLatin1String(preset.id)) {
       options.lossless = preset.lossless;
       options.jpeg_quality = preset.jpeg_quality;
+      options.jpeg2000 = false;
       return true;
     }
   }
@@ -343,6 +393,144 @@ void store_pdf_image_quality_id(const QString& id) {
   settings.setValue(QStringLiteral("saveOptions/pdfImageQuality"), id);
   // Builds before the presets read only this bool.
   settings.setValue(QStringLiteral("saveOptions/pdfLossless"), probe.lossless);
+}
+
+std::span<const char* const> pdf_image_compression_ids() {
+  static constexpr std::array<const char*, 3> kIds{kPdfCompressionZipId, kPdfCompressionJpegId,
+                                                   kPdfCompressionJpeg2000Id};
+  return kIds;
+}
+
+std::span<const char* const> pdf_image_level_ids() {
+  static constexpr std::array<const char*, 3> kIds{"high", "medium", "low"};
+  return kIds;
+}
+
+bool apply_pdf_image_compression(const QString& compression, const QString& level, PdfExportOptions& options) {
+  if (compression == QLatin1String(kPdfCompressionZipId)) {
+    return apply_pdf_image_quality(QStringLiteral("lossless"), options);
+  }
+  const bool jpeg2000 = compression == QLatin1String(kPdfCompressionJpeg2000Id);
+  if (!jpeg2000 && compression != QLatin1String(kPdfCompressionJpegId)) {
+    return false;
+  }
+  const auto& levels = pdf_image_level_ids();
+  if (std::none_of(levels.begin(), levels.end(), [&](const char* id) { return level == QLatin1String(id); })) {
+    return false;
+  }
+  if (!apply_pdf_image_quality(level, options)) {
+    return false;
+  }
+  options.jpeg2000 = jpeg2000;
+  return true;
+}
+
+QString pdf_image_compression_id(const PdfExportOptions& options) {
+  return QLatin1String(options.lossless ? kPdfCompressionZipId
+                       : options.jpeg2000 ? kPdfCompressionJpeg2000Id
+                                          : kPdfCompressionJpegId);
+}
+
+QString pdf_image_level_id(const PdfExportOptions& options) {
+  return options.lossless ? QString::fromLatin1(kDefaultPdfImageQualityId)
+                          : pdf_image_quality_id(false, options.jpeg_quality);
+}
+
+QString stored_pdf_image_compression_id() {
+  const auto quality = stored_pdf_image_quality_id();
+  if (quality == QLatin1String("lossless")) {
+    return QLatin1String(kPdfCompressionZipId);
+  }
+  const auto stored = app_settings().value(QStringLiteral("saveOptions/pdfImageCompression")).toString();
+  return QLatin1String(stored == QLatin1String(kPdfCompressionJpeg2000Id) ? kPdfCompressionJpeg2000Id
+                                                                          : kPdfCompressionJpegId);
+}
+
+QString stored_pdf_image_level_id() {
+  const auto quality = stored_pdf_image_quality_id();
+  return quality == QLatin1String("lossless") ? QString::fromLatin1(kDefaultPdfImageQualityId) : quality;
+}
+
+void store_pdf_image_compression(const QString& compression, const QString& level) {
+  PdfExportOptions probe;
+  if (!apply_pdf_image_compression(compression, level, probe)) {
+    return;
+  }
+  store_pdf_image_quality_id(pdf_image_quality_id(probe.lossless, probe.jpeg_quality));
+  // Absent means JPEG; with "lossless" stored it says nothing at all.
+  auto settings = app_settings();
+  if (probe.jpeg2000) {
+    settings.setValue(QStringLiteral("saveOptions/pdfImageCompression"), compression);
+  } else {
+    settings.remove(QStringLiteral("saveOptions/pdfImageCompression"));
+  }
+}
+
+std::span<const PdfPreset> pdf_presets() {
+  // Patchy's own three: everything at full resolution for print, 300 ppi for everyday use
+  // (a sharp print, a smaller scan), and 150 ppi at medium quality for mail and screens.
+  static constexpr std::array<PdfPreset, 3> kPresets{{
+      {"print", 0, "high"},
+      {"standard", 300, "high"},
+      {"smallest", 150, "medium"},
+  }};
+  return kPresets;
+}
+
+bool apply_pdf_preset(const QString& id, PdfExportOptions& options) {
+  for (const auto& preset : pdf_presets()) {
+    if (id == QLatin1String(preset.id)) {
+      PdfExportOptions updated = options;
+      if (!apply_pdf_image_quality(QLatin1String(preset.image_quality_id), updated)) {
+        return false;
+      }
+      updated.downsample_ppi = preset.downsample_ppi;
+      options = std::move(updated);
+      return true;
+    }
+  }
+  return false;
+}
+
+QString stored_pdf_preset_id() {
+  const auto settings = app_settings();
+  const auto stored = settings.value(QStringLiteral("saveOptions/pdfPreset")).toString();
+  PdfExportOptions probe;
+  if (stored == QLatin1String(kCustomPdfPresetId) || apply_pdf_preset(stored, probe)) {
+    return stored;
+  }
+  // Before presets there was only the image quality: a choice other than the default stays.
+  const auto quality = settings.value(QStringLiteral("saveOptions/pdfImageQuality")).toString();
+  if (apply_pdf_image_quality(quality, probe) && quality != QLatin1String(kDefaultPdfImageQualityId)) {
+    return QLatin1String(kCustomPdfPresetId);
+  }
+  return QLatin1String(kDefaultPdfPresetId);
+}
+
+void store_pdf_preset_id(const QString& id) {
+  PdfExportOptions probe;
+  if (id != QLatin1String(kCustomPdfPresetId) && !apply_pdf_preset(id, probe)) {
+    return;
+  }
+  app_settings().setValue(QStringLiteral("saveOptions/pdfPreset"), id);
+}
+
+std::span<const int> pdf_downsample_choices() {
+  static constexpr std::array<int, 7> kChoices{0, 600, 300, 200, 150, 96, 72};
+  return kChoices;
+}
+
+int stored_pdf_downsample_ppi() {
+  const int stored = app_settings().value(QStringLiteral("saveOptions/pdfDownsamplePpi"), 0).toInt();
+  const auto choices = pdf_downsample_choices();
+  return std::find(choices.begin(), choices.end(), stored) != choices.end() ? stored : 0;
+}
+
+void store_pdf_downsample_ppi(int ppi) {
+  const auto choices = pdf_downsample_choices();
+  if (std::find(choices.begin(), choices.end(), ppi) != choices.end()) {
+    app_settings().setValue(QStringLiteral("saveOptions/pdfDownsamplePpi"), ppi);
+  }
 }
 
 std::uint64_t pdf_composite_hash(const QImage& composite) {
@@ -422,6 +610,31 @@ pdf::ImagePage source_image_page(const PdfSourcePage& source) {
   return page;
 }
 
+double document_page_pixels_per_inch(const Document& document) {
+  const double points = document_page_size(document).size(QPageSize::Point).width();
+  return points > 0.0 ? document.width() * kPointsPerInch / points : 0.0;
+}
+
+QSize downsampled_size(int width, int height, double pixels_per_inch, int target_ppi) {
+  // Half a pixel per inch of slack, so a 300.2 ppi document is not resampled to 300.
+  if (target_ppi <= 0 || pixels_per_inch <= target_ppi + 0.5 || width <= 0 || height <= 0) {
+    return QSize(width, height);
+  }
+  const double scale = target_ppi / pixels_per_inch;
+  return QSize(std::max(1, static_cast<int>(std::lround(width * scale))),
+               std::max(1, static_cast<int>(std::lround(height * scale))));
+}
+
+QImage resampled_page_image(const QImage& image, QSize size) {
+  if (image.isNull() || size == image.size() || size.isEmpty()) {
+    return image;
+  }
+  const PixelBuffer pixels = pixels_from_image_rgba(image);
+  const QImage resized =
+      display_qimage_from_pixel_buffer(resample_pixels(pixels, size.width(), size.height(), ResampleMethod::Bicubic));
+  return resized.format() == QImage::Format_RGBA8888 ? resized : resized.convertToFormat(QImage::Format_RGBA8888);
+}
+
 bool document_is_single_raster_layer(const Document& document) {
   int leaves = 0;
   bool plain = true;
@@ -488,9 +701,14 @@ pdf::ImagePage encode_page_image(const QImage& composite, double width_points, d
                     static_cast<std::size_t>(width) * 4U);
       }
       page.image.bytes = jpeg_bytes(source, options.jpeg_quality);
-      page.image.filter = "DCTDecode";
-      // Qt writes Adobe-style CMYK JPEG, which stores every ink inverted.
-      page.image.decode = "[1 0 1 0 1 0 1 0]";
+      if (options.jpeg2000) {
+        page.image.bytes = jpeg2000_like_jpeg(source, 4, page.image.bytes);
+        page.image.filter = "JPXDecode";
+      } else {
+        page.image.filter = "DCTDecode";
+        // Qt writes Adobe-style CMYK JPEG, which stores every ink inverted.
+        page.image.decode = "[1 0 1 0 1 0 1 0]";
+      }
     }
   } else if (options.lossless) {
     std::vector<std::uint8_t> samples(static_cast<std::size_t>(width) * static_cast<std::size_t>(height) *
@@ -526,6 +744,10 @@ pdf::ImagePage encode_page_image(const QImage& composite, double width_points, d
     }
     page.image.bytes = jpeg_bytes(source, options.jpeg_quality);
     page.image.filter = "DCTDecode";
+    if (options.jpeg2000) {
+      page.image.bytes = jpeg2000_like_jpeg(source, channels, page.image.bytes);
+      page.image.filter = "JPXDecode";
+    }
   }
 
   if (!opaque) {
@@ -550,6 +772,75 @@ pdf::ImagePage encode_page_image(const QImage& composite, double width_points, d
 
 }  // namespace pdf_detail
 
+namespace {
+
+// The finishing pass (docs/pdf.md, "Finishing pass"; formats/pdf_finish.hpp): `write` makes
+// the file at the path it is given, and when the options keep layers for reopening or set an
+// open password that file is written to a reserved temporary beside `path`, finished there and
+// only then renamed over `path`, so an existing file is never replaced by a half-done one and
+// a protected file never appears unprotected at `path`. `layered_source` is the document a
+// one-page PDF of a whole canvas shows, else null. Returns what `write` returns.
+bool write_finished(const QString& path, const PdfExportOptions& options, const Document* layered_source,
+                    std::vector<std::string>* notices, const std::function<bool(const QString&)>& write) {
+  std::optional<psd::PhotoshopPdfLayers> layers;
+  if (options.photoshop_layers) {
+    if (layered_source == nullptr) {
+      if (notices != nullptr) {
+        notices->push_back(PATCHY_TRANSLATE_NOOP(
+            "QObject", "Layers for reopening are kept only in a PDF of one page of the whole canvas, so this PDF "
+                       "has none."));
+      }
+    } else {
+      try {
+        const UiProfileScope profile_scope("pdf_export.photoshop_layers");
+        psd::LayeredTiffWriteOptions layer_options;
+        layer_options.progress = [](int done, int total, const std::string& label) {
+          report_save_progress(done, total, SaveProgress::Kind::Layers, QString::fromStdString(label));
+        };
+        layers = psd::photoshop_pdf_layers(*layered_source, layer_options);
+      } catch (const std::runtime_error& error) {
+        if (notices != nullptr) {
+          notices->push_back(error.what());
+        }
+      }
+    }
+  }
+  pdf::FinishOptions finish;
+  finish.photoshop_layers = layers.has_value() ? &*layers : nullptr;
+  if (!options.open_password.isEmpty()) {
+    // Revision 6 wants the password prepared (SASLprep); NFKC is its normalization step.
+    finish.open_password = options.open_password.normalized(QString::NormalizationForm_KC).toUtf8().toStdString();
+  }
+  if (!pdf::finish_needed(finish)) {
+    return write(path);
+  }
+  constexpr const char* kWriteFailed = "The PDF file could not be written.";
+  AtomicFileReplacement target(to_filesystem_path(path));
+  if (!write(to_qstring(target.temporary_path()))) {
+    return false;  // `target` removes the temporary; the destination keeps what it held
+  }
+  const UiProfileScope profile_scope("pdf_export.finish_pass");
+  QFile written(to_qstring(target.temporary_path()));
+  if (!written.open(QIODevice::ReadOnly)) {
+    throw std::runtime_error(kWriteFailed);
+  }
+  const QByteArray unfinished = written.readAll();
+  written.close();
+  const auto finished = pdf::finish_pdf(
+      std::span<const std::uint8_t>(reinterpret_cast<const std::uint8_t*>(unfinished.constData()),
+                                    static_cast<std::size_t>(unfinished.size())),
+      finish);
+  write_file_bytes_atomically(target.temporary_path(), finished, kWriteFailed, kWriteFailed);
+  target.commit(kWriteFailed);
+  return true;
+}
+
+bool write_multipage_pdf_file_unfinished(std::span<const Document* const> requested_pages, const QString& path,
+                                         const PdfExportOptions& options, std::vector<std::string>* notices,
+                                         const PdfPageProgress& progress);
+
+}  // namespace
+
 void write_pdf_document_file(const Document& document, const QString& path, const PdfExportOptions& options,
                              std::vector<std::string>* notices) {
   if (document.width() <= 0 || document.height() <= 0) {
@@ -562,19 +853,41 @@ void write_pdf_document_file(const Document& document, const QString& path, cons
     static_cast<void>(write_multipage_pdf_file(std::span<const Document* const>(&single, 1), path, options, notices));
     return;
   }
-  if (options.editable_layers && !pdf_detail::document_is_single_raster_layer(document)) {
-    const Document* editable_page = &document;
-    note_hidden_recognized_text(std::span<const Document* const>(&editable_page, 1), options, notices);
-    pdf_detail::write_editable_pdf_document_file(document, path, options, notices);
-    return;
-  }
-  const Document* page = &document;
-  write_image_pages(std::span<const Document* const>(&page, 1), path, options, {});
+  static_cast<void>(write_finished(path, options, &document, notices, [&](const QString& target) {
+    if (options.editable_layers && !pdf_detail::document_is_single_raster_layer(document)) {
+      const Document* editable_page = &document;
+      note_hidden_recognized_text(std::span<const Document* const>(&editable_page, 1), options, notices);
+      pdf_detail::write_editable_pdf_document_file(document, target, options, notices);
+      return true;
+    }
+    const Document* page = &document;
+    return write_image_pages(std::span<const Document* const>(&page, 1), target, options, {});
+  }));
 }
 
 bool write_multipage_pdf_file(std::span<const Document* const> requested_pages, const QString& path,
                               const PdfExportOptions& options, std::vector<std::string>* notices,
                               const PdfPageProgress& progress) {
+  // Only a single document that stays one page of its whole canvas can carry its layers.
+  const Document* layered_source = nullptr;
+  if (requested_pages.size() == 1U && requested_pages.front() != nullptr) {
+    const Document& only = *requested_pages.front();
+    const bool expands = (options.pages == PdfPageSource::Artboards && document_has_artboards(only)) ||
+                         (options.pages == PdfPageSource::Groups && document_has_page_groups(only));
+    if (!expands) {
+      layered_source = &only;
+    }
+  }
+  return write_finished(path, options, layered_source, notices, [&](const QString& target) {
+    return write_multipage_pdf_file_unfinished(requested_pages, target, options, notices, progress);
+  });
+}
+
+namespace {
+
+bool write_multipage_pdf_file_unfinished(std::span<const Document* const> requested_pages, const QString& path,
+                                         const PdfExportOptions& options, std::vector<std::string>* notices,
+                                         const PdfPageProgress& progress) {
   if (requested_pages.empty()) {
     throw std::runtime_error("There are no pages to export.");
   }
@@ -636,51 +949,60 @@ bool write_multipage_pdf_file(std::span<const Document* const> requested_pages, 
   }
   note_hidden_recognized_text(pages, options, notices);
 
-  pdf_detail::QtPdfOutput output(path);
-  QPdfWriter writer(output.device());
-  // The device resolution is fixed for the whole file (it only sets the painter's
-  // logical grid), so it comes from page 1; every page maps its own pixel grid onto
-  // its own sheet through the window/viewport pair below.
-  pdf_detail::configure_document_page(writer, *pages.front());
+  // With transparency groups first (docs/pdf-editable-export.md); should the pass over
+  // Qt's file ever refuse it, once more under the flatten rules, which need no pass.
+  for (const bool with_groups : {options.transparency_groups, false}) {
+    std::vector<std::string> attempt_notices;
+    pdf_detail::QtPdfOutput output(path);
+    QPdfWriter writer(output.device());
+    // The device resolution is fixed for the whole file (it only sets the painter's
+    // logical grid), so it comes from page 1; every page maps its own pixel grid onto
+    // its own sheet through the window/viewport pair below.
+    pdf_detail::configure_document_page(writer, *pages.front());
 
-  QPainter painter;
-  if (!painter.begin(&writer)) {
-    throw std::runtime_error("The PDF file could not be opened for writing.");
-  }
-  bool text_drawn = false;
-  for (std::size_t index = 0; index < pages.size(); ++index) {
-    const Document& document = *pages[index];
-    const std::string profile_detail = "page=" + std::to_string(index + 1);
-    const UiProfileScope page_scope("pdf_export.page", profile_detail);
-    report_save_progress(static_cast<int>(index) + 1, static_cast<int>(pages.size()), SaveProgress::Kind::Pages);
-    if (progress && !progress(static_cast<int>(index) + 1, static_cast<int>(pages.size()))) {
-      painter.end();
-      return false;  // `output` removes the partial temporary; the destination is untouched
+    QPainter painter;
+    if (!painter.begin(&writer)) {
+      throw std::runtime_error("The PDF file could not be opened for writing.");
     }
-    if (index > 0) {
-      // A size set right before newPage() applies to the page it starts.
-      const UiProfileScope profile_scope("pdf_export.new_page", profile_detail);
-      writer.setPageSize(pdf_detail::document_page_size(document));
-      if (!writer.newPage()) {
+    bool text_drawn = false;
+    pdf_detail::EditablePdfGroups groups{&writer};
+    for (std::size_t index = 0; index < pages.size(); ++index) {
+      const Document& document = *pages[index];
+      const std::string profile_detail = "page=" + std::to_string(index + 1);
+      const UiProfileScope page_scope("pdf_export.page", profile_detail);
+      report_save_progress(static_cast<int>(index) + 1, static_cast<int>(pages.size()), SaveProgress::Kind::Pages);
+      if (progress && !progress(static_cast<int>(index) + 1, static_cast<int>(pages.size()))) {
         painter.end();
-        throw std::runtime_error("The PDF file could not start a new page.");
+        return false;  // `output` removes the partial temporary; the destination is untouched
       }
+      if (index > 0) {
+        // A size set right before newPage() applies to the page it starts.
+        const UiProfileScope profile_scope("pdf_export.new_page", profile_detail);
+        writer.setPageSize(pdf_detail::document_page_size(document));
+        if (!writer.newPage()) {
+          painter.end();
+          throw std::runtime_error("The PDF file could not start a new page.");
+        }
+      }
+      painter.save();
+      painter.setViewport(writer.pageLayout().paintRectPixels(writer.resolution()));
+      painter.setWindow(QRect(0, 0, document.width(), document.height()));
+      // The pages of this page's groups follow it, in its size.
+      pdf_detail::paint_editable_document(painter, document, options, &attempt_notices, &text_drawn,
+                                          with_groups ? &groups : nullptr);
+      painter.restore();
     }
-    painter.save();
-    painter.setViewport(writer.pageLayout().paintRectPixels(writer.resolution()));
-    painter.setWindow(QRect(0, 0, document.width(), document.height()));
-    pdf_detail::paint_editable_document(painter, document, options, notices, &text_drawn);
-    painter.restore();
+    {
+      const UiProfileScope profile_scope("pdf_export.finish");
+      painter.end();
+    }
+    if (output.commit(text_drawn, with_groups ? &groups.plan : nullptr)) {
+      pdf_detail::append_export_notices(notices, std::move(attempt_notices));
+      return true;
+    }
   }
-  {
-    const UiProfileScope profile_scope("pdf_export.finish");
-    painter.end();
-  }
-  output.commit(text_drawn);
-  return true;
+  throw std::runtime_error("The PDF file could not be written.");
 }
-
-namespace {
 
 // True when the artboard's children cover the whole page with opaque pixels, so its
 // background could never show: one visible, fully opaque pixel layer over the page.

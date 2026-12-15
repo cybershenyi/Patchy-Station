@@ -1001,8 +1001,12 @@ void CanvasWidget::mousePressEvent(QMouseEvent* event) {
 
   if (edit_locked_ && tool_ != CanvasTool::Zoom) {
     // A filter dialog that lets the selection change passes a selection tool's
-    // left press; nothing else reaches the document (local-028).
+    // left press; nothing else reaches the document (local-028). The key that makes the press a
+    // temporary Move (Ctrl in the Photoshop set) asks to move pixels, so that press is refused
+    // rather than taken as a plain marquee (GitHub issue 847).
     if (event->button() != Qt::LeftButton || !selection_tool_passes_edit_lock() ||
+        (selection_temporary_move_held(event->modifiers()) &&
+         selection_temporary_move_available(event->pos(), true)) ||
         widget_position_in_ruler(event->pos()) || guide_at_widget_position(event->pos()) >= 0) {
       show_edit_locked_message();
       event->accept();
@@ -2021,6 +2025,9 @@ void CanvasWidget::mousePressEvent(QMouseEvent* event) {
       selection_edges_visible_ = true;
       update();
     }
+    // The circle stands where the first dab lands, even when no hover move came first (a pen
+    // that touches down where it was not hovering).
+    track_brush_hover_position(event->pos());
     begin_selection_brush_stroke(document_point, event->modifiers());
     emit_info_for_widget_position(event->pos());
     update_tool_cursor();
@@ -2543,6 +2550,16 @@ void CanvasWidget::mouseMoveEvent(QMouseEvent* event) {
     dragging_text_entry_selection_ = false;
   }
 
+  // A marquee drag-out whose release went to another window (GitHub issue 847: the Space pan
+  // filter took it while a filter dialog had the keyboard) ends where the last held move left
+  // it, as that release would have, so its rubber band never follows the hover.
+  if (selecting_ && !handling_tablet_event_ && (event->buttons() & Qt::LeftButton) == 0) {
+    const QPointF release_position(last_mouse_position_);
+    QMouseEvent lost_release(QEvent::MouseButtonRelease, release_position, mapToGlobal(release_position),
+                             Qt::LeftButton, Qt::NoButton, event->modifiers());
+    mouseReleaseEvent(&lost_release);
+  }
+
   if (edit_locked_ && !zooming_ && !selection_tool_passes_edit_lock()) {
     clear_move_hover_outline();
     last_mouse_position_ = event->pos();
@@ -2881,7 +2898,10 @@ void CanvasWidget::mouseMoveEvent(QMouseEvent* event) {
     const auto old_delta = move_preview_delta_;
     const auto overlay_before = path_overlay_preview_document_rect();
     const auto constrained_delta = axis_constrained_move_delta(document_point - move_start_, event->modifiers());
-    const auto snap = snapped_move_delta_with_matches(constrained_delta);
+    // Ctrl held in a Move tool drag skips snapping for this move but still shows the
+    // guides of exact line-ups; released, the next move snaps again (GitHub issue 843).
+    const auto snap =
+        snapped_move_delta_with_matches(constrained_delta, move_tool_drag_skips_snap(event->modifiers()));
     move_preview_delta_ = axis_constrained_move_delta(snap.delta, event->modifiers());
     // The second constraint zeroes any correction the pinned axis received, so
     // that axis shows no alignment guide (docs/alignment.md).
@@ -3827,7 +3847,9 @@ void CanvasWidget::mouseReleaseEvent(QMouseEvent* event) {
         trace_move_release ? std::chrono::steady_clock::now() : std::chrono::steady_clock::time_point{};
     const auto constrained_delta =
         axis_constrained_move_delta(document_position(event->pos()) - move_start_, event->modifiers());
-    move_preview_delta_ = axis_constrained_move_delta(snapped_move_delta(constrained_delta), event->modifiers());
+    move_preview_delta_ = axis_constrained_move_delta(
+        move_tool_drag_skips_snap(event->modifiers()) ? constrained_delta : snapped_move_delta(constrained_delta),
+        event->modifiers());
     // The whole commit reads these captured copies, never the live members:
     // the waits below can dispatch re-entrant input on wasm (the handler
     // guards drop it, but the members must stay authoritative for exactly
@@ -4890,9 +4912,13 @@ void CanvasWidget::keyPressEvent(QKeyEvent* event) {
   }
 
   if (edit_locked_) {
-    if (event->key() == Qt::Key_Space && !event->isAutoRepeat()) {
-      spacebar_panning_ = true;
-      apply_hand_cursor(event->modifiers());
+    // Space is the Hand under a dialog too, and slides a selection drag's rectangle as it does
+    // without one. A held key repeats: the repeats belong to the press already answered, so
+    // they neither restart the hold nor show the refusal again (GitHub issue 847).
+    if (event->key() == Qt::Key_Space) {
+      if (!event->isAutoRepeat()) {
+        begin_space_key_hold(event->modifiers());
+      }
       event->accept();
       return;
     }
@@ -4910,7 +4936,11 @@ void CanvasWidget::keyPressEvent(QKeyEvent* event) {
     const bool nudge_key = (key == Qt::Key_Left || key == Qt::Key_Right || key == Qt::Key_Up || key == Qt::Key_Down) &&
                            (key_modifiers == Qt::NoModifier || key_modifiers == Qt::ShiftModifier);
     if (!selection_tool_passes_edit_lock() || !(lasso_key || modifier_key || nudge_key)) {
-      show_edit_locked_message();
+      // A modifier alone edits nothing (it changes what a later press does), and a repeat is
+      // the same key still held: only a fresh key that would edit shows the refusal.
+      if (!modifier_key && !event->isAutoRepeat()) {
+        show_edit_locked_message();
+      }
       event->accept();
       return;
     }
@@ -5341,47 +5371,7 @@ void CanvasWidget::keyPressEvent(QKeyEvent* event) {
   }
 
   if (event->key() == Qt::Key_Space && !event->isAutoRepeat()) {
-    if (selecting_) {
-      spacebar_repositioning_drag_rect_ = true;
-      spacebar_reposition_last_document_position_ = document_position(last_mouse_position_);
-      spacebar_reposition_origin_document_position_ = spacebar_reposition_last_document_position_;
-      spacebar_reposition_start_selection_start_ = selection_start_;
-      spacebar_reposition_start_selection_current_ = selection_current_;
-      setCursor(Qt::SizeAllCursor);
-    } else if (marquee_resize_handle_ != TransformHandle::None) {
-      // Space during a handle drag slides the whole selection, like the drag-out.
-      spacebar_repositioning_drag_rect_ = true;
-      spacebar_reposition_origin_document_position_ = document_position(last_mouse_position_);
-      spacebar_reposition_last_document_position_ = spacebar_reposition_origin_document_position_;
-      spacebar_reposition_start_marquee_rect_ = marquee_resize_current_rect_;
-      spacebar_reposition_start_marquee_start_rect_ = marquee_resize_start_rect_;
-      setCursor(Qt::SizeAllCursor);
-    } else if (crop_drag_handle_ != TransformHandle::None) {
-      // Same for a crop handle drag: the box slides whole, and the drag-start
-      // rect follows so releasing Space resumes the resize in place.
-      spacebar_repositioning_drag_rect_ = true;
-      spacebar_reposition_origin_document_position_ = document_position(last_mouse_position_);
-      spacebar_reposition_last_document_position_ = spacebar_reposition_origin_document_position_;
-      spacebar_reposition_start_marquee_rect_ = crop_rect_;
-      spacebar_reposition_start_marquee_start_rect_ = crop_drag_start_rect_;
-      setCursor(Qt::SizeAllCursor);
-    } else if (drawing_shape_ || crop_dragging_out_) {
-      spacebar_repositioning_drag_rect_ = true;
-      spacebar_reposition_last_document_position_ = document_position(last_mouse_position_);
-      setCursor(Qt::SizeAllCursor);
-    } else if (path_drag_mode_ == PathEditDrag::Marquee) {
-      // Space during the path-edit marquee repositions the whole rect.
-      spacebar_repositioning_drag_rect_ = true;
-      spacebar_reposition_last_document_position_ = document_position(last_mouse_position_);
-      setCursor(Qt::SizeAllCursor);
-    } else if (shape_handle_drag_active()) {
-      // A shape tool's resize-handle drag keeps its cursor: Space neither pans nor slides it.
-    } else {
-      spacebar_panning_ = true;
-      apply_hand_cursor(event->modifiers());
-      invalidate_brush_overlay();  // the hand replaces the dab preview
-      clear_tool_hover_feedback();  // and the tool's hover highlights (GitHub issue 825)
-    }
+    begin_space_key_hold(event->modifiers());
     event->accept();
     return;
   }
@@ -5546,6 +5536,50 @@ void CanvasWidget::keyPressEvent(QKeyEvent* event) {
     return;
   }
   QWidget::keyPressEvent(event);
+}
+
+void CanvasWidget::begin_space_key_hold(Qt::KeyboardModifiers modifiers) {
+  if (selecting_) {
+    spacebar_repositioning_drag_rect_ = true;
+    spacebar_reposition_last_document_position_ = document_position(last_mouse_position_);
+    spacebar_reposition_origin_document_position_ = spacebar_reposition_last_document_position_;
+    spacebar_reposition_start_selection_start_ = selection_start_;
+    spacebar_reposition_start_selection_current_ = selection_current_;
+    setCursor(Qt::SizeAllCursor);
+  } else if (marquee_resize_handle_ != TransformHandle::None) {
+    // Space during a handle drag slides the whole selection, like the drag-out.
+    spacebar_repositioning_drag_rect_ = true;
+    spacebar_reposition_origin_document_position_ = document_position(last_mouse_position_);
+    spacebar_reposition_last_document_position_ = spacebar_reposition_origin_document_position_;
+    spacebar_reposition_start_marquee_rect_ = marquee_resize_current_rect_;
+    spacebar_reposition_start_marquee_start_rect_ = marquee_resize_start_rect_;
+    setCursor(Qt::SizeAllCursor);
+  } else if (crop_drag_handle_ != TransformHandle::None) {
+    // Same for a crop handle drag: the box slides whole, and the drag-start
+    // rect follows so releasing Space resumes the resize in place.
+    spacebar_repositioning_drag_rect_ = true;
+    spacebar_reposition_origin_document_position_ = document_position(last_mouse_position_);
+    spacebar_reposition_last_document_position_ = spacebar_reposition_origin_document_position_;
+    spacebar_reposition_start_marquee_rect_ = crop_rect_;
+    spacebar_reposition_start_marquee_start_rect_ = crop_drag_start_rect_;
+    setCursor(Qt::SizeAllCursor);
+  } else if (drawing_shape_ || crop_dragging_out_) {
+    spacebar_repositioning_drag_rect_ = true;
+    spacebar_reposition_last_document_position_ = document_position(last_mouse_position_);
+    setCursor(Qt::SizeAllCursor);
+  } else if (path_drag_mode_ == PathEditDrag::Marquee) {
+    // Space during the path-edit marquee repositions the whole rect.
+    spacebar_repositioning_drag_rect_ = true;
+    spacebar_reposition_last_document_position_ = document_position(last_mouse_position_);
+    setCursor(Qt::SizeAllCursor);
+  } else if (shape_handle_drag_active()) {
+    // A shape tool's resize-handle drag keeps its cursor: Space neither pans nor slides it.
+  } else {
+    spacebar_panning_ = true;
+    apply_hand_cursor(modifiers);
+    invalidate_brush_overlay();  // the hand replaces the dab preview
+    clear_tool_hover_feedback();  // and the tool's hover highlights (GitHub issue 825)
+  }
 }
 
 void CanvasWidget::keyReleaseEvent(QKeyEvent* event) {
@@ -6126,8 +6160,14 @@ void CanvasWidget::timerEvent(QTimerEvent* event) {
   }
   if (event->timerId() == selection_timer_.timerId()) {
     selection_dash_offset_ = (selection_dash_offset_ + 1) % 8;
-    if ((!quick_mask_active_ && !selection_.isEmpty() && selection_edges_drawn()) || lassoing_ ||
-        magnetic_lassoing_ || polygon_lassoing_ || (zooming_ && !zoom_scrubbing_)) {
+    if (selection_brushing_) {
+      // The Selection Brush's live ants: what the stroke painted since the last tick goes to a
+      // worker, which retraces them (docs/selection-brush.md, Overlay).
+      schedule_selection_brush_live_outline();
+    }
+    if ((!quick_mask_active_ && (!selection_.isEmpty() || (selection_brushing_ && selection_brush_live_paths_valid_)) &&
+         selection_edges_drawn()) ||
+        lassoing_ || magnetic_lassoing_ || polygon_lassoing_ || (zooming_ && !zoom_scrubbing_)) {
       update();
     }
     event->accept();
@@ -6278,8 +6318,9 @@ bool CanvasWidget::selection_temporary_move_held(Qt::KeyboardModifiers modifiers
   return modifiers.testFlag(move_modifier) && !modifiers.testFlag(other_tool_modifier(move_modifier));
 }
 
-bool CanvasWidget::selection_temporary_move_available(QPoint widget_position) const {
-  if (document_ == nullptr || !tool_has_selection_temporary_move(tool_) || edit_locked_ || quick_mask_active_ ||
+bool CanvasWidget::selection_temporary_move_available(QPoint widget_position, bool ignoring_edit_lock) const {
+  if (document_ == nullptr || !tool_has_selection_temporary_move(tool_) || (edit_locked_ && !ignoring_edit_lock) ||
+      quick_mask_active_ ||
       layer_edit_target_ == LayerEditTarget::SmartFilterMask || transforming_layer_ || warping_layer_ ||
       spacebar_panning_ || panning_) {
     return false;

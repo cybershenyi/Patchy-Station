@@ -6613,10 +6613,6 @@ Download only artwork you have permission to use. Continuing downloads, validate
         <source>PDF Options</source>
         <translation>PDF オプション</translation>
     </message>
-    <message>
-        <source>Layers are kept as editable objects (paths, text, images). The PDF may not look exactly like the canvas: blend modes, adjustment layers, group opacity, layer styles, and pixel masks have no editable PDF form here and are flattened into images where needed.</source>
-        <translation>レイヤーは編集可能なオブジェクト (パス、テキスト、画像) として保持されます。PDF はキャンバスと完全には同じ見た目にならない場合があります。描画モード、調整レイヤー、グループの不透明度、レイヤースタイル、ピクセルマスクは編集可能な PDF 形式にできないため、必要に応じて画像に統合されます。</translation>
-    </message>
     <message numerus="yes">
         <source> (+%n more export note(s))</source>
         <translation>
@@ -9135,10 +9131,6 @@ Download only artwork you have permission to use. Continuing downloads, validate
     <message>
         <source>Keep layers as editable objects</source>
         <translation>レイヤーを編集可能なオブジェクトとして保持</translation>
-    </message>
-    <message>
-        <source>Shapes and text stay editable; blend modes, adjustment layers, and layer styles flatten to images on each page.</source>
-        <translation>シェイプとテキストは編集可能なまま残ります。描画モード、調整レイヤー、レイヤースタイルは各ページで画像に統合されます。</translation>
     </message>
     <message numerus="yes">
         <source>%n page(s) will be written.</source>
@@ -17539,6 +17531,323 @@ Each item&apos;s own View setting still applies.</source>
         <source>Quick Mask Color</source>
         <translation>クイックマスクの色</translation>
     </message>
+    <message>
+        <source>Layers are kept as editable objects (paths, text, images). The PDF may not look exactly like the canvas: adjustment layers, layer styles, and clipping masks have no editable PDF form here and are flattened into images where needed.</source>
+        <translation>レイヤーは編集可能なオブジェクト (パス、テキスト、画像) として保持されます。PDF はキャンバスと完全には同じ見た目にならない場合があります。調整レイヤー、レイヤースタイル、クリッピングマスクは編集可能な PDF 形式にできないため、必要に応じて画像に統合されます。</translation>
+    </message>
+    <message>
+        <source>PDF Export Notes</source>
+        <translation>PDF 書き出しに関する注意</translation>
+    </message>
+    <message>
+        <source>Export notes go to the status bar from now on. Turn this window back on in Preferences &gt; Application.</source>
+        <translation>今後、書き出しに関する注意はステータスバーに表示されます。このウィンドウは 環境設定 &gt; アプリケーション で再びオンにできます。</translation>
+    </message>
+    <message>
+        <source>layer style</source>
+        <translation>レイヤースタイル</translation>
+    </message>
+    <message>
+        <source>fill opacity</source>
+        <translation>塗りの不透明度</translation>
+    </message>
+    <message>
+        <source>mask settings</source>
+        <translation>マスクの設定</translation>
+    </message>
+    <message>
+        <source>opacity, blend mode or layer mask</source>
+        <translation>不透明度、描画モード、またはレイヤーマスク</translation>
+    </message>
+    <message>
+        <source>shape features PDF export cannot keep as a path</source>
+        <translation>PDF 書き出しでパスとして保持できないシェイプの機能</translation>
+    </message>
+    <message>
+        <source>text features PDF export cannot keep as text</source>
+        <translation>PDF 書き出しでテキストとして保持できないテキストの機能</translation>
+    </message>
+    <message>
+        <source>&apos;%1&apos; was flattened to an image for PDF export (%2)</source>
+        <translation>「%1」は PDF 書き出しのために画像に統合されました (%2)</translation>
+    </message>
+    <message>
+        <source>Merged into one flattened image for PDF export (%1): %2</source>
+        <translation>PDF 書き出しのために 1 枚の画像に統合されました (%1): %2</translation>
+    </message>
+    <message>
+        <source>adjustment layers, or blend modes PDF does not have</source>
+        <translation>調整レイヤー、または PDF にない描画モード</translation>
+    </message>
+    <message>
+        <source>clipping mask</source>
+        <translation>クリッピングマスク</translation>
+    </message>
+    <message>
+        <source>Set Temperature and Tint from a color in the image that should be neutral</source>
+        <translation>ニュートラルであるべき画像内の色から色温度と色かぶり補正を設定</translation>
+    </message>
+    <message>
+        <source>Use the older Vibrance and Saturation algorithm (Photoshop 2026 and earlier)</source>
+        <translation>以前の自然な彩度と彩度のアルゴリズムを使用 (Photoshop 2026 以前)</translation>
+    </message>
+    <message>
+        <source>The PDF could not be finished: Patchy could not read back what it wrote.</source>
+        <translation>PDF を完成できませんでした。Patchy が書き込んだ内容を読み戻せませんでした。</translation>
+    </message>
+    <message>
+        <source>The PDF would pass the size its cross-reference table can address.</source>
+        <translation>PDF が相互参照テーブルで扱えるサイズを超えます。</translation>
+    </message>
+    <message>
+        <source>Layers for reopening are kept only in a PDF of one page.</source>
+        <translation>再オープン用のレイヤーは 1 ページの PDF でのみ保持されます。</translation>
+    </message>
+    <message>
+        <source>Layers for reopening are not kept for a 32-bit document: Photoshop keeps them up to 16 bits.</source>
+        <translation>32 ビットのドキュメントでは再オープン用のレイヤーは保持されません。Photoshop は 16 ビットまで保持します。</translation>
+    </message>
+    <message>
+        <source>Layers for reopening are kept only up to 30000 pixels wide and high, as in Photoshop.</source>
+        <translation>再オープン用のレイヤーは、Photoshop と同じく幅と高さが 30000 ピクセルまでの場合にのみ保持されます。</translation>
+    </message>
+    <message>
+        <source>High quality print</source>
+        <translation>高品質印刷</translation>
+    </message>
+    <message>
+        <source>Smallest file size</source>
+        <translation>最小ファイルサイズ</translation>
+    </message>
+    <message>
+        <source>Every image at its full resolution, JPEG quality 90.</source>
+        <translation>すべての画像をフル解像度で、JPEG 画質 90。</translation>
+    </message>
+    <message>
+        <source>Images above 300 pixels per inch are reduced to 300, JPEG quality 90.</source>
+        <translation>300 ピクセル/インチを超える画像は 300 に縮小、JPEG 画質 90。</translation>
+    </message>
+    <message>
+        <source>Images above 150 pixels per inch are reduced to 150, JPEG quality 75. For email and screens.</source>
+        <translation>150 ピクセル/インチを超える画像は 150 に縮小、JPEG 画質 75。メールや画面表示向け。</translation>
+    </message>
+    <message>
+        <source>Keep layers for reopening in Patchy or Photoshop</source>
+        <translation>Patchy や Photoshop で開き直せるようにレイヤーを保持</translation>
+    </message>
+    <message>
+        <source>Images with more pixels per inch than this on the page are reduced to it. Images at or below it are never enlarged.</source>
+        <translation>ページ上でこの値より多くのピクセル/インチを持つ画像はこの値に縮小されます。この値以下の画像が拡大されることはありません。</translation>
+    </message>
+    <message>
+        <source>Off (full resolution)</source>
+        <translation>オフ (フル解像度)</translation>
+    </message>
+    <message>
+        <source>%1 pixels per inch</source>
+        <translation>%1 ピクセル/インチ</translation>
+    </message>
+    <message>
+        <source>Security</source>
+        <translation>セキュリティ</translation>
+    </message>
+    <message>
+        <source>Require a password to open the PDF</source>
+        <translation>PDF を開くときにパスワードを要求</translation>
+    </message>
+    <message>
+        <source>Password:</source>
+        <translation>パスワード:</translation>
+    </message>
+    <message>
+        <source>Confirm password:</source>
+        <translation>パスワードの確認:</translation>
+    </message>
+    <message>
+        <source>The PDF is encrypted with AES-256. Patchy does not keep the password anywhere, and without it nobody can open the file, so keep it somewhere safe.</source>
+        <translation>PDF は AES-256 で暗号化されます。Patchy はパスワードをどこにも保存しません。パスワードがないと誰もファイルを開けないので、安全な場所に控えてください。</translation>
+    </message>
+    <message>
+        <source>Available for one page of the whole canvas.</source>
+        <translation>カンバス全体の 1 ページで使用できます。</translation>
+    </message>
+    <message>
+        <source>Enter the password to open the PDF with.</source>
+        <translation>PDF を開くためのパスワードを入力してください。</translation>
+    </message>
+    <message>
+        <source>The two passwords are not the same.</source>
+        <translation>2 つのパスワードが一致しません。</translation>
+    </message>
+    <message>
+        <source>Layers for reopening are kept only in a PDF of one page of the whole canvas, so this PDF has none.</source>
+        <translation>再オープン用のレイヤーはカンバス全体を 1 ページにした PDF でのみ保持されるため、この PDF には含まれません。</translation>
+    </message>
+    <message>
+        <source>Choose the compression, quality and downsampling yourself.</source>
+        <translation>圧縮、品質、ダウンサンプルを自分で選びます。</translation>
+    </message>
+    <message>
+        <source>Lossless (ZIP)</source>
+        <translation>可逆圧縮 (ZIP)</translation>
+    </message>
+    <message>
+        <source>JPEG 2000</source>
+        <translation>JPEG 2000</translation>
+    </message>
+    <message>
+        <source>JPEG</source>
+        <translation>JPEG</translation>
+    </message>
+    <message>
+        <source>Every pixel is kept exactly. The largest file.</source>
+        <translation>すべてのピクセルをそのまま保持します。ファイルサイズは最大です。</translation>
+    </message>
+    <message>
+        <source>At least as good as JPEG at the same quality and never larger, often much smaller. Slower to save. Used for pages saved as images.</source>
+        <translation>同じ品質の JPEG と同等以上の画質で、サイズが大きくなることはなく、多くの場合ずっと小さくなります。保存に時間がかかります。画像として保存するページに使われます。</translation>
+    </message>
+    <message>
+        <source>Smaller files for photos and scans; every PDF reader opens it.</source>
+        <translation>写真やスキャンのファイルが小さくなります。どの PDF リーダーでも開けます。</translation>
+    </message>
+    <message>
+        <source>Low (smallest file)</source>
+        <translation>低 (ファイルサイズ最小)</translation>
+    </message>
+    <message>
+        <source>Resolve Missing Fonts...</source>
+        <translation>見つからないフォントを解決...</translation>
+    </message>
+    <message>
+        <source>Opens Type &gt; Resolve Missing Fonts, to replace each missing font with an installed one before the PDF is saved.</source>
+        <translation>文字 &gt; 見つからないフォントを解決 を開き、PDF を保存する前に見つからないフォントをインストール済みのフォントに置き換えます。</translation>
+    </message>
+    <message numerus="yes">
+        <source>This document uses %n missing font(s).</source>
+        <translation>
+            <numerusform>このドキュメントでは、見つからないフォントが %n 個使われています。</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Lower quality makes a smaller file. Pages that keep editable shapes or text use a fixed high JPEG quality for their images.</source>
+        <translation>品質を下げるとファイルが小さくなります。編集可能なシェイプやテキストを保持するページの画像には、固定の高品質 JPEG が使われます。</translation>
+    </message>
+    <message>
+        <source>Downsampling:</source>
+        <translation>ダウンサンプル:</translation>
+    </message>
+    <message>
+        <source>Pages with editable objects store their images as JPEG. JPEG 2000 is used for pages saved as one image.</source>
+        <translation>編集可能なオブジェクトを含むページは画像を JPEG で保存します。JPEG 2000 は 1 枚の画像として保存するページに使われます。</translation>
+    </message>
+    <message>
+        <source>The PDF was saved. Text in these layers uses a substitute font, so it can look different from the canvas:</source>
+        <translation>PDF を保存しました。次のレイヤーのテキストは代替フォントを使っているため、カンバスと見た目が異なる場合があります:</translation>
+    </message>
+    <message>
+        <source>To keep that text as it looks on the canvas, replace the fonts with Type &gt; Resolve Missing Fonts, or save again with &quot;When a font is missing, export that text as an image&quot; checked in PDF Options.</source>
+        <translation>テキストをカンバスと同じ見た目に保つには、文字 &gt; 見つからないフォントを解決 でフォントを置き換えるか、PDF オプションで「フォントが見つからないテキストは、代替フォントにせず画像として書き出す」をオンにして保存し直してください。</translation>
+    </message>
+    <message>
+        <source>%1 %2</source>
+        <comment>font family, then style</comment>
+        <translation>%1 %2</translation>
+    </message>
+    <message>
+        <source>Find Matching Font</source>
+        <translation>一致するフォントを検索</translation>
+    </message>
+    <message>
+        <source>Type the text the selection shows. Patchy draws it in each installed font and lists the closest ones first.</source>
+        <translation>選択範囲に写っている文字を入力してください。Patchy がインストール済みの各フォントで描画し、近いものから順に表示します。</translation>
+    </message>
+    <message>
+        <source>The text in the selection</source>
+        <translation>選択範囲内の文字</translation>
+    </message>
+    <message>
+        <source>Read Text</source>
+        <translation>文字を読み取る</translation>
+    </message>
+    <message>
+        <source>Fill in the text with text recognition</source>
+        <translation>文字認識で文字を入力</translation>
+    </message>
+    <message>
+        <source>Text:</source>
+        <translation>文字:</translation>
+    </message>
+    <message>
+        <source>Compare all layers</source>
+        <translation>すべてのレイヤーを比較</translation>
+    </message>
+    <message>
+        <source>Find Fonts</source>
+        <translation>フォントを検索</translation>
+    </message>
+    <message>
+        <source>Use Font</source>
+        <translation>フォントを使用</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>停止</translation>
+    </message>
+    <message>
+        <source>Stopped.</source>
+        <translation>停止しました。</translation>
+    </message>
+    <message>
+        <source>Type the text the selection shows.</source>
+        <translation>選択範囲に写っている文字を入力してください。</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n fonts compared</source>
+        <translation>
+            <numerusform>%n 個のフォントを比較しました</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>about %1 pt</source>
+        <translation>約 %1 pt</translation>
+    </message>
+    <message>
+        <source>No installed font can draw that text.</source>
+        <translation>その文字を描画できるフォントがインストールされていません。</translation>
+    </message>
+    <message>
+        <source>Reading the text...</source>
+        <translation>文字を読み取っています...</translation>
+    </message>
+    <message>
+        <source>No text was recognized in the selection.</source>
+        <translation>選択範囲で文字が認識されませんでした。</translation>
+    </message>
+    <message>
+        <source>Check the text, then press Find Fonts.</source>
+        <translation>文字を確認してから［フォントを検索］を押してください。</translation>
+    </message>
+    <message>
+        <source>There is nothing in the selection to compare.</source>
+        <translation>選択範囲に比較するものがありません。</translation>
+    </message>
+    <message>
+        <source>The selection holds no text to compare: select one line of text.</source>
+        <translation>選択範囲に比較する文字がありません。文字を 1 行選択してください。</translation>
+    </message>
+    <message>
+        <source>JPEG 2000 Options</source>
+        <translation>JPEG 2000 オプション</translation>
+    </message>
+    <message>
+        <source>Shapes and text stay editable, with opacity, masks and most blend modes. Adjustments, layer styles and clipping masks are saved as matching images.</source>
+        <translation>シェイプとテキストは、不透明度、マスク、ほとんどの描画モードを保ったまま編集可能です。調整レイヤー、レイヤースタイル、クリッピングマスクは同じ見た目の画像として保存されます。</translation>
+    </message>
+    <message>
+        <source>Patchy and Photoshop reopen the PDF with all its layers. Other PDF programs show only the page, and the file is larger.</source>
+        <translation>Patchy と Photoshop では、すべてのレイヤー付きで PDF を開き直せます。他の PDF ソフトではページだけが表示され、ファイルは大きくなります。</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -24296,6 +24605,10 @@ Each item&apos;s own View setting still applies.</source>
         <source>Read the release notes of this version and the ones before it</source>
         <translation>このバージョンとそれ以前のバージョンのリリースノートを読む</translation>
     </message>
+    <message>
+        <source>List installed typefaces that look like the selected text</source>
+        <translation>選択した文字に似たインストール済みの書体を一覧表示</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CompanionMenu</name>
@@ -25952,10 +26265,6 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Keep layers as editable objects</source>
         <translation>レイヤーを編集可能なオブジェクトとして保持</translation>
-    </message>
-    <message>
-        <source>Editable objects keep shape layers as paths, text as real text, and pixel layers as images, so the PDF opens as separate pieces; blend modes, adjustments, layer styles, and pixel masks are flattened into images where needed, so the page may not look exactly like the canvas. One flattened image always looks exactly like the canvas.</source>
-        <translation>編集可能なオブジェクトでは、シェイプレイヤーはパス、テキストは本物のテキスト、ピクセルレイヤーは画像として保持されるため、PDF は個別のオブジェクトとして開けます。描画モード、調整レイヤー、レイヤースタイル、ピクセルマスクは必要に応じて画像に統合されるため、ページはキャンバスと完全には同じ見た目にならない場合があります。1 枚の統合画像は常にキャンバスと完全に同じ見た目になります。</translation>
     </message>
     <message>
         <source>Saved PDF copy with editable layers %1.</source>
@@ -27937,38 +28246,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>レイヤースタイル</translation>
     </message>
     <message>
-        <source>Copy Layer Style</source>
-        <translation>レイヤースタイルをコピー</translation>
-    </message>
-    <message>
-        <source>Paste Layer Style</source>
-        <translation>レイヤースタイルを貼り付け</translation>
-    </message>
-    <message>
-        <source>Delete Layer Style</source>
-        <translation>レイヤースタイルを削除</translation>
-    </message>
-    <message>
-        <source>Copied layer style</source>
-        <translation>レイヤースタイルをコピーしました</translation>
-    </message>
-    <message>
-        <source>Paste layer style</source>
-        <translation>レイヤースタイルを貼り付け</translation>
-    </message>
-    <message>
-        <source>Pasted layer style to %1 layer(s)</source>
-        <translation>%1 個のレイヤーにレイヤースタイルを貼り付けました</translation>
-    </message>
-    <message>
-        <source>Delete layer style</source>
-        <translation>レイヤースタイルを削除</translation>
-    </message>
-    <message>
-        <source>Deleted layer style from %1 layer(s)</source>
-        <translation>%1 個のレイヤーからレイヤースタイルを削除しました</translation>
-    </message>
-    <message>
         <source>Updated layer style</source>
         <translation>レイヤースタイルを更新しました</translation>
     </message>
@@ -28545,10 +28822,6 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Warp Text...</source>
         <translation>ワープテキスト...</translation>
-    </message>
-    <message>
-        <source>Layer Style</source>
-        <translation>レイヤースタイル</translation>
     </message>
     <message>
         <source>New</source>
@@ -33431,10 +33704,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>画像 &gt; モード &gt; CMYK 校正で開きました。JPEG、TIFF、PDF で保存すると再び CMYK で書き込まれます</translation>
     </message>
     <message>
-        <source>Patchy edits in RGB. This profile sets what CMYK numbers mean in the color picker, the Info panel and CMYK swatches. Image &gt; Mode &gt; CMYK Proof, View &gt; Proof Colors, and CMYK saves and exports also convert colors through it.</source>
-        <translation>Patchy は RGB で編集します。このプロファイルは、カラーピッカー、情報パネル、CMYK スウォッチでの CMYK 値の意味を決めます。画像 &gt; モード &gt; CMYK 校正、表示 &gt; 色の校正、CMYK の保存と書き出しも、このプロファイルで色を変換します。</translation>
-    </message>
-    <message>
         <source>%1 returns a %2 x %3 pixel image. Only the part over the selection is applied, and the layer keeps its size. Deselect to apply the whole result.</source>
         <translation>%1 は %2 x %3 ピクセルの画像を返します。選択範囲に重なる部分だけが適用され、レイヤーのサイズは変わりません。結果全体を適用するには選択を解除してください。</translation>
     </message>
@@ -33626,10 +33895,6 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Make the selected top-level group an artboard around its content</source>
         <translation>選択した最上位のグループを、内容を囲むアートボードにします</translation>
-    </message>
-    <message>
-        <source>Artboard from &amp;Layers</source>
-        <translation>レイヤーからアートボード(&amp;L)</translation>
     </message>
     <message>
         <source>Put the selected layers on a new artboard around them</source>
@@ -35501,6 +35766,10 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Apply</source>
         <translation>適用</translation>
+    </message>
+    <message>
+        <source>Move: drag to move, Shift+drag keeps it horizontal or vertical, %ALT%+drag duplicates, and %CTRL% held while dragging turns snapping off. %CTRL%+click selects a layer, Shift+click toggles it. %CTRL%+drag selects a rectangle, as does a drag on empty space with Auto-Select on.</source>
+        <translation>移動: ドラッグで移動、Shift+ドラッグで水平または垂直に移動、%ALT%+ドラッグで複製し、ドラッグ中に %CTRL% を押している間はスナップしません。%CTRL%+クリックでレイヤーを選択、Shift+クリックで切り替えます。%CTRL%+ドラッグで矩形選択します。自動選択がオンなら空いた場所のドラッグでも選択します。</translation>
     </message>
     <message>
         <source>&amp;Target Path</source>
@@ -37391,10 +37660,6 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>&amp;Hide &amp;&amp; Lock</source>
         <translation>非表示とロック(&amp;H)</translation>
-    </message>
-    <message>
-        <source>Layer &amp;Style</source>
-        <translation>レイヤースタイル(&amp;S)</translation>
     </message>
     <message>
         <source>Blending Options...</source>
@@ -39310,10 +39575,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>どのデバイスからのスクロールかをシステムが伝えない環境 (Windows、X11、Web 版) でのスクロールの扱い方です。トラックパッドは任意の方向にパンし、ピンチでズームします。マウスホイールは上のオプションに従います。自動検出が正しくない場合は、使用するデバイスを選択してください。「トラックパッド」を選んでも、マウスホイールのノッチはホイールとして動作します。</translation>
     </message>
     <message>
-        <source>Move: drag to move, Shift+drag keeps it horizontal or vertical, %ALT%+drag duplicates. %CTRL%+click selects a layer, Shift+click toggles it. %CTRL%+drag selects a rectangle, as does a drag on empty space with Auto-Select on.</source>
-        <translation>移動: ドラッグで移動、Shift+ドラッグで水平または垂直に移動、%ALT%+ドラッグで複製します。%CTRL%+クリックでレイヤーを選択、Shift+クリックで切り替えます。%CTRL%+ドラッグで矩形選択します。自動選択がオンなら空いた場所のドラッグでも選択します。</translation>
-    </message>
-    <message>
         <source>Pen: click to add points, drag for curves. On a path, click a segment to add a point, click a point to delete it, %ALT%+click converts it, %CTRL%+drag selects or moves points.</source>
         <translation>ペン: クリックでポイント追加、ドラッグで曲線。パス上ではセグメントをクリックでポイント追加、ポイントをクリックで削除、%ALT%+クリックで切り替え、%CTRL%+ドラッグでポイントを選択/移動。</translation>
     </message>
@@ -39508,18 +39769,6 @@ Baked into images: %1.</source>
         <translation>SVG はシェイプレイヤーをベクターのまま保存しますが、このドキュメントには SVG がベクターとして保存できない内容が含まれているため、Patchy はその内容を画像に変換したコピーを保存します。開いているドキュメントのレイヤーと未保存の変更はそのまま残ります。すべてを編集可能なまま残すには、Photoshop ドキュメント (.psd) として保存してください。
 
 画像に変換される内容: %1.</translation>
-    </message>
-    <message>
-        <source>Keep layers editable: shape layers become paths, text stays real text, and pixel layers become images, so the PDF opens as separate pieces in Patchy and other editors. Blend modes, adjustment layers, group opacity, layer styles, and pixel masks are flattened into images where needed, so the page may not look exactly like the canvas.
-
-Flatten to one image: the page looks exactly like the canvas.
-
-Either way Patchy writes a copy; the open document keeps its layers and unsaved changes. Preferences &gt; Saving layered documents as PDF sets a default that skips this question.</source>
-        <translation>レイヤーを編集可能なまま保持: シェイプレイヤーはパスに、テキストは本物のテキストのまま、ピクセルレイヤーは画像になるため、PDF は Patchy や他のエディタで個別のオブジェクトとして開けます。描画モード、調整レイヤー、グループの不透明度、レイヤースタイル、ピクセルマスクは必要に応じて画像に統合されるため、ページはキャンバスと完全には同じ見た目にならない場合があります。
-
-1 枚の画像に統合: ページはキャンバスと完全に同じ見た目になります。
-
-どちらの場合も Patchy はコピーを書き出し、開いているドキュメントのレイヤーと未保存の変更はそのまま残ります。環境設定の「レイヤー付きドキュメントを PDF に保存」で既定を設定すると、この質問は表示されなくなります。</translation>
     </message>
     <message>
         <source>OpenRaster keeps layers, groups, opacity and blend modes, but some of this document&apos;s content cannot be stored as it is. Continue saving with it baked into layer pixels or left out? To keep everything editable, also save a Photoshop document (.psd).
@@ -39922,6 +40171,166 @@ Y: %2
     <message>
         <source>Shows the release notes once, the first time a newer version of Patchy starts. Help &gt; What&apos;s New opens them at any time.</source>
         <translation>新しいバージョンの Patchy を初めて起動したときに、リリースノートを一度だけ表示します。「ヘルプ &gt; 新機能」からいつでも開けます。</translation>
+    </message>
+    <message>
+        <source>&amp;Modify</source>
+        <translation>選択範囲を変更(&amp;M)</translation>
+    </message>
+    <message>
+        <source>Keep layers editable: shape layers become paths, text stays real text, and pixel layers become images, so the PDF opens as separate pieces in Patchy and other editors. Adjustment layers, layer styles, and clipping masks are flattened into images where needed, so the page may not look exactly like the canvas.
+
+Flatten to one image: the page looks exactly like the canvas.
+
+Either way Patchy writes a copy; the open document keeps its layers and unsaved changes. Preferences &gt; Saving layered documents as PDF sets a default that skips this question.</source>
+        <translation>レイヤーを編集可能なまま保持: シェイプレイヤーはパスに、テキストは本物のテキストのまま、ピクセルレイヤーは画像になるため、PDF は Patchy や他のエディタで個別のオブジェクトとして開けます。調整レイヤー、レイヤースタイル、クリッピングマスクは必要に応じて画像に統合されるため、ページはキャンバスと完全には同じ見た目にならない場合があります。
+
+1 枚の画像に統合: ページはキャンバスと完全に同じ見た目になります。
+
+どちらの場合も Patchy はコピーを書き出し、開いているドキュメントのレイヤーと未保存の変更はそのまま残ります。環境設定の「レイヤー付きドキュメントを PDF に保存」で既定を設定すると、この質問は表示されなくなります。</translation>
+    </message>
+    <message>
+        <source>Editable objects keep shape layers as paths, text as real text, and pixel layers as images, so the PDF opens as separate pieces; adjustment layers, layer styles, and clipping masks are flattened into images where needed, so the page may not look exactly like the canvas. One flattened image always looks exactly like the canvas.</source>
+        <translation>編集可能なオブジェクトでは、シェイプレイヤーはパス、テキストは本物のテキスト、ピクセルレイヤーは画像として保持されるため、PDF は個別のオブジェクトとして開けます。調整レイヤー、レイヤースタイル、クリッピングマスクは必要に応じて画像に統合されるため、ページはキャンバスと完全には同じ見た目にならない場合があります。1 枚の統合画像は常にキャンバスと完全に同じ見た目になります。</translation>
+    </message>
+    <message>
+        <source>Show the export notes after saving a PDF with editable layers</source>
+        <translation>編集可能なレイヤー付きの PDF を保存した後に書き出しに関する注意を表示</translation>
+    </message>
+    <message>
+        <source>Copy Layer Styles</source>
+        <translation>レイヤースタイルをコピー</translation>
+    </message>
+    <message>
+        <source>Paste Layer Styles</source>
+        <translation>レイヤースタイルを貼り付け</translation>
+    </message>
+    <message>
+        <source>Delete Layer Styles</source>
+        <translation>レイヤースタイルを削除</translation>
+    </message>
+    <message>
+        <source>Artboard from &amp;Layers...</source>
+        <translation>レイヤーからアートボード(&amp;L)...</translation>
+    </message>
+    <message>
+        <source>Copy Shape Attributes</source>
+        <translation>シェイプの属性をコピー</translation>
+    </message>
+    <message>
+        <source>Take the active shape&apos;s fill and stroke to put on other shapes</source>
+        <translation>アクティブなシェイプの塗りと線を、ほかのシェイプに使えるように取り込みます</translation>
+    </message>
+    <message>
+        <source>Paste Shape Attributes</source>
+        <translation>シェイプの属性を貼り付け</translation>
+    </message>
+    <message>
+        <source>Give the selected shapes the copied fill and stroke</source>
+        <translation>選択したシェイプにコピーした塗りと線を適用します</translation>
+    </message>
+    <message>
+        <source>Layer &amp;Styles</source>
+        <translation>レイヤースタイル(&amp;S)</translation>
+    </message>
+    <message>
+        <source>Artboard from Layers</source>
+        <translation>レイヤーからアートボード</translation>
+    </message>
+    <message>
+        <source>Copied layer styles</source>
+        <translation>レイヤースタイルをコピーしました</translation>
+    </message>
+    <message>
+        <source>Paste layer styles</source>
+        <translation>レイヤースタイルを貼り付け</translation>
+    </message>
+    <message>
+        <source>Pasted layer styles to %1 layer(s)</source>
+        <translation>%1 個のレイヤーにレイヤースタイルを貼り付けました</translation>
+    </message>
+    <message>
+        <source>Delete layer styles</source>
+        <translation>レイヤースタイルを削除</translation>
+    </message>
+    <message>
+        <source>Deleted layer styles from %1 layer(s)</source>
+        <translation>%1 個のレイヤーからレイヤースタイルを削除しました</translation>
+    </message>
+    <message>
+        <source>Select a shape layer to copy its attributes</source>
+        <translation>属性をコピーするシェイプレイヤーを選択してください</translation>
+    </message>
+    <message>
+        <source>Copied the shape attributes of %1</source>
+        <translation>%1 のシェイプの属性をコピーしました</translation>
+    </message>
+    <message>
+        <source>Select the shape layers to paste the attributes on</source>
+        <translation>属性を貼り付けるシェイプレイヤーを選択してください</translation>
+    </message>
+    <message>
+        <source>The selected shapes already have these attributes</source>
+        <translation>選択したシェイプには既にこの属性があります</translation>
+    </message>
+    <message>
+        <source>Paste shape attributes</source>
+        <translation>シェイプの属性を貼り付け</translation>
+    </message>
+    <message>
+        <source>Pasted the shape attributes on %1 shape layer(s)</source>
+        <translation>%1 個のシェイプレイヤーにシェイプの属性を貼り付けました</translation>
+    </message>
+    <message>
+        <source>Not available for a 32-bit document: layers for reopening are kept up to 16 bits, as in Photoshop.</source>
+        <translation>32 ビットのドキュメントでは使用できません。再オープン用のレイヤーは Photoshop と同じく 16 ビットまで保持されます。</translation>
+    </message>
+    <message>
+        <source>Not available for a document over 30000 pixels wide or high, as in Photoshop.</source>
+        <translation>Photoshop と同じく、幅または高さが 30000 ピクセルを超えるドキュメントでは使用できません。</translation>
+    </message>
+    <message>
+        <source>Shape Attributes</source>
+        <translation>シェイプの属性</translation>
+    </message>
+    <message>
+        <source>The notes name text that was saved in a substitute font, which can look different from the canvas. Unchecked, they go to the status bar only.</source>
+        <translation>代替フォントで保存されたテキストを知らせます。カンバスと見た目が異なる場合があります。オフにすると、ステータスバーにだけ表示されます。</translation>
+    </message>
+    <message>
+        <source>Find Matching Font...</source>
+        <translation>一致するフォントを検索...</translation>
+    </message>
+    <message>
+        <source>Find Matching Font</source>
+        <translation>一致するフォントを検索</translation>
+    </message>
+    <message>
+        <source>Select one line of text in the image first, then choose Find Matching Font.</source>
+        <translation>まず画像内の文字を 1 行選択してから、［一致するフォントを検索］を選んでください。</translation>
+    </message>
+    <message>
+        <source>Type tool font: %1</source>
+        <translation>文字ツールのフォント: %1</translation>
+    </message>
+    <message>
+        <source>Proof</source>
+        <translation>校正</translation>
+    </message>
+    <message>
+        <source>Seamless Tiling</source>
+        <translation>シームレスタイリング</translation>
+    </message>
+    <message>
+        <source>Patchy edits in RGB. This profile sets what CMYK numbers mean in the color picker, the Info panel and CMYK swatches. Image &gt; Mode &gt; CMYK Proof, View &gt; Proof &gt; Proof Colors, and CMYK saves and exports also convert colors through it.</source>
+        <translation>Patchy は RGB で編集します。このプロファイルは、カラーピッカー、情報パネル、CMYK スウォッチでの CMYK 値の意味を決めます。画像 &gt; モード &gt; CMYK 校正、表示 &gt; 校正 &gt; 色の校正、CMYK の保存と書き出しも、このプロファイルで色を変換します。</translation>
+    </message>
+    <message>
+        <source>Delete layer style</source>
+        <translation>レイヤースタイルを削除</translation>
+    </message>
+    <message>
+        <source>Layer Style</source>
+        <translation>レイヤースタイル</translation>
     </message>
 </context>
 <context>
@@ -43904,6 +44313,10 @@ Dashed · reference</source>
         <source>%1: the text to find must not be empty.</source>
         <translation>%1: 検索するテキストは空にできません。</translation>
     </message>
+    <message>
+        <source>Invalid findMatchingFonts option: %1.</source>
+        <translation>findMatchingFonts のオプションが無効です: %1。</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::ScriptSaveOptions</name>
@@ -44447,8 +44860,12 @@ Dashed · reference</source>
         <translation>リリースノートを読み込めませんでした。</translation>
     </message>
     <message>
-        <source>Never show again</source>
-        <translation>今後は表示しない</translation>
+        <source>These notes show once after each update. Help &gt; What&apos;s New opens them at any time.</source>
+        <translation>このノートは更新のたびに一度だけ表示されます。「ヘルプ &gt; 新機能」からいつでも開けます。</translation>
+    </message>
+    <message>
+        <source>Don&apos;t show What&apos;s New after future updates</source>
+        <translation>今後の更新後に「新機能」を表示しない</translation>
     </message>
 </context>
 </TS>

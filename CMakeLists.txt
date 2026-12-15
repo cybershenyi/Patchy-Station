@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.26)
 
 project(
   Patchy
-  VERSION 1.53.88
+  VERSION 1.54.89.001
   DESCRIPTION "A native, PSD-oriented image editor foundation"
   LANGUAGES CXX
 )
@@ -238,6 +238,7 @@ add_library(patchy_core
   src/core/selection_brush.cpp
   src/core/color_range.cpp
   src/core/color_replace.cpp
+  src/core/font_match.cpp
   src/core/color_match_stroke.cpp
   src/core/background_eraser.cpp
   src/core/rect_utils.cpp
@@ -777,6 +778,8 @@ add_library(patchy_formats
   src/formats/pdf_function.cpp
   src/formats/pdf_syntax.cpp
   src/formats/pdf_text_merge.cpp
+  src/formats/pdf_transparency_groups.cpp
+  src/formats/pdf_finish.cpp
   src/formats/raw_document_io.cpp
   src/formats/raw_tone.cpp
   src/formats/raw_white_balance.cpp
@@ -1521,6 +1524,10 @@ ${PATCHY_LUPDATE_MANIFEST_SOURCES}
       src/ui/filter_overlay_sync.cpp
       src/ui/filter_parameter_panel.hpp
       src/ui/filter_parameter_panel.cpp
+      src/ui/filter_dialog_detail_preview.hpp
+      src/ui/filter_dialog_detail_preview.cpp
+      src/ui/filter_dialog_memory.hpp
+      src/ui/filter_dialog_memory.cpp
       src/ui/filter_preview_proxy.hpp
       src/ui/filter_selection.hpp
       src/ui/filter_preview_proxy.cpp
@@ -1658,6 +1665,10 @@ ${PATCHY_LUPDATE_MANIFEST_SOURCES}
       src/ui/ocr_model_download.cpp
       src/ui/recognize_text_dialog.hpp
       src/ui/recognize_text_dialog.cpp
+      src/ui/font_matcher.hpp
+      src/ui/font_matcher.cpp
+      src/ui/find_matching_font_dialog.hpp
+      src/ui/find_matching_font_dialog.cpp
       src/ui/ocr_recognition.hpp
       src/ui/ocr_recognition.cpp
       src/ui/ocr_text_layers.hpp
@@ -1847,6 +1858,7 @@ ${PATCHY_LUPDATE_MANIFEST_SOURCES}
       src/ui/script_vector_host.cpp
       src/ui/script_ai_selection.cpp
       src/ui/script_ocr.cpp
+      src/ui/script_font_match.cpp
       src/ui/script_color_range.cpp
       src/ui/script_pixel_io.cpp
       src/ui/vector_operations.hpp
@@ -2848,6 +2860,7 @@ if(PATCHY_BUILD_TESTS)
     tests/core/infra_selection_tests.cpp
     tests/core/color_range_tests.cpp
     tests/core/color_replace_tests.cpp
+    tests/core/font_match_tests.cpp
     tests/core/eraser_tools_tests.cpp
     tests/core/selection_brush_tests.cpp
     tests/core/pipl_tests.cpp
@@ -2927,6 +2940,7 @@ if(PATCHY_BUILD_TESTS)
     tests/core/tiff_layers_tests.cpp
     tests/core/tiff_flat_tests.cpp
     tests/core/pdf_photoshop_layers_tests.cpp
+    tests/core/pdf_finish_tests.cpp
   )
   target_link_libraries(patchy_core_tests PRIVATE patchy_gmic)
   # jxl_tests.cpp builds unusual source files (PQ, gray, premultiplied) straight through libjxl.
@@ -2991,6 +3005,7 @@ if(PATCHY_BUILD_TESTS)
       tests/ui/filter_catalog_dialog_tests.cpp
       tests/ui/stylize_render_filters_ui_tests.cpp
       tests/ui/filter_dialog_selection_tests.cpp
+      tests/ui/filter_dialog_memory_tests.cpp
       tests/ui/color_range_tests.cpp
       tests/ui/color_replace_tests.cpp
       tests/ui/eraser_tools_tests.cpp
@@ -3102,8 +3117,10 @@ if(PATCHY_BUILD_TESTS)
       tests/ui/ocr_ui_tests.cpp
       tests/ui/ocr_layers_tests.cpp
       tests/ui/ocr_command_tests.cpp
+      tests/ui/font_match_tests.cpp
       tests/ui/pdf_import_ocr_tests.cpp
       tests/ui/pdf_image_import_tests.cpp
+      tests/ui/pdf_text_placement_tests.cpp
       tests/ui/ocr_model_engine_tests.cpp
       tests/ui/ocr_download_tests.cpp
       tests/ui/pdf_searchable_text_tests.cpp
@@ -3181,6 +3198,7 @@ if(PATCHY_BUILD_TESTS)
       tests/ui/save_metadata_tests.cpp
       tests/ui/layered_tiff_tests.cpp
       tests/ui/photoshop_pdf_tests.cpp
+      tests/ui/pdf_export_options_tests.cpp
       tests/ui/perspective_planes_ui_tests.cpp
       tests/ui/appimage_menu_entry_tests.cpp
       tests/ui/open_with_registration_tests.cpp

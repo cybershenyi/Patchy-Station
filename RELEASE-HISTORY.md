@@ -3,6 +3,24 @@
 Older Patchy release notes are collected here. The most recent release
 remains in [README.md](https://github.com/SethRobinson/Patchy#whats-new).
 
+## 1.54.89.001 - December 15, 2026
+
+#### macOS 测试版
+
+- 合并 Patchy 1.54 及后续更新，加入字体匹配、滤镜细节预览及可编辑 PDF 导出改进。
+- F10 从 JPG 保存的新 PSD 重开后继续导出 JPG。拖出成功后自动收起本次导出卡片。
+- 欢迎页图标移到介绍左侧，图文整体居中。长曲名自动换行，堆叠面板空间不足时内部滚动。
+- 图层右键一级菜单可快速导出 PNG。滤镜菜单底部新增高斯模糊、添加杂色和 USM 锐化快捷入口。
+- 更新检查仅使用 Patchy Super 的 GitHub 正式发布。
+
+#### macOS test build
+
+- Merge Patchy 1.54 and subsequent changes, including font matching, filter detail previews and editable PDF improvements.
+- Reopening a new F10 archive from JPEG preserves JPEG export. Accepted file drops dismiss their receipts.
+- Center the welcome icon and introduction together, wrap long song titles and scroll stacked panels within the window.
+- Quick Export as PNG is now on the layer context menu. Gaussian Blur, Add Noise and Unsharp Mask also appear at the bottom of Filter.
+- Check only stable Patchy Super releases on GitHub.
+
 ## 1.53.88 - December 15, 2026
 
 #### 图层样式与画布流畅度
