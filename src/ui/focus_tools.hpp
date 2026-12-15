@@ -117,6 +117,17 @@ class FocusTools final : public QWidget {
 
   ~FocusTools() override { stopTracks(); }
 
+#if defined(Q_OS_MACOS) || defined(PATCHY_WINDOWS_RADIO)
+  void stepRadio(bool next) {
+    auto* window = qobject_cast<QMainWindow*>(status_->window());
+    if (!window || !radioReady_ || silencingForExit_) return;
+    pauseAmbienceForRadio();
+    radioPlaying_ = true;
+    updateRadioButton();
+    control_focus_radio(*window, next ? QStringLiteral("next") : QStringLiteral("prev"));
+  }
+#endif
+
   void quietForExit() {
     if (silencingForExit_) return;
     silencingForExit_ = true;
@@ -686,12 +697,6 @@ class FocusTools final : public QWidget {
     heading->setObjectName(QStringLiteral("studioOnlineMusicTitle"));
     heading->setTextFormat(Qt::PlainText);
     layout->addWidget(heading);
-    const auto command = [this, window](QString command) {
-      pauseAmbienceForRadio();
-      radioPlaying_ = true;
-      updateRadioButton();
-      control_focus_radio(*window, command);
-    };
     auto* buttons = new QHBoxLayout;
     auto* previous = new QToolButton(player);
     auto* play = new QToolButton(player);
@@ -704,9 +709,9 @@ class FocusTools final : public QWidget {
     previous->setAccessibleName(previous->toolTip());
     next->setAccessibleName(next->toolTip());
     for (auto* button : {previous, play, next}) buttons->addWidget(button);
-    connect(previous, &QToolButton::clicked, player, [command] { command(QStringLiteral("prev")); });
+    connect(previous, &QToolButton::clicked, player, [this] { stepRadio(false); });
     connect(play, &QToolButton::clicked, player, [this] { setRadioPlaying(!radioPlaying_); });
-    connect(next, &QToolButton::clicked, player, [command] { command(QStringLiteral("next")); });
+    connect(next, &QToolButton::clicked, player, [this] { stepRadio(true); });
     auto* playlist = new QToolButton(player);
     playlist->setText(label("曲目列表", "Tracks"));
     buttons->addWidget(playlist);

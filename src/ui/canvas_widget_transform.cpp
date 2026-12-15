@@ -1447,7 +1447,7 @@ bool CanvasWidget::begin_free_transform(bool restore_placement_quad) {
   // target set (Photoshop behavior). Exactly one non-group root keeps the
   // single-layer path below byte-for-byte; its commit bytes are pinned.
   if (auto collection = collect_free_transform_targets(); !collection.use_single_layer_path) {
-    return begin_free_transform_multi(std::move(collection));
+    return begin_free_transform_multi(std::move(collection), restore_placement_quad);
   }
   Layer* layer = nullptr;
   if (document_ != nullptr && selected_layer_ids_.size() == 1U) {
@@ -1915,7 +1915,7 @@ QRectF CanvasWidget::transform_targets_content_union(const std::vector<Transform
   return union_rect;
 }
 
-bool CanvasWidget::begin_free_transform_multi(TransformTargetCollection collection) {
+bool CanvasWidget::begin_free_transform_multi(TransformTargetCollection collection, bool restore_placement_quad) {
   if (collection.position_lock_refusal) {
     show_layer_position_locked_message();
     return false;
@@ -1937,6 +1937,25 @@ bool CanvasWidget::begin_free_transform_multi(TransformTargetCollection collecti
   clear_transform_session_steps();
   transform_initial_angle_ = 0.0;
   transform_original_placement_quad_.reset();
+  // Match the placement corners in document coordinates, independent of
+  // filter bounds and effects. A shared source alone does not imply alignment.
+  if (restore_placement_quad && collection.targets.size() > 1 &&
+      collection.root_ids.size() == collection.targets.size() && collection.mask_only_ids.empty()) {
+    for (const auto& target : collection.targets) {
+      const auto* layer = std::as_const(*document_).find_layer(target.id);
+      const auto placement = layer && layer_is_smart_object(*layer)
+                                 ? smart_object_placement_from_layer(*layer) : std::nullopt;
+      const auto quad = placement ? smart_object_perspective_quad(*placement) : std::nullopt;
+      if (!quad || !transform_quad_winding(*quad) ||
+          (transform_original_placement_quad_ &&
+           !std::equal(quad->begin(), quad->end(), transform_original_placement_quad_->begin(),
+                       [](QPointF a, QPointF b) { return (a - b).manhattanLength() < 0.001; }))) {
+        transform_original_placement_quad_.reset();
+        break;
+      }
+      transform_original_placement_quad_ = quad;
+    }
+  }
   transform_corner_offsets_ = {};
   transform_distort_mode_ = TransformDistortMode::None;
   dragging_transform_ = false;
@@ -6609,6 +6628,10 @@ QTransform CanvasWidget::shape_layer_commit_delta(const Layer& layer) const {
 // entry ("Free Transform") for the whole set; a required Smart Filter re-render
 // makes the commit transactional exactly like the single path.
 void CanvasWidget::commit_free_transform_multi() {
+  if (transform_original_placement_quad_ && !transform_session_has_changes()) {
+    cancel_free_transform();
+    return;
+  }
   if (!transforming_layer_ || document_ == nullptr || transform_targets_.empty() ||
       transform_targets_.front().source_image.isNull()) {
     cancel_free_transform();

@@ -176,7 +176,7 @@ void ChannelPanel::set_rows(std::vector<Row> rows, std::optional<Row> selected) 
       auto* item = list_->item(index);
       const auto& row = rows[static_cast<std::size_t>(index)];
       const bool saved = row.kind == RowKind::Alpha || row.kind == RowKind::Spot;
-      const int eye = saved ? (row.overlay ? 1 : 0) : row.eye.has_value() ? (*row.eye ? 1 : 0) : -1;
+      const int eye = saved ? (row.overlay ? 1 : (row.eye.value_or(false) ? 2 : 0)) : row.eye.has_value() ? (*row.eye ? 1 : 0) : -1;
       if (item->text() != row.name) {
         item->setText(row.name);
       }
@@ -208,7 +208,7 @@ void ChannelPanel::set_rows(std::vector<Row> rows, std::optional<Row> selected) 
   QListWidgetItem* selected_item = nullptr;
   for (auto& row : rows) {
     const bool saved = row.kind == RowKind::Alpha || row.kind == RowKind::Spot;
-    const int eye = saved ? (row.overlay ? 1 : 0) : row.eye.has_value() ? (*row.eye ? 1 : 0) : -1;
+    const int eye = saved ? (row.overlay ? 1 : (row.eye.value_or(false) ? 2 : 0)) : row.eye.has_value() ? (*row.eye ? 1 : 0) : -1;
     auto* item = new QListWidgetItem(row_icon(row.thumbnail, eye), row.name, list_);
     item->setData(kKindRole, static_cast<int>(row.kind));
     item->setData(kChannelIdRole, QVariant::fromValue<qulonglong>(row.id));
@@ -357,7 +357,7 @@ std::optional<bool> ChannelPanel::row_eye(int row) const {
   if (item == nullptr || item->data(kEyeRole).toInt() < 0) {
     return std::nullopt;
   }
-  return item->data(kEyeRole).toInt() == 1;
+  return item->data(kEyeRole).toInt() > 0;
 }
 
 QPixmap ChannelPanel::row_thumbnail(int row) const {
@@ -582,7 +582,7 @@ ChannelPanel::Row ChannelPanel::row_from_item(const QListWidgetItem* item) const
   const auto eye = item->data(kEyeRole).toInt();
   row.overlay = (row.kind == RowKind::Alpha || row.kind == RowKind::Spot) && eye == 1;
   if (eye >= 0) {
-    row.eye = eye == 1;
+    row.eye = eye > 0;
   }
   return row;
 }

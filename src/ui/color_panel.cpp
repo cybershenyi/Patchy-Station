@@ -502,6 +502,19 @@ public:
   bool has_canvas() const;
   bool has_sampled = false;
   bool consumed_canvas_press = false;
+  // Show the eyedropper immediately, even over the swatch that opened us.
+  // Avoid an application override, which would also mask text-entry cursors.
+  QPointer<QWidget> opening_widget;
+  std::optional<QCursor> opening_cursor;
+  void restore_opening_cursor() {
+    auto* widget = opening_widget.data();
+    opening_widget.clear();
+    if (widget) {
+      if (opening_cursor) widget->setCursor(*opening_cursor);
+      else widget->unsetCursor();
+    }
+    opening_cursor.reset();
+  }
   PatchyColorPicker& owner() const { return owner_; }
   void finish_screen_pick(QPoint global_position, bool sample, bool background = false);
   // The Alt pick and the right-button pick (PatchyColorPicker::set_background_pick_handler;
@@ -2647,6 +2660,7 @@ PatchyColorPicker::PatchyColorPicker(QColor initial, QWidget* parent)
 PatchyColorPicker::~PatchyColorPicker() {
   qApp->removeEventFilter(this);
   impl_->canvas_sampling = false;
+  impl_->restore_opening_cursor();
   // impl_ dies before ~QWidget closes a still-visible picker. That close moves
   // focus off the hex field, which emits editingFinished, and the child
   // connections capture impl_: drop them while it is still alive.
@@ -2675,9 +2689,9 @@ const QWidget* root_window(const QWidget* widget) {
 }
 
 bool picker_matches_canvas(const PatchyColorPicker& picker, const CanvasWidget& canvas) {
-  // An inspector opened from a detached document carries the exact canvas.
-  const auto* target = picker.window()->property("pickerCanvas").value<QObject*>();
-  return target ? target == &canvas : root_window(&picker) == root_window(&canvas);
+  // pickerCanvas is the destination for live edits. Any visible sibling
+  // canvas in this workspace can supply a sample without taking activation.
+  return root_window(&picker) == root_window(&canvas);
 }
 
 PatchyColorPicker* picker_for_canvas(const CanvasWidget& canvas) {
@@ -2708,11 +2722,20 @@ bool PatchyColorPickerPrivate::has_canvas() const {
 
 void PatchyColorPicker::activate_canvas_sampling() {
   impl_->canvas_sampling = true;
+  impl_->restore_opening_cursor();
+  auto* hit = QApplication::widgetAt(QCursor::pos());
+  if (hit && root_window(hit) == root_window(this) && !qobject_cast<CanvasWidget*>(hit) &&
+      !qobject_cast<QLineEdit*>(hit)) {
+    impl_->opening_widget = hit;
+    if (hit->testAttribute(Qt::WA_SetCursor)) impl_->opening_cursor = hit->cursor();
+    hit->setCursor(eyedropper_cursor());
+  }
   refresh_canvas_cursors();
 }
 
 void PatchyColorPicker::stop_canvas_sampling() {
   impl_->canvas_sampling = false;
+  impl_->restore_opening_cursor();
   impl_->consumed_canvas_press = false;
   impl_->finish_screen_pick({}, false);
   refresh_canvas_cursors();
@@ -2725,6 +2748,11 @@ void PatchyColorPicker::refresh_canvas_cursors() {
 
 bool PatchyColorPicker::eventFilter(QObject* watched, QEvent* event) {
   if (!isVisible() || !impl_->canvas_sampling) return false;
+  if (impl_->opening_widget && (event->type() == QEvent::MouseMove ||
+      event->type() == QEvent::MouseButtonPress ||
+      (watched == impl_->opening_widget && event->type() == QEvent::Leave))) {
+    impl_->restore_opening_cursor();
+  }
   auto* canvas = qobject_cast<CanvasWidget*>(watched);
   const auto type = event->type();
   if ((type == QEvent::ShortcutOverride || type == QEvent::KeyPress) &&
@@ -2791,6 +2819,7 @@ void PatchyColorPicker::hideEvent(QHideEvent* event) {
   // A window closed mid-drag gets no release: the drag ends here.
   impl_->end_field_pick();
   impl_->canvas_sampling = false;
+  impl_->restore_opening_cursor();
   impl_->consumed_canvas_press = false;
   // Hiding also happens during parent destruction while its child list is being torn down.
   QMetaObject::invokeMethod(this, &PatchyColorPicker::refresh_canvas_cursors, Qt::QueuedConnection);

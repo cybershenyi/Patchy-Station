@@ -74,7 +74,11 @@ window, checks that the icon still opens the system menu and saves
   lights the strip so the user can see that releasing will dock.
 - **Window > Arrange > Tile** puts all documents in a near-square grid inside the
   workspace. The 2-up and 3-up vertical presets place documents side by side, and
-  the horizontal presets stack them. Each pane has a single title row at its
+  the horizontal presets stack them. Each preset can have its own Window shortcut.
+  Closing all but one document returns the survivor to a normal tab. With the
+  Type tool, the first press on another canvas activates it without editing.
+  A visible color picker samples any sibling canvas without switching the
+  document that receives the color. Each pane has a single title row at its
   natural height, with the canvas filling the rest. Closing the tiled view restores
   ordinary tabs and preserves the active document. Drag a OneStep thumbnail out of the
   sidebar and onto the highlighted pane to put that document there. A document already

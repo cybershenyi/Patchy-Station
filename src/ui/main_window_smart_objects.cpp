@@ -1645,7 +1645,7 @@ void MainWindow::replace_smart_object_contents_with_path(const QString& path) {
   statusBar()->showMessage(tr("Replaced smart object contents with %1").arg(info.fileName()));
 }
 
-bool MainWindow::convert_to_smart_object() {
+bool MainWindow::convert_to_smart_object(bool expand_text_canvas) {
   if (!has_active_document()) {
     return false;
   }
@@ -1658,10 +1658,14 @@ bool MainWindow::convert_to_smart_object() {
     return false;
   }
   const auto& doc = std::as_const(document());
-  if (!convert_layers_to_smart_object(root_drop_layer_ids(doc.layers(), selected_or_active_layer_ids()))) {
+  if (!convert_layers_to_smart_object(root_drop_layer_ids(doc.layers(), selected_or_active_layer_ids()), nullptr, expand_text_canvas)) {
     return false;
   }
-  record_step("convertToSmartObject");
+  if (expand_text_canvas) {
+    record_step("convertToSmartObject", {{"expandTextCanvas", true}});
+  } else {
+    record_step("convertToSmartObject");
+  }
   return true;
 }
 
@@ -1775,7 +1779,7 @@ void MainWindow::install_bitmap_scale_hint(CanvasWidget* canvas) {
   });
 }
 
-bool MainWindow::convert_layers_to_smart_object(const std::vector<LayerId>& selected_ids, const QImage* original) {
+bool MainWindow::convert_layers_to_smart_object(const std::vector<LayerId>& selected_ids, const QImage* original, bool expand_text_canvas) {
   auto& target_document = document();
   auto doc = target_document;
   if (selected_ids.empty()) {
@@ -1820,6 +1824,19 @@ bool MainWindow::convert_layers_to_smart_object(const std::vector<LayerId>& sele
   if (content.empty()) {
     show_status_error(tr("The selected layers have no pixels to convert"));
     return false;
+  }
+
+  if (expand_text_canvas) {
+    if (ids.size() != 1 || original || !layer_is_text(*std::as_const(doc).find_layer(top_id))) {
+      return false;
+    }
+    // Give a short line a roughly 2.2:1 working frame. Limit the extra
+    // height on very long lines and keep the placement centered exactly.
+    const int pad_x = std::max(1, content.width / 6);
+    const int pad_y = std::clamp((content.width * 3 / 5 - content.height) / 2,
+                                 std::max(1, content.height / 2), 4 * content.height);
+    content = Rect{content.x - pad_x, content.y - pad_y,
+                   content.width + 2 * pad_x, content.height + 2 * pad_y};
   }
 
   // Move copies of the selected trees into the child document, translated so the

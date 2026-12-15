@@ -55,8 +55,6 @@ public:
                   for (const [action, fn] of Object.entries({
                     play: () => document.querySelector('#player [data-action=play]')?.click(),
                     pause: () => document.querySelector('#player [data-action=pause]')?.click(),
-                    nexttrack: () => window.patchyRadioStep?.(1),
-                    previoustrack: () => window.patchyRadioStep?.(-1),
                     seekto: e => window.patchyRadioSeek?.(e.seekTime)
                   })) { try { navigator.mediaSession.setActionHandler(action, fn); } catch {} }
                 } })JS");

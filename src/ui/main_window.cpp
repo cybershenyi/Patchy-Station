@@ -6121,6 +6121,26 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
   default_panel_order_ = panel_column_->section_order();
   default_tab_groups_ = panel_column_->tab_groups();
   install_window_panel_entries();
+#if defined(Q_OS_MACOS) || defined(PATCHY_WINDOWS_RADIO)
+  const auto radio_action = [this](bool next) {
+    auto* action = new QAction(this);
+    action->setAutoRepeat(false);
+    action->setObjectName(next ? QStringLiteral("radioNextAction") : QStringLiteral("radioPreviousAction"));
+    addAction(action);
+    const auto translate = [action, next] {
+      const bool zh = LocalizationManager::instance().current_language().startsWith("zh");
+      action->setText(next ? (zh ? QStringLiteral("在线音乐 · 下一曲") : QStringLiteral("Online music · Next track"))
+                           : (zh ? QStringLiteral("在线音乐 · 上一曲") : QStringLiteral("Online music · Previous track")));
+    };
+    translate();
+    register_retranslation(translate);
+    register_hotkey(action, next ? QStringLiteral("window.radio_next") : QStringLiteral("window.radio_previous"),
+                    QKeySequence(next ? Qt::Key_MediaNext : Qt::Key_MediaPrevious));
+    return action;
+  };
+  auto* radio_previous = radio_action(false);
+  auto* radio_next = radio_action(true);
+#endif
   hotkey_registry_.apply_to_actions();
 #ifdef Q_OS_MACOS
   install_canvas_quit_dispatch(this, hotkey_registry_);
@@ -6379,6 +6399,10 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
 #ifndef Q_OS_WASM
   auto* focusTools = new FocusTools(statusBar());
   statusBar()->addPermanentWidget(focusTools);
+#if defined(Q_OS_MACOS) || defined(PATCHY_WINDOWS_RADIO)
+  connect(radio_previous, &QAction::triggered, focusTools, [focusTools] { focusTools->stepRadio(false); });
+  connect(radio_next, &QAction::triggered, focusTools, [focusTools] { focusTools->stepRadio(true); });
+#endif
   register_retranslation([focusTools] { focusTools->retranslate(); });
   install_assistant_time_notices(this);
 #endif
@@ -7418,6 +7442,12 @@ bool MainWindow::eventFilter(QObject* watched, QEvent* event) {
                                 reason == Qt::MenuBarFocusReason;
     if (auto* canvas = qobject_cast<CanvasWidget*>(watched);
         canvas != nullptr && canvas != canvas_ && session_for_canvas(canvas) != nullptr) {
+      // Qt may focus the target before delivering the press. Keep the source
+      // document active until the press can decide between sampling and editing.
+      if (canvas_color_picker_active(*canvas) ||
+          (reason == Qt::MouseFocusReason && current_tool_ == CanvasTool::Text)) {
+        return false;
+      }
       if (!window_refocus) {
         activate_document_canvas(canvas);
       } else if (reason == Qt::ActiveWindowFocusReason) {
@@ -7431,7 +7461,14 @@ bool MainWindow::eventFilter(QObject* watched, QEvent* event) {
     }
   }
 
+  if (type_activation_press_ && watched == type_activation_press_ &&
+      (event->type() == QEvent::MouseButtonRelease || event->type() == QEvent::TabletRelease)) {
+    type_activation_press_.clear();
+    event->accept();
+    return true;
+  }
   if ((event->type() == QEvent::MouseButtonPress || event->type() == QEvent::TabletPress) && !shutting_down_) {
+    type_activation_press_.clear();
     // A press on a non-active canvas activates its document (clicking the
     // visible tab page while a float holds the active document). The FocusIn
     // path cannot cover it: the canvas may already hold keyboard focus, so
@@ -7440,7 +7477,15 @@ bool MainWindow::eventFilter(QObject* watched, QEvent* event) {
     if (auto* canvas = qobject_cast<CanvasWidget*>(watched);
         canvas != nullptr && canvas != canvas_ && !canvas->processing_render_wait_active() &&
         session_for_canvas(canvas) != nullptr) {
+      if (canvas_color_picker_active(*canvas)) return false;
+      const bool activate_only = current_tool_ == CanvasTool::Text &&
+          static_cast<QSinglePointEvent*>(event)->button() == Qt::LeftButton;
       activate_document_canvas(canvas);
+      if (activate_only) {
+        type_activation_press_ = canvas;
+        event->accept();
+        return true;
+      }
     }
   }
 
@@ -18454,6 +18499,9 @@ void MainWindow::update_document_action_state() {
   }
   if (tile_windows_action_ != nullptr) {
     tile_windows_action_->setEnabled(has_document && !locked);
+    for (const auto& [action, count] : tile_presets_) {
+      action->setEnabled(!locked && sessions_.size() >= count);
+    }
   }
   if (cascade_windows_action_ != nullptr) {
     cascade_windows_action_->setEnabled(has_document && !locked);

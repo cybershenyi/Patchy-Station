@@ -438,7 +438,8 @@ void CanvasWidget::update_tool_cursor() {
     apply_guide_drag_cursor();  // a guide drag owns the cursor until it ends (GitHub issue 472)
     return;
   }
-  if (ruler_hover_ && rulers_visible_ && !spacebar_panning_ && !transient_read_callback_) {
+  if (ruler_hover_ && rulers_visible_ && !spacebar_panning_ && !transient_read_callback_ &&
+      !canvas_color_picker_active(*this)) {
     setCursor(Qt::ArrowCursor);  // the rulers and their corner, whatever the tool (GitHub issue 472)
     return;
   }

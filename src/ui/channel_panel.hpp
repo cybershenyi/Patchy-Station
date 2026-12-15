@@ -110,7 +110,7 @@ private:
   static constexpr int kKindRole = Qt::UserRole + 1;
   static constexpr int kChannelIdRole = Qt::UserRole + 2;
   static constexpr int kThumbnailRole = Qt::UserRole + 3;
-  // -1: no eye, 0: off, 1: on.
+  // -1: no eye, 0: off, 1: on (overlay for saved channels), 2: solo grayscale.
   static constexpr int kEyeRole = Qt::UserRole + 4;
   // The shortcut text drawn right-aligned on the row (empty: none).
   static constexpr int kShortcutRole = Qt::UserRole + 5;

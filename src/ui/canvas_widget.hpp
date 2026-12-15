@@ -4196,7 +4196,7 @@ private:
   // panel's size fields, which never transform only the selected pixels).
   [[nodiscard]] TransformTargetCollection collect_free_transform_targets(bool whole_layers = false) const;
   [[nodiscard]] static QRectF transform_targets_content_union(const std::vector<TransformTarget>& targets);
-  bool begin_free_transform_multi(TransformTargetCollection collection);
+  bool begin_free_transform_multi(TransformTargetCollection collection, bool restore_placement_quad);
   bool ensure_transform_multi_snapshot();
   void refresh_transform_multi_preview_cache(bool processing_wait);
   void commit_free_transform_multi();

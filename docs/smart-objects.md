@@ -1,5 +1,7 @@
 # Smart objects (Photoshop placed layers)
 
+The optional **Convert to Smart Object and Expand Canvas** action (shortcut ID `layer.convert_expanded_text`) accepts a single text layer. It pads the embedded PSB symmetrically before translating its editable layer, leaving the parent canvas and visible text in place. The full PSB bounds provide the handles for perspective editing. The ordinary conversion keeps its tight bounds.
+
 Warp-specific machinery lives in [warp.md](warp.md). The never-save-over-PSBtest warning lives in [smart-objects-ground-truth.md](smart-objects-ground-truth.md); the layer context-menu rule lives in [ui-conventions-menus.md](ui-conventions-menus.md).
 
 A smart object stays a **`LayerKind::Pixel` layer** (the text-layer pattern) whose pixels are Photoshop's rendered preview; identification is the `layer_is_smart_object()` predicate over `patchy.smart_object.*` metadata (core/smart_object.hpp owns the keys and helpers, like adjustment_layer.hpp does).

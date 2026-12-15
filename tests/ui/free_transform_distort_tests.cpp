@@ -449,6 +449,47 @@ void ui_free_transform_distort_smart_object_writes_perspective_placement() {
 
 // Re-enter through the same action as the Free Transform shortcut, then grab a
 // real perspective handle instead of a corner of the enclosing raster box.
+void ui_expanded_text_smart_object() {
+  patchy::ui::MainWindow window;
+  prepare_distort_scene(window, QRect(100, 70, 160, 110));
+  auto* canvas = require_canvas(window);
+  auto* expand = require_hotkey_action(window, QStringLiteral("layer.convert_expanded_text"));
+  CHECK(!expand->isEnabled());
+  CHECK(run_script(window, QStringLiteral(
+      "app.activeDocument.addTextLayer('Summer gallery', { size: 22, x: 60, y: 100 });")));
+  QApplication::processEvents();
+  const auto& doc = patchy::ui::MainWindowTestAccess::document(window);
+  const auto id = doc.active_layer_id();
+  CHECK(id.has_value());
+  const auto* text = doc.find_layer(*id);
+  CHECK(text && patchy::layer_is_text(*text));
+  const auto before = text->bounds();
+  const auto width = doc.width();
+  const auto height = doc.height();
+  CHECK(expand->isEnabled());
+  expand->trigger();
+  QApplication::processEvents();
+  CHECK(doc.width() == width && doc.height() == height);
+  const auto* object = doc.find_layer(*id);
+  CHECK(object && patchy::layer_is_smart_object(*object));
+  const auto after = object->bounds();
+  CHECK(after.width > before.width && after.height > before.height);
+  CHECK(after.x * 2 + after.width == before.x * 2 + before.width);
+  CHECK(after.y * 2 + after.height == before.y * 2 + before.height);
+  CHECK(!expand->isEnabled());
+  require_action(window, "editFreeTransformAction")->trigger();
+  QApplication::processEvents();
+  CHECK(canvas->free_transform_active());
+  const auto quad = canvas->free_transform_quad();
+  CHECK(quad[0] == QPointF(after.x, after.y));
+  CHECK(quad[2] == QPointF(after.x + after.width, after.y + after.height));
+  send_key(*canvas, Qt::Key_Escape);
+  QApplication::processEvents();
+  require_hotkey_action(window, QStringLiteral("edit.undo"))->trigger();
+  QApplication::processEvents();
+  CHECK(doc.find_layer(*id) && patchy::layer_is_text(*doc.find_layer(*id)));
+}
+
 void ui_free_transform_smart_object_reopens_perspective_anchors() {
   patchy::ui::MainWindow window;
   prepare_distort_scene(window, QRect(100, 70, 160, 110));
@@ -546,6 +587,37 @@ void ui_free_transform_smart_object_reopens_perspective_anchors() {
   canvas = start_transform();
   check_quad(canvas->free_transform_quad(), second);
   CHECK(!canvas->transform_session_has_changes());
+  send_key(*canvas, Qt::Key_Escape);
+
+  using Access = patchy::ui::MainWindowTestAccess;
+  const auto original = *Access::document(window).active_layer_id();
+  require_action(window, "layerDuplicateAction")->trigger();
+  QApplication::processEvents();
+  const auto duplicate = *Access::document(window).active_layer_id();
+  CHECK(original != duplicate);
+  Access::select_layers(window, {original, duplicate}, duplicate);
+  canvas = start_transform();
+  check_quad(canvas->free_transform_quad(), second);
+  CHECK(!canvas->transform_session_has_changes());
+  send_key(*canvas, Qt::Key_Return);
+  canvas = start_transform();
+  check_quad(canvas->free_transform_quad(), second);
+  auto shared = second;
+  shared[1] = QPointF(236, 66);
+  drag(*canvas, widget_at(*canvas, 246, 60), widget_at(*canvas, 236, 66), Qt::ControlModifier);
+  check_quad(canvas->free_transform_quad(), shared);
+  send_key(*canvas, Qt::Key_Return);
+  for (const auto target : {original, duplicate}) {
+    check_placement(*Access::document(window).find_layer(target), shared);
+  }
+  Access::select_layers(window, {duplicate}, duplicate);
+  canvas = start_transform();
+  send_key(*canvas, Qt::Key_Right);
+  send_key(*canvas, Qt::Key_Return);
+  Access::select_layers(window, {original, duplicate}, duplicate);
+  canvas = start_transform();
+  const auto box = canvas->free_transform_quad();
+  CHECK(box[0].y() == box[1].y());
   send_key(*canvas, Qt::Key_Escape);
 }
 
@@ -1887,6 +1959,7 @@ std::vector<patchy::test::TestCase> free_transform_distort_tests() {
       {"ui_script_layer_transform_refusals", ui_script_layer_transform_refusals},
       {"ui_free_transform_distort_smart_object_writes_perspective_placement",
        ui_free_transform_distort_smart_object_writes_perspective_placement},
+      {"ui_expanded_text_smart_object", ui_expanded_text_smart_object},
       {"ui_free_transform_smart_object_reopens_perspective_anchors",
        ui_free_transform_smart_object_reopens_perspective_anchors},
       {"ui_pinball_perspective_smart_objects_render_like_photoshop_if_available",

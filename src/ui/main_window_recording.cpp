@@ -1307,7 +1307,7 @@ bool MainWindow::replay_step(const QVariantMap &s) {
     if (request.layer_ids_top_to_bottom.empty()) return skip();
     apply_layer_drop_move(request);
   } else if (kind == "convertToSmartObject") {
-    return convert_to_smart_object();
+    return convert_to_smart_object(s.value("expandTextCanvas").toBool());
   } else if (kind == "smartFilterAppend" || kind == "smartFilterStackVisibility" ||
              kind == "smartFilterVisibility" || kind == "smartFilterReorder") {
     if (!s.contains("target")) return replay_smart_filter_step(s);

@@ -12,6 +12,7 @@
 #include "core/pixel_buffer.hpp"
 #include "filters/filter_registry.hpp"
 #include "ui/main_window.hpp"
+#include "ui/localization.hpp"
 #include <QClipboard>
 #include <QLineEdit>
 #include <QMenuBar>
@@ -1449,6 +1450,17 @@ void MainWindow::build_menu_bar_actions(ActionBuildContext& ctx) {
   auto* layer_smart_objects_menu = new QMenu(tr("Smart Objects"), layer_menu);
   layer_smart_objects_menu->setObjectName(QStringLiteral("layerSmartObjectsMenu"));
   layer_smart_objects_menu->addAction(layer_convert_smart_object_action_);
+  layer_convert_expanded_text_action_ = layer_smart_objects_menu->addAction(QString());
+  layer_convert_expanded_text_action_->setObjectName(QStringLiteral("layerConvertExpandedTextAction"));
+  const auto translate_expanded_text = [this] {
+    const bool zh = LocalizationManager::instance().current_language().startsWith("zh");
+    layer_convert_expanded_text_action_->setText(zh ? QStringLiteral("转换为智能对象并扩大画布")
+                                                   : QStringLiteral("Convert to Smart Object and Expand Canvas"));
+  };
+  translate_expanded_text();
+  register_retranslation(translate_expanded_text);
+  register_hotkey(layer_convert_expanded_text_action_, "layer.convert_expanded_text");
+  connect(layer_convert_expanded_text_action_, &QAction::triggered, this, [this] { convert_to_smart_object(true); });
   layer_smart_objects_menu->addAction(layer_smart_object_edit_action_);
   layer_smart_objects_menu->addAction(layer_smart_object_replace_action_);
   layer_smart_objects_menu->addAction(layer_smart_object_update_action_);
@@ -3583,22 +3595,24 @@ void MainWindow::build_menu_bar_actions(ActionBuildContext& ctx) {
   struct TilePreset {
     const char* label;
     const char* name;
+    const char* shortcut_id;
     std::size_t count;
     bool stacked;
   };
   for (const auto& preset : {
-           TilePreset{QT_TR_NOOP("2-up Vertical"), "windowTileTwoVerticalAction", 2, false},
-           TilePreset{QT_TR_NOOP("3-up Vertical"), "windowTileThreeVerticalAction", 3, false},
-           TilePreset{QT_TR_NOOP("2-up Horizontal"), "windowTileTwoHorizontalAction", 2, true},
-           TilePreset{QT_TR_NOOP("3-up Horizontal"), "windowTileThreeHorizontalAction", 3, true},
+           TilePreset{QT_TR_NOOP("2-up Vertical"), "windowTileTwoVerticalAction", "window.tile_two_vertical", 2, false},
+           TilePreset{QT_TR_NOOP("3-up Vertical"), "windowTileThreeVerticalAction", "window.tile_three_vertical", 3, false},
+           TilePreset{QT_TR_NOOP("2-up Horizontal"), "windowTileTwoHorizontalAction", "window.tile_two_horizontal", 2, true},
+           TilePreset{QT_TR_NOOP("3-up Horizontal"), "windowTileThreeHorizontalAction", "window.tile_three_horizontal", 3, true},
        }) {
     auto* action = window_arrange_menu->addAction(tr(preset.label));
     action->setObjectName(QString::fromLatin1(preset.name));
     bind_action_text(action, preset.label);
-    connect(action, &QAction::triggered, this,
-            [this, preset] { tile_float_windows(preset.count, preset.stacked); });
-    connect(window_arrange_menu, &QMenu::aboutToShow, action, [this, action, preset] {
-      action->setEnabled(sessions_.size() >= preset.count && !preview_dialog_edit_locked());
+    register_hotkey(action, QString::fromLatin1(preset.shortcut_id), QKeySequence());
+    register_document_action(action);
+    tile_presets_.emplace_back(action, preset.count);
+    connect(action, &QAction::triggered, this, [this, preset] {
+      if (sessions_.size() >= preset.count) tile_float_windows(preset.count, preset.stacked);
     });
   }
 #endif

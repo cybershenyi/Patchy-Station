@@ -3077,12 +3077,12 @@ private:
                                               const SmartObjectSource* vector_contents = nullptr);
   void replace_smart_object_contents();
   void replace_smart_object_contents_with_path(const QString& path);
-  bool convert_to_smart_object();
+  bool convert_to_smart_object(bool expand_text_canvas = false);
   // The conversion core: wraps exactly these layers (a root-dropped selection)
   // into one embedded smart object. Returns false when refused or the child
   // write fails; every failure path reports its own error.
   void install_bitmap_scale_hint(CanvasWidget* canvas);
-  bool convert_layers_to_smart_object(const std::vector<LayerId>& selected_ids, const QImage* original = nullptr);
+  bool convert_layers_to_smart_object(const std::vector<LayerId>& selected_ids, const QImage* original = nullptr, bool expand_text_canvas = false);
   void new_smart_object_via_copy();
   // Layer > Smart Objects > Convert to Layers: replaces the active embedded Smart
   // Object with a folder holding its contents' layers, mapped through the
@@ -5019,6 +5019,7 @@ private:
   QAction* layer_rasterize_layer_style_action_{nullptr};
   QAction* layer_clipping_mask_action_{nullptr};
   QAction* layer_convert_smart_object_action_{nullptr};
+  QAction* layer_convert_expanded_text_action_{nullptr};
   QAction* layer_smart_object_edit_action_{nullptr};
   QAction* layer_smart_object_replace_action_{nullptr};
   QAction* layer_smart_object_export_action_{nullptr};
@@ -5115,6 +5116,8 @@ private:
   QAction* consolidate_tabs_action_{nullptr};
   QAction* float_all_action_{nullptr};
   QAction* tile_windows_action_{nullptr};
+  std::vector<std::pair<QAction*, std::size_t>> tile_presets_;
+  QPointer<CanvasWidget> type_activation_press_;
   QAction* cascade_windows_action_{nullptr};
   // Tab tear-off drag state: the pressed tab and where the press happened.
   int tab_tear_press_index_{-1};

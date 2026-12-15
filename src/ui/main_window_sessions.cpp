@@ -942,6 +942,13 @@ bool MainWindow::close_document_session(DocumentSession& target_session, CloseCo
   // removed entry dies at the end of this statement, as the erase did.
   cancel_open_watermark_check(target_id);
   (void)sessions_.remove(*live_session);
+  if (sessions_.size() == 1) {
+    auto& last = **sessions_.begin();
+    auto* parent = last.float_window ? last.float_window->parentWidget() : nullptr;
+    if (parent && parent->objectName() == QStringLiteral("documentTilePage")) {
+      dock_document_session(last);
+    }
+  }
   if (canvas_ == nullptr) {
     // activate_document_session (not _canvas) so a floated successor's window is
     // also raised: the main window would otherwise show an empty tab area while
@@ -1588,6 +1595,11 @@ void MainWindow::handle_float_window_activated(DocumentFloatWindow* window) {
     return;
   }
   if (target_session->canvas != canvas_) {
+    auto* incoming = target_session->canvas;
+    // Native float activation precedes the canvas press on macOS.
+    if (canvas_color_picker_active(*incoming) ||
+        (current_tool_ == CanvasTool::Text && QApplication::mouseButtons().testFlag(Qt::LeftButton) &&
+         incoming->rect().contains(incoming->mapFromGlobal(QCursor::pos())))) return;
     activate_document_canvas(target_session->canvas);
   }
   if (target_session->canvas == canvas_) {

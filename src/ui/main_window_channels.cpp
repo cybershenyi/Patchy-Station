@@ -761,7 +761,7 @@ void MainWindow::refresh_channel_panel() {
     const bool overlay = selected_channel_id == channel.id() &&
                          canvas_->mask_display_mode() == CanvasWidget::MaskDisplayMode::Overlay;
     rows.push_back({kind, channel.id(), QString::fromStdString(channel.name()), cached_channel_thumbnail(channel),
-                    overlay, overlay});
+                    overlay, overlay || (saved_channel_alone && selected_channel_id == channel.id())});
   }
   for (auto it = channel_thumbnail_cache_.begin(); it != channel_thumbnail_cache_.end();) {
     if (!current_ids.contains(it->first)) {

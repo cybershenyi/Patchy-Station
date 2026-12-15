@@ -1,3 +1,5 @@
+#include "ui/color_panel.hpp"
+#include "ui/tool_cursors.hpp"
 #include <patchy_version.hpp>
 #include <QAbstractButton>
 
@@ -699,6 +701,71 @@ void ui_float_window_smart_object_child_commits_to_parent() {
   CHECK(patchy::ui::MainWindowTestAccess::session_count(window) == 0);
   CHECK(tabs->count() == 0);
   CHECK(find_document_float_window(window) == nullptr);
+}
+
+void ui_tile_picker_keeps_target_and_type_activation() {
+  using Access = patchy::ui::MainWindowTestAccess;
+  patchy::ui::MainWindow window;
+  window.add_document_session(make_float_test_document(Qt::red), QStringLiteral("Source"));
+  show_window(window);
+  auto* source = Access::canvas(window);
+#if defined(Q_OS_MACOS) || defined(PATCHY_WINDOWS_RADIO)
+  auto* prev = require_hotkey_action(window, QStringLiteral("window.radio_previous"));
+  auto* next = require_hotkey_action(window, QStringLiteral("window.radio_next"));
+  CHECK(prev->shortcut() == QKeySequence(Qt::Key_MediaPrevious));
+  CHECK(next->shortcut() == QKeySequence(Qt::Key_MediaNext));
+  CHECK(!next->autoRepeat() && !prev->autoRepeat());
+#endif
+  const auto tile = [&window] { return require_hotkey_action(window, QStringLiteral("window.tile_two_vertical")); };
+  CHECK(!tile()->isEnabled());
+  window.add_document_session(make_float_test_document(Qt::blue), QStringLiteral("Destination"));
+  auto* target = Access::canvas(window);
+  CHECK(tile()->isEnabled());
+  tile()->trigger();
+  QApplication::processEvents();
+  CHECK(target == Access::canvas(window));
+  CHECK(source->isVisible() && target->isVisible());
+  auto click = [](auto* canvas) {
+    const auto center = canvas->widget_position_for_document_point(QPoint(32, 24));
+    send_mouse(*canvas, QEvent::MouseButtonPress, center, Qt::LeftButton, Qt::LeftButton);
+    send_mouse(*canvas, QEvent::MouseButtonRelease, center, Qt::LeftButton, Qt::NoButton);
+    QApplication::processEvents();
+  };
+  QDialog dialog(&window);
+  dialog.setProperty("pickerCanvas", QVariant::fromValue(static_cast<QObject*>(target)));
+  patchy::ui::PatchyColorPicker picker(Qt::blue, &dialog);
+  QColor applied = Qt::blue;
+  QObject::connect(&dialog, &QDialog::accepted, [&] { applied = picker.currentColor(); });
+  for (int attempt = 0; attempt < 2; ++attempt) {
+    picker.setCurrentColor(Qt::blue);
+    dialog.show();
+    QApplication::processEvents();
+    CHECK(patchy::ui::canvas_color_picker_active(*source));
+    CHECK(source->cursor().shape() == patchy::ui::eyedropper_cursor().shape());
+    const auto mapped = source->widget_position_for_document_point(QPoint(32, 24));
+    CHECK(source->rect().contains(mapped));
+    CHECK(source->automatic_selection_source(true, nullptr).pixelColor(32,24).rgb() == QColor(Qt::red).rgb());
+    click(source);
+    CHECK(target == Access::canvas(window));
+    CHECK(picker.currentColor().rgb() == QColor(Qt::red).rgb());
+    if (attempt == 0) dialog.reject();
+    else dialog.accept();
+    QApplication::processEvents();
+    CHECK(!patchy::ui::canvas_color_picker_active(*source));
+    CHECK(applied.rgb() == QColor(attempt ? Qt::red : Qt::blue).rgb());
+  }
+  require_action_by_text(window, QStringLiteral("Type"))->trigger();
+  click(source);
+  CHECK(Access::canvas(window) == source);
+  CHECK(!source->findChild<QTextEdit*>(QStringLiteral("inlineTextEditor")));
+  require_action(window, "fileCloseAction")->trigger();
+  flush_deferred_deletes();
+  CHECK(Access::canvas(window) == target);
+  CHECK(!Access::active_session_is_floated(window));
+  CHECK(!window.findChild<QWidget*>(QStringLiteral("documentTilePage")));
+  CHECK(!tile()->isEnabled());
+  click(target);
+  CHECK(target->findChild<QTextEdit*>(QStringLiteral("inlineTextEditor")));
 }
 
 void ui_window_float_all_tile_and_cascade() {
@@ -1629,6 +1696,7 @@ std::vector<patchy::test::TestCase> float_window_tests() {
        ui_document_tab_looks_inactive_while_float_holds_the_active_document},
       {"ui_window_menu_lists_open_documents", ui_window_menu_lists_open_documents},
       {"ui_layer_drag_to_float_canvas_centers_at_drop_point", ui_layer_drag_to_float_canvas_centers_at_drop_point},
+      {"ui_tile_picker_keeps_target_and_type_activation", ui_tile_picker_keeps_target_and_type_activation},
       {"ui_window_float_all_tile_and_cascade", ui_window_float_all_tile_and_cascade},
       {"ui_one_step_document_drop_replaces_and_swaps_tile_slots",
        ui_one_step_document_drop_replaces_and_swaps_tile_slots},

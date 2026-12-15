@@ -5451,7 +5451,7 @@ void MainWindow::show_layer_context_menu(QPoint position) {
       }
     }
   }
-  for (auto* action : {layer_convert_smart_object_action_, layer_smart_object_via_copy_action_, layer_smart_object_to_layers_action_}) {
+  for (auto* action : {layer_convert_smart_object_action_, layer_convert_expanded_text_action_, layer_smart_object_via_copy_action_, layer_smart_object_to_layers_action_}) {
     if (action && action->isEnabled()) menu.addAction(action);
   }
   QAction* edit_adjustment_action = nullptr;
@@ -5649,7 +5649,7 @@ void MainWindow::show_layer_context_menu(QPoint position) {
     refresh_smart_object_action_states();
     auto* smart_objects_menu = menu.addMenu(tr("Smart Objects"));
     smart_objects_menu->setObjectName(QStringLiteral("layerContextSmartObjectsMenu"));
-    for (auto* action : {layer_convert_smart_object_action_, layer_smart_object_via_copy_action_,
+    for (auto* action : {layer_convert_smart_object_action_, layer_convert_expanded_text_action_, layer_smart_object_via_copy_action_,
                          layer_smart_object_to_layers_action_, layer_smart_object_edit_action_,
                          layer_smart_object_replace_action_, layer_smart_object_update_action_,
                          layer_smart_object_relink_action_, layer_smart_object_embed_action_,
@@ -6540,8 +6540,8 @@ void MainWindow::refresh_smart_object_action_states() {
       action->setEnabled(enabled);
     }
   };
-  const std::array<QAction*, 10> actions{
-      layer_convert_smart_object_action_, layer_smart_object_edit_action_,
+  const std::array<QAction*, 11> actions{
+      layer_convert_smart_object_action_, layer_convert_expanded_text_action_, layer_smart_object_edit_action_,
       layer_smart_object_replace_action_, layer_smart_object_update_action_,
       layer_smart_object_relink_action_,  layer_smart_object_embed_action_,
       layer_smart_object_export_action_,  layer_smart_object_via_copy_action_,
@@ -6571,6 +6571,8 @@ void MainWindow::refresh_smart_object_action_states() {
         return layer != nullptr && !layer_id_locks_image_pixels(id) && layer_can_rasterize(*layer);
       });
   set_enabled(layer_convert_smart_object_action_, !ids.empty());
+  const auto* text_target = ids.size() == 1 ? std::as_const(document()).find_layer(ids.front()) : nullptr;
+  set_enabled(layer_convert_expanded_text_action_, text_target && layer_is_text(*text_target));
   // Linked (external) smart objects open their file from disk.
   set_enabled(layer_smart_object_edit_action_, editable || is_external);
   set_enabled(layer_smart_object_replace_action_, editable);

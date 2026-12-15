@@ -173,4 +173,18 @@
     if (!rows.length) return false;
     return selectTrack(now < 0 ? 0 : (now + step + rows.length) % rows.length, true);
   };
+  // WebKit routes keyboard and headset transport controls to the active
+  // media session even when the embedded player does not have keyboard focus.
+  if (navigator.mediaSession) {
+    for (const [action, step] of [['previoustrack', -1], ['nexttrack', 1]]) {
+      try {
+        navigator.mediaSession.setActionHandler(action, () => {
+          if (!window.patchyRadioStep(step)) {
+            const button = step > 0 ? 'next' : 'prev';
+            document.querySelector('#player [data-action=' + button + ']')?.click();
+          }
+        });
+      } catch { /* Older engines may support only play and pause. */ }
+    }
+  }
 })();

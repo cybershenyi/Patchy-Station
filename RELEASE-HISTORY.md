@@ -3,6 +3,28 @@
 Older Patchy release notes are collected here. The most recent release
 remains in [README.md](https://github.com/SethRobinson/Patchy#whats-new).
 
+## 1.54.91.001 - December 15, 2026
+
+#### Mac 测试版
+
+- 多选透视角点重合的智能对象，按 ⌘T 可沿用原来的四角，同步调整透视。
+- 拾色器打开后在画布上显示吸管，可跨文档取色，确认后应用到原文档。
+- 文字工具首次点击另一文档的画布只切换文档，避免误建文字层。
+- 双联、三联的水平和垂直排列可分别设置快捷键。只剩一个文档时自动退出平铺。
+- 复制通道后单独显示新副本，并点亮对应的眼睛。
+- 在线音乐支持上一曲、下一曲媒体键，也可单独设置切歌快捷键。
+- 右键单个文字图层，选择「转换为智能对象并扩大画布」，四周自动留出透明空间，方便拖动透视角点。可单独分配快捷键。
+
+#### Mac test build
+
+- Select Smart Objects with matching perspective corners and press ⌘T to adjust their existing perspective together.
+- Show the eyedropper over canvases when the picker opens. Sample another document and apply the color to the original target.
+- With the Type tool, a click into another document activates it without adding text.
+- Assign shortcuts to two- and three-document horizontal and vertical layouts. Exit tiled view when one document remains.
+- Show a duplicated channel by itself with its visibility eye on.
+- Use previous and next media keys or assign custom shortcuts to change tracks in Online Music.
+- Right-click a text layer and choose Convert to Smart Object and Expand Canvas for more room around perspective handles. You can assign a shortcut.
+
 ## 1.54.90 - December 15, 2026
 
 #### 正式版

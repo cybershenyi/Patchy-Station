@@ -241,7 +241,7 @@ void ui_channels_panel_targets_and_alpha_edits() {
     send_mouse(*channels->viewport(), QEvent::MouseButtonRelease, eye, Qt::LeftButton, Qt::NoButton);
     QApplication::processEvents();
   };
-  CHECK(panel->row_eye(4) == std::optional<bool>(false));
+  CHECK(panel->row_eye(4) == std::optional<bool>(true));
   // Shown alone, a saved channel hides the color channels.
   CHECK(panel->row_eye(0) == std::optional<bool>(false));
   CHECK(panel->row_eye(1) == std::optional<bool>(false));
@@ -254,7 +254,7 @@ void ui_channels_panel_targets_and_alpha_edits() {
   CHECK(overlay_preview.blue() < 170);
   click_saved_eye();
   CHECK(canvas->mask_display_mode() == patchy::ui::CanvasWidget::MaskDisplayMode::Grayscale);
-  CHECK(panel->row_eye(4) == std::optional<bool>(false));
+  CHECK(panel->row_eye(4) == std::optional<bool>(true));
   // A color eye while the saved channel shows alone: the colors come back under it, and
   // it stays selected, now as an overlay.
   {
@@ -324,6 +324,40 @@ void ui_channels_panel_targets_and_alpha_edits() {
   CHECK(*static_cast<const patchy::Document&>(active_document).find_channel(alpha_id)->pixels().pixel(12, 12) == 0);
   CHECK(chip->isVisible());
   CHECK(chip->text().contains(QStringLiteral("Alpha A")));
+}
+
+void ui_duplicated_channel_is_solo() {
+  patchy::ui::MainWindow window;
+  show_window(window);
+  auto* canvas = require_canvas(window);
+  auto* panel = window.findChild<patchy::ui::ChannelPanel*>(QStringLiteral("channelPanel"));
+  auto* channels = window.findChild<QListWidget*>(QStringLiteral("channelList"));
+  CHECK(panel && channels);
+  CHECK(channels->count() == 4);
+  channels->setCurrentRow(1);
+  require_action(window, "channelDuplicateAction")->trigger();
+  QApplication::processEvents();
+  CHECK(channels->currentRow() == 4);
+  CHECK(canvas->mask_display_mode() == patchy::ui::CanvasWidget::MaskDisplayMode::Grayscale);
+  for (int row = 0; row < channels->count(); ++row) {
+    CHECK(panel->row_eye(row) == std::optional<bool>(row == 4));
+  }
+  ColorSchemeRestorer restore_scheme;
+  patchy::ui::MainWindowTestAccess::show_panel(window, QStringLiteral("channelsDock"));
+  for (const auto scheme : {patchy::ui::ColorSchemePreference::Light, patchy::ui::ColorSchemePreference::Dark}) {
+    ColorSchemeRestorer::apply(scheme);
+    QApplication::processEvents();
+    CHECK(panel->row_eye(4).value());
+    const auto name = scheme == patchy::ui::ColorSchemePreference::Light ? "solo_light" : "solo_dark";
+    channels->setMinimumHeight(320);
+    QApplication::processEvents();
+    channels->scrollToTop();
+    save_image_artifact(name, channels->grab().toImage());
+  }
+  channels->setCurrentRow(0);
+  QApplication::processEvents();
+  CHECK(panel->row_eye(0).value());
+  CHECK(!panel->row_eye(4).value());
 }
 
 void ui_channel_invert_preserves_native_coverage() {
@@ -1733,6 +1767,7 @@ void ui_channel_rows_become_new_layers() {
 
 std::vector<patchy::test::TestCase> channels_panel_tests() {
   return {
+      {"ui_duplicated_channel_is_solo", ui_duplicated_channel_is_solo},
       {"ui_channels_panel_targets_and_alpha_edits", ui_channels_panel_targets_and_alpha_edits},
       {"ui_channel_invert_preserves_native_coverage", ui_channel_invert_preserves_native_coverage},
       {"ui_channel_ctrl_click_context_menu_and_compact_actions",
