@@ -39,10 +39,6 @@ You can also check how much space the scratch disk is using and how much is free
 
 The cumulative update adds effect and Smart Filter reordering and actions, OneStep pane assignment, shared typography spacing controls, and local editing history. See the release notes above for details.
 
-## Install
-
-On Apple silicon, open the DMG and drag Patchy Super into Applications. On 64-bit Windows, extract the entire ZIP before running patchy.exe. The Mac build is locally signed.
-
 The Properties panel brings together fills, strokes, corner radii and typography, drawing on Figma’s Inspect and Properties panels.
 
 ## Quick export
