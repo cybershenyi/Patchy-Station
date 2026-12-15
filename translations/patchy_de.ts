@@ -27370,6 +27370,10 @@ Die eigene Ansicht-Einstellung jedes Elements gilt weiterhin.</translation>
         <translation>Stark</translation>
     </message>
     <message>
+        <source>Strong Plus</source>
+        <translation>Stark Plus</translation>
+    </message>
+    <message>
         <source>Smooth</source>
         <translation>Abgerundet</translation>
     </message>

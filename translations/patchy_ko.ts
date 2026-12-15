@@ -27663,6 +27663,10 @@ Each item&apos;s own View setting still applies.</source>
         <translation>강하게</translation>
     </message>
     <message>
+        <source>Strong Plus</source>
+        <translation>강하게 Plus</translation>
+    </message>
+    <message>
         <source>Smooth</source>
         <translation>매끄럽게</translation>
     </message>

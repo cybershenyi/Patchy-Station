@@ -1,7 +1,40 @@
 # Release History
 
-Older Patchy release notes are collected here. The most recent release
-remains in [README.md](https://github.com/SethRobinson/Patchy#whats-new).
+[Patchy Super releases](https://github.com/cybershenyi/Patchy-Super/releases)
+
+## 1.54.91 - December 16, 2026
+
+#### 可编辑文字与智能滤镜
+
+- **文字直接拉透视**。选中单个文字层，按 ⌘T 或 Ctrl+T，再按住 ⌘ 或 Ctrl 拖动角点。改字后保留透视，再次变换可沿用原来的四角。多选四角重合的文字层，还能同步调整透视。
+- **自定义文字变换范围**。右键文字层，选择「调整文字变换范围」，拖动橙色虚线框并回车，文字不动。再拖新框的角点调整透视，可随时恢复默认范围。
+- **文字直接加智能滤镜**。8 位 RGB 文字层可叠加波纹、模糊等滤镜，无需转成智能对象。用 Patchy Super 重开 PSD 后仍可改字和调参数。
+- **转回文字保留滤镜**。由单个文字层创建的智能对象转回图层时，支持的滤镜随文字保留，包括参数、顺序、开关和共享蒙版。
+- **复制滤镜与图层**。按住 Option 或 Alt 拖动单条滤镜或整组标题，可把效果复制到文字层。修复带滤镜的文字和父组无法复制的问题。
+- **浑厚 Plus**。在字符面板或文字菜单中选择「浑厚 Plus」，比「浑厚」更粗。常用行距最多显示两位小数。
+
+#### 其他改进
+
+- 滤镜菜单底部新增波纹、中间值、动感模糊、扩散和方向抖动，原分类入口保留。
+
+- 文字转智能对象时可选择扩大透明画布。多选角点重合的智能对象，可同步调整原有透视。调整文档尺寸时保留支持的智能滤镜和蒙版。
+- 拾色器支持跨文档取色。文字工具首次点击另一文档时只切换画布。关闭至单个文档自动退出平铺。
+- 双联、三联排列可分配快捷键。复制通道后单独显示副本。在线音乐支持上一曲和下一曲快捷键。
+
+
+#### Editable type and Smart Filters
+
+- Adjust a single type layer’s perspective with Command/Ctrl + T, then hold Command/Ctrl and drag a corner. Right-click a type layer and choose Edit Type Transform Frame to position the orange frame without moving the text. Press Enter to use it for perspective edits. Select type layers with matching corners to adjust their perspective together.
+- Stack supported Smart Filters on 8-bit RGB text. Reopen the PSD in Patchy Super to change text and filter settings.
+- Convert a single-type Smart Object back to layers with supported filters, order, settings, visibility and the shared mask intact.
+- Option/Alt-drag a filter or stack title onto type. Duplicate filtered text and its parent group independently.
+- Right-click a type layer and choose Edit Type Transform Frame to position the orange frame without moving the text. Press Enter to use it for perspective edits. Select type layers with matching corners to adjust their perspective together. Choose Strong Plus for heavier text edges. Common leading values now show up to two decimal places.
+
+#### Other changes
+
+- Expand the canvas when converting type to a Smart Object. Transform matching Smart Object corners together. Keep supported filters and masks when resizing.
+- Sample colors across documents. The first Type tool click on another canvas activates it. Tiling ends when one document remains.
+- Assign shortcuts for two- and three-document layouts and music navigation. View duplicated channels in isolation.
 
 ## 1.54.91.003 - December 16, 2026
 

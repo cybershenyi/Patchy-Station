@@ -27837,6 +27837,10 @@ Each item&apos;s own View setting still applies.</source>
         <translation>Сильный</translation>
     </message>
     <message>
+        <source>Strong Plus</source>
+        <translation>Сильный Plus</translation>
+    </message>
+    <message>
         <source>Smooth</source>
         <translation>Гладкий</translation>
     </message>

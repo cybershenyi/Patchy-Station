@@ -25913,6 +25913,10 @@ Each item&apos;s own View setting still applies.</source>
         <translation>חזק</translation>
     </message>
     <message>
+        <source>Strong Plus</source>
+        <translation>חזק Plus</translation>
+    </message>
+    <message>
         <source>Smooth</source>
         <translation>חלק</translation>
     </message>

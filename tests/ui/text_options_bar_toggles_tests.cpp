@@ -1,3 +1,4 @@
+#include "core/type_strong_plus.hpp"
 // GitHub issue 673: the Type tool's options bar has Bold, Italic and Underline (the Character
 // panel's faux bold, faux italic and underline), a Justify toggle on top of L / C / R, and an
 // RTL toggle; its Smoothing list moved to the Character panel and Type > Anti-Alias.
@@ -302,38 +303,23 @@ void ui_text_anti_alias_default_survives_without_the_bar_list() {
   }
   CHECK(editor->property("patchy.documentTextAntiAlias").toInt() == patchy::kTextAntiAliasSharp);
 
-  // The Character panel shows it and changes it for the live text and the saved default.
-  bool drove = false;
-  QTimer::singleShot(0, guarded([&] {
-    auto* dialog = window.findChild<QDialog*>(QStringLiteral("textCharacterDialog"));
-    CHECK(dialog != nullptr);
-    if (dialog == nullptr) {
-      return;
-    }
-    auto* list = dialog->findChild<QComboBox*>(QStringLiteral("textCharacterAntiAliasCombo"));
-    CHECK(list != nullptr);
-    if (list != nullptr) {
-      CHECK(list->count() == 7);
-      CHECK(list->currentData().toInt() == patchy::kTextAntiAliasSharp);
-      save_widget_artifact("issue_673_character_panel", *dialog);
-      const auto crisp = list->findData(patchy::kTextAntiAliasCrisp);
-      list->setCurrentIndex(crisp);
-      emit list->activated(crisp);
-      QApplication::processEvents();
-      CHECK(editor->property("patchy.documentTextAntiAlias").toInt() == patchy::kTextAntiAliasCrisp);
-      // Type > Anti-Alias moves the panel's list too.
-      choose_text_anti_alias(window, patchy::kTextAntiAliasStrong);
-      CHECK(list->currentData().toInt() == patchy::kTextAntiAliasStrong);
-      drove = true;
-    }
-    dialog->reject();
-  }));
-  bar_button(window, "textCharacterButton")->click();
+  // Patchy Super hosts Character in a persistent dock.
+  auto* list = window.findChild<QComboBox*>(QStringLiteral("textCharacterAntiAliasCombo"));
+  CHECK(list != nullptr);
+  CHECK(list->count() == 9);
+  CHECK(list->currentData().toInt() == patchy::kTextAntiAliasSharp);
+  const auto crisp = list->findData(patchy::kTextAntiAliasCrisp);
+  list->setCurrentIndex(crisp);
+  emit list->activated(crisp);
   QApplication::processEvents();
-  CHECK(drove);
-  CHECK(editor->property("patchy.documentTextAntiAlias").toInt() == patchy::kTextAntiAliasStrong);
+  CHECK(editor->property("patchy.documentTextAntiAlias").toInt() == patchy::kTextAntiAliasCrisp);
+  choose_text_anti_alias(window, patchy::kTextAntiAliasStrong);
+  CHECK(list->currentData().toInt() == patchy::kTextAntiAliasStrong);
+  choose_text_anti_alias(window, patchy::kTextAntiAliasStrongPlus);
+  CHECK(list->currentData().toInt() == patchy::kTextAntiAliasStrongPlus);
+  CHECK(editor->property("patchy.documentTextAntiAlias").toInt() == patchy::kTextAntiAliasStrongPlus);
   CHECK(patchy::ui::app_settings().value(QStringLiteral("tools/textSmoothing")).toInt() ==
-        patchy::kTextAntiAliasStrong);
+        patchy::kTextAntiAliasStrongPlus);
 }
 
 }  // namespace

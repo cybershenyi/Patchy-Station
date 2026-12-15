@@ -2,7 +2,7 @@
 
 <img src="packaging/branding/patchy-pro.png" alt="Patchy Super" width="112" align="right">
 
-[中文](README.md) · [Downloads](https://github.com/cybershenyi/Patchy-Super/releases) · [1.54.90 release notes](docs/releases/studio-v1.54.90-en.md)
+[中文](README.md) · [Downloads](https://github.com/cybershenyi/Patchy-Super/releases) · [1.54.91 release notes](docs/releases/studio-v1.54.91-en.md)
 
 **Patchy Super is an open-source PSD editor for macOS and Windows. I maintain it independently as a fork of Seth A. Robinson’s Patchy.**
 
@@ -19,13 +19,13 @@ That's just a handful of them. After working on tens of thousands of PSDs, I rem
 
 Thanks to the open-source community. And to Luo Yonghao's underpants.
 
-## Editable perspective type · Mac test build 1.54.91.002
+## Editable perspective type
 
 Fit a title to a tilted sign. Select a single type layer, press `⌘T`, hold `⌘` and drag the corners. Press Return. The layer keeps its **T** icon, so you can rewrite the title or press `⌘T` again to refine the same corners.
 
 In 8-bit RGB documents, stack Ripple and Gaussian Blur directly on the text. Change the wording and the effects follow. Save the PSD and reopen it in Patchy Super to edit the text, perspective and filter settings again.
 
-You can also resize the image or extend the canvas while keeping supported Smart Filters and masks editable.
+Right-click a type layer and choose Edit Type Transform Frame to position the orange frame without moving the text. Press Enter to use it for perspective edits. Select type layers with matching corners to adjust their perspective together. Choose Strong Plus for heavier type edges. Convert a single-type Smart Object back to layers to keep supported filters editable. You can also resize the image or extend the canvas while keeping supported Smart Filters and masks editable.
 
 ## 🏠 Welcome screen
 

@@ -1,3 +1,4 @@
+#include "core/type_strong_plus.hpp"
 #include "ui/text_render.hpp"
 #include "ui/image_document_io.hpp"
 #include "ui/text_font_service.hpp"
@@ -597,6 +598,8 @@ TextRenderPlan build_text_render_plan(const TextToolSettings& settings, QColor c
   const double layout_scale =
       fold_scale * (std::isfinite(layout_scale_in) && layout_scale_in > 0.01 ? layout_scale_in : 1.0);
   TextRenderPlan result;
+  const double strong_width = settings.anti_alias == kTextAntiAliasStrongPlus
+                                  ? 0.65 : settings.anti_alias == kTextAntiAliasStrong ? kStrongAntiAliasStrokePixels : 0.0;
   result.windows_mono = settings.anti_alias == kTextAntiAliasWindowsMono;
   result.area = settings.area.has_value();
   result.path = on_path;
@@ -635,7 +638,7 @@ TextRenderPlan build_text_render_plan(const TextToolSettings& settings, QColor c
     if (result.path_plan.valid) {
       line_render_items.push_back(result.path_plan.line);
     }
-    const auto strong_pen = settings.anti_alias == kTextAntiAliasStrong ? kStrongAntiAliasStrokePixels : 0.0;
+    const auto strong_pen = strong_width;
     const auto ink = path_text_ink_rect(document, result.path_plan, strong_pen);
     const auto start = result.path_plan.map(QPointF(0.0, 0.0));
     local_rect = ink.isEmpty() ? QRectF(std::floor(start.x()), std::floor(start.y()), 1.0, 1.0)
@@ -731,7 +734,7 @@ TextRenderPlan build_text_render_plan(const TextToolSettings& settings, QColor c
     local_rect = QRectF(0.0, 0.0, std::max<qreal>(1.0, std::ceil(size.width()) + 2.0),
                         std::max<qreal>(1.0, std::ceil(size.height()) + 2.0));
     grow_point_text_rect_to_glyph_ink(local_rect, document_glyph_ink_rect(document));
-    if (!settings.vertical && (document_needs_line_items(document) || settings.anti_alias == kTextAntiAliasStrong ||
+    if (!settings.vertical && (document_needs_line_items(document) || strong_width > 0 ||
                                settings.anti_alias == kTextAntiAliasWindowsMono)) {
       // drawContents cannot place bars or featured glyphs, nor stroke Strong's outlines; the same
       // lines, drawn one by one, can.
@@ -801,12 +804,12 @@ TextRenderPlan build_text_render_plan(const TextToolSettings& settings, QColor c
   result.document_transform = document_transform;
   result.has_document_transform = !document_transform.isIdentity();
   result.faux_italic_render = faux_italic_render;
-  if (settings.anti_alias == kTextAntiAliasStrong) {
+  if (strong_width > 0) {
     // The pen is measured in document pixels, so it shrinks by the transform's area scale (a
     // 2x scaled layer strokes 0.125 local units, which the matrix draws 0.25 px wide).
     const auto area_scale = std::sqrt(std::abs(document_transform.determinant()));
     result.strong_stroke =
-        kStrongAntiAliasStrokePixels / (std::isfinite(area_scale) && area_scale > 1e-6 ? area_scale : 1.0);
+        strong_width / (std::isfinite(area_scale) && area_scale > 1e-6 ? area_scale : 1.0);
   }
   return result;
 }

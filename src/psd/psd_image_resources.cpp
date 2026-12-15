@@ -1,3 +1,4 @@
+#include "core/type_strong_plus.hpp"
 #include "psd/psd_type_filters.hpp"
 #include "core/document_depth.hpp"
 #include <map>
@@ -1067,7 +1068,9 @@ std::optional<Document> prepare_compound_vector_psd(const Document& document) {
           recognized_text_group_value(layer).has_value() ||
           custom_layer_label_rgb(layer).has_value() ||
           (layer_is_text(layer) && (layer.smart_filter_stack() || layer.metadata().contains("ptxt"))) ||
-          layer.metadata().contains("pcmp") ||
+          layer.metadata().contains("pcmp") || layer.metadata().contains("pfrm") ||
+          (layer_is_text(layer) && layer.metadata().contains(kLayerMetadataTextAntiAlias) &&
+           layer.metadata().at(kLayerMetadataTextAntiAlias) == std::to_string(kTextAntiAliasStrongPlus)) ||
           layer.metadata().contains("pbox") || layer.metadata().contains("paut") ||
           layer.metadata().contains(kLayerMetadataTextAutoHeight) ||
           layer.metadata().contains(kTextLayerCustomName) || has_windows_mono_text(layer)) {
@@ -1878,13 +1881,20 @@ std::vector<std::uint8_t> image_resources_for_document(const Document& document,
             design.write_bytes(std::span(reinterpret_cast<const uint8_t*>(it->second.data()), it->second.size()));
           }
         }
-        for (const char *key : {"paut", "pcmp", "ptxt"}) {
+        if (const auto aa = layer.metadata().find(kLayerMetadataTextAntiAlias);
+            layer_is_text(layer) && aa != layer.metadata().end() && aa->second == std::to_string(kTextAntiAliasStrongPlus)) {
+          design.write_u32(*id);
+          design.write_u8(5);
+          design.write_u16(1);
+          design.write_u8(1);
+        }
+        for (const char *key : {"paut", "pcmp", "ptxt", "pfrm"}) {
           const auto it = layer.metadata().find(key);
           if (it == layer.metadata().end() || it->second.empty() ||
               it->second.size() > 8192)
             continue;
           design.write_u32(*id);
-          design.write_u8(key[1] == 'a' ? 1 : key[1] == 'c' ? 2 : 3);
+          design.write_u8(key[1] == 'a' ? 1 : key[1] == 'c' ? 2 : key[1] == 'f' ? 6 : 3);
           design.write_u16(it->second.size());
           design.write_bytes(
               std::span(reinterpret_cast<const uint8_t *>(it->second.data()),

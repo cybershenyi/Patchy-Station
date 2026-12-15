@@ -3040,7 +3040,9 @@ void MainWindow::build_menu_bar_actions(ActionBuildContext& ctx) {
 
   // Share the submenu actions, including shortcuts, translation and enabled state.
   filter_menu->addSeparator();
-  for (const auto* id : {"patchy.filters.gaussian_blur", "patchy.filters.add_noise", "patchy.filters.unsharp_mask"}) {
+  for (const auto* id : {"patchy.filters.gaussian_blur", "patchy.filters.add_noise", "patchy.filters.unsharp_mask",
+                         "patchy.filters.ripple", "patchy.filters.median", "patchy.filters.motion_blur",
+                         "patchy.filters.diffuse", "patchy.filters.directional_jitter"}) {
     if (auto* action = filter_menu->findChild<QAction*>(filter_action_object_name(QString::fromLatin1(id))))
       filter_menu->addAction(action);
   }

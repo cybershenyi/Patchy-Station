@@ -739,7 +739,7 @@ void ui_type_menu_rows_and_enabled_states() {
   CHECK(type_tool != nullptr && !menu->actions().contains(type_tool));
   CHECK(type_tool != nullptr && type_tool->shortcut() == QKeySequence(Qt::Key_T));
   const std::vector<std::pair<const char*, int>> submenus{{"typeAlignmentMenu", 7}, {"typeDirectionMenu", 3},
-                                                          {"typeOrientationMenu", 2}, {"typeAntiAliasMenu", 7},
+                                                          {"typeOrientationMenu", 2}, {"typeAntiAliasMenu", 9},
                                                           {"typeOpenTypeMenu", 8}};
   for (const auto& [name, count] : submenus) {
     auto* submenu = window.findChild<QMenu*>(QLatin1String(name));

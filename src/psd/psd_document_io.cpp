@@ -1,3 +1,4 @@
+#include "core/type_strong_plus.hpp"
 #include "psd/psd_type_filters.hpp"
 #include "core/vector_compound.hpp"
 #include "core/vector_live_shapes.hpp"
@@ -2312,7 +2313,7 @@ Document read_document(std::span<const std::uint8_t> bytes, ReadOptions options)
         const auto id = reader.read_u32();
         const auto kind = reader.read_u8();
         const auto size = reader.read_u16();
-        if (size > 8192 || size > reader.remaining() || kind < 1 || kind > 4) {
+        if (size > 8192 || size > reader.remaining() || kind < 1 || kind > 6) {
           entries.clear();
           break;
         }
@@ -2322,16 +2323,20 @@ Document read_document(std::span<const std::uint8_t> bytes, ReadOptions options)
       const auto restore = [&](auto &self, std::vector<Layer> &layers) -> void {
         for (auto &l : layers) {
           if (auto id = photoshop_layer_id(l))
-            for (uint8_t kind : {1, 2, 3, 4}) {
+            for (uint8_t kind : {1, 2, 3, 4, 5, 6}) {
               auto entry = entries.find({*id, kind});
               if (entry == entries.end()) continue;
-              if (kind == 4) {
+              if (kind == 5) {
+                if (layer_is_text(l) && entry->second == "\x01") {
+                  l.metadata()[kLayerMetadataTextAntiAlias] = std::to_string(kTextAntiAliasStrongPlus);
+                }
+              } else if (kind == 4) {
                 if (layer_is_text(l) && parse_layer_affine_transform(entry->second)) {
                   l.metadata()[kLayerMetadataTextTransform] = entry->second;
                   l.metadata().erase(kLayerMetadataPsdTextTransform);
                 }
               } else {
-                l.metadata()[kind == 1 ? "paut" : kind == 2 ? "pcmp" : "ptxt"] = entry->second;
+                l.metadata()[kind == 1 ? "paut" : kind == 2 ? "pcmp" : kind == 6 ? "pfrm" : "ptxt"] = entry->second;
               }
             }
           self(self, l.children());

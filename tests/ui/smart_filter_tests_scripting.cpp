@@ -1,3 +1,4 @@
+#include "ui/filter_workflows.hpp"
 // Smart Filters from scripts (layer.smartFilters, addSmartFilter, setSmartFilter,
 // moveSmartFilter, removeSmartFilter, clearSmartFilters, smartFiltersVisible, and
 // applyFilter on a Smart Object; docs/scripting.md). Each script run is one undo step
@@ -6,6 +7,7 @@
 // smart_filter_tests parts so the earlier registration order is unchanged.
 
 #include "core/document.hpp"
+#include "core/type_strong_plus.hpp"
 #include "core/smart_filter.hpp"
 #include "core/smart_object.hpp"
 #include "psd/psd_document_io.hpp"
@@ -16,6 +18,9 @@
 #include "ui_test_groups.hpp"
 #include "ui_test_support.hpp"
 #include <QApplication>
+#include <QAction>
+#include <QMenu>
+#include <QStatusBar>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -289,6 +294,92 @@ void ui_smart_filter_script_apply_filter_adds_a_smart_filter_and_refusals_throw(
   CHECK(messages_contain(plain, QStringLiteral("smartFilters needs a Smart Object layer")));
 }
 
+void ui_common_filter_menu_shortcuts() {
+  patchy::ui::MainWindow window;
+  show_window(window);
+  auto* menu = window.findChild<QMenu*>(QStringLiteral("filterMenu"));
+  CHECK(menu != nullptr);
+  int previous = -1;
+  for (const auto* id : {"unsharp_mask", "ripple", "median", "motion_blur", "diffuse", "directional_jitter"}) {
+    const auto name = patchy::ui::filter_action_object_name(QStringLiteral("patchy.filters.") + QString::fromLatin1(id));
+    auto* action = menu->findChild<QAction*>(name);
+    CHECK(action != nullptr);
+    const int position = menu->actions().indexOf(action);
+    CHECK(position > previous);
+    const auto actions = menu->actions();
+    CHECK(std::any_of(actions.begin(), actions.end(), [action](const QAction* item) {
+      return item->menu() && item->menu()->actions().contains(action);
+    }));
+    previous = position;
+  }
+}
+
+void ui_strong_plus_weight_and_psd() {
+  patchy::ui::MainWindow window;
+  show_window(window);
+  CHECK(run_script(window, QStringLiteral("app.activeDocument.addTextLayer('Summer',{size:32,x:50,y:90});")).ok);
+  const auto ink = [&](const char* action) {
+    require_action(window, action)->trigger();
+    QApplication::processEvents();
+    const auto data = active_layer(window).pixels().data();
+    std::uint64_t sum = 0;
+    for (std::size_t i = 3; i < data.size(); i += 4) sum += data[i];
+    return sum;
+  };
+  const auto strong = ink("typeAntiAliasStrongAction");
+  CHECK(strong > 0);
+  CHECK(ink("typeAntiAliasStrongPlusAction") > strong);
+  const auto bytes = patchy::psd::DocumentIo::write_layered_rgb8(patchy::ui::MainWindowTestAccess::document(window));
+  const auto doc = patchy::psd::DocumentIo::read(bytes);
+  for (const auto& layer : doc.layers()) {
+    if (!patchy::layer_is_text(layer)) continue;
+    CHECK(layer.metadata().at(patchy::kLayerMetadataTextAntiAlias) == std::to_string(patchy::kTextAntiAliasStrongPlus));
+    return;
+  }
+  CHECK(false);
+}
+
+void ui_type_unwrap_smart_filters() {
+  patchy::ui::MainWindow window;
+  show_window(window);
+  CHECK(run_script(window, QStringLiteral("app.activeDocument.addTextLayer('Summer',{size:32,x:50,y:90});")).ok);
+  require_action(window, "layerConvertSmartObjectAction")->trigger();
+  QApplication::processEvents();
+  const auto setup = run_script(window, QStringLiteral(R"JS(
+    var l = app.activeDocument.activeLayer;
+    l.addSmartFilter('patchy.filters.gaussian_blur', {radius: 2});
+    l.addSmartFilter('patchy.filters.motion_blur', {angle: 30, distance: 7});
+    l.addSmartFilter('patchy.filters.ripple', {amount:30});
+    l.addSmartFilter('patchy.filters.directional_jitter', {});
+    l.setSmartFilter(1,{visible:false});
+  )JS"));
+  if (!setup.ok) qWarning() << setup.messages;
+  CHECK(setup.ok);
+  const auto before = active_stack(window);
+  auto* menu = window.findChild<QMenu*>(QStringLiteral("layerSmartObjectsMenu"));
+  CHECK(menu);
+  emit menu->aboutToShow();
+  auto* convert = require_action(window, "layerSmartObjectToLayersAction");
+  CHECK(convert->isEnabled());
+  convert->trigger();
+  QApplication::processEvents();
+  const auto& folder = active_layer(window);
+  if (folder.children().empty()) qWarning() << window.statusBar()->currentMessage();
+  CHECK(folder.children().size() == 1);
+  if (folder.children().empty()) return;
+  const auto& child = folder.children().front();
+  CHECK(patchy::layer_is_text(child));
+  const auto* stack = child.smart_filter_stack();
+  CHECK(stack && stack->entries.size() == 4);
+  if (!stack || stack->entries.size() != 4) return;
+  CHECK(!stack->entries[1].enabled);
+  CHECK(stack->mask.bounds == before.mask.bounds);
+  patchy::ui::MainWindowTestAccess::select_layers(window, {child.id()}, child.id());
+  CHECK(run_script(window, QStringLiteral(
+      "var t=app.activeDocument.activeLayer; t.text='Winter';"
+      "if (!t.isText || t.smartFilters.length!==4 || t.smartFilters[0].params.radius!==2) throw new Error('lost stack');")).ok);
+}
+
 void ui_type_perspective_filter_round_trip() {
   patchy::ui::MainWindow window;
   show_window(window);
@@ -411,6 +502,9 @@ void ui_smart_filter_script_stack_survives_a_psd_round_trip() {
 
 std::vector<patchy::test::TestCase> smart_filter_tests_scripting() {
   return {
+      {"ui_common_filter_menu_shortcuts", ui_common_filter_menu_shortcuts},
+      {"ui_strong_plus_weight_and_psd", ui_strong_plus_weight_and_psd},
+      {"ui_type_unwrap_smart_filters", ui_type_unwrap_smart_filters},
       {"ui_type_perspective_filter_round_trip", ui_type_perspective_filter_round_trip},
       {"ui_filter_geometry_resize", ui_filter_geometry_resize},
       {"ui_smart_filter_script_edits_render_like_the_layers_panel",

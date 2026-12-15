@@ -3,6 +3,7 @@
 // the placeholder fallback), and the generated engine-data + TySh type-tool
 // payload writers. Split out of psd_document_io.cpp as a pure move.
 
+#include "core/type_strong_plus.hpp"
 #include "psd/psd_document_io.hpp"
 #include "psd/psd_io_internal.hpp"
 
@@ -2337,7 +2338,8 @@ std::optional<std::vector<std::uint8_t>> photoshop_type_tool_payload_for_layer(c
   const auto anti_alias_metadata = layer_metadata_value(layer, kLayerMetadataTextAntiAlias);
   const auto mode = anti_alias_metadata.has_value() ? parse_int_or(*anti_alias_metadata, 3) : 3;
   // Photoshop has no separate enum for Patchy's pixel-grid monochrome mode.
-  const auto anti_alias = mode == kTextAntiAliasWindowsMono ? kTextAntiAliasNone : mode;
+  const auto anti_alias = mode == kTextAntiAliasWindowsMono ? kTextAntiAliasNone :
+                          mode == kTextAntiAliasStrongPlus ? kTextAntiAliasStrong : mode;
   const bool photoshop_layout =
       layer_metadata_value(layer, kLayerMetadataTextLayoutMode).value_or(std::string_view{}) == kTextLayoutModePhotoshop;
   const auto engine_data = engine_data_for_text(*text, runs, paragraph_runs, boxed_text, geometry.box_bounds,

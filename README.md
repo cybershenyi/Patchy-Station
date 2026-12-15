@@ -12,7 +12,7 @@
 
 <div align="center">
 
-[![正式版](https://img.shields.io/badge/release-v1.54.90-208442)](https://github.com/cybershenyi/Patchy-Super/releases/tag/studio-v1.54.90) [![平台](https://img.shields.io/badge/platform-macOS%20%C2%B7%20Windows-626d78)](#兼容性) [![许可证](https://img.shields.io/badge/license-MIT-1976b9)](LICENSE)
+[![正式版](https://img.shields.io/badge/release-v1.54.91-208442)](https://github.com/cybershenyi/Patchy-Super/releases/tag/studio-v1.54.91) [![平台](https://img.shields.io/badge/platform-macOS%20%C2%B7%20Windows-626d78)](#兼容性) [![许可证](https://img.shields.io/badge/license-MIT-1976b9)](LICENSE)
 
 [兼容性](#兼容性) · [亮点](#亮点) · [24 项特色功能](#24-项特色功能) · [常见问题](#常见问题) · [项目来源](#项目来源) · [English](README.en.md)
 
@@ -24,7 +24,7 @@
 
 | 状态 | 项目 | 说明 |
 | :--: | :-- | :-- |
-| ✅ | macOS | 支持 Apple 芯片的 Mac，1.54.90 正式版已签名并通过 Apple 公证。 |
+| ✅ | macOS | 支持 Apple 芯片的 Mac，1.54.91 正式版已签名并通过 Apple 公证。 |
 | ✅ | Windows | 支持 x64 架构，解压后即可运行。 |
 | ✅ | PSD 互通 | 与 Photoshop 的常用 PSD 工作流程高度兼容，文字、图层蒙版和智能对象可保留在原有图层中继续编辑。 |
 | 🟡 | 超大画笔 | 使用超大尺寸画笔时，笔触跟随速度仍不及 Photoshop。 |
@@ -62,9 +62,9 @@
 ### 改文字
 
 - **变换框跟随旋转**　重新选中文字时，变换框保留原来的角度，可沿文字方向缩放。
-- **可编辑透视与智能滤镜**　文字层可直接调整四角透视、叠加智能滤镜，无需转成智能对象。修改文案后保留透视和滤镜效果。仅限 Mac 测试版的 8 位 RGB 文档。
+- **可编辑透视与智能滤镜**　在 8 位 RGB 文档里，文字层可以直接拉透视、叠加智能滤镜，改字后保留效果。右键选择「调整文字变换范围」，拖动橙色虚线框，回车后可用更大的控制框调整透视。多选四角重合的文字层，可沿用原来的变换框同步调整透视。单个文字层转成智能对象再转回图层，也能保留支持的滤镜。
 - **原位切换对齐**　自动宽度的单行文字切换对齐方式时保持原位，后续输入沿新的对齐方向延伸。
-- **Figma 式文字排版**　在字符或属性面板切换自动宽度、自动高度和固定尺寸，两个面板同步更新。
+- **Figma 式文字排版**　在字符或属性面板切换自动宽度、自动高度和固定尺寸，两个面板同步更新。选择「浑厚 Plus」可进一步加粗笔画。
 - **字体联想搜索**　按品牌、应用名或昵称搜索本机字体。搜「米」可找到 MiSans，搜「华为」可找到鸿蒙黑体。支持自定义关键词。
 - **批量替换文案**　多选文字层，粘贴一次即可同步替换内容，保留手动设置的图层名。
 

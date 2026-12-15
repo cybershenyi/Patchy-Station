@@ -1266,7 +1266,7 @@ void CanvasWidget::draw_outside_canvas(QPainter& painter, QRect exposed) {
   if (moving_layer_ || move_drag_pending_) {
     for (const auto& item : moving_layers_) movers.push_back(item.id);
     motion.translate(move_preview_delta_.x(), move_preview_delta_.y());
-  } else if (transforming_layer_ && !transform_selection_only_) {
+  } else if (transforming_layer_ && !transform_selection_only_ && !property("patchy.editTypeFrame").toBool()) {
     if (transform_layer_id_) movers.push_back(*transform_layer_id_);
     for (const auto& target : transform_targets_) movers.push_back(target.id);
     motion = free_transform_preview_delta();
@@ -1622,7 +1622,7 @@ void CanvasWidget::paintEvent(QPaintEvent* event) {
     }
   };
   const bool draw_transform_overlay =
-      transforming_layer_ && !transform_base_cache_.isNull() &&
+      transforming_layer_ && !property("patchy.editTypeFrame").toBool() && !transform_base_cache_.isNull() &&
       (!transform_source_image_.isNull() || !transform_multi_snapshot_.isNull());
   const bool draw_warp_overlay = warping_layer_ && (!warp_preview_patches_.empty() || !warp_base_cache_.isNull());
 

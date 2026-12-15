@@ -26265,6 +26265,10 @@ Each item&apos;s own View setting still applies.</source>
         <translation>قوي</translation>
     </message>
     <message>
+        <source>Strong Plus</source>
+        <translation>قوي Plus</translation>
+    </message>
+    <message>
         <source>Smooth</source>
         <translation>ناعم</translation>
     </message>

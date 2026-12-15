@@ -99,6 +99,43 @@ bool quad_is_parallelogram(const std::array<QPointF, 4>& quad) {
   return std::abs(a.x() - b.x()) <= 1e-6 * scale && std::abs(a.y() - b.y()) <= 1e-6 * scale;
 }
 
+// Custom handles are local to the ink so a normal Move carries them too.
+static void save_type_frame(Layer& layer, const std::array<QPointF, 4>& corners) {
+  QStringList parts;
+  const auto b = layer.bounds();
+  for (const auto& pt : corners) {
+    parts << QString::number(pt.x() - b.x, 'g', 17) << QString::number(pt.y() - b.y, 'g', 17);
+  }
+  layer.metadata()["pfrm"] = parts.join(' ').toStdString();
+}
+
+std::optional<std::array<QPointF, 4>> text_placement_quad(const Layer& layer) {
+    const auto bounds = layer.bounds();
+    if (const auto it = layer.metadata().find("pfrm"); it != layer.metadata().end()) {
+      const auto parts = QString::fromStdString(it->second).split(' ');
+      if (parts.size() == 8) {
+        std::array<QPointF, 4> q;
+        for (int i = 0; i < 4; ++i) {
+          bool ok_x, ok_y;
+          const auto x = parts[2*i].toDouble(&ok_x);
+          const auto y = parts[2*i+1].toDouble(&ok_y);
+          if (!ok_x || !ok_y || !std::isfinite(x) || !std::isfinite(y) ||
+              std::abs(x) > 1e7 || std::abs(y) > 1e7) return std::nullopt;
+          q[i] = QPointF(bounds.x + x, bounds.y + y);
+        }
+        return q;
+      }
+    }
+    if (auto p = type_perspective(layer)) {
+      const auto origin = QPointF(bounds.x, bounds.y) - p->offset;
+      const QRectF r(QPointF(), p->source);
+      std::array<QPointF, 4> q{r.topLeft(), r.topRight(), r.bottomRight(), r.bottomLeft()};
+      for (auto& pt : q) pt = p->map.map(pt) + origin;
+      return q;
+    }
+    return std::nullopt;
+}
+
 std::optional<std::array<QPointF, 4>> smart_object_perspective_quad(const SmartObjectPlacement& placement) {
   const auto& saved = smart_object_render_quad(placement);
   const std::array<QPointF, 4> quad{QPointF(saved[0], saved[1]), QPointF(saved[2], saved[3]),
@@ -1523,12 +1560,8 @@ bool CanvasWidget::begin_free_transform(bool restore_placement_quad) {
   transform_initial_angle_ = 0.0;
   transform_original_placement_quad_.reset();
   if (restore_placement_quad && layer_is_text(*layer)) {
-    if (auto p = type_perspective(*layer)) {
-      const auto origin = QPointF(bounds.x, bounds.y) - p->offset;
-      const QRectF r(QPointF(), p->source);
-      std::array<QPointF, 4> q{r.topLeft(), r.topRight(), r.bottomRight(), r.bottomLeft()};
-      for (auto& pt : q) pt = p->map.map(pt) + origin;
-      if (transform_quad_winding(q)) transform_original_placement_quad_ = q;
+    if (auto q = text_placement_quad(*layer); q && transform_quad_winding(*q)) {
+      transform_original_placement_quad_ = q;
     }
   }
   if (restore_placement_quad && layer_is_smart_object(*layer)) {
@@ -1951,11 +1984,27 @@ bool CanvasWidget::begin_free_transform_multi(TransformTargetCollection collecti
   // filter bounds and effects. A shared source alone does not imply alignment.
   if (restore_placement_quad && collection.targets.size() > 1 &&
       collection.root_ids.size() == collection.targets.size() && collection.mask_only_ids.empty()) {
+    const auto* first = std::as_const(*document_).find_layer(collection.targets.front().id);
+    const bool text_set = first && layer_is_text(*first);
     for (const auto& target : collection.targets) {
       const auto* layer = std::as_const(*document_).find_layer(target.id);
+      if (!layer || layer_is_text(*layer) != text_set) {
+        transform_original_placement_quad_.reset();
+        break;
+      }
       const auto placement = layer && layer_is_smart_object(*layer)
                                  ? smart_object_placement_from_layer(*layer) : std::nullopt;
-      const auto quad = placement ? smart_object_perspective_quad(*placement) : std::nullopt;
+      auto quad = placement ? smart_object_perspective_quad(*placement) : std::nullopt;
+      if (text_set) {
+        quad = text_placement_quad(*layer);
+        if (!quad) {
+          const auto angle = layer_frame_angle(*layer);
+          const auto& b = target.original_bounds;
+          const auto frame = oriented_layer_frame(*layer, QRectF(b.x, b.y, b.width, b.height), angle);
+          quad = std::array<QPointF, 4>{frame.topLeft(), frame.topRight(), frame.bottomRight(), frame.bottomLeft()};
+          for (auto& pt : *quad) pt = frame.center() + rotate_offset(pt - frame.center(), angle);
+        }
+      }
       if (!quad || !transform_quad_winding(*quad) ||
           (transform_original_placement_quad_ &&
            !std::equal(quad->begin(), quad->end(), transform_original_placement_quad_->begin(),
@@ -2124,6 +2173,7 @@ void CanvasWidget::clear_transform_commit_hold() {
 }
 
 void CanvasWidget::reset_free_transform_session_state() {
+  setProperty("patchy.editTypeFrame", QVariant());
   transforming_layer_ = false;
   clear_transform_session_steps();
   transform_initial_angle_ = 0.0;
@@ -4683,7 +4733,13 @@ void CanvasWidget::draw_distorted_transform_controls(QPainter& painter) const {
   }
   painter.save();
   painter.setBrush(Qt::NoBrush);
-  painter.setPen(QPen(theme().canvas_layer_selection_border, 1.0, Qt::DashLine));
+  if (property("patchy.editTypeFrame").toBool()) {
+    painter.setPen(QPen(QColor(55, 30, 8), 2.5));
+    painter.drawPolygon(polygon);
+    painter.setPen(QPen(QColor(255, 170, 45), 2.0, Qt::DashLine));
+  } else {
+    painter.setPen(QPen(theme().canvas_layer_selection_border, 1.0, Qt::DashLine));
+  }
   painter.drawPolygon(polygon);
   painter.setPen(QPen(theme().canvas_layer_selection_border, 1.0));
   painter.drawLine(distorted_transform_handle_position(TransformHandle::Top),
@@ -5065,14 +5121,14 @@ bool CanvasWidget::free_transform_accepts_non_affine() const {
     return true;  // the selection mask resamples through any convex quad
   }
   const auto& document = std::as_const(*document_);
-  // A single type layer stores its projective residual separately. Group
+  // Only a single type layer or a matching set can share a projective edit. Group
   // transforms keep the existing affine-only rule for text. Vector paths and smart object
   // placements (nonAffineTransform) take a perspective quad. Pixels and masks
   // resample through it.
   const auto accepts = [](const Layer& layer) { return !layer_is_text(layer); };
   if (!transform_targets_.empty()) {
     for (const auto& target : transform_targets_) {
-      if (const auto* layer = document.find_layer(target.id); layer != nullptr && !accepts(*layer)) {
+      if (const auto* layer = document.find_layer(target.id); layer != nullptr && !accepts(*layer) && !transform_original_placement_quad_) {
         return false;
       }
     }
@@ -5477,6 +5533,10 @@ QPointF CanvasWidget::transform_handle_position(TransformHandle handle, QRectF d
 }
 
 void CanvasWidget::draw_free_transform(QPainter& painter) const {
+  if (property("patchy.editTypeFrame").toBool()) {
+    draw_distorted_transform_controls(painter);
+    return;
+  }
   if (!transforming_layer_) {
     return;
   }
@@ -6173,6 +6233,19 @@ void CanvasWidget::commit_free_transform() {
     return;
   }
   wait_for_transform_base_async();  // the commit hold is composed over the base
+  if (transforming_layer_ && property("patchy.editTypeFrame").toBool()) {
+    const auto quad = free_transform_quad();
+    const auto id = transform_layer_id_;
+    cancel_free_transform();
+    if (!document_ || !id || !transform_quad_winding(quad)) return;
+    const auto* text = std::as_const(*document_).find_layer(*id);
+    if (!text || !layer_is_text(*text)) return;
+    if (before_edit_callback_) before_edit_callback_(tr("Free Transform"));
+    save_type_frame(*document_->find_layer(*id), quad);
+    document_changed();
+    begin_free_transform();
+    return;
+  }
   // Photoshop warns before transforming type whose font is missing (GitHub issue 185); the
   // owner asks before anything is written, and a refusal cancels the session untouched.
   if (transforming_layer_ && document_ != nullptr && missing_font_transform_confirm_callback_) {
@@ -6292,6 +6365,7 @@ void CanvasWidget::commit_free_transform() {
           p->source = previous ? previous->source : QSizeF(old_bounds.width, old_bounds.height);
           store_type_perspective(*layer, *p);
         }
+        if (layer->metadata().contains("pfrm")) save_type_frame(*layer, free_transform_quad());
       }
     } else if (layer_is_vector_shape(*layer) || layer->vector_mask() != nullptr) {
       // The text-layer pattern for vectors: apply the affine to the path
@@ -6711,7 +6785,8 @@ void CanvasWidget::commit_free_transform_multi() {
   if (changed) {
     for (const auto& target : transform_targets_) {
       if (const auto* layer = std::as_const(*document_).find_layer(target.id);
-          layer != nullptr && move_layer_requires_smart_filter_rerender(*layer)) {
+          layer != nullptr && (move_layer_requires_smart_filter_rerender(*layer) ||
+                               (transform_original_placement_quad_ && layer_is_text(*layer)))) {
         transactional_smart_filter = true;
         break;
       }
@@ -6751,13 +6826,31 @@ void CanvasWidget::commit_free_transform_multi() {
       layer->set_pixels(pixels_from_image_native(transformed_result.image));
       layer->set_bounds(transformed_result.bounds);
       if (text_layer) {
-        layer->metadata()[kLayerMetadataTextTransform] = serialize_layer_affine_transform(
-            compose_layer_affine_transform(affine_from_qtransform(delta), original_text_transform));
+        const auto change = delta;
+        const auto previous = type_perspective(*layer);
+        const auto origin = QPointF(old_bounds.x, old_bounds.y) - (previous ? previous->offset : QPointF());
+        if (transform_has_perspective(change) || previous) {
+          transform_type_perspective(*layer, old_bounds, change);
+          layer->metadata()[kLayerMetadataTextTransform] = serialize_layer_affine_transform(original_text_transform);
+        } else {
+          layer->metadata()[kLayerMetadataTextTransform] =
+              serialize_layer_affine_transform(compose_layer_affine_transform(affine_from_qtransform(change), original_text_transform));
+        }
         layer->metadata()[kLayerMetadataTextRasterStatus] = "patchy_raster";
-        // Replace the resampled bitmap with glyphs re-rasterized through the
-        // composed transform, matching the single-layer commit.
-        if (text_layer_transform_render_callback_) {
-          text_layer_transform_render_callback_(target.id);
+        // Replace the resampled (and therefore blocky on scale-up) bitmap with glyphs re-rasterized
+        // through the composed transform, so transformed text stays crisp like Photoshop.
+        if (text_layer_transform_render_callback_ && text_layer_transform_render_callback_(target.id)) {
+          const auto new_bounds = layer->bounds();
+          // Ink re-rendering trims transparent font bearings. The user's
+          // original frame must not shrink to those new ink bounds on re-entry.
+          if (auto p = type_perspective(*layer)) {
+            p->offset = QPointF(new_bounds.x, new_bounds.y) - origin;
+            p->source = previous ? previous->source : QSizeF(old_bounds.width, old_bounds.height);
+            store_type_perspective(*layer, *p);
+          }
+          if (layer->metadata().contains("pfrm")) save_type_frame(*layer, free_transform_quad());
+        } else if (transform_original_placement_quad_) {
+          smart_filter_rerender_failed = true;
         }
       } else if (layer_is_vector_shape(std::as_const(*layer)) || layer->vector_mask() != nullptr) {
         transform_vector_data(*layer);

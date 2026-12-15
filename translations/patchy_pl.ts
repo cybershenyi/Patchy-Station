@@ -27837,6 +27837,10 @@ Własne ustawienie każdego elementu w menu Widok nadal obowiązuje.</translatio
         <translation>Mocny</translation>
     </message>
     <message>
+        <source>Strong Plus</source>
+        <translation>Mocny Plus</translation>
+    </message>
+    <message>
         <source>Smooth</source>
         <translation>Gładki</translation>
     </message>

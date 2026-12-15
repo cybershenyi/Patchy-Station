@@ -27370,6 +27370,10 @@ El ajuste propio de cada elemento en el menú Vista sigue aplicándose.</transla
         <translation>Fuerte</translation>
     </message>
     <message>
+        <source>Strong Plus</source>
+        <translation>Fuerte Plus</translation>
+    </message>
+    <message>
         <source>Smooth</source>
         <translation>Suave</translation>
     </message>

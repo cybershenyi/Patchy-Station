@@ -6,6 +6,7 @@
 // Pure function moves; behavior must stay identical, and the construction
 // order is load-bearing (see create_actions() for the phase order).
 
+#include "core/type_strong_plus.hpp"
 #include "ui/hotkey_registry.hpp"
 #include "ui/theme_script_host.hpp"
 #include "ui/main_window.hpp"
@@ -2387,6 +2388,8 @@ void MainWindow::build_tool_palette(ActionBuildContext& ctx) {
                   "type.anti_alias_crisp", kTextAntiAliasCrisp);
   add_type_choice(type_anti_alias_menu_, anti_alias_group, QT_TR_NOOP("Strong"), "typeAntiAliasStrongAction",
                   "type.anti_alias_strong", kTextAntiAliasStrong);
+  add_type_choice(type_anti_alias_menu_, anti_alias_group, QT_TR_NOOP("Strong Plus"), "typeAntiAliasStrongPlusAction",
+                  "type.anti_alias_strong_plus", kTextAntiAliasStrongPlus);
   add_type_choice(type_anti_alias_menu_, anti_alias_group, QT_TR_NOOP("Smooth"), "typeAntiAliasSmoothAction",
                   "type.anti_alias_smooth", kTextAntiAliasSmooth);
   add_type_choice(type_anti_alias_menu_, anti_alias_group, QT_TR_NOOP("Windows LCD"),

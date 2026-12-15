@@ -5451,6 +5451,34 @@ void MainWindow::show_layer_context_menu(QPoint position) {
       }
     }
   }
+  if (ids.size() == 1 && active_layer && layer_is_text(*active_layer) && canvas_) {
+    const bool zh = LocalizationManager::instance().current_language().startsWith("zh");
+    const auto id = *active_id;
+    const bool available = !layer_id_locks_position(id) && !canvas_->has_selection() &&
+        canvas_->layer_edit_target() == CanvasWidget::LayerEditTarget::Content &&
+        !canvas_->free_transform_active() && !canvas_->warp_transform_active();
+    auto* edit = menu.addAction(zh ? QStringLiteral("调整文字变换范围…") : QStringLiteral("Edit Type Transform Frame…"));
+    edit->setObjectName(QStringLiteral("editTypeFrameAction"));
+    edit->setEnabled(available);
+    connect(edit, &QAction::triggered, this, [this, id, zh] {
+      if (document().active_layer_id() != id || !canvas_->begin_free_transform()) return;
+      canvas_->setProperty("patchy.editTypeFrame", true);
+      canvas_->setFocus();
+      canvas_->update();
+      statusBar()->showMessage(zh ? QStringLiteral("拖动橙色虚线框调整范围，回车确认，Esc 取消。文字保持原位。")
+                                  : QStringLiteral("Drag the orange frame. Enter to apply, Esc to cancel. Text stays in place."), 8000);
+    });
+    if (active_layer->metadata().contains("pfrm")) {
+      auto* reset = menu.addAction(zh ? QStringLiteral("恢复文字变换范围") : QStringLiteral("Reset Type Transform Frame"));
+      reset->setEnabled(available);
+      connect(reset, &QAction::triggered, this, [this, id] {
+        if (document().active_layer_id() != id) return;
+        push_undo_snapshot(free_transform_action_->text());
+        document().find_layer(id)->metadata().erase("pfrm");
+        canvas_->document_changed();
+      });
+    }
+  }
   for (auto* action : {layer_convert_smart_object_action_, layer_convert_expanded_text_action_, layer_smart_object_via_copy_action_, layer_smart_object_to_layers_action_}) {
     if (action && action->isEnabled()) menu.addAction(action);
   }

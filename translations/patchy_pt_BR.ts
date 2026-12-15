@@ -27750,6 +27750,10 @@ A configuração própria de cada item no menu Visualizar continua valendo.</tra
         <translation>Forte</translation>
     </message>
     <message>
+        <source>Strong Plus</source>
+        <translation>Forte Plus</translation>
+    </message>
+    <message>
         <source>Smooth</source>
         <translation>Suave</translation>
     </message>

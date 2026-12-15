@@ -1,3 +1,4 @@
+#include "core/type_strong_plus.hpp"
 #include "ui/editable_type_effects.hpp"
 #include <QWidgetAction>
 #include "ui/project_ledger.hpp"
@@ -12126,6 +12127,7 @@ void MainWindow::open_text_character_dialog() {
       {QT_TR_NOOP("Sharp"), kTextAntiAliasSharp},
       {QT_TR_NOOP("Crisp"), kTextAntiAliasCrisp},
       {QT_TR_NOOP("Strong"), kTextAntiAliasStrong},
+      {QT_TR_NOOP("Strong Plus"), kTextAntiAliasStrongPlus},
       {QT_TR_NOOP("Smooth"), kTextAntiAliasSmooth},
       {QT_TR_NOOP("Windows LCD"), kTextAntiAliasWindowsLcd},
       {QT_TR_NOOP("Windows"), kTextAntiAliasWindows},

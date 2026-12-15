@@ -1,4 +1,6 @@
 #include "ui/studio_layout.hpp"
+#include "ui/editable_type_effects.hpp"
+#include "psd/psd_type_filters.hpp"
 // MainWindow's smart-object implementation, split out of main_window.cpp:
 // export/open/commit/refresh/update/relink/embed/replace smart-object
 // contents, convert-to-smart-object, new-smart-object-via-copy, and the
@@ -2057,8 +2059,7 @@ void MainWindow::convert_smart_object_to_layers() {
   }
   const auto placement = smart_object_placement_from_layer(*layer);
   // A "filters" lock is a preview lock: the embedded contents are still intact and the
-  // folder built below never inherits the Smart Object's filter stack, so converting
-  // discards the Smart Filters. Every other lock (legacy/unparsed) stays non-convertible.
+  // single text child can inherit supported filters. Other locks stay non-convertible.
   if ((!lock_reason.empty() && lock_reason != "filters") || !placement.has_value()) {
     show_status_error(tr("This smart object can only be preserved, not edited"));
     return;
@@ -2173,7 +2174,7 @@ void MainWindow::convert_smart_object_to_layers() {
   }
   (*location->siblings)[location->index] = std::move(folder);
 
-  // The Smart Object's filter stack went away with it (the folder never inherits it).
+  // Live type stores its own recipe and never references the placed-object cache.
   // Drop the document-level filter-effects record keyed by its placed id too, or it
   // survives as an orphan and gets written back into the PSD.
   const auto converted_placed_uuid = smart_object_placed_uuid(smart_object);
@@ -2187,6 +2188,33 @@ void MainWindow::convert_smart_object_to_layers() {
                                                   : CanvasWidget::TransformInterpolation::Bicubic;
     for (auto& child : installed->children()) {
       map_unpacked_layer_tree(staged, child, mapping, interpolation);
+    }
+  }
+
+  // A filter on a single type layer can be transferred as one stack. Keep
+  // the original shared mask in parent coordinates. Never distribute a
+  // composite filter across unrelated children or bake it into the text.
+  if (const auto* stack = smart_object.smart_filter_stack()) {
+    auto& children = staged.find_layer(folder_id)->children();
+    if (children.size() == 1 && layer_is_text(children.front())) {
+      auto& text = children.front();
+      if (text.smart_filter_stack() || stack->support != SmartFilterStackSupport::Supported ||
+          std::as_const(text).pixels().format().bit_depth != BitDepth::UInt8 ||
+          !psd::encode_type_filters(stack->entries)) {
+        show_status_error(tr("This Smart Filter descriptor cannot be edited safely"));
+        return;
+      }
+      auto inherited = *stack;
+      inherited.layer_preview.reset();
+      text.set_smart_filter_stack(std::move(inherited));
+      // The unpacked pixels already include the child placement and any
+      // original type perspective. Only render the new outer stack here.
+      auto perspective = text.metadata().extract("ptxt");
+      if (!render_type_effects(text, staged.width(), staged.height())) {
+        show_status_error(tr("Could not convert the smart object to layers"));
+        return;
+      }
+      if (perspective) text.metadata().insert(std::move(perspective));
     }
   }
 

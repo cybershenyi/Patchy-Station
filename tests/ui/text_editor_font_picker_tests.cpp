@@ -1,3 +1,4 @@
+#include "core/type_strong_plus.hpp"
 #include <QClipboard>
 #include <QScrollBar>
 #include <QStatusBar>
@@ -108,6 +109,11 @@ void ui_text_tool_creates_visible_text_layer() {
   require_action_by_text(window, QStringLiteral("Type"))->trigger();
   canvas->set_primary_color(QColor(40, 220, 120));
   const auto layer_count_before_click = layer_list->count();
+  // Pixel checks require 1:1 view and a canvas wide enough for all glyphs.
+  window.resize(2100, 1200);
+  QApplication::processEvents();
+  canvas->set_zoom(1.0);
+  canvas->center_document_in_view();
   const QPoint text_document_point(100, 105);
   const auto text_widget_point = canvas->widget_position_for_document_point(text_document_point);
   send_mouse(*canvas, QEvent::MouseButtonPress, text_widget_point, Qt::LeftButton, Qt::LeftButton);
@@ -140,13 +146,15 @@ void ui_text_tool_creates_visible_text_layer() {
   CHECK(window.findChild<QComboBox*>(QStringLiteral("textSmoothingCombo")) == nullptr);
   CHECK(shown_text_anti_alias(window) == 3);
   // Each entry carries the EngineData /AntiAlias number Photoshop writes for that mode (#344).
-  const std::array<std::pair<const char*, int>, 7> smoothing_modes{{{"None", patchy::kTextAntiAliasNone},
+  const std::array<std::pair<const char*, int>, 9> smoothing_modes{{{"None", patchy::kTextAntiAliasNone},
                                                                     {"Sharp", patchy::kTextAntiAliasSharp},
                                                                     {"Crisp", patchy::kTextAntiAliasCrisp},
                                                                     {"Strong", patchy::kTextAntiAliasStrong},
+                                                                    {"Strong Plus", patchy::kTextAntiAliasStrongPlus},
                                                                     {"Smooth", patchy::kTextAntiAliasSmooth},
                                                                     {"Windows LCD", patchy::kTextAntiAliasWindowsLcd},
-                                                                    {"Windows", patchy::kTextAntiAliasWindows}}};
+                                                                    {"Windows", patchy::kTextAntiAliasWindows},
+                                                                    {"Windows-style No Anti-Alias", patchy::kTextAntiAliasWindowsMono}}};
   const auto anti_alias_actions = anti_alias_menu->actions();
   CHECK(anti_alias_actions.size() == static_cast<qsizetype>(smoothing_modes.size()));
   for (std::size_t index = 0; index < smoothing_modes.size() && index < static_cast<std::size_t>(anti_alias_actions.size());
@@ -233,7 +241,7 @@ void ui_text_tool_creates_visible_text_layer() {
   CHECK(count_blended_document_pixels(*canvas, QRect(text_document_point, QSize(360, 90)),
                                       QColor(20, 70, 240), QColor(Qt::white), 2) == 0);
 
-  require_action_by_text(window, QStringLiteral("Brush"))->trigger();
+  // The Move tool owns canvas double-click editing.
   auto* background = require_layer_item(*layer_list, QStringLiteral("Background"));
   layer_list->clearSelection();
   layer_list->setCurrentItem(background);

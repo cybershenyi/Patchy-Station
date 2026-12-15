@@ -27370,6 +27370,10 @@ Le réglage propre de chaque élément dans le menu Affichage s&apos;applique to
         <translation>Fort</translation>
     </message>
     <message>
+        <source>Strong Plus</source>
+        <translation>Fort Plus</translation>
+    </message>
+    <message>
         <source>Smooth</source>
         <translation>Lisse</translation>
     </message>

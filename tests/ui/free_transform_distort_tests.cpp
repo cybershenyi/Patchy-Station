@@ -1,3 +1,4 @@
+#include "ui/theme_palette.hpp"
 // Free Transform Skew, Distort and Perspective (GitHub issue 225): Ctrl+drag a
 // corner distorts, Edit > Transform picks a mode in which plain drags skew,
 // distort or apply perspective, pixel layers commit through the quad's
@@ -252,6 +253,55 @@ void ui_free_transform_skew_mode_slides_an_edge() {
 }
 
 // A single type layer keeps its glyphs and four editable corners.
+void ui_type_frame_edit_then_distort() {
+  using Access = patchy::ui::MainWindowTestAccess;
+  patchy::ui::MainWindow window;
+  prepare_distort_scene(window, QRect(100, 70, 160, 110));
+  auto* canvas = require_canvas(window);
+  CHECK(run_script(window, QStringLiteral("app.activeDocument.addTextLayer('Summer', {size:26,x:60,y:90});")));
+  QApplication::processEvents();
+  const auto id = *Access::document(window).active_layer_id();
+  const auto bounds = Access::document(window).find_layer(id)->bounds();
+  const std::array<QPointF,4> frame{QPointF(22,20),QPointF(290,20),QPointF(290,170),QPointF(22,170)};
+  for (bool cancel : {true, false}) {
+    CHECK(canvas->begin_free_transform());
+    canvas->setProperty("patchy.editTypeFrame", true);
+    CHECK(canvas->set_free_transform_quad(frame));
+    const auto saved = patchy::ui::active_color_scheme();
+    for (auto scheme : {patchy::ui::ColorScheme::Dark, patchy::ui::ColorScheme::Light}) {
+      patchy::ui::set_active_color_scheme(scheme);
+      QApplication::processEvents();
+      const auto out = qEnvironmentVariable("PATCHY_DISTORT_CAPTURE");
+      if (!out.isEmpty()) {
+        CHECK(canvas->grab().save(out + (scheme == patchy::ui::ColorScheme::Dark ? "/frame-dark.png" : "/frame-light.png")));
+      }
+    }
+    patchy::ui::set_active_color_scheme(saved);
+    QApplication::processEvents();
+    send_key(*canvas, cancel ? Qt::Key_Escape : Qt::Key_Return);
+    QApplication::processEvents();
+    const auto* layer = Access::document(window).find_layer(id);
+    CHECK(layer->bounds() == bounds);
+    CHECK(layer->metadata().contains("pfrm") == !cancel);
+    CHECK(!canvas->property("patchy.editTypeFrame").toBool());
+  }
+  CHECK(canvas->free_transform_active());
+  auto changed = frame;
+  changed[1] += QPointF(-25, 8);
+  CHECK(canvas->set_free_transform_quad(changed));
+  send_key(*canvas, Qt::Key_Return);
+  QApplication::processEvents();
+  const auto& doc = Access::document(window);
+  CHECK(patchy::layer_is_text(*doc.find_layer(id)));
+  CHECK(doc.find_layer(id)->metadata().contains("ptxt"));
+  CHECK(canvas->begin_free_transform());
+  for (int i=0;i<4;++i) CHECK(QLineF(changed[i], canvas->free_transform_quad()[i]).length() < 0.01);
+  send_key(*canvas, Qt::Key_Escape);
+  const auto restored = patchy::psd::DocumentIo::read(patchy::psd::DocumentIo::write_layered_rgb8(doc));
+  CHECK(std::any_of(restored.layers().begin(), restored.layers().end(),
+                    [](const auto& layer) { return layer.metadata().contains("pfrm"); }));
+}
+
 void ui_free_transform_distort_preserves_type_layer() {
   patchy::ui::MainWindow window;
   prepare_distort_scene(window, QRect(100, 70, 160, 110));
@@ -282,6 +332,29 @@ void ui_free_transform_distort_preserves_type_layer() {
   const auto& document = patchy::ui::MainWindowTestAccess::document(window);
   const auto* layer = document.active_layer_id().has_value() ? document.find_layer(*document.active_layer_id()) : nullptr;
   CHECK(layer != nullptr && patchy::layer_is_text(*layer));
+  using Access = patchy::ui::MainWindowTestAccess;
+  const auto original = *document.active_layer_id();
+  require_action(window, "layerDuplicateAction")->trigger();
+  QApplication::processEvents();
+  const auto duplicate = *Access::document(window).active_layer_id();
+  CHECK(original != duplicate);
+  Access::select_layers(window, {original, duplicate}, duplicate);
+  require_action(window, "editFreeTransformAction")->trigger();
+  QApplication::processEvents();
+  auto shared = canvas->free_transform_quad();
+  for (int i = 0; i < 4; ++i) CHECK(QLineF(warped[i], shared[i]).length() < 1.5);
+  shared[1] += QPointF(10, -6);
+  CHECK(canvas->set_free_transform_quad(shared));
+  send_key(*canvas, Qt::Key_Return);
+  QApplication::processEvents();
+  for (const auto id : {original, duplicate}) {
+    CHECK(patchy::layer_is_text(*Access::document(window).find_layer(id)));
+    Access::select_layers(window, {id}, id);
+    require_action(window, "editFreeTransformAction")->trigger();
+    QApplication::processEvents();
+    for (int i = 0; i < 4; ++i) CHECK(QLineF(shared[i], canvas->free_transform_quad()[i]).length() < 1.5);
+    send_key(*canvas, Qt::Key_Escape);
+  }
 }
 
 // Session Undo takes back a distortion like any other drag.
@@ -1941,6 +2014,7 @@ std::vector<patchy::test::TestCase> free_transform_distort_tests() {
       {"ui_free_transform_perspective_mode_mirrors_the_partner_corner",
        ui_free_transform_perspective_mode_mirrors_the_partner_corner},
       {"ui_free_transform_skew_mode_slides_an_edge", ui_free_transform_skew_mode_slides_an_edge},
+      {"ui_type_frame_edit_then_distort", ui_type_frame_edit_then_distort},
       {"ui_free_transform_distort_preserves_type_layer", ui_free_transform_distort_preserves_type_layer},
       {"ui_free_transform_distort_is_a_session_step", ui_free_transform_distort_is_a_session_step},
       {"ui_free_transform_mode_menu_entries", ui_free_transform_mode_menu_entries},

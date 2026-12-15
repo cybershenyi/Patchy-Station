@@ -27344,6 +27344,10 @@ Each item&apos;s own View setting still applies.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Strong Plus</source>
+        <translation>Strong Plus</translation>
+    </message>
+    <message>
         <source>Smooth</source>
         <translation type="unfinished"></translation>
     </message>

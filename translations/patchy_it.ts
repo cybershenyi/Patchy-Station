@@ -27370,6 +27370,10 @@ L&apos;impostazione propria di ogni elemento nel menu Visualizza resta valida.</
         <translation>Forte</translation>
     </message>
     <message>
+        <source>Strong Plus</source>
+        <translation>Forte Plus</translation>
+    </message>
+    <message>
         <source>Smooth</source>
         <translation>Arrotondato</translation>
     </message>

@@ -27493,6 +27493,10 @@ Each item&apos;s own View setting still applies.</source>
         <translation>強く</translation>
     </message>
     <message>
+        <source>Strong Plus</source>
+        <translation>強く Plus</translation>
+    </message>
+    <message>
         <source>Smooth</source>
         <translation>スムーズ</translation>
     </message>

@@ -27283,6 +27283,10 @@ Each item&apos;s own View setting still applies.</source>
         <translation>浑厚</translation>
     </message>
     <message>
+        <source>Strong Plus</source>
+        <translation>浑厚 Plus</translation>
+    </message>
+    <message>
         <source>Smooth</source>
         <translation>平滑</translation>
     </message>
