@@ -2,7 +2,7 @@
 
 <img src="packaging/branding/patchy-pro.png" alt="Patchy Super" width="112" align="right">
 
-[中文](README.md) · [Downloads](https://github.com/cybershenyi/Patchy-Super/releases) · [1.53.88 release notes](docs/releases/studio-v1.53.88-en.md)
+[中文](README.md) · [Downloads](https://github.com/cybershenyi/Patchy-Super/releases) · [1.54.90 release notes](docs/releases/studio-v1.54.90-en.md)
 
 **Patchy Super is an open-source PSD editor for macOS and Windows. I maintain it independently as a fork of Seth A. Robinson’s Patchy.**
 
@@ -51,7 +51,6 @@ Choose one to eight seats at the top of Poker Dealer. Hold and drag a card to mo
 
 Poker Dealer uses the same default cards in every theme. You can customize or reset each card independently.
 
-![Patchy Super workspace showing UFO results in Poker Dealer and a photo critique in AI Assistant](docs/images/studio-overview/workspace-en.png)
 
 ## 💥 Big Bang and Ultimate Big Bang (Beta)
 

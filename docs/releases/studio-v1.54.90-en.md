@@ -1,8 +1,8 @@
 <!-- date: 2026-12-15 -->
 
-# Patchy Super 1.54.90.001
+# Patchy Super 1.54.90
 
-## macOS test build
+## Stable release
 
 - Transform handles follow rotated text, Smart Objects and layers. Drag edges or corners to resize along local axes.
 - Enter a rotation in Properties or choose Reset Bounding Box from the layer context menu to realign handles without rotating the content.
