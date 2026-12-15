@@ -38504,10 +38504,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>تم تحديث الكائن الذكي من %1</translation>
     </message>
     <message>
-        <source>Rasterize Smart Filters before changing document geometry</source>
-        <translation>نقّط المرشحات الذكية قبل تغيير هندسة المستند</translation>
-    </message>
-    <message>
         <source>Select a smart object layer first</source>
         <translation>حدد طبقة كائن ذكي أولا</translation>
     </message>

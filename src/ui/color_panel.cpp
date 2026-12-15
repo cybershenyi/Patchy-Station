@@ -502,19 +502,10 @@ public:
   bool has_canvas() const;
   bool has_sampled = false;
   bool consumed_canvas_press = false;
-  // Show the eyedropper immediately, even over the swatch that opened us.
-  // Avoid an application override, which would also mask text-entry cursors.
   QPointer<QWidget> opening_widget;
-  std::optional<QCursor> opening_cursor;
-  void restore_opening_cursor() {
-    auto* widget = opening_widget.data();
-    opening_widget.clear();
-    if (widget) {
-      if (opening_cursor) widget->setCursor(*opening_cursor);
-      else widget->unsetCursor();
-    }
-    opening_cursor.reset();
-  }
+  QTimer cursor_watch;
+  void sync_sampling_cursor(QWidget* hit);
+  void release_sampling_cursor();
   PatchyColorPicker& owner() const { return owner_; }
   void finish_screen_pick(QPoint global_position, bool sample, bool background = false);
   // The Alt pick and the right-button pick (PatchyColorPicker::set_background_pick_handler;
@@ -2660,7 +2651,7 @@ PatchyColorPicker::PatchyColorPicker(QColor initial, QWidget* parent)
 PatchyColorPicker::~PatchyColorPicker() {
   qApp->removeEventFilter(this);
   impl_->canvas_sampling = false;
-  impl_->restore_opening_cursor();
+  impl_->release_sampling_cursor();
   // impl_ dies before ~QWidget closes a still-visible picker. That close moves
   // focus off the hex field, which emits editingFinished, and the child
   // connections capture impl_: drop them while it is still alive.
@@ -2720,22 +2711,81 @@ bool PatchyColorPickerPrivate::has_canvas() const {
   });
 }
 
+namespace {
+// A tool window can become key while the cursor is still over an inactive
+// document. Cocoa may not send that document a cursor update until mouseDown.
+// Keep one application override, only while pointing at a sampling surface.
+QPointer<PatchyColorPicker> cursor_owner;
+bool sampling_override = false;
+
+void clear_sampling_override() {
+  if (!sampling_override || cursor_owner) return;
+  const auto* top = QApplication::overrideCursor();
+  if (top && top->pixmap().cacheKey() != eyedropper_cursor().pixmap().cacheKey()) {
+    // A nested wait cursor must be popped by its own owner first.
+    QTimer::singleShot(50, qApp, clear_sampling_override);
+    return;
+  }
+  sampling_override = false;
+  if (top) QApplication::restoreOverrideCursor();
+}
+}  // namespace
+
+void PatchyColorPickerPrivate::release_sampling_cursor() {
+  cursor_watch.stop();
+  opening_widget.clear();
+  if (cursor_owner == &owner_) {
+    cursor_owner.clear();
+    clear_sampling_override();
+  }
+}
+
+void PatchyColorPickerPrivate::sync_sampling_cursor(QWidget* hit) {
+  if (hit != opening_widget) opening_widget.clear();
+  auto* canvas = qobject_cast<CanvasWidget*>(hit);
+  const bool sampling = canvas_sampling && owner_.isVisible() && hit &&
+      !QApplication::activePopupWidget() && !overlay_ &&
+      (opening_widget || (canvas && picker_for_canvas(*canvas) == &owner_ &&
+                          canvas->cursor().shape() == Qt::BitmapCursor &&
+                          canvas->cursor().pixmap().cacheKey() == eyedropper_cursor().pixmap().cacheKey()));
+  if (sampling && (sampling_override || !QApplication::overrideCursor())) {
+    cursor_owner = &owner_;
+    if (!sampling_override) {
+      sampling_override = true;
+      QApplication::setOverrideCursor(eyedropper_cursor());
+    }
+  } else if (cursor_owner == &owner_) {
+    cursor_owner.clear();
+    clear_sampling_override();
+  }
+}
+
 void PatchyColorPicker::activate_canvas_sampling() {
   impl_->canvas_sampling = true;
-  impl_->restore_opening_cursor();
+  impl_->release_sampling_cursor();
   auto* hit = QApplication::widgetAt(QCursor::pos());
-  if (hit && root_window(hit) == root_window(this) && !qobject_cast<CanvasWidget*>(hit) &&
-      !qobject_cast<QLineEdit*>(hit)) {
+  if (hit && root_window(hit) == root_window(this) && hit->window() != window() &&
+      !qobject_cast<CanvasWidget*>(hit) && !qobject_cast<QLineEdit*>(hit))
     impl_->opening_widget = hit;
-    if (hit->testAttribute(Qt::WA_SetCursor)) impl_->opening_cursor = hit->cursor();
-    hit->setCursor(eyedropper_cursor());
-  }
   refresh_canvas_cursors();
+  impl_->sync_sampling_cursor(hit);
+#ifdef Q_OS_MACOS
+  // Mouse tracking can be suspended over the non-key document window.
+  if (QGuiApplication::platformName() != QStringLiteral("cocoa")) return;
+  if (!impl_->cursor_watch.interval()) {
+    impl_->cursor_watch.setInterval(40);
+    connect(&impl_->cursor_watch, &QTimer::timeout, this, [this] {
+      impl_->sync_sampling_cursor(QApplication::applicationState() == Qt::ApplicationActive
+                                     ? QApplication::widgetAt(QCursor::pos()) : nullptr);
+    });
+  }
+  impl_->cursor_watch.start();
+#endif
 }
 
 void PatchyColorPicker::stop_canvas_sampling() {
   impl_->canvas_sampling = false;
-  impl_->restore_opening_cursor();
+  impl_->release_sampling_cursor();
   impl_->consumed_canvas_press = false;
   impl_->finish_screen_pick({}, false);
   refresh_canvas_cursors();
@@ -2748,13 +2798,24 @@ void PatchyColorPicker::refresh_canvas_cursors() {
 
 bool PatchyColorPicker::eventFilter(QObject* watched, QEvent* event) {
   if (!isVisible() || !impl_->canvas_sampling) return false;
-  if (impl_->opening_widget && (event->type() == QEvent::MouseMove ||
-      event->type() == QEvent::MouseButtonPress ||
-      (watched == impl_->opening_widget && event->type() == QEvent::Leave))) {
-    impl_->restore_opening_cursor();
-  }
   auto* canvas = qobject_cast<CanvasWidget*>(watched);
   const auto type = event->type();
+  if (type == QEvent::ApplicationDeactivate) {
+    impl_->sync_sampling_cursor(nullptr);
+  } else if (type == QEvent::Enter || type == QEvent::MouseMove || type == QEvent::MouseButtonPress) {
+    if (auto* widget = qobject_cast<QWidget*>(watched)) {
+      if (canvas && picker_for_canvas(*canvas) == this) canvas->refresh_tool_cursor();
+      // An ignored mouse move bubbles up to ancestors. Use the leaf hit
+      // so the scroll area cannot immediately cancel its canvas cursor.
+      if (!canvas && type == QEvent::MouseMove) {
+        const auto pos = static_cast<QMouseEvent*>(event)->position().toPoint();
+        if (auto* child = widget->childAt(pos)) widget = child;
+      }
+      impl_->sync_sampling_cursor(widget);
+    }
+  } else if (type == QEvent::Leave && (canvas || watched == impl_->opening_widget)) {
+    impl_->sync_sampling_cursor(nullptr);
+  }
   if ((type == QEvent::ShortcutOverride || type == QEvent::KeyPress) &&
       impl_->has_sampled && !QApplication::activePopupWidget()) {
     const auto* receiver = qobject_cast<QWidget*>(watched);
@@ -2778,7 +2839,6 @@ bool PatchyColorPicker::eventFilter(QObject* watched, QEvent* event) {
     event->accept();
     return true;
   }
-  if (type == QEvent::Enter || type == QEvent::MouseMove) canvas->refresh_tool_cursor();
   if (type == QEvent::MouseButtonPress || type == QEvent::MouseButtonDblClick ||
       type == QEvent::MouseButtonRelease || type == QEvent::TabletPress ||
       type == QEvent::TabletRelease) {
@@ -2819,7 +2879,7 @@ void PatchyColorPicker::hideEvent(QHideEvent* event) {
   // A window closed mid-drag gets no release: the drag ends here.
   impl_->end_field_pick();
   impl_->canvas_sampling = false;
-  impl_->restore_opening_cursor();
+  impl_->release_sampling_cursor();
   impl_->consumed_canvas_press = false;
   // Hiding also happens during parent destruction while its child list is being torn down.
   QMetaObject::invokeMethod(this, &PatchyColorPicker::refresh_canvas_cursors, Qt::QueuedConnection);
@@ -2837,6 +2897,7 @@ void PatchyColorPicker::showEvent(QShowEvent* event) {
       if (!isVisible()) return;
       focus_hex_field();
       refresh_canvas_cursors();
+      impl_->sync_sampling_cursor(QApplication::widgetAt(QCursor::pos()));
     }, Qt::QueuedConnection);
   }
 }

@@ -289,6 +289,58 @@ void ui_smart_filter_script_apply_filter_adds_a_smart_filter_and_refusals_throw(
   CHECK(messages_contain(plain, QStringLiteral("smartFilters needs a Smart Object layer")));
 }
 
+void ui_type_perspective_filter_round_trip() {
+  patchy::ui::MainWindow window;
+  show_window(window);
+  ensure_artifact_dir();
+  const auto path = QFileInfo(QStringLiteral("test-artifacts/type-effects.psd")).absoluteFilePath();
+  QFile::remove(path);
+  const auto result = run_script(window, QStringLiteral(R"JS(
+    var d = app.activeDocument;
+    var l = d.addTextLayer("Summer", { size: 40, x: 80, y: 160 });
+    var b = l.bounds;
+    l.transform({quad:[[b.x,b.y],[b.x+b.width+30,b.y+4],[b.x+b.width,b.y+b.height],[b.x,b.y+b.height]]});
+    l.addSmartFilter('patchy.filters.gaussian_blur', {radius: 2});
+    l.addSmartFilter('patchy.filters.motion_blur', {angle: 30, distance: 7});
+    l.addSmartFilter('patchy.filters.ripple', {amount:30});
+    l.addSmartFilter('patchy.filters.directional_jitter', {});
+    l.text = 'Winter';
+    if (!l.isText || l.smartFilters.length !== 4) throw new Error('lost type filters');
+    if (!d.saveAs('%1')) throw new Error('save');
+  )JS").arg(QDir::fromNativeSeparators(path)));
+  CHECK(result.ok);
+  const auto reopened = patchy::psd::DocumentIo::read_file(std::filesystem::path(path.toStdWString()));
+  for (const auto& layer : reopened.layers()) {
+    if (!patchy::layer_is_text(layer)) continue;
+    CHECK(layer.metadata().contains("ptxt"));
+    CHECK(layer.smart_filter_stack() && layer.smart_filter_stack()->entries.size() == 4);
+    auto copy = reopened;
+    copy.set_active_layer(layer.id());
+    window.add_document_session(std::move(copy), QStringLiteral("Reopened"));
+    QApplication::processEvents();
+    CHECK(patchy::layer_is_text(active_layer(window)));
+    CHECK(run_script(window, QStringLiteral(
+        "var t=app.activeDocument.activeLayer; t.setSmartFilter(0,{params:{radius:4}}); t.text='Spring';"
+        "if (!t.isText || t.smartFilters[0].params.radius !== 4) throw new Error('lost parameters');")).ok);
+    return;
+  }
+  CHECK(false);
+}
+
+void ui_filter_geometry_resize() {
+  patchy::ui::MainWindow window;
+  show_window(window);
+  make_checker_smart_object(window);
+  CHECK(run_script(window, QStringLiteral(
+      "var d=app.activeDocument; var l=d.activeLayer; l.addSmartFilter('patchy.filters.gaussian_blur',{radius:2});"
+      "d.resizeImage(240,180); d.resizeCanvas(300,220,{anchor:'center'});")).ok);
+  const auto stack = active_stack(window);
+  CHECK(stack.entries.size() == 1);
+  CHECK(stack.mask.bounds == (patchy::Rect{30,20,240,180}));
+  CHECK(run_script(window, QStringLiteral(
+      "app.activeDocument.activeLayer.setSmartFilter(0,{params:{radius:4}});")).ok);
+}
+
 void ui_smart_filter_script_stack_survives_a_psd_round_trip() {
   patchy::ui::MainWindow window;
   show_window(window);
@@ -359,6 +411,8 @@ void ui_smart_filter_script_stack_survives_a_psd_round_trip() {
 
 std::vector<patchy::test::TestCase> smart_filter_tests_scripting() {
   return {
+      {"ui_type_perspective_filter_round_trip", ui_type_perspective_filter_round_trip},
+      {"ui_filter_geometry_resize", ui_filter_geometry_resize},
       {"ui_smart_filter_script_edits_render_like_the_layers_panel",
        ui_smart_filter_script_edits_render_like_the_layers_panel},
       {"ui_smart_filter_script_apply_filter_adds_a_smart_filter_and_refusals_throw",

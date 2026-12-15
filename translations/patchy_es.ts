@@ -31071,10 +31071,6 @@ El ajuste propio de cada elemento en el menú Vista sigue aplicándose.</transla
         <translation>¿Guardar los cambios de &quot;%1&quot; antes de cerrar?</translation>
     </message>
     <message>
-        <source>Rasterize Smart Filters before changing document geometry</source>
-        <translation>Rasterice los filtros inteligentes antes de cambiar la geometría del documento</translation>
-    </message>
-    <message>
         <source>Select a smart object layer first</source>
         <translation>Seleccione primero una capa de objeto inteligente</translation>
     </message>

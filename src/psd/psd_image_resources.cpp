@@ -1,3 +1,4 @@
+#include "psd/psd_type_filters.hpp"
 #include "core/document_depth.hpp"
 #include <map>
 #include <utility>
@@ -1065,6 +1066,7 @@ std::optional<Document> prepare_compound_vector_psd(const Document& document) {
           layer_has_continuous_drop_shadow(layer) ||
           recognized_text_group_value(layer).has_value() ||
           custom_layer_label_rgb(layer).has_value() ||
+          (layer_is_text(layer) && (layer.smart_filter_stack() || layer.metadata().contains("ptxt"))) ||
           layer.metadata().contains("pcmp") ||
           layer.metadata().contains("pbox") || layer.metadata().contains("paut") ||
           layer.metadata().contains(kLayerMetadataTextAutoHeight) ||
@@ -1543,7 +1545,7 @@ Bytes native_subset(const Layer& layer, std::string_view key, const Bytes& origi
 std::optional<Document> prepare_jitter_save(const Document& source) {
   const auto needs_copy = [](auto&& self, const auto& layers) -> bool {
     for (const auto& layer : layers)
-      if (has_jitter(layer.smart_filter_stack()) || self(self, layer.children())) return true;
+      if ((layer_is_smart_object(layer) && has_jitter(layer.smart_filter_stack())) || self(self, layer.children())) return true;
     return false;
   };
   if (!needs_copy(needs_copy, source.layers())) return std::nullopt;
@@ -1558,7 +1560,7 @@ std::optional<Document> prepare_jitter_save(const Document& source) {
   const auto visit = [&](auto&& self, std::vector<Layer>& layers) -> void {
     for (auto& layer : layers) {
       if (!std::as_const(layer).children().empty()) self(self, layer.children());
-      if (!has_jitter(layer.smart_filter_stack())) continue;
+      if (!layer_is_smart_object(layer) || !has_jitter(layer.smart_filter_stack())) continue;
       auto stack = *layer.smart_filter_stack();
       const auto uuid = smart_object_placed_uuid(layer);
       auto& blocks = layer.unknown_psd_blocks();
@@ -1812,6 +1814,8 @@ std::vector<std::uint8_t> image_resources_for_document(const Document& document,
   }
   BigEndianWriter frames;
   frames.write_u32(0x50425831); // PBX1
+  BigEndianWriter type_fx;
+  type_fx.write_u32(0x50544631); // PTF1, editable type effects by Photoshop layer ID
   BigEndianWriter design;
   design.write_u32(
       0x50445331); // PDS1: per-layer layout and component properties
@@ -1840,13 +1844,47 @@ std::vector<std::uint8_t> image_resources_for_document(const Document& document,
             frames.write_u32(static_cast<uint32_t>(std::lround((angle + 360) * 1e6)));
           }
         }
-        for (const char *key : {"paut", "pcmp"}) {
+        if (layer_is_text(layer)) {
+          if (const auto* fx = layer.smart_filter_stack()) {
+            const auto encoded = encode_type_filters(fx->entries);
+            if (!encoded) throw std::runtime_error("Cannot encode text filters");
+            type_fx.write_u32(*id);
+            type_fx.write_u32(static_cast<uint32_t>(encoded->size()));
+            type_fx.write_bytes(*encoded);
+            const auto& mask = fx->mask;
+            type_fx.write_u8(fx->enabled | (mask.enabled << 1) | (mask.linked << 2) | (mask.extend_with_white << 3));
+            type_fx.write_u8(mask.default_color);
+            type_fx.write_u32(mask.bounds.x);
+            type_fx.write_u32(mask.bounds.y);
+            type_fx.write_u32(mask.pixels.width());
+            type_fx.write_u32(mask.pixels.height());
+            const auto coverage = mask.pixels.empty() || mask.pixels.format().bit_depth == BitDepth::UInt8
+                ? PixelBuffer{} : convert_pixel_buffer_depth(mask.pixels, BitDepth::UInt8, SampleKind::Coverage);
+            const auto data = coverage.empty() ? mask.pixels.data() : coverage.data();
+            const bool uniform = std::ranges::all_of(data, [&](auto v) { return v == mask.default_color; });
+            type_fx.write_u32(uniform ? 0 : static_cast<uint32_t>(data.size()));
+            if (!uniform) type_fx.write_bytes(data);
+          }
+        }
+        // TySh uses a baseline anchor. Keep our pre-effect glyph origin
+        // separately so reopening does not align the type to filtered pixels.
+        if (layer_is_text(layer) && (layer.smart_filter_stack() || layer.metadata().contains("ptxt")) &&
+            !layer.metadata().contains(kLayerMetadataPsdTextTransform)) {
+          const auto it = layer.metadata().find(kLayerMetadataTextTransform);
+          if (it != layer.metadata().end() && it->second.size() < 1024) {
+            design.write_u32(*id);
+            design.write_u8(4);
+            design.write_u16(it->second.size());
+            design.write_bytes(std::span(reinterpret_cast<const uint8_t*>(it->second.data()), it->second.size()));
+          }
+        }
+        for (const char *key : {"paut", "pcmp", "ptxt"}) {
           const auto it = layer.metadata().find(key);
           if (it == layer.metadata().end() || it->second.empty() ||
               it->second.size() > 8192)
             continue;
           design.write_u32(*id);
-          design.write_u8(key[1] == 'a' ? 1 : 2);
+          design.write_u8(key[1] == 'a' ? 1 : key[1] == 'c' ? 2 : 3);
           design.write_u16(it->second.size());
           design.write_bytes(
               std::span(reinterpret_cast<const uint8_t *>(it->second.data()),
@@ -1887,6 +1925,10 @@ std::vector<std::uint8_t> image_resources_for_document(const Document& document,
     else
       remove_image_resource(*parsed, 4223);
   }
+  if (layered && type_fx.bytes().size() > 4)
+    upsert_image_resource(*parsed, 4224, type_fx.bytes());
+  else
+    remove_image_resource(*parsed, 4224);
   if (layered && design.bytes().size() > 4)
     upsert_image_resource(*parsed, 4217, design.bytes());
   else

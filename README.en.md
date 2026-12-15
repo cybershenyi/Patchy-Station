@@ -19,6 +19,14 @@ That's just a handful of them. After working on tens of thousands of PSDs, I rem
 
 Thanks to the open-source community. And to Luo Yonghao's underpants.
 
+## Editable perspective type · Mac test build 1.54.91.002
+
+Fit a title to a tilted sign. Select a single type layer, press `⌘T`, hold `⌘` and drag the corners. Press Return. The layer keeps its **T** icon, so you can rewrite the title or press `⌘T` again to refine the same corners.
+
+In 8-bit RGB documents, stack Ripple and Gaussian Blur directly on the text. Change the wording and the effects follow. Save the PSD and reopen it in Patchy Super to edit the text, perspective and filter settings again.
+
+You can also resize the image or extend the canvas while keeping supported Smart Filters and masks editable.
+
 ## 🏠 Welcome screen
 
 - **🗂️ Find projects and templates.** Pin folders you use often, browse their subfolders by thumbnail, or open a PSD or PSB from today's archive. Each section remembers where you were and how large you like your thumbnails.

@@ -1,3 +1,4 @@
+#include "psd/psd_type_filters.hpp"
 #include "core/vector_compound.hpp"
 #include "core/vector_live_shapes.hpp"
 #include "psd/psd_document_io.hpp"
@@ -2249,6 +2250,59 @@ Document read_document(std::span<const std::uint8_t> bytes, ReadOptions options)
       restore(restore, document.layers());
     }
   }
+  // Keep ordinary TySh text and a rendered composite for other readers.
+  // A malformed optional extension must never prevent opening the PSD.
+  if (const auto data = find_image_resource_payload(image_resources, 4224); data && data->size() >= 4) {
+    BigEndianReader reader(*data);
+    if (reader.read_u32() == 0x50544631) {
+      std::map<uint32_t, Layer*> types;
+      const auto collect = [&](auto& self, std::vector<Layer>& layers) -> void {
+        for (auto& layer : layers) {
+          if (auto id = photoshop_layer_id(layer); id && layer_is_text(layer)) types[*id] = &layer;
+          if (!std::as_const(layer).children().empty()) self(self, layer.children());
+        }
+      };
+      collect(collect, document.layers());
+      uint64_t budget = 256ULL * 1024 * 1024;
+      while (reader.remaining() >= 30) {
+        const auto id = reader.read_u32();
+        const auto length = reader.read_u32();
+        if (length > reader.remaining() - 22) break;
+        const auto encoded = reader.read_span(length);
+        const auto flags = reader.read_u8();
+        const auto color = reader.read_u8();
+        const auto x = static_cast<int32_t>(reader.read_u32());
+        const auto y = static_cast<int32_t>(reader.read_u32());
+        const auto w = reader.read_u32();
+        const auto h = reader.read_u32();
+        const auto bytes = reader.read_u32();
+        if (bytes > reader.remaining()) break;
+        const auto raw = reader.read_span(bytes);
+        const auto count = uint64_t(w) * h;
+        if (!types.contains(id) || w > 300000 || h > 300000 ||
+            std::abs(int64_t(x)) > 10000000 || std::abs(int64_t(y)) > 10000000 ||
+            count > budget || (bytes && bytes != count)) continue;
+        auto entries = decode_type_filters(encoded);
+        if (!entries || entries->empty()) continue;
+        SmartFilterStack stack;
+        stack.entries = std::move(*entries);
+        stack.enabled = flags & 1;
+        auto& mask = stack.mask;
+        mask.enabled = flags & 2;
+        mask.linked = flags & 4;
+        mask.extend_with_white = flags & 8;
+        mask.default_color = color;
+        mask.bounds = Rect{x, y, static_cast<int>(w), static_cast<int>(h)};
+        mask.pixels = PixelBuffer(w, h, PixelFormat::gray8());
+        budget -= count;
+        if (bytes) std::copy(raw.begin(), raw.end(), mask.pixels.data().begin());
+        else mask.pixels.clear(color);
+        stack.support = smart_filter_stack_support(stack);
+        types.at(id)->set_smart_filter_stack(std::move(stack));
+        types.erase(id);
+      }
+    }
+  }
   if (const auto data = find_image_resource_payload(image_resources, 4217);
       data && data->size() >= 4) {
     BigEndianReader reader(*data);
@@ -2258,7 +2312,7 @@ Document read_document(std::span<const std::uint8_t> bytes, ReadOptions options)
         const auto id = reader.read_u32();
         const auto kind = reader.read_u8();
         const auto size = reader.read_u16();
-        if (size > 8192 || size > reader.remaining() || kind < 1 || kind > 2) {
+        if (size > 8192 || size > reader.remaining() || kind < 1 || kind > 4) {
           entries.clear();
           break;
         }
@@ -2268,10 +2322,17 @@ Document read_document(std::span<const std::uint8_t> bytes, ReadOptions options)
       const auto restore = [&](auto &self, std::vector<Layer> &layers) -> void {
         for (auto &l : layers) {
           if (auto id = photoshop_layer_id(l))
-            for (uint8_t kind : {1, 2}) {
+            for (uint8_t kind : {1, 2, 3, 4}) {
               auto entry = entries.find({*id, kind});
-              if (entry != entries.end())
-                l.metadata()[kind == 1 ? "paut" : "pcmp"] = entry->second;
+              if (entry == entries.end()) continue;
+              if (kind == 4) {
+                if (layer_is_text(l) && parse_layer_affine_transform(entry->second)) {
+                  l.metadata()[kLayerMetadataTextTransform] = entry->second;
+                  l.metadata().erase(kLayerMetadataPsdTextTransform);
+                }
+              } else {
+                l.metadata()[kind == 1 ? "paut" : kind == 2 ? "pcmp" : "ptxt"] = entry->second;
+              }
             }
           self(self, l.children());
         }

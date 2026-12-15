@@ -12,6 +12,7 @@
 #include "formats/image_density_probe.hpp"
 #include "psd/psd_document_io.hpp"
 #include "ui/image_document_io.hpp"
+#include "ui/main_window_shared.hpp"
 #include "ui/network_link_trust.hpp"
 
 #include <QBuffer>
@@ -701,6 +702,12 @@ std::optional<FilterRenderResult> render_smart_object_unfiltered_layer_preview(
     CanvasWidget::TransformInterpolation interpolation,
     const QString& parent_document_dir,
     SmartObjectSourceRenderCache* cache) {
+  if (layer_is_text(layer)) {
+    auto text = layer;
+    text.clear_smart_filter_stack();
+    if (!rerender_text_layer_through_stored_transform(text)) return std::nullopt;
+    return FilterRenderResult{std::as_const(text).pixels(), text.bounds()};
+  }
   const auto lock = smart_object_lock_reason(layer);
   if (!layer_is_smart_object(layer) ||
       (!lock.empty() && lock != "external")) {

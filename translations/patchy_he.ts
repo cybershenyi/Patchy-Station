@@ -37956,10 +37956,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>האובייקט החכם עודכן מתוך %1</translation>
     </message>
     <message>
-        <source>Rasterize Smart Filters before changing document geometry</source>
-        <translation>יש להמיר מסננים חכמים לרסטר לפני שינוי הגאומטריה של המסמך</translation>
-    </message>
-    <message>
         <source>Select a smart object layer first</source>
         <translation>יש לבחור תחילה שכבת אובייקט חכם</translation>
     </message>

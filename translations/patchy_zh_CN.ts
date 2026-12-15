@@ -30972,10 +30972,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>关闭前是否存储对“%1”的更改？</translation>
     </message>
     <message>
-        <source>Rasterize Smart Filters before changing document geometry</source>
-        <translation>更改文档几何尺寸之前请先栅格化智能滤镜</translation>
-    </message>
-    <message>
         <source>Select a smart object layer first</source>
         <translation>请先选择一个智能对象图层</translation>
     </message>

@@ -1,3 +1,4 @@
+#include "psd/psd_type_filters.hpp"
 #include "ui/app_settings.hpp"
 // MainWindow Filter-menu implementation, split out of main_window_adjustments.cpp:
 // Smart Filter dialogs and stack editing, the Filter-menu apply flow, Liquify,
@@ -1539,13 +1540,15 @@ bool MainWindow::commit_smart_filter_stack_edit(
   }
   auto& doc = target_session.document;
   auto* layer = doc.find_layer(layer_id);
-  if (layer == nullptr || !layer_is_smart_object(*layer)) {
+  if (layer == nullptr || (!layer_is_smart_object(*layer) && !layer_is_text(*layer))) {
     return false;
   }
   const auto lock = smart_object_lock_reason(*layer);
   if (!smart_object_lock_allows_smart_filter_edits(lock)) {
     return false;
   }
+  if (layer_is_text(*layer) && candidate && std::as_const(*layer).pixels().format().bit_depth != BitDepth::UInt8)
+    return false;
   const auto* current = layer->smart_filter_stack();
   // A stack running a filter Patchy does not model can still be hidden or have that
   // filter hidden or deleted, as long as Patchy renders what is left (GitHub issue 243).
@@ -1591,6 +1594,33 @@ bool MainWindow::commit_smart_filter_stack_edit(
     }
   }
 
+  if (layer_is_text(*layer)) {
+    if (candidate && !psd::encode_type_filters(candidate->entries)) return false;
+    const auto old = layer->bounds();
+    if (before_mutation) {
+      if (!before_mutation()) return false;
+    } else {
+      push_undo_snapshot(target_session, undo_text);
+    }
+    layer = doc.find_layer(layer_id);
+    if (!layer) return false;
+    auto& result = preview ? preview->rendered : *unfiltered_only;
+    if (candidate) {
+      candidate->layer_preview.reset();
+      layer->set_smart_filter_stack(std::move(*candidate));
+    } else {
+      layer->clear_smart_filter_stack();
+    }
+    layer->set_pixels(std::move(result.pixels));
+    layer->set_bounds(result.bounds);
+    if (target_canvas == canvas_) {
+      refresh_layer_list();
+      refresh_layer_controls();
+    }
+    target_canvas->document_changed(to_qrect(old).united(to_qrect(result.bounds)));
+    if (!status_text.isEmpty()) statusBar()->showMessage(status_text);
+    return true;
+  }
   const auto placement = smart_object_placement_from_layer(*layer);
   if (!placement.has_value()) {
     return false;
@@ -1834,7 +1864,7 @@ void MainWindow::editable_smart_filter_dialog(
   auto* layer = doc.find_layer(layer_id);
   const auto lock = layer != nullptr ? smart_object_lock_reason(*layer)
                                      : std::string{};
-  if (layer == nullptr || !layer_is_smart_object(*layer) ||
+  if (layer == nullptr || (!layer_is_smart_object(*layer) && !layer_is_text(*layer)) ||
       (!lock.empty() && lock != "external")) {
     show_status_error(
         tr("This Smart Object can only preserve its imported filters"));
@@ -2408,7 +2438,7 @@ bool MainWindow::can_paste_smart_filters(LayerId target) const {
   }
   const auto& doc = document();
   const auto* layer = doc.find_layer(target);
-  if (!layer || !layer_is_smart_object(*layer) ||
+  if (!layer || (!layer_is_smart_object(*layer) && !layer_is_text(*layer)) ||
       !smart_object_lock_allows_smart_filter_edits(smart_object_lock_reason(*layer)) ||
       (layer_effective_lock_flags(doc.layers(), target) & kLayerLockImagePixels) != kLayerLockNone) {
     return false;
@@ -2578,7 +2608,7 @@ bool MainWindow::replay_smart_filter_step(const QVariantMap& step, std::optional
   const auto& doc = std::as_const(document());
   const auto id = target ? target : doc.active_layer_id();
   const auto* layer = id ? doc.find_layer(*id) : nullptr;
-  if (layer == nullptr || !layer_is_smart_object(*layer)) {
+  if (layer == nullptr || (!layer_is_smart_object(*layer) && !layer_is_text(*layer))) {
     show_status_error(tr("Select an editable Smart Object to replay this action"));
     return false;
   }
@@ -2829,13 +2859,14 @@ void MainWindow::apply_filter(const QString& identifier, const FilterInvocation*
   }
   if (const auto* gate_filter = registry.find(identifier.toStdString());
       gate_filter != nullptr) {
-    // Text/shape layers must rasterize or become a smart object first. Convert
+    // Text uses the editable path directly for mapped filters. Convert
     // is offered only when the follow-on path can succeed: the filter has a
     // native Smart Filter mapping and the document fits the editable-mask cap.
     const bool offer_convert =
         native_smart_filter_kind_for(identifier.toStdString()).has_value() &&
         smart_filter_mask_document_editing_supported(doc.width(), doc.height());
-    if (!prompt_rasterize_procedural_layer(*active, filter_display_name(*gate_filter),
+    if (!(offer_convert && layer_is_text(*layer)) &&
+        !prompt_rasterize_procedural_layer(*active, filter_display_name(*gate_filter),
                                            offer_convert)) {
       return;
     }
@@ -2845,7 +2876,7 @@ void MainWindow::apply_filter(const QString& identifier, const FilterInvocation*
     }
   }
   bool rasterize_smart_object_for_filter = false;
-  if (layer_is_smart_object(*layer)) {
+  if (layer_is_smart_object(*layer) || layer_is_text(*layer)) {
     const auto lock = smart_object_lock_reason(*layer);
     if ((!lock.empty() && lock != "external") ||
         (layer->smart_filter_stack() != nullptr &&
@@ -3410,7 +3441,7 @@ void MainWindow::liquify_smart_filter_dialog(LayerId layer_id,
 
   const auto& doc = std::as_const(document());
   const auto* layer = doc.find_layer(layer_id);
-  if (layer == nullptr || !layer_is_smart_object(*layer)) return;
+  if (layer == nullptr || (!layer_is_smart_object(*layer) && !layer_is_text(*layer))) return;
   const auto lock = smart_object_lock_reason(*layer);
   if (!lock.empty() && lock != "external") {
     show_status_error(tr("This Smart Object can only preserve its imported filters"));
@@ -3517,7 +3548,7 @@ void MainWindow::liquify_dialog() {
     show_status_error(tr("Select an editable RGB pixel layer"));
     return;
   }
-  if (layer_is_smart_object(*source_layer)) {
+  if (layer_is_smart_object(*source_layer) || layer_is_text(*source_layer)) {
     liquify_smart_filter_dialog(*active);
     return;
   }
@@ -3670,10 +3701,8 @@ void MainWindow::visual_filter_gallery_dialog(const FilterRecipe* repeat) {
     show_status_error(tr("Select an editable RGB pixel layer"));
     return;
   }
-  // Text/shape layers must rasterize or become a smart object first; the
-  // gallery handles smart objects fully, so Convert is offered whenever the
-  // document fits the editable Smart Filter mask cap.
-  if (!prompt_rasterize_procedural_layer(
+  // A text target takes the same editable recipe as a placed object.
+  if (!layer_is_text(*source_layer) && !prompt_rasterize_procedural_layer(
           *active, tr("Filter Gallery"),
           smart_filter_mask_document_editing_supported(source_document.width(),
                                                        source_document.height()))) {
@@ -3684,7 +3713,7 @@ void MainWindow::visual_filter_gallery_dialog(const FilterRecipe* repeat) {
     show_status_error(tr("Select an editable RGB pixel layer"));
     return;
   }
-  const bool smart_object_target = layer_is_smart_object(*source_layer);
+  const bool smart_object_target = layer_is_smart_object(*source_layer) || layer_is_text(*source_layer);
   if (smart_object_target) {
     const auto lock = smart_object_lock_reason(*source_layer);
     const auto* stack = source_layer->smart_filter_stack();

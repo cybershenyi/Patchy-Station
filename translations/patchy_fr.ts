@@ -31071,10 +31071,6 @@ Le réglage propre de chaque élément dans le menu Affichage s&apos;applique to
         <translation>Enregistrer les modifications apportées à &quot;%1&quot; avant de fermer ?</translation>
     </message>
     <message>
-        <source>Rasterize Smart Filters before changing document geometry</source>
-        <translation>Pixellisez les filtres dynamiques avant de modifier la géométrie du document</translation>
-    </message>
-    <message>
         <source>Select a smart object layer first</source>
         <translation>Sélectionnez d&apos;abord un calque d&apos;objet dynamique</translation>
     </message>

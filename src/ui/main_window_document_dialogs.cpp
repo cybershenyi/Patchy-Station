@@ -1832,6 +1832,7 @@ std::size_t MainWindow::resize_canvas_without_history(Rect frame, QColor extensi
   // Without the layer crop, a Background left with pixels beyond the canvas becomes "Layer 0"
   // (GitHub issue 701).
   resize_canvas_to_frame(doc, frame, edit_color(extension_color), crop_layers, layer_from_background_name());
+  if (document_contains_smart_filters(doc)) rerender_smart_object_previews(session());
   // A smaller canvas never clips an artboard: Photoshop grows it back around them
   // (docs/artboards.md, "Feature interactions").
   static_cast<void>(grow_canvas_to_artboards(doc));
@@ -1896,6 +1897,7 @@ void MainWindow::trim_canvas_dialog() {
   }
   push_undo_snapshot(tr("Trim"));
   doc = std::move(trimmed_document);
+  if (document_contains_smart_filters(doc)) rerender_smart_object_previews(session());
   canvas_->clear_selection();
   const auto previous_channel_target = canvas_->layer_edit_target();
   const auto previous_channel_id = canvas_->active_document_channel_id();
@@ -1938,6 +1940,7 @@ void MainWindow::rotate_canvas_arbitrary() {
   }
   push_undo_snapshot(tr("Rotate canvas"));
   doc = std::move(*rotated);
+  if (document_contains_smart_filters(doc)) rerender_smart_object_previews(session());
   // The rotation resampled every raster; text layers re-render crisp through the composed
   // matrix, exactly as after Image Size.
   rerender_text_layers_through_transforms(session());

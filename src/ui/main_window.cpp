@@ -1,3 +1,4 @@
+#include "ui/editable_type_effects.hpp"
 #include <QWidgetAction>
 #include "ui/project_ledger.hpp"
 #include "ui/edit_session_clock.hpp"
@@ -236,6 +237,7 @@
 #include "ui/pdf_recognized_text.hpp"
 #include "ui/print_dialog.hpp"
 #include "ui/smart_object_render.hpp"
+#include "filters/smart_filter_renderer.hpp"
 #include "ui/scanner_import.hpp"
 #include "ui/script_folders.hpp"
 #include "ui/recent_thumbnails.hpp"
@@ -5738,7 +5740,61 @@ std::optional<TextLayerOutlines> text_layer_outlines(const Layer& layer, std::st
 // already produced (the resampled bitmap), which is the right answer for imported text whose
 // font is missing or whose glyph alignment is unknown. Declared in main_window_shared.hpp
 // for Convert to Layers.
+bool render_type_effects(Layer& layer, int width, int height) {
+  if (auto p = type_perspective(layer)) {
+    const auto old = layer.bounds();
+    const auto& pixels = std::as_const(layer).pixels();
+    if (pixels.empty()) return false;
+    p->source = QSizeF(old.width, old.height);
+    const QRectF src(QPointF(), p->source);
+    const auto& m = p->map;
+    for (const auto pt : {src.topLeft(), src.topRight(), src.bottomRight(), src.bottomLeft()}) {
+      const double w = m.m13()*pt.x() + m.m23()*pt.y() + m.m33();
+      if (!std::isfinite(w) || w*m.m33() <= 1e-9) return false;
+    }
+    const QRectF rect = m.mapRect(src);
+    if (!rect.isValid() || rect.width() > 300000 || rect.height() > 300000 ||
+        rect.width()*rect.height() > 100000000 || std::abs(rect.x()) > 1e8 || std::abs(rect.y()) > 1e8) return false;
+    const auto box = rect.toAlignedRect();
+    QImage image(box.size(), QImage::Format_ARGB32_Premultiplied);
+    if (image.isNull()) return false;
+    image.fill(Qt::transparent);
+    QPainter painter(&image);
+    painter.setRenderHint(QPainter::SmoothPixmapTransform);
+    painter.setTransform(m * QTransform::fromTranslate(-box.x(), -box.y()));
+    painter.drawImage(QPointF(), qimage_from_pixel_buffer(pixels));
+    painter.end();
+    p->offset = box.topLeft();
+    store_type_perspective(layer, *p);
+    layer.set_pixels(convert_pixel_buffer_depth(pixels_from_image_rgba(image), pixels.format().bit_depth, SampleKind::Color));
+    layer.set_bounds(Rect{old.x + box.x(), old.y + box.y(), box.width(), box.height()});
+  }
+  if (const auto* stack = layer.smart_filter_stack()) {
+    const auto& pixels = std::as_const(layer).pixels();
+    if (pixels.empty() || pixels.format().bit_depth != BitDepth::UInt8) return false;
+    try {
+      const auto bounds = layer.bounds();
+      auto result = render_smart_filter_stack(pixels, bounds,
+          smart_filter_canvas_bounds(width, height, bounds), *stack, nullptr, nullptr);
+      layer.set_pixels(std::move(result.pixels));
+      layer.set_bounds(result.bounds);
+    } catch (const std::exception&) {
+      return false;
+    }
+  }
+  return true;
+}
+
+static bool render_base_type(Layer& layer);
 bool rerender_text_layer_through_stored_transform(Layer& layer) {
+  if (!layer.smart_filter_stack() && !layer.metadata().contains("ptxt")) return render_base_type(layer);
+  auto rendered = layer;
+  if (!render_base_type(rendered) || !render_type_effects(rendered)) return false;
+  layer = std::move(rendered);
+  return true;
+}
+
+static bool render_base_type(Layer& layer) {
   const auto transform = canonical_text_affine_transform_for_layer(layer);
   if (!transform.has_value()) {
     return false;
@@ -10587,16 +10643,23 @@ void MainWindow::commit_text_editor(QTextEdit* editor, QPoint document_point, st
           (QString::number(file_box->width(), 'g', 17) + QLatin1Char(' ') + QString::number(file_box->height(), 'g', 17))
               .toStdString();
     }
+    return render_type_effects(layer, document().width(), document().height());
   };
   // A commit that would leave an existing layer exactly as it was (a session applied with
   // nothing changed) adds no History step and leaves the document unmodified (GitHub issue
   // 387). The commit runs on a copy first and the result is compared with the layer.
-  if (layer_id.has_value() && !text_commit_snapshot_suppressed_) {
+  std::optional<Layer> prepared_type;
+  if (layer_id.has_value()) {
     if (const auto* current = std::as_const(document()).find_layer(*layer_id); current != nullptr) {
-      Layer candidate = *current;
-      commit_into_layer(candidate, pixels);
-      const auto& committed = std::as_const(candidate);
-      if (committed.name() == current->name() && committed.bounds() == current->bounds() &&
+      prepared_type.emplace(*current);
+      if (!commit_into_layer(*prepared_type, std::move(pixels))) {
+        canvas_->document_changed_effect_bounds(pre_commit_dirty.united(to_qrect(layer_render_bounds(*current))));
+        refresh_text_session_layer_row(layer_id);
+        QApplication::beep();
+        return;
+      }
+      const auto& committed = std::as_const(*prepared_type);
+      if (!text_commit_snapshot_suppressed_ && committed.name() == current->name() && committed.bounds() == current->bounds() &&
           committed.visible() == current->visible() && committed.fill_opacity() == current->fill_opacity() &&
           committed.metadata() == current->metadata() &&
           pixel_buffers_equal(committed.pixels(), current->pixels())) {
@@ -10615,7 +10678,8 @@ void MainWindow::commit_text_editor(QTextEdit* editor, QPoint document_point, st
   }
   if (layer_id.has_value()) {
     if (auto* layer = document().find_layer(*layer_id); layer != nullptr) {
-      commit_into_layer(*layer, std::move(pixels));
+      if (!prepared_type) return;
+      *layer = std::move(*prepared_type);
       record_layer_template("editText", *layer);
     }
   } else {
@@ -11164,11 +11228,17 @@ std::optional<TextSpacingValue> parse_text_spacing(QString text, bool leading, c
   return TextSpacingValue{unit, value};
 }
 
-QString display_text_spacing(TextSpacingValue spacing, const QString& auto_label) {
+QString display_text_spacing(TextSpacingValue spacing, const QString& auto_label, bool compact = false) {
   if (spacing.unit == TextSpacingUnit::Auto) return auto_label;
   auto locale = QLocale();
   locale.setNumberOptions(QLocale::OmitGroupSeparator);
-  return locale.toString(spacing.value, 'g', 15) +
+  auto number = locale.toString(spacing.value, 'g', 15);
+  if (compact && std::abs(spacing.value) >= 0.01) {
+    number = locale.toString(spacing.value, 'f', 2);
+    while (number.endsWith(locale.zeroDigit())) number.chop(1);
+    if (number.endsWith(locale.decimalPoint())) number.chop(1);
+  }
+  return number +
          (spacing.unit == TextSpacingUnit::Percent ? QStringLiteral("%") : QStringLiteral(" px"));
 }
 
@@ -12548,7 +12618,7 @@ void MainWindow::sync_text_character_dialog_from_editor() {
       TextSpacingValue{TextSpacingUnit::Percent, format.property(kTextTrackingFormatProperty).toDouble() / 10.0};
   const auto sync_field = [](QLineEdit* field, TextSpacingValue value) {
     if (!field->hasFocus() || !field->isModified()) {
-      const auto display = display_text_spacing(value, tr("Auto"));
+      const auto display = display_text_spacing(value, tr("Auto"), field->property("patchy.leadingField").toBool());
       if (field->text() != display) field->setText(display);
     }
   };
@@ -12582,6 +12652,7 @@ void MainWindow::bind_text_spacing_field(QLineEdit* field, bool leading) {
   field->setAlignment(Qt::AlignRight | Qt::AlignAbsolute);
   field->setFocusPolicy(Qt::StrongFocus);
   field->setProperty("patchy.textSpacingField", true);
+  field->setProperty("patchy.leadingField", leading);
   field->setText(leading ? tr("Auto") : QStringLiteral("0%"));
   const auto apply = [this, leading](const QString& value) { apply_text_spacing_to_active_editor(leading, value); };
   new TextSpacingWheel(field, leading, apply);

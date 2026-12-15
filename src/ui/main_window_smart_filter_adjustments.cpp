@@ -55,7 +55,7 @@ void MainWindow::edit_adjustment_smart_filter(LayerId layer_id, std::size_t exec
   const auto* stored = current != nullptr && execution_index < current->entries.size()
                            ? std::get_if<AdjustmentSmartFilter>(&current->entries[execution_index].parameters)
                            : nullptr;
-  if (layer == nullptr || !layer_is_smart_object(*layer) || (!lock.empty() && lock != "external") ||
+  if (layer == nullptr || (!layer_is_smart_object(*layer) && !layer_is_text(*layer)) || (!lock.empty() && lock != "external") ||
       current->support != SmartFilterStackSupport::Supported || stored == nullptr) {
     show_status_error(tr("This Smart Filter can only be preserved, not edited"));
     return;

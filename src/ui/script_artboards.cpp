@@ -109,8 +109,8 @@ void commit_artboard_change(ScriptEngineHost& host, std::int64_t session, Docume
     invalid(QStringLiteral("the canvas would pass %1 px").arg(kMaxArtboardCanvasSide));
   }
   if (artboard_canvas_would_grow(staged) &&
-      (document_contains_smart_filters(staged) || document_contains_unparsed_smart_objects(staged))) {
-    invalid(QStringLiteral("the canvas cannot grow while the document has Smart Filters"));
+      (document_contains_unparsed_smart_objects(staged))) {
+    invalid(QStringLiteral("the canvas cannot grow with an unreadable Smart Object placement"));
   }
   if (!std::as_const(staged).metadata().artboard_settings.has_value() &&
       document_has_artboards(std::as_const(staged))) {

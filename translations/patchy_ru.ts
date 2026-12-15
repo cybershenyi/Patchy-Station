@@ -32206,10 +32206,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>Сохранить изменения в «%1» перед закрытием?</translation>
     </message>
     <message>
-        <source>Rasterize Smart Filters before changing document geometry</source>
-        <translation>Растеризуйте смарт-фильтры перед изменением геометрии документа.</translation>
-    </message>
-    <message>
         <source>Could not decode %1</source>
         <translation>Не удалось декодировать %1</translation>
     </message>

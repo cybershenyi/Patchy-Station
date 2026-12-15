@@ -31071,10 +31071,6 @@ Die eigene Ansicht-Einstellung jedes Elements gilt weiterhin.</translation>
         <translation>Änderungen an &quot;%1&quot; vor dem Schließen speichern?</translation>
     </message>
     <message>
-        <source>Rasterize Smart Filters before changing document geometry</source>
-        <translation>Smartfilter vor dem Ändern der Dokumentgeometrie rastern</translation>
-    </message>
-    <message>
         <source>Select a smart object layer first</source>
         <translation>Wählen Sie zuerst eine Smartobjekt-Ebene aus</translation>
     </message>

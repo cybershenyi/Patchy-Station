@@ -1,5 +1,7 @@
 # Free Transform targets: selected pixels, folders and multi-selections
 
+Single editable type layers accept projective corner edits in Free Transform. The local homography, source extent and raster offset are stored as ptxt. Reopening the transform restores the quad independently of glyph bearings. Mesh Warp remains separate.
+
 When multiple selected Smart Objects have matching perspective corners in document coordinates, Free Transform reuses their shared quadrilateral. Moving a corner applies the same projective delta to each placement. Different placements or mixed selections use the regular union frame.
 
 Split from [free-transform.md](free-transform.md): sessions that take only the selected pixels of a pixel layer (GitHub issue 399), and multi-target sessions on folders and multi-layer selections.

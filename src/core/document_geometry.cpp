@@ -132,6 +132,18 @@ void fill_coverage(PixelBuffer& buffer, std::uint8_t value) {
 }
 
 void crop_layer_mask_to_rect(Layer& layer, Rect crop);
+// A Smart Filter mask is in document coordinates, independent of the
+// placed object's source. Keep off-canvas coverage for later re-editing.
+template <typename Map>
+void map_filter_mask(Layer& layer, Map map) {
+  const auto* prior = std::as_const(layer).smart_filter_stack();
+  if (!prior) return;
+  auto stack = *prior;
+  stack.layer_preview.reset();
+  if (!stack.mask.bounds.empty()) map(stack.mask);
+  layer.set_smart_filter_stack(std::move(stack));
+}
+
 void rotate_layer_mask_clockwise(Layer& layer, std::int32_t document_height);
 void rotate_layer_mask_counterclockwise(Layer& layer, std::int32_t document_width);
 
@@ -200,6 +212,11 @@ void rotate_layer_clockwise(Layer& layer, std::int32_t document_height) {
   }
   const auto old_bounds = layer.bounds();
   rotate_layer_mask_clockwise(layer, document_height);
+  map_filter_mask(layer, [&](SmartFilterMask& mask) {
+    const auto b = mask.bounds;
+    mask.bounds = Rect{document_height - b.y - b.height, b.x, b.height, b.width};
+    if (!mask.pixels.empty()) mask.pixels = rotated_buffer_clockwise(mask.pixels);
+  });
   if (layer.kind() != LayerKind::Pixel) {
     if (!old_bounds.empty()) {
       layer.set_bounds(Rect{document_height - old_bounds.y - old_bounds.height, old_bounds.x, old_bounds.height,
@@ -222,6 +239,11 @@ void rotate_layer_counterclockwise(Layer& layer, std::int32_t document_width) {
   }
   const auto old_bounds = layer.bounds();
   rotate_layer_mask_counterclockwise(layer, document_width);
+  map_filter_mask(layer, [&](SmartFilterMask& mask) {
+    const auto b = mask.bounds;
+    mask.bounds = Rect{b.y, document_width - b.x - b.width, b.height, b.width};
+    if (!mask.pixels.empty()) mask.pixels = rotated_buffer_counterclockwise(mask.pixels);
+  });
   if (layer.kind() != LayerKind::Pixel) {
     if (!old_bounds.empty()) {
       layer.set_bounds(Rect{old_bounds.y, document_width - old_bounds.x - old_bounds.width, old_bounds.height,
@@ -843,6 +865,16 @@ void perspective_crop_layer(Layer& layer, Rect result_canvas, const PerspectiveC
     }
     return;
   }
+  map_filter_mask(layer, [&](SmartFilterMask& mask) {
+    const auto bounds = perspective_crop_bounds(mask.bounds, map, result_canvas);
+    PixelBuffer mapped(bounds.width, bounds.height, mask.pixels.format());
+    if (!bounds.empty() && !mask.pixels.empty()) {
+      fill_coverage(mapped, mask.default_color);
+      sample_perspective_crop_pixels(mask.pixels, mask.bounds, mapped, bounds, map);
+    }
+    mask.pixels = std::move(mapped);
+    mask.bounds = bounds;
+  });
   if (auto& mask = layer.mask(); mask.has_value()) {
     const auto destination_bounds = perspective_crop_bounds(mask->bounds, map, result_canvas);
     if (destination_bounds.empty() || mask->pixels.empty()) {
@@ -1069,6 +1101,11 @@ void resize_layer_mask_image(Layer& layer, std::int32_t old_width, std::int32_t 
 void resize_layer_image(Layer& layer, std::int32_t old_width, std::int32_t old_height, std::int32_t new_width,
                         std::int32_t new_height, ResampleMethod method) {
   resize_layer_mask_image(layer, old_width, old_height, new_width, new_height, method);
+  map_filter_mask(layer, [&](SmartFilterMask& mask) {
+    mask.bounds = scale_document_rect(mask.bounds, old_width, old_height, new_width, new_height);
+    if (!mask.pixels.empty())
+      mask.pixels = resample_pixels(mask.pixels, mask.bounds.width, mask.bounds.height, method);
+  });
   if (layer.kind() == LayerKind::Group) {
     for (auto& child : layer.children()) {
       resize_layer_image(child, old_width, old_height, new_width, new_height, method);
@@ -1239,11 +1276,17 @@ void compose_smart_object_placement(Layer& layer, const std::array<double, 6>& m
 }
 
 void compose_document_smart_object_placements(std::vector<Layer>& layers,
-                                              const std::array<double, 6>& matrix) {
+                                              const std::array<double, 6>& matrix, bool translate_masks = false) {
   for (auto& layer : layers) {
     if (layer.kind() == LayerKind::Group) {
-      compose_document_smart_object_placements(layer.children(), matrix);
+      compose_document_smart_object_placements(layer.children(), matrix, translate_masks);
       continue;
+    }
+    if (translate_masks) {
+      map_filter_mask(layer, [&](SmartFilterMask& mask) {
+        mask.bounds.x += static_cast<int>(matrix[4]);
+        mask.bounds.y += static_cast<int>(matrix[5]);
+      });
     }
     compose_smart_object_placement(layer, matrix);
   }
@@ -1493,7 +1536,7 @@ void resize_canvas_to_frame(Document& document, Rect frame, EditColor extension_
       {1.0, 0.0, 0.0, 1.0, static_cast<double>(offset.x), static_cast<double>(offset.y)});
   compose_document_smart_object_placements(
       document.layers(),
-      {1.0, 0.0, 0.0, 1.0, static_cast<double>(offset.x), static_cast<double>(offset.y)});
+      {1.0, 0.0, 0.0, 1.0, static_cast<double>(offset.x), static_cast<double>(offset.y)}, true);
   for (auto& channel : document.channels()) {
     resize_document_channel_canvas(channel, width, height, offset);
   }
@@ -1623,7 +1666,7 @@ bool crop_document(Document& document, Rect crop, EditColor extension_color) {
       {1.0, 0.0, 0.0, 1.0, static_cast<double>(-crop.x), static_cast<double>(-crop.y)});
   compose_document_smart_object_placements(
       document.layers(),
-      {1.0, 0.0, 0.0, 1.0, static_cast<double>(-crop.x), static_cast<double>(-crop.y)});
+      {1.0, 0.0, 0.0, 1.0, static_cast<double>(-crop.x), static_cast<double>(-crop.y)}, true);
   const auto background_id = document_background_id(std::as_const(document));
   for (auto& layer : document.layers()) {
     if (contained) {
@@ -1929,6 +1972,15 @@ void flip_layer_in_canvas(Layer& layer, std::int32_t document_width, std::int32_
     }
     return;
   }
+  map_filter_mask(layer, [&](SmartFilterMask& mask) {
+    if (horizontal) {
+      if (!mask.pixels.empty()) flip_pixels_horizontal(mask.pixels);
+      mask.bounds.x = document_width - mask.bounds.x - mask.bounds.width;
+    } else {
+      if (!mask.pixels.empty()) flip_pixels_vertical(mask.pixels);
+      mask.bounds.y = document_height - mask.bounds.y - mask.bounds.height;
+    }
+  });
   if (auto& mask = layer.mask(); mask.has_value()) {
     if (horizontal) {
       flip_pixels_horizontal(mask->pixels);

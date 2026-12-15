@@ -30972,10 +30972,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>關閉前要儲存對「%1」的變更嗎？</translation>
     </message>
     <message>
-        <source>Rasterize Smart Filters before changing document geometry</source>
-        <translation>變更文件尺寸前先點陣化智慧型濾鏡</translation>
-    </message>
-    <message>
         <source>Select a smart object layer first</source>
         <translation>請先選取智慧型物件圖層</translation>
     </message>

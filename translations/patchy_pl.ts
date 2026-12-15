@@ -32206,10 +32206,6 @@ Własne ustawienie każdego elementu w menu Widok nadal obowiązuje.</translatio
         <translation>Zapisać zmiany w „%1” przed zamknięciem?</translation>
     </message>
     <message>
-        <source>Rasterize Smart Filters before changing document geometry</source>
-        <translation>Rasteryzuj inteligentne filtry przed zmianą geometrii dokumentu</translation>
-    </message>
-    <message>
         <source>Could not decode %1</source>
         <translation>Nie można zdekodować %1</translation>
     </message>

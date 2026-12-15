@@ -792,8 +792,8 @@ void ScriptLayerObject::moveTo(double x, double y) {
       return;
     }
     if (artboard_canvas_would_grow(probe) &&
-        (document_contains_smart_filters(probe) || document_contains_unparsed_smart_objects(probe))) {
-      host_.throw_js_error(MainWindow::tr("Rasterize Smart Filters before changing document geometry"));
+        (document_contains_unparsed_smart_objects(probe))) {
+      host_.throw_js_error(MainWindow::tr("Rasterize Smart Objects before changing document geometry"));
       return;
     }
   }
@@ -4074,7 +4074,7 @@ void ScriptDocumentObject::resizeCanvas(int width, int height, const QJSValue& o
   if (current == nullptr) {
     return;
   }
-  if (document_contains_smart_filters(*current) || document_contains_unparsed_smart_objects(*current)) {
+  if (document_contains_unparsed_smart_objects(*current)) {
     host_.throw_js_error(ScriptEngineHost::tr(
         "Rasterize Smart Filters and Smart Objects before resizing the canvas with an anchor or offset."));
     return;

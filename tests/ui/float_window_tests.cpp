@@ -742,6 +742,22 @@ void ui_tile_picker_keeps_target_and_type_activation() {
     QApplication::processEvents();
     CHECK(patchy::ui::canvas_color_picker_active(*source));
     CHECK(source->cursor().shape() == patchy::ui::eyedropper_cursor().shape());
+    const auto hover = [](QWidget* widget) {
+      const auto point = widget->rect().center();
+      QEnterEvent enter(point, widget->mapTo(widget->window(), point), widget->mapToGlobal(point));
+      QApplication::sendEvent(widget, &enter);
+      if (qobject_cast<patchy::ui::CanvasWidget*>(widget)) {
+        CHECK(QApplication::overrideCursor() != nullptr);
+        send_mouse(*widget, QEvent::MouseMove, point, Qt::NoButton, Qt::NoButton);
+      }
+    };
+    hover(source);
+    CHECK(QApplication::overrideCursor() != nullptr);
+    CHECK(QApplication::overrideCursor()->pixmap().cacheKey() == patchy::ui::eyedropper_cursor().pixmap().cacheKey());
+    hover(&picker);
+    CHECK(QApplication::overrideCursor() == nullptr);
+    hover(target);
+    CHECK(QApplication::overrideCursor() != nullptr);
     const auto mapped = source->widget_position_for_document_point(QPoint(32, 24));
     CHECK(source->rect().contains(mapped));
     CHECK(source->automatic_selection_source(true, nullptr).pixelColor(32,24).rgb() == QColor(Qt::red).rgb());
@@ -752,6 +768,7 @@ void ui_tile_picker_keeps_target_and_type_activation() {
     else dialog.accept();
     QApplication::processEvents();
     CHECK(!patchy::ui::canvas_color_picker_active(*source));
+    CHECK(QApplication::overrideCursor() == nullptr);
     CHECK(applied.rgb() == QColor(attempt ? Qt::red : Qt::blue).rgb());
   }
   require_action_by_text(window, QStringLiteral("Type"))->trigger();

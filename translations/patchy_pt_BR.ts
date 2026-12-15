@@ -32097,10 +32097,6 @@ A configuração própria de cada item no menu Visualizar continua valendo.</tra
         <translation>Salvar as alterações em &quot;%1&quot; antes de fechar?</translation>
     </message>
     <message>
-        <source>Rasterize Smart Filters before changing document geometry</source>
-        <translation>Rasterize filtros inteligentes antes de alterar a geometria do documento</translation>
-    </message>
-    <message>
         <source>Could not decode %1</source>
         <translation>Não foi possível decodificar %1</translation>
     </message>

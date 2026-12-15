@@ -251,26 +251,13 @@ void ui_free_transform_skew_mode_slides_an_edge() {
   CHECK(is_white(*canvas, 285, 177));
 }
 
-// A type layer takes a skew (affine) but refuses a corner distortion: the drag
-// does nothing and the status bar says to rasterize first.
-void ui_free_transform_distort_refuses_type_layer() {
+// A single type layer keeps its glyphs and four editable corners.
+void ui_free_transform_distort_preserves_type_layer() {
   patchy::ui::MainWindow window;
-  show_window(window);
+  prepare_distort_scene(window, QRect(100, 70, 160, 110));
   auto* canvas = require_canvas(window);
-  canvas->set_zoom(1.0);
+  CHECK(run_script(window, QStringLiteral("app.activeDocument.addTextLayer('Summer', { size: 26, x: 60, y: 90 });")));
   QApplication::processEvents();
-  require_action_by_text(window, QStringLiteral("Type"))->trigger();
-  drag(*canvas, widget_at(*canvas, 200, 150), widget_at(*canvas, 520, 400));
-  QApplication::processEvents();
-  auto* editor = canvas->findChild<QTextEdit*>(QStringLiteral("inlineTextEditor"));
-  CHECK(editor != nullptr);
-  if (editor == nullptr) {
-    return;
-  }
-  editor->setPlainText(QStringLiteral("Distort me"));
-  QApplication::processEvents();
-  require_action_by_text(window, QStringLiteral("Move"))->trigger();
-  process_events_for(120);
   const auto before = canvas->active_layer_document_rect();
   CHECK(before.has_value());
   if (!before.has_value()) {
@@ -283,10 +270,15 @@ void ui_free_transform_distort_refuses_type_layer() {
   const auto corner = before->topLeft() + QPoint(before->width(), before->height());
   drag(*canvas, canvas->widget_position_for_document_point(corner),
        canvas->widget_position_for_document_point(corner + QPoint(40, 30)));
-  CHECK(window.statusBar()->currentMessage().contains(QStringLiteral("Rasterize")));
+  const auto warped = canvas->free_transform_quad();
   send_key(*canvas, Qt::Key_Return);
   QApplication::processEvents();
-  CHECK(canvas->active_layer_document_rect() == before);
+  CHECK(canvas->active_layer_document_rect() != before);
+  require_action(window, "editFreeTransformAction")->trigger();
+  QApplication::processEvents();
+  CHECK(canvas->free_transform_active());
+  for (int i = 0; i < 4; ++i) CHECK(QLineF(warped[i], canvas->free_transform_quad()[i]).length() < 1.5);
+  send_key(*canvas, Qt::Key_Escape);
   const auto& document = patchy::ui::MainWindowTestAccess::document(window);
   const auto* layer = document.active_layer_id().has_value() ? document.find_layer(*document.active_layer_id()) : nullptr;
   CHECK(layer != nullptr && patchy::layer_is_text(*layer));
@@ -778,7 +770,7 @@ void ui_script_layer_transform_refusals() {
   send_key(*canvas, Qt::Key_Escape);
   QApplication::processEvents();
 
-  // Type: a skew (parallelogram) works, perspective throws and leaves the layer alone.
+  // Type: both affine and perspective transforms preserve editable text.
   CHECK(run_script(window, QStringLiteral(R"JS(
     var doc = app.activeDocument;
     var text = doc.addTextLayer("Skew me", { size: 40, x: 60, y: 200 });
@@ -789,14 +781,14 @@ void ui_script_layer_transform_refusals() {
   const auto* text_layer = document.active_layer_id().has_value() ? document.find_layer(*document.active_layer_id()) : nullptr;
   CHECK(text_layer != nullptr && patchy::layer_is_text(*text_layer));
   const auto text_bounds = text_layer != nullptr ? std::optional<patchy::Rect>(text_layer->bounds()) : std::nullopt;
-  CHECK(!run_script(window, QStringLiteral(R"JS(
+  CHECK(run_script(window, QStringLiteral(R"JS(
     var layer = app.activeDocument.activeLayer;
     var b = layer.bounds;
     layer.transform({ quad: [[b.x, b.y], [b.x + b.width + 40, b.y], [b.x + b.width, b.y + b.height],
                              [b.x, b.y + b.height]] });
   )JS")));
   const auto* text_after = document.active_layer_id().has_value() ? document.find_layer(*document.active_layer_id()) : nullptr;
-  CHECK(text_after != nullptr && text_bounds.has_value() && text_after->bounds() == *text_bounds);
+  CHECK(text_after != nullptr && text_bounds.has_value() && text_after->bounds() != *text_bounds && patchy::layer_is_text(*text_after));
 }
 
 // GitHub issue 225 (Seth: "skew a corner around with vigor"): a corner dragged
@@ -1949,7 +1941,7 @@ std::vector<patchy::test::TestCase> free_transform_distort_tests() {
       {"ui_free_transform_perspective_mode_mirrors_the_partner_corner",
        ui_free_transform_perspective_mode_mirrors_the_partner_corner},
       {"ui_free_transform_skew_mode_slides_an_edge", ui_free_transform_skew_mode_slides_an_edge},
-      {"ui_free_transform_distort_refuses_type_layer", ui_free_transform_distort_refuses_type_layer},
+      {"ui_free_transform_distort_preserves_type_layer", ui_free_transform_distort_preserves_type_layer},
       {"ui_free_transform_distort_is_a_session_step", ui_free_transform_distort_is_a_session_step},
       {"ui_free_transform_mode_menu_entries", ui_free_transform_mode_menu_entries},
       {"ui_move_warp_presets_and_grid", ui_move_warp_presets_and_grid},

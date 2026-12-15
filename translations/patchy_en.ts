@@ -31045,10 +31045,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Rasterize Smart Filters before changing document geometry</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Select a smart object layer first</source>
         <translation type="unfinished"></translation>
     </message>

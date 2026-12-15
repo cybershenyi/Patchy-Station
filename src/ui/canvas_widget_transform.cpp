@@ -1,3 +1,4 @@
+#include "ui/editable_type_effects.hpp"
 #include "ui/studio_layout.hpp"
 // CanvasWidget's free-transform and warp implementation, split out of
 // canvas_widget.cpp: the free-transform session (begin/cancel/finish/commit,
@@ -1521,6 +1522,15 @@ bool CanvasWidget::begin_free_transform(bool restore_placement_quad) {
                    local_transform_rect->width(), local_transform_rect->height());
   transform_initial_angle_ = 0.0;
   transform_original_placement_quad_.reset();
+  if (restore_placement_quad && layer_is_text(*layer)) {
+    if (auto p = type_perspective(*layer)) {
+      const auto origin = QPointF(bounds.x, bounds.y) - p->offset;
+      const QRectF r(QPointF(), p->source);
+      std::array<QPointF, 4> q{r.topLeft(), r.topRight(), r.bottomRight(), r.bottomLeft()};
+      for (auto& pt : q) pt = p->map.map(pt) + origin;
+      if (transform_quad_winding(q)) transform_original_placement_quad_ = q;
+    }
+  }
   if (restore_placement_quad && layer_is_smart_object(*layer)) {
     if (const auto placement = smart_object_placement_from_layer(*layer); placement.has_value()) {
       if (const auto quad = smart_object_perspective_quad(*placement);
@@ -5055,7 +5065,8 @@ bool CanvasWidget::free_transform_accepts_non_affine() const {
     return true;  // the selection mask resamples through any convex quad
   }
   const auto& document = std::as_const(*document_);
-  // Type stays editable only under affine maps; vector paths and smart object
+  // A single type layer stores its projective residual separately. Group
+  // transforms keep the existing affine-only rule for text. Vector paths and smart object
   // placements (nonAffineTransform) take a perspective quad. Pixels and masks
   // resample through it.
   const auto accepts = [](const Layer& layer) { return !layer_is_text(layer); };
@@ -5073,7 +5084,7 @@ bool CanvasWidget::free_transform_accepts_non_affine() const {
     return true;
   }
   const auto* layer = transform_layer_id_.has_value() ? document.find_layer(*transform_layer_id_) : nullptr;
-  return layer != nullptr && accepts(*layer);
+  return layer != nullptr && (accepts(*layer) || (!transform_floating_ && !layer->pixels().empty()));
 }
 
 QString CanvasWidget::apply_scripted_free_transform(
@@ -6259,14 +6270,28 @@ void CanvasWidget::commit_free_transform() {
     layer->set_pixels(pixels_from_image_native(transformed));
     layer->set_bounds(new_bounds);
     if (text_layer) {
-      const auto delta = affine_from_qtransform(transform_session_delta());
-      layer->metadata()[kLayerMetadataTextTransform] =
-          serialize_layer_affine_transform(compose_layer_affine_transform(delta, original_text_transform));
+      const auto change = transform_session_delta();
+      const auto previous = type_perspective(*layer);
+      const auto origin = QPointF(old_bounds.x, old_bounds.y) - (previous ? previous->offset : QPointF());
+      if (transform_has_perspective(change) || previous) {
+        transform_type_perspective(*layer, old_bounds, change);
+        layer->metadata()[kLayerMetadataTextTransform] = serialize_layer_affine_transform(original_text_transform);
+      } else {
+        layer->metadata()[kLayerMetadataTextTransform] =
+            serialize_layer_affine_transform(compose_layer_affine_transform(affine_from_qtransform(change), original_text_transform));
+      }
       layer->metadata()[kLayerMetadataTextRasterStatus] = "patchy_raster";
       // Replace the resampled (and therefore blocky on scale-up) bitmap with glyphs re-rasterized
       // through the composed transform, so transformed text stays crisp like Photoshop.
       if (text_layer_transform_render_callback_ && text_layer_transform_render_callback_(*transform_layer_id_)) {
         new_bounds = layer->bounds();
+        // Ink re-rendering trims transparent font bearings. The user's
+        // original frame must not shrink to those new ink bounds on re-entry.
+        if (auto p = type_perspective(*layer)) {
+          p->offset = QPointF(new_bounds.x, new_bounds.y) - origin;
+          p->source = previous ? previous->source : QSizeF(old_bounds.width, old_bounds.height);
+          store_type_perspective(*layer, *p);
+        }
       }
     } else if (layer_is_vector_shape(*layer) || layer->vector_mask() != nullptr) {
       // The text-layer pattern for vectors: apply the affine to the path

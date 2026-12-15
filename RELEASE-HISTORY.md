@@ -3,6 +3,24 @@
 Older Patchy release notes are collected here. The most recent release
 remains in [README.md](https://github.com/SethRobinson/Patchy#whats-new).
 
+## 1.54.91.002 - December 15, 2026
+
+#### Mac 测试版
+
+- **文字直接拉透视**。选中单个文字图层，按 ⌘T，再按住 ⌘ 拖动角点。确认后仍能改字，再按 ⌘T 可接着调整原来的四角。
+- **文字也能叠加智能滤镜**。在 8 位 RGB 文档中，直接给文字加波纹、方向抖动或模糊。改字后效果跟着更新，在 Patchy Super 中重开 PSD 还能调参数。
+- **保留智能滤镜改尺寸**。调整图像大小或扩展画布时，支持的智能滤镜和蒙版一起保留，省去先栅格化的步骤。
+- 字符面板的常用行距值最多显示两位小数。
+- 打开文字颜色等拾色器时立即切换为吸管，移入另一张平铺画布时无需先点击。
+
+#### Mac test build
+
+- **Fit editable text to a tilted surface.** Select one type layer, press ⌘T and hold ⌘ while dragging corners. Change the wording later or reopen the same four corners with ⌘T.
+- **Stack Smart Filters on live text** in 8-bit RGB documents. Try Ripple, Directional Jitter or blur, edit the text, then reopen the PSD in Patchy Super to fine-tune the filters.
+- Resize an image or extend the canvas while keeping supported Smart Filters and their masks editable.
+- Show common leading values with up to two decimal places.
+- Show the eyedropper when opening a color picker and hovering another tiled canvas before the first click.
+
 ## 1.54.91.001 - December 15, 2026
 
 #### Mac 测试版

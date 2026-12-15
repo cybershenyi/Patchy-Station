@@ -31071,10 +31071,6 @@ L&apos;impostazione propria di ogni elemento nel menu Visualizza resta valida.</
         <translation>Salvare le modifiche a &quot;%1&quot; prima di chiudere?</translation>
     </message>
     <message>
-        <source>Rasterize Smart Filters before changing document geometry</source>
-        <translation>Rasterizza i filtri avanzati prima di modificare la geometria del documento</translation>
-    </message>
-    <message>
         <source>Select a smart object layer first</source>
         <translation>Seleziona prima un livello oggetto avanzato</translation>
     </message>

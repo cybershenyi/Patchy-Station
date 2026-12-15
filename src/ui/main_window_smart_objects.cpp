@@ -207,11 +207,6 @@ void map_unpacked_layer_tree(Document& document, Layer& layer, const QTransform&
 
 bool MainWindow::refuse_document_geometry_change() {
   const auto& doc = std::as_const(document());
-  if (document_contains_smart_filters(doc)) {
-    show_status_error(
-        tr("Rasterize Smart Filters before changing document geometry"));
-    return true;
-  }
   if (document_contains_unparsed_smart_objects(doc)) {
     show_status_error(
         tr("Rasterize Smart Objects before changing document geometry"));

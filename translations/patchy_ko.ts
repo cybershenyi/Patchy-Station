@@ -31988,10 +31988,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>닫기 전에 &quot;%1&quot;의 변경 사항을 저장하시겠습니까?</translation>
     </message>
     <message>
-        <source>Rasterize Smart Filters before changing document geometry</source>
-        <translation>문서 지오메트리를 변경하기 전에 스마트 필터 래스터화</translation>
-    </message>
-    <message>
         <source>Could not decode %1</source>
         <translation>%1을(를) 디코딩할 수 없습니다</translation>
     </message>

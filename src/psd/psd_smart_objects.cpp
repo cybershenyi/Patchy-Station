@@ -1,3 +1,4 @@
+#include "psd/psd_type_filters.hpp"
 #include "psd/psd_smart_objects.hpp"
 
 #include "core/smart_filter_schema.hpp"
@@ -2322,10 +2323,10 @@ bool native_smart_filter_action_entry(const SmartFilterEntry& entry) {
 }
 }  // namespace
 
-std::optional<std::vector<std::uint8_t>> encode_smart_filter_action_entries(
-    std::span<const SmartFilterEntry> entries) {
+static std::optional<std::vector<std::uint8_t>> encode_filter_entries(
+    std::span<const SmartFilterEntry> entries, bool text) {
   if (entries.empty() || entries.size() > kMaxActionFilterEntries ||
-      !std::all_of(entries.begin(), entries.end(), native_smart_filter_action_entry)) {
+      (!text && !std::all_of(entries.begin(), entries.end(), native_smart_filter_action_entry))) {
     return std::nullopt;
   }
   try {
@@ -2341,16 +2342,16 @@ std::optional<std::vector<std::uint8_t>> encode_smart_filter_action_entries(
     BigEndianWriter writer;
     writer.write_u32(16);
     write_descriptor(writer, root);
-    if (writer.bytes().size() > kMaxActionFilterPayload) return std::nullopt;
+    if (writer.bytes().size() > (text ? 64 * kMaxActionFilterPayload : kMaxActionFilterPayload)) return std::nullopt;
     return writer.bytes();
   } catch (const std::exception&) {
     return std::nullopt;
   }
 }
 
-std::optional<std::vector<SmartFilterEntry>> decode_smart_filter_action_entries(
-    std::span<const std::uint8_t> payload) {
-  if (payload.size() > kMaxActionFilterPayload) return std::nullopt;
+static std::optional<std::vector<SmartFilterEntry>> decode_filter_entries(
+    std::span<const std::uint8_t> payload, bool text) {
+  if (payload.size() > (text ? 64 * kMaxActionFilterPayload : kMaxActionFilterPayload)) return std::nullopt;
   try {
     BigEndianReader reader(payload);
     if (reader.read_u32() != 16) return std::nullopt;
@@ -2359,13 +2360,29 @@ std::optional<std::vector<SmartFilterEntry>> decode_smart_filter_action_entries(
     auto stack = smart_filter_stack_from_descriptor(root);
     if (!stack || stack->support != SmartFilterStackSupport::Supported ||
         stack->entries.size() > kMaxActionFilterEntries ||
-        !std::all_of(stack->entries.begin(), stack->entries.end(), native_smart_filter_action_entry)) {
+        (!text && !std::all_of(stack->entries.begin(), stack->entries.end(), native_smart_filter_action_entry))) {
       return std::nullopt;
     }
     return std::move(stack->entries);
   } catch (const std::exception&) {
     return std::nullopt;
   }
+}
+
+std::optional<std::vector<std::uint8_t>> encode_smart_filter_action_entries(std::span<const SmartFilterEntry> entries) {
+  return encode_filter_entries(entries, false);
+}
+
+std::optional<std::vector<SmartFilterEntry>> decode_smart_filter_action_entries(std::span<const std::uint8_t> payload) {
+  return decode_filter_entries(payload, false);
+}
+
+std::optional<std::vector<std::uint8_t>> encode_type_filters(std::span<const SmartFilterEntry> entries) {
+  return encode_filter_entries(entries, true);
+}
+
+std::optional<std::vector<SmartFilterEntry>> decode_type_filters(std::span<const std::uint8_t> payload) {
+  return decode_filter_entries(payload, true);
 }
 
 std::optional<std::vector<SmartObjectSource>> parse_linked_layer_block(std::span<const std::uint8_t> payload) {

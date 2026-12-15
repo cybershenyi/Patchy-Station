@@ -8282,6 +8282,7 @@ bool MainWindow::crop_document_to_selection_rect(QRect selection) {
   }
   push_undo_snapshot(tr("Crop"));
   doc = std::move(cropped_document);
+  if (document_contains_smart_filters(doc)) rerender_smart_object_previews(session());
   canvas_->clear_selection();
   const auto previous_channel_target = canvas_->layer_edit_target();
   const auto previous_channel_id = canvas_->active_document_channel_id();
@@ -8366,13 +8367,7 @@ bool MainWindow::commit_crop_rect_impl(QRect rect, double angle_degrees, QColor 
   if (document_contains_smart_filters(cropped_document)) {
     auto rebuild = [&](auto &&self, std::vector<Layer> &layers) -> bool {
       for (auto &layer : layers) {
-        if (const auto *original = layer.smart_filter_stack()) {
-          auto stack = *original;
-          if (!rotated && !stack.mask.bounds.empty()) {
-            stack.mask.bounds.x -= frame.x;
-            stack.mask.bounds.y -= frame.y;
-          }
-          layer.set_smart_filter_stack(std::move(stack));
+        if (layer.smart_filter_stack()) {
           if (!refresh_smart_object_layer_preview(
                   cropped_document, layer, TransformInterpolation::Bicubic,
                   true, QFileInfo(session().path).absolutePath()))
@@ -8480,6 +8475,7 @@ bool MainWindow::commit_perspective_crop_impl(const std::array<double, 8>& corne
   }
   push_undo_snapshot(tr("Perspective Crop"));
   doc = std::move(cropped_document);
+  if (document_contains_smart_filters(doc)) rerender_smart_object_previews(session());
   canvas_->cancel_perspective_crop_session();
   canvas_->clear_selection();
   const auto previous_channel_target = canvas_->layer_edit_target();
@@ -8553,6 +8549,7 @@ void MainWindow::straighten_with_ruler(bool whole_image) {
   }
   push_undo_snapshot(tr("Straighten Image"));
   doc = std::move(straightened);
+  if (document_contains_smart_filters(doc)) rerender_smart_object_previews(session());
   canvas_->clear_ruler_line();
   canvas_->clear_selection();
   const auto previous_channel_target = canvas_->layer_edit_target();
@@ -8650,6 +8647,7 @@ void MainWindow::transform_whole_canvas(const char* undo_name, const QString& st
   }
   push_undo_snapshot(QCoreApplication::translate(kMainWindowTranslationContext, undo_name));
   doc = std::move(*changed);
+  if (document_contains_smart_filters(doc)) rerender_smart_object_previews(session());
   canvas_->clear_selection();
   const auto previous_channel_target = canvas_->layer_edit_target();
   const auto previous_channel_id = canvas_->active_document_channel_id();

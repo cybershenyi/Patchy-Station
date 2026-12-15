@@ -28,6 +28,8 @@
 #include <QImage>
 #include <QPalette>
 #include <QStatusBar>
+#include <QButtonGroup>
+#include <QStackedWidget>
 #include <QTabBar>
 #include <QToolTip>
 #include <QDialog>
@@ -448,8 +450,6 @@ void ui_light_scheme_color_picker_selected_tab_reads_as_selected() {
        {patchy::ui::ColorSchemePreference::Dark, patchy::ui::ColorSchemePreference::Light}) {
     ColorSchemeRestorer::apply(preference);
     const bool light = preference == patchy::ui::ColorSchemePreference::Light;
-    const char* label = light ? "light" : "dark";
-
     patchy::ui::PatchyColorPicker picker(QColor(120, 60, 30));
     picker.show();
     QApplication::processEvents();
@@ -459,45 +459,36 @@ void ui_light_scheme_color_picker_selected_tab_reads_as_selected() {
     if (tabs == nullptr) {
       return;
     }
-    auto* bar = tabs->tabBar();
-    CHECK(bar != nullptr);
-    if (bar == nullptr || bar->count() < 2) {
-      CHECK(false);
-      return;
+    // The visible tabs are now the Custom / Libraries header buttons.
+    // The inner Square / Wheel / Sliders tab bar stays hidden.
+    CHECK(tabs->tabBar()->isHidden());
+    auto* library = picker.findChild<QWidget*>(QStringLiteral("patchyColorSwatchColumn"));
+    CHECK(library);
+    if (!library) return;
+    auto* pages = qobject_cast<QStackedWidget*>(library->parentWidget());
+    CHECK(pages);
+    if (!pages) return;
+    QButtonGroup* header = nullptr;
+    for (auto* group : picker.findChildren<QButtonGroup*>()) {
+      if (group->buttons().size() == 2 && group->button(0) && group->button(1) &&
+          group->button(0)->isVisible() && group->button(1)->isVisible()) header = group;
     }
-    const auto shot = bar->grab().toImage();
-    CHECK(!shot.isNull());
-    if (shot.isNull()) {
-      return;
+    CHECK(header);
+    if (!header) return;
+    for (int i : {0, 1, 0}) {
+      auto* selected = header->button(i);
+      selected->click();
+      QApplication::processEvents();
+      CHECK(header->checkedId() == i);
+      CHECK(pages->currentIndex() == i);
+      const auto fill = [](QAbstractButton* button) {
+        const auto shot = button->grab().toImage();
+        CHECK(!shot.isNull());
+        return shot.pixelColor(5, shot.height() / 2).lightness();
+      };
+      CHECK(std::abs(fill(selected) - fill(header->button(1 - i))) >= 30);
     }
-    if (light) {
-      save_widget_artifact("ui_light_scheme_color_picker", picker);
-    }
-
-    // The picker reopens on whichever mode was used last, so read the current
-    // tab rather than forcing one: setting it would write that mode back into
-    // the shared QSettings store for every test after this one.
-    const int selected_index = bar->currentIndex();
-    const int other_index = selected_index == 0 ? 1 : 0;
-    // Inside the left padding, clear of the border and of the label glyphs.
-    const auto fill = [&shot, bar](int index) {
-      const auto rect = bar->tabRect(index);
-      return shot.pixelColor(rect.left() + 5, rect.center().y());
-    };
-    const auto selected = fill(selected_index);
-    const auto unselected = fill(other_index);
-
-    // Lightness carries the selection in both schemes: the current mode is the
-    // raised tab, whichever end of the value range the scheme lives at. The
-    // threshold is what Dark already ships (0x34 against 0x5a), so this asserts
-    // Light separates them at least as well.
-    const int separation = selected.lightness() - unselected.lightness();
-    if (separation < 30) {
-      fprintf(stderr, "  %s: picker selected tab %s vs unselected %s, lightness %+d, want >= +30\n",
-              label, qPrintable(selected.name(QColor::HexRgb)),
-              qPrintable(unselected.name(QColor::HexRgb)), separation);
-    }
-    CHECK(separation >= 30);
+    save_widget_artifact(light ? "ui_light_scheme_color_picker" : "ui_dark_scheme_color_picker", picker);
   }
 }
 
