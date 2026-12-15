@@ -2171,6 +2171,7 @@ ${PATCHY_LUPDATE_MANIFEST_SOURCES}
         src/ui/assistant_voice_mac.mm
         src/ui/coalesced_pointer_input_mac.mm
         src/ui/dialog_utils_mac.mm
+        src/ui/export_drag_mac.mm
         src/ui/image_name_mac.mm
         src/ui/display_hdr_info_mac.mm
         src/ui/mac_quit_shortcut.mm
@@ -2183,7 +2184,7 @@ ${PATCHY_LUPDATE_MANIFEST_SOURCES}
       # existing dialog utility translation unit. The sound backend retains live
       # NSSounds the same ARC way.
       set_source_files_properties(src/ui/mac_quit_shortcut.mm src/ui/scanner_import_mac.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
-      set_source_files_properties(src/ui/image_name_mac.mm src/ui/assistant_voice_mac.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
+      set_source_files_properties(src/ui/export_drag_mac.mm src/ui/image_name_mac.mm src/ui/assistant_voice_mac.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
       set_source_files_properties(src/ui/sound_effects_mac.mm src/ui/focus_radio_mac.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
       set_source_files_properties(src/ui/display_hdr_info_mac.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
       # AVFoundation: AVAudioEngine plays the gapless looping theme sounds.

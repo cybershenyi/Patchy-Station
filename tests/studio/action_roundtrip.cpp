@@ -7,6 +7,7 @@
 #include "core/layer_metadata.hpp"
 #include "ui/tool_palette_footer.hpp"
 #include "ui/studio_dock_columns.hpp"
+#include "ui/music_title.hpp"
 #include <QProcess>
 #include <QTcpServer>
 #include <QNetworkAccessManager>
@@ -89,6 +90,7 @@
 #include <QDropEvent>
 #include <QEvent>
 #include <QEventLoop>
+#include <QImageReader>
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QFileSystemModel>
@@ -299,6 +301,22 @@ public:
           window.grab().save(root + name + QString::number(int(scheme)) + ".png");
         }
       }
+      app_settings().setValue("studio/archiveDaily", false);
+      for (int pass = 0; pass < 3; ++pass) {
+        const auto root = dir + "/round-" + QString::number(pass);
+        app_settings().setValue("studio/archiveRoot", root + "/archives");
+        app_settings().setValue("studio/imageExportRoot", root);
+        window.studio_quick_export(true);
+        QEventLoop settle;
+        QTimer::singleShot(1750, &settle, &QEventLoop::quit);
+        settle.exec();
+        require(QImageReader::imageFormat(root + name) == (png ? "png" : "jpeg"),
+                "F10 preserves encoded format through repeated PSD reopening");
+        const auto archive = root + "/archives/" + QFileInfo(name).completeBaseName() + ".psd";
+        require(QFileInfo::exists(archive), "F10 writes a new archive");
+        if (pass < 2) window.open_document_path(archive);
+      }
+      app_settings().setValue("studio/imageExportRoot", folder);
     }
   }
   static void check_export_card(const QString& dir, const QString& nativeReceiver = {}) {
@@ -391,6 +409,9 @@ public:
       QFile received(nativeReceiver+"/received");
       require(received.open(QIODevice::ReadOnly) &&
               QString::fromUtf8(received.readAll())==saved,"native receiver received the exact exported file");
+      // The receiver writes its acknowledgement before Cocoa returns from the drop.
+      for (int i = 0; i < 25 && card && !card->isHidden(); ++i) wait(20);
+      require(!card || card->isHidden(), "native drop dismisses the delivered card");
       std::cout<<"PASS native drag to external receiver"<<std::endl;
       return;
     }
@@ -463,8 +484,7 @@ public:
     QApplication::sendEvent(card,&move);
     inspectDrag();
     require(correctFile,"drag offers the exported file URL with original pixels");
-    QEvent leave(QEvent::Leave);
-    QApplication::sendEvent(card,&leave);
+    require(card && !card->isHidden(), "cancelling a drag keeps the receipt available");
     QElapsedTimer ending;
     ending.start();
     while(!window.findChild<QWidget*>("quickExportDust") && ending.elapsed()<6500) wait(15);
@@ -4642,6 +4662,41 @@ public:
     require(activeTab(dockGroup.front())==1,"switching tabs after startup keeps the user's choice");
     std::cout<<"PASS resizable ledger, tiled workspace exit, independent audio controls, themed popups and PSD edit time"<<std::endl;
   }
+  static void check_music_title() {
+    QApplication::setStyle(new AppStyle);
+    MainWindow owner;
+    for (const auto theme : {ColorSchemePreference::Light, ColorSchemePreference::Dark}) {
+      ThemeManager::instance().set_preference(theme, false);
+      QMenu menu(&owner);
+      auto* action = new QWidgetAction(&menu);
+      auto* player = new QWidget(&menu);
+      auto* layout = new QVBoxLayout(player);
+      layout->setContentsMargins(10, 6, 10, 8);
+      auto* heading = new QLabel(player);
+      auto* controls = new QPushButton("Play", player);
+      layout->addWidget(heading);
+      layout->addWidget(controls);
+      action->setDefaultWidget(player);
+      update_track_name(heading, action, "BGM");
+      menu.addAction(action);
+      menu.popup(QPoint(30, 120));
+      QApplication::processEvents();
+      const int start = menu.height();
+      const auto title = QStringLiteral("冒险岛 阿黛尔的誓言——“即便要燃烧我的灵魂，我也一定会救你” ") +
+                         QString(64, QLatin1Char('M'));
+      update_track_name(heading, action, title);
+      QApplication::processEvents();
+      require(heading->text().remove(QLatin1Char('\n')) == title && menu.height() > start &&
+              heading->geometry().bottom() < controls->y() && player->rect().contains(controls->geometry()) &&
+              menu.rect().contains(player->geometry()), "long track names expand the popup and keep controls visible");
+      if (const auto dir = qEnvironmentVariable("PATCHY_EXPORT_CAPTURE"); !dir.isEmpty())
+        menu.grab().save(dir + "/music-" + QString::number(int(theme)) + ".png");
+      update_track_name(heading, action, "BGM");
+      QApplication::processEvents();
+      require(menu.height() == start, "short track restores menu height");
+    }
+  }
+
   static void check_release_workspace_features() {
     QApplication::setStyle(new AppStyle);
     using Gamut=WebExportGamut;
@@ -4695,6 +4750,14 @@ public:
         require(name && name->width() == name->sizeHint().width() && name->width() < title->width()/2,
                 "the single panel caption keeps a compact selection outline");
       }
+      lower->setMinimumHeight(280);
+      workspace.resize(1000, 620);
+      wait(220);
+      const auto before = workspace.geometry();
+      field->setFixedHeight(1400);
+      wait(1100);
+      require(workspace.geometry() == before && scroll->verticalScrollBar()->maximum() > 0,
+              "oversized inspector scrolls without stretching the workspace");
     }
     const QString stamp="2026–12–04 17:16:11";
     const QDate today(2026,12,5);
@@ -10951,6 +11014,7 @@ int main(int argc, char **argv) {
     if(argc==2 && QByteArray(argv[1])=="--check-mixed-digits"){patchy::ui::StudioActionTest::check_mixed_digits();return 0;}
     if(argc==2 && QByteArray(argv[1])=="--check-focus-tools"){patchy::ui::StudioActionTest::check_focus_tools(tmp.path());return 0;}
     if(argc==2 && QByteArray(argv[1])=="--check-local-edit-history"){patchy::ui::StudioActionTest::check_local_edit_history(tmp.path());return 0;}
+    if(argc==2 && QByteArray(argv[1])=="--check-music-title"){patchy::ui::StudioActionTest::check_music_title();return 0;}
     if(argc==2 && QByteArray(argv[1])=="--check-release-workspace-features"){patchy::ui::StudioActionTest::check_release_workspace_features();return 0;}
     if(argc==2 && QByteArray(argv[1])=="--check-action-row-edits"){patchy::ui::StudioActionTest::check_action_row_edits();return 0;}
     if (argc == 2 && QByteArray(argv[1]) == "--check-font-associations") {

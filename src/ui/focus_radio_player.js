@@ -130,7 +130,13 @@
   };
   window.patchyRadioTracks = () => {
     const rows = tracks();
-    return {names:rows.map(r => (r.querySelector('.song-name,.name,[title]')?.textContent || r.textContent).trim().replace(/\s+/g,' ')),
+    const name = row => {
+      const node = row.querySelector('.song-name,.name') || row;
+      const text = node.textContent.trim().replace(/\s+/g, ' ');
+      const full = (node.title || node.querySelector('[title]')?.title || row.title || '').trim();
+      return full.length > text.length && full.startsWith(text.replace(/(…|\.{3})$/, '').trim()) ? full : text;
+    };
+    return {names:rows.map(name),
             current:current(rows)};
   };
   const resume = () => {

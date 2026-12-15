@@ -125,7 +125,8 @@ public:
       installPanel(d);
     }
     // QObject child order changes whenever a dock is raised.
-    const QStringList defaults{character_->objectName(),paragraph_->objectName(),"studio.colorDock",
+    const QStringList defaults{character_ ? character_->objectName() : QString{},
+                               paragraph_ ? paragraph_->objectName() : QString{},"studio.colorDock",
                                "studio.layersDock","studio.channelsDock","studio.pathsDock","studio.propertiesDock"};
     std::stable_sort(panels_.begin(),panels_.end(),[&](auto* a, auto* b) {
       const auto rank=[&](auto* panel) {
@@ -347,21 +348,28 @@ private:
       const int desired = content->hasHeightForWidth() ? content->heightForWidth(width)
                                                        : content->sizeHint().height();
       const int title = dock->titleBarWidget()->sizeHint().height();
+      // A fixed minimum here feeds back into the main window height on every
+      // layout pass. Ask the dock layout for space and let the viewport scroll.
       const int available = window_->height() - dock->y() - 130;
       const int fullHeight = title + std::max({desired,content->minimumSizeHint().height(),120}) +
           2 * scroll->frameWidth() + 6;
       const int limit = std::min(fullHeight,std::max(available,180));
-      const auto scrollPolicy = fullHeight <= limit ? Qt::ScrollBarAlwaysOff : Qt::ScrollBarAsNeeded;
+      const auto applyHeight = [this, dock](int height) {
+        dock->setMaximumHeight(height);
+        window_->resizeDocks({dock}, {height}, Qt::Vertical);
+      };
+      if (scroll->verticalScrollBarPolicy() != Qt::ScrollBarAsNeeded)
+        scroll->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
       if (!motion) {
         motion = new QVariantAnimation(dock);
         motion->setObjectName(QStringLiteral("studioInspectorHeightMotion"));
         motion->setEndValue(limit);
         motion->setDuration(180);
         motion->setEasingCurve(QEasingCurve::OutCubic);
-        connect(motion,&QVariantAnimation::valueChanged,dock,[dock](const QVariant& value) {
-          if (value.isValid()) dock->setFixedHeight(value.toInt());
+        connect(motion,&QVariantAnimation::valueChanged,dock,[applyHeight](const QVariant& value) {
+          if (value.isValid()) applyHeight(value.toInt());
         });
-        dock->setFixedHeight(limit);
+        applyHeight(limit);
       } else if (motion->endValue().toInt() != limit) {
         motion->stop();
         {
@@ -371,7 +379,6 @@ private:
         }
         motion->start();
       }
-      if (scroll->verticalScrollBarPolicy() != scrollPolicy) scroll->setVerticalScrollBarPolicy(scrollPolicy);
       return;
     }
 

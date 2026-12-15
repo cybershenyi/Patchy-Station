@@ -4,6 +4,7 @@
 #include "ui/action_icons.hpp"
 #include "ui/dialog_utils.hpp"
 #include "ui/focus_radio.hpp"
+#include "ui/music_title.hpp"
 #include "ui/theme_palette.hpp"
 #include <QPainterPath>
 #include <array>
@@ -579,7 +580,7 @@ class FocusTools final : public QWidget {
     auto* tracks = new QListWidget(detail);
     tracks->setObjectName(QStringLiteral("studioOnlineMusicTracks"));
     tracks->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-    tracks->setTextElideMode(Qt::ElideRight);
+    tracks->setTextElideMode(Qt::ElideNone);
     const QString loading = label("正在读取曲目…", "Loading tracks…");
     const QString unavailable = label("此来源未提供曲目列表", "No tracks available from this source");
     const int messageWidth = tracks->fontMetrics().horizontalAdvance(unavailable) + 40;
@@ -607,12 +608,15 @@ class FocusTools final : public QWidget {
       if (target->property("titles").toStringList() != titles) {
         target->setProperty("titles", titles);
         target->clear();
+        const int width = target->width() - target->verticalScrollBar()->sizeHint().width() - 32;
+        int height = 2 * target->frameWidth();
+        const int limit = std::max(24, window->height()/2-12);
         for (const auto& title : titles) {
-          auto* item = new QListWidgetItem(title, target);
+          auto* item = new QListWidgetItem(wrapped_track_name(title, target->font(), width), target);
           item->setToolTip(title);
+          if (height < limit) height += target->sizeHintForRow(target->count()-1);
         }
-        const int height = std::clamp(target->sizeHintForRow(0)*titles.size()+2*target->frameWidth(),
-                                      qsizetype(24), qsizetype(std::max(24,window->height()/2-12)));
+        height = std::clamp(height, 24, limit);
         target->setFixedHeight(height);
         popup->setFixedHeight(height + 2*popup->style()->pixelMetric(QStyle::PM_MenuPanelWidth));
       }
@@ -681,7 +685,6 @@ class FocusTools final : public QWidget {
     player->setEnabled(radioReady_);
     heading->setObjectName(QStringLiteral("studioOnlineMusicTitle"));
     heading->setTextFormat(Qt::PlainText);
-    heading->setWordWrap(true);
     layout->addWidget(heading);
     const auto command = [this, window](QString command) {
       pauseAmbienceForRadio();
@@ -774,17 +777,17 @@ class FocusTools final : public QWidget {
       });
     });
     auto* poll = new QTimer(player);
-    const auto refresh = [owner=QPointer(this), window, guard=QPointer(player), play, progress, readout] {
+    const auto refresh = [owner=QPointer(this), window, guard=QPointer(player), play, progress, readout, action=QPointer(action), heading] {
       read_focus_radio_playback(*window, [=](FocusRadioPlayback state) {
         if (!owner || !guard) return;
         if (state.track >= 0 || state.duration > 0) owner->radioPlaying_ = state.playing;
         if (state.track >= 0 && (!guard->property("trackIndex").isValid() ||
                                  guard->property("trackIndex").toInt() != state.track)) {
           guard->setProperty("trackIndex", state.track);
-          read_focus_radio_tracks(*window, [guard](const QStringList& titles, int current) {
-            if (!guard) return;
+          read_focus_radio_tracks(*window, [guard, action, heading](const QStringList& titles, int current) {
+            if (!guard || !action) return;
             if (current >= 0 && current < titles.size()) {
-              guard->findChild<QLabel*>("studioOnlineMusicTitle")->setText(titles[current]);
+              update_track_name(heading, action, titles[current]);
             } else {
               guard->setProperty("trackIndex", QVariant{});
             }
@@ -812,6 +815,7 @@ class FocusTools final : public QWidget {
     poll->start(650);
     refresh();
     action->setDefaultWidget(player);
+    update_track_name(heading, action, radioTitle_);
     menu->addAction(action);
   }
 #endif
@@ -853,7 +857,12 @@ class FocusTools final : public QWidget {
         if (!radioReady_ || radioPage_ != url) openRadio(url,title);
         if (auto* player=menu->findChild<QWidget*>("studioOnlineMusicPlayer")) {
           player->setEnabled(radioReady_);
-          if (auto* heading=player->findChild<QLabel*>("studioOnlineMusicTitle")) heading->setText(radioTitle_);
+          player->setProperty("trackIndex", QVariant{});
+          for (auto* entry : menu->actions()) {
+            auto* widget = qobject_cast<QWidgetAction*>(entry);
+            if (widget && widget->defaultWidget() == player)
+              update_track_name(player->findChild<QLabel*>("studioOnlineMusicTitle"), widget, radioTitle_);
+          }
         }
         if (menu->isVisible() && radioReady_ && radioPage_ == url)
           if (auto* window = qobject_cast<QMainWindow*>(status_->window())) showRadioTracks(menu, button, window);

@@ -5,6 +5,7 @@
 // palette resource (4210). Split out of psd_document_io.cpp as a pure move.
 
 #include "psd/psd_document_io.hpp"
+#include "psd/psd_export_source.hpp"
 #include "psd/psd_io_internal.hpp"
 
 #include "color/color_management.hpp"
@@ -1500,6 +1501,21 @@ void lift_file_info_resources(Document& document, std::uint16_t source_color_mod
   }
 }
 
+namespace {
+constexpr std::uint16_t kExportSourceResource = 4221;
+constexpr std::array<std::uint8_t, 8> kJpegSource{'P','S','Q','E',1,'J','P','G'};
+}
+
+std::string export_source_format(const Document& document) {
+  const auto& format = document.file_info().source_format;
+  if (format == "PSD" || format == "PSB") {
+    const auto tag = find_image_resource_payload(document.metadata().raw_psd_image_resources,
+                                                 kExportSourceResource);
+    if (tag && std::ranges::equal(*tag, kJpegSource)) return "JPEG";
+  }
+  return format;
+}
+
 std::vector<std::uint8_t> image_resources_for_document(const Document& document,
                                                        std::span<const CompositeChannelInfo> channels,
                                                        std::uint16_t output_mode,
@@ -1509,6 +1525,13 @@ std::vector<std::uint8_t> image_resources_for_document(const Document& document,
   auto parsed = read_image_resources(resources);
   if (!parsed.has_value()) {
     parsed = std::vector<ImageResource>{};
+  }
+  // PNG is already the default for unmarked archives. Preserve any existing
+  // resource verbatim on resave, including unknown versions or foreign data.
+  const auto& source = document.file_info().source_format;
+  if ((source == "JPEG" || source == "JPG") &&
+      std::ranges::none_of(*parsed, [](const ImageResource& r) { return r.id == kExportSourceResource; })) {
+    upsert_image_resource(*parsed, kExportSourceResource, {kJpegSource.begin(), kJpegSource.end()});
   }
   // File Info owns the metadata resources once the reader lifted them
   // (lift_file_info_resources). A blob that still carries some was never lifted (a

@@ -84,6 +84,7 @@
 #include "formats/svg_document_io.hpp"
 #include "formats/xcf_document_io.hpp"
 #include "psd/psd_document_io.hpp"
+#include "psd/psd_export_source.hpp"
 #include "psd/psd_tiff.hpp"
 #include "ui/app_settings.hpp"
 #include "ui/image_save_option_keys.hpp"
@@ -268,6 +269,9 @@
 int qInitResources_icons();
 
 namespace patchy::ui {
+#ifdef Q_OS_MACOS
+bool begin_export_drag(const QList<QUrl>& urls, const QImage& thumbnail, std::function<void(bool)> finish);
+#endif
 
 namespace {
 
@@ -8096,34 +8100,49 @@ class QuickExportCard final : public QFrame {
     pressed_ = false;
     if (!QFileInfo::exists(path_)) { deleteLater(); return; }
     dragging_ = true;
-    auto* mime = new QMimeData;
     // A stack drags as one bundle: every live card travels with the grabbed one.
+    QList<QPointer<QuickExportCard>> bundle{this};
     QList<QUrl> urls{QUrl::fromLocalFile(path_)};
     if (auto* window = parentWidget()) {
       for (auto* frame : window->findChildren<QFrame*>(QStringLiteral("quickExportCard"), Qt::FindDirectChildrenOnly)) {
         auto* sibling = static_cast<QuickExportCard*>(frame);
-        if (sibling == this || sibling->retired_ || sibling->dissolving_) continue;
+        if (sibling == this || sibling->retired_ || sibling->dissolving_ || !sibling->ready_ ||
+            sibling->renaming_ || !QFileInfo::exists(sibling->path_)) continue;
+        bundle.append(sibling);
         const auto url = QUrl::fromLocalFile(sibling->path_);
         if (!urls.contains(url)) urls.append(url);
       }
     }
+    const auto finish = [bundle](bool accepted) {
+      if (auto* origin = bundle.front().data()) {
+        origin->dragging_ = false;
+        origin->setCursor(Qt::OpenHandCursor);
+        if (origin->retired_) origin->deleteLater();
+      }
+      // Native drag runs a nested event loop. Only dismiss cards in its snapshot.
+      for (const auto& card : bundle) {
+        if (!card || card->retired_ || card->dissolving_) continue;
+        if (accepted) {
+          card->retire();
+        } else {
+          // A native drop may omit the leave event, leaving underMouse() stale.
+          card->setHover(card->window()->isActiveWindow() &&
+                         card->rect().contains(card->mapFromGlobal(QCursor::pos())));
+        }
+      }
+    };
+#ifdef Q_OS_MACOS
+    if (QGuiApplication::platformName() == "cocoa" && begin_export_drag(urls, thumb_.toImage(), finish)) return;
+#endif
+    auto* mime = new QMimeData;
     mime->setUrls(urls);
     QPointer<QDrag> drag = new QDrag(this);
     drag->setMimeData(mime);
     drag->setPixmap(thumb_);
     drag->setHotSpot(QRect(QPoint(),thumb_.deviceIndependentSize().toSize()).center());
-    QPointer<QuickExportCard> alive(this);
     const auto result = drag->exec(Qt::CopyAction);
-    if (!alive) return;
     if (drag) drag->deleteLater();
-    dragging_ = false;
-    setCursor(Qt::OpenHandCursor);
-    if (retired_) deleteLater();
-    else if (result == Qt::CopyAction) {
-      expiry_.stop();
-      QTimer::singleShot(1000,this,&QuickExportCard::dissolve);
-    }
-    else setHover(underMouse());
+    finish(result != Qt::IgnoreAction);
   }
  private:
   void update_filename() {
@@ -8334,7 +8353,7 @@ void MainWindow::studio_quick_export(bool save_psd_and_close) {
   if (stem.isEmpty()) stem = tr("Untitled");
 
   // Save As may have changed the session path since the image was opened.
-  auto extension = QString::fromStdString(std::as_const(document()).file_info().source_format).toLower();
+  auto extension = QString::fromStdString(psd::export_source_format(document())).toLower();
   if (extension.isEmpty()) extension = session().content_extension.toLower();
   if (extension.isEmpty()) extension = source.suffix().toLower();
   if (extension == "jpeg") extension = source.suffix().compare("jpeg", Qt::CaseInsensitive) == 0 ? "jpeg" : "jpg";
@@ -8553,7 +8572,7 @@ void MainWindow::export_for_web(const WebExportOpening* opening) {
   }
   // An explicit animation/export request takes precedence over the source.
   if (!preset && !(session().smart_object_link && !session().smart_object_link->external)) {
-    auto source = QString::fromStdString(snapshot->file_info().source_format).trimmed().toLower();
+    auto source = QString::fromStdString(psd::export_source_format(*snapshot)).trimmed().toLower();
     if (source.isEmpty()) source = session().content_extension.toLower();
     if (source.isEmpty()) source = QFileInfo(session().path).suffix().toLower();
     if (source == "jpg" || source == "jpeg")
