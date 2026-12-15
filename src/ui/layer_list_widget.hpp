@@ -88,7 +88,7 @@ public:
   explicit LayerListWidget(QWidget* parent = nullptr);
 
   void set_smart_filter_copy_callbacks(std::function<bool(LayerId)> can_paste,
-                                      std::function<void(LayerId, std::size_t, LayerId)> copy) {
+                                      std::function<void(LayerId, std::optional<std::size_t>, LayerId)> copy) {
     can_paste_smart_filter_ = std::move(can_paste);
     copy_smart_filter_ = std::move(copy);
   }
@@ -366,8 +366,9 @@ private:
   std::optional<LayerId> range_anchor_layer_id_;
   std::vector<LayerId> dragged_layer_ids_;
   std::function<bool(LayerId)> can_paste_smart_filter_;
-  std::function<void(LayerId, std::size_t, LayerId)> copy_smart_filter_;
-  std::optional<std::pair<LayerId, std::size_t>> dragged_smart_filter_;
+  std::function<void(LayerId, std::optional<std::size_t>, LayerId)> copy_smart_filter_;
+  // No index means the Smart Filters header, so copy all entries in order.
+  std::optional<std::pair<LayerId, std::optional<std::size_t>>> dragged_smart_filter_;
   // An engaged null candidate means the pressed row was rebuilt before the drag started.
   std::optional<QPointer<QWidget>> entry_reorder_candidate_;
   struct EntryReorderDrag {

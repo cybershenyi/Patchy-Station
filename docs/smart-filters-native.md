@@ -5,6 +5,12 @@ Patchy Super also renders Smart Filters on 8-bit live type after its optional pe
 Calibration record for Photoshop-native Smart Filter authoring and rendering. Read this before touching src/psd smart-filter descriptor I/O or src/filters/smart_filter_renderer.cpp. Model and UI rules live in [smart-objects.md](smart-objects.md).
 Conventions: "PS" = Adobe Photoshop: 2027 (version 28) is the installed ground truth, and captures that name no version are from 2026 (27.8); every rule is pinned by PS COM captures unless noted. Fixtures named `photoshop-*` live in `test-fixtures/psd/`; `local-test-fixtures/` is machine-local. The COM workflow lives in [photoshop-com.md](photoshop-com.md).
 
+## Copying live filters
+
+Option-drag (Alt on Windows) a filter name to append one entry, or the Smart Filters title to append all supported entries in execution order. The destination keeps its own mask. A disabled source stack yields disabled copies. A plain drag on an entry still reorders that stack.
+
+When duplicating a typed layer or a group containing it, the text layer carries its filter recipe, mask and layer style. It has no placed-object cache. Validate and rekey native FEid records for placed Smart Objects in the same group as usual.
+
 ## Native Smart Filters
 
 - The per-layer SoLd descriptor owns `filterFX` (class `filterFXStyle`); `filterFXList` is in application order (PS displays the last filter at the top). Each item is class `filterFX` with enable state, `hasoptions`, integer `filterID`, `blendOptions` (percent opacity + `BlnM` mode: stringID in current Photoshop, the classic charID such as `Nrml` in older files, GitHub issue 348; Patchy writes the stringID back; a stringID counts only when it round-trips through `blend_mode_from_descriptor_enum` and the stringID Patchy writes, Dissolve excluded, so every mode `recipe_blend_mode_supported` accepts reads back and the rest leave the entry unsupported: `smart_filter_entry_blend_modes_round_trip_at_every_supported_mode`), foreground/background colors, and `Fltr`. Classes/ids and keys:

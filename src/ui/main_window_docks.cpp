@@ -2100,8 +2100,20 @@ void MainWindow::create_docks() {
   });
   layer_list->set_smart_filter_copy_callbacks(
       [this](LayerId target) { return can_paste_smart_filters(target); },
-      [this](LayerId source, std::size_t index, LayerId target) {
-        copy_smart_filter_to_layer(source, index, target);
+      [this](LayerId source, std::optional<std::size_t> index, LayerId target) {
+        if (index) {
+          copy_smart_filter_to_layer(source, *index, target);
+          return;
+        }
+        if (!has_active_document() || source == target) return;
+        const auto* layer = std::as_const(document()).find_layer(source);
+        const auto* stack = layer ? layer->smart_filter_stack() : nullptr;
+        if (!stack || stack->support != SmartFilterStackSupport::Supported) return;
+        auto entries = stack->entries;
+        if (!stack->enabled) {
+          for (auto& entry : entries) entry.enabled = false;
+        }
+        paste_smart_filters(target, entries);
       });
   layer_list->set_smart_filter_reorder_callback([this](LayerId layer, std::size_t from, std::size_t to) {
     static_cast<void>(reorder_smart_filter(layer, from, to));

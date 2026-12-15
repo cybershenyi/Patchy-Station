@@ -3,6 +3,18 @@
 Older Patchy release notes are collected here. The most recent release
 remains in [README.md](https://github.com/SethRobinson/Patchy#whats-new).
 
+## 1.54.91.003 - December 16, 2026
+
+#### Mac 测试版
+
+- 按住 Option 拖动一条智能滤镜到文字层，复制这条滤镜和参数。拖动「智能滤镜」标题可一次复制整组效果，目标图层保留自己的蒙版。
+- 修复带智能滤镜的文字层或其所在组按 ⌘J 时报缓存错误的问题。副本保留可编辑文字、图层样式和滤镜，修改副本不会影响原件。
+
+#### Mac test build
+
+- Option-drag a filter onto a type layer to copy its settings. Drag the Smart Filters title with Option to copy the stack in order while keeping the destination mask.
+- Fixed a cache error when duplicating filtered text or its parent group with ⌘J. Copies keep editable type, styles and filters independently.
+
 ## 1.54.91.002 - December 15, 2026
 
 #### Mac 测试版

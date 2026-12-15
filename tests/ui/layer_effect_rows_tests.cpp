@@ -21,6 +21,7 @@
 #include "ui/theme_manager.hpp"
 #include "local_psd_fixtures.hpp"
 #include "smart_filter_test_support.hpp"
+#include "scripting_test_support.hpp"
 #include "test_harness.hpp"
 #include "ui_test_access.hpp"
 #include "ui_test_groups.hpp"
@@ -1182,7 +1183,7 @@ void ui_layer_smart_filter_alt_drag_copies_entry_and_parameters() {
   using patchy::ui::LayerListWidgetTestAccess;
   using patchy::ui::MainWindowTestAccess;
   const auto source_name = QStringLiteral("Applied Median then Gaussian");
-  const auto target_name = QStringLiteral("Gaussian radius 2.0");
+  auto target_name = QStringLiteral("Gaussian radius 2.0");
   patchy::ui::MainWindow window;
   show_window(window);
   MainWindowTestAccess::open_document_path(window, patchy::ui::to_qstring(
@@ -1215,7 +1216,7 @@ void ui_layer_smart_filter_alt_drag_copies_entry_and_parameters() {
     CHECK(drop.isAccepted() && drop.dropAction() == Qt::CopyAction);
     ++copies;
   });
-  const auto drag = [&](bool via_label, Qt::KeyboardModifiers modifiers) {
+  const auto drag = [&](bool via_label, Qt::KeyboardModifiers modifiers, bool header = false) {
     auto* source = require_layer_item(*list, source_name);
     list->scrollToItem(source, QAbstractItemView::PositionAtCenter);
     QApplication::processEvents();
@@ -1228,6 +1229,7 @@ void ui_layer_smart_filter_alt_drag_copies_entry_and_parameters() {
         break;
       }
     }
+    if (header) label = row->findChild<QWidget*>(QStringLiteral("layerSmartFiltersLabel"));
     CHECK(label != nullptr && label->isVisible());
     auto* receiver = via_label ? label : list->viewport();
     const auto start = label->mapToGlobal(label->rect().center());
@@ -1270,6 +1272,93 @@ void ui_layer_smart_filter_alt_drag_copies_entry_and_parameters() {
   CHECK(matches_entry(destination[0], target_entry));
   CHECK(matches_entry(destination[1], expected));
   CHECK(matches_entry(destination[2], expected));
+
+  CHECK(patchy::test::ui::scripting_support::run_script(window, QStringLiteral(
+      "app.activeDocument.addTextLayer('Summer',{size:18,x:5,y:25});")));
+  target_name = QStringLiteral("Summer");
+  const auto text_id = select_named_layer(window, target_name);
+  select_named_layer(window, source_name);
+  CHECK(!stack(text_id));
+  drag(true, Qt::AltModifier);
+  CHECK(copies == 3);
+  CHECK(stack(text_id) && stack(text_id)->entries.size() == 1);
+  CHECK(matches_entry(stack(text_id)->entries.front(), expected));
+  CHECK(patchy::layer_is_text(*doc.find_layer(text_id)));
+  CHECK(stack(source_id)->entries.size() == 2U);
+  MainWindowTestAccess::undo(window);
+  CHECK(!stack(text_id));
+  drag(true, Qt::AltModifier, true);
+  CHECK(copies == 4);
+  CHECK(stack(text_id) && stack(text_id)->entries.size() == 2);
+  CHECK(matches_entry(stack(text_id)->entries[0], source_entries[0]));
+  CHECK(matches_entry(stack(text_id)->entries[1], expected));
+  CHECK(stack(source_id)->entries.size() == 2U);
+  CHECK(patchy::layer_is_text(*doc.find_layer(text_id)));
+  MainWindowTestAccess::undo(window);
+  CHECK(!stack(text_id));
+}
+
+void ui_filtered_text_duplicate_layer_and_parent_group() {
+  using patchy::ui::MainWindowTestAccess;
+  using patchy::test::ui::scripting_support::run_script;
+  patchy::ui::MainWindow window;
+  show_window(window);
+  CHECK(run_script(window, QStringLiteral(R"JS(
+    var d=app.activeDocument;
+    var l=d.addTextLayer('Summer',{size:32,x:20,y:90});
+    l.addSmartFilter('patchy.filters.gaussian_blur',{radius:2});
+    l.addSmartFilter('patchy.filters.ripple',{amount:30});
+    d.groupLayers([l],'Posters');
+  )JS")));
+  auto& doc = MainWindowTestAccess::document(window);
+  const auto group_id = select_named_layer(window, QStringLiteral("Posters"));
+  const auto text_id = doc.find_layer(group_id)->children().front().id();
+  patchy::LayerDropShadow shadow;
+  shadow.enabled = true;
+  doc.find_layer(text_id)->layer_style().drop_shadows.push_back(shadow);
+  const auto check_text = [&](patchy::LayerId id) {
+    const auto* layer = std::as_const(doc).find_layer(id);
+    CHECK(layer && patchy::layer_is_text(*layer));
+    CHECK(layer->layer_style().drop_shadows.size() == 1);
+    CHECK(layer->layer_style().drop_shadows.front().enabled);
+    CHECK(layer->smart_filter_stack() && layer->smart_filter_stack()->entries.size() == 2);
+    CHECK(layer->smart_filter_stack()->entries[1].kind == patchy::SmartFilterKind::Ripple);
+  };
+  for (const bool group : {false, true}) {
+    const auto source = select_named_layer(window, group ? QStringLiteral("Posters") : QStringLiteral("Summer"));
+    const auto before = MainWindowTestAccess::active_session_undo_depth(window);
+    require_action(window, "layerDuplicateAction")->trigger();
+    QApplication::processEvents();
+    CHECK(MainWindowTestAccess::active_session_undo_depth(window) == before + 1);
+    const auto copy = *doc.active_layer_id();
+    CHECK(copy != source);
+    const auto* copied = std::as_const(doc).find_layer(copy);
+    CHECK(copied && (!group || copied->children().size() == 1));
+    const auto child = group ? copied->children().front().id() : copy;
+    CHECK(child != text_id);
+    check_text(child);
+    check_text(text_id);
+    doc.set_active_layer(child);
+    CHECK(run_script(window, QStringLiteral(R"JS(
+      var t=app.activeDocument.activeLayer;
+      t.setSmartFilter(0,{params:{radius:5}});
+      t.text='Winter';
+      if (t.smartFilters[0].params.radius !== 5 || t.text !== 'Winter') throw Error('copy edit failed');
+    )JS")));
+    check_text(child);
+    check_text(text_id);
+    CHECK(doc.find_layer(child)->metadata().at(patchy::kLayerMetadataText) == "Winter");
+    CHECK(doc.find_layer(text_id)->metadata().at(patchy::kLayerMetadataText) == "Summer");
+    CHECK(doc.find_layer(child)->smart_filter_stack()->entries[0].parameters !=
+          doc.find_layer(text_id)->smart_filter_stack()->entries[0].parameters);
+    doc.find_layer(child)->layer_style().drop_shadows.clear();
+    check_text(text_id);
+    for (int i = 0; i < 4 && MainWindowTestAccess::active_session_undo_depth(window) > before; ++i) {
+      MainWindowTestAccess::undo(window);
+    }
+    CHECK(!doc.find_layer(copy));
+    check_text(text_id);
+  }
 }
 
 void ui_layer_effect_alt_drag_appends_one_instance_across_layer_types() {
@@ -2877,6 +2966,7 @@ std::vector<patchy::test::TestCase> layer_effect_rows_tests() {
        ui_layer_smart_filter_plain_drag_reorders_execution_without_selecting},
       {"ui_layer_effect_plain_drag_reorders_only_same_kind_and_layer",
        ui_layer_effect_plain_drag_reorders_only_same_kind_and_layer},
+      {"ui_filtered_text_duplicate_layer_and_parent_group", ui_filtered_text_duplicate_layer_and_parent_group},
       {"ui_layer_smart_filter_alt_drag_copies_entry_and_parameters",
        ui_layer_smart_filter_alt_drag_copies_entry_and_parameters},
       {"ui_layer_smart_filter_rows_collapse_and_save_state", ui_layer_smart_filter_rows_collapse_and_save_state},

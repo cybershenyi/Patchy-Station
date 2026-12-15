@@ -1201,7 +1201,8 @@ bool LayerListWidget::eventFilter(QObject* watched, QEvent* event) {
                !layer_row_button_owns_clicks(widget->objectName()) &&
                !widget->property("layerBackgroundBadge").toBool()) {
       const auto viewport_pos = viewport()->mapFromGlobal(widget->mapToGlobal(mouse_event->pos()));
-      if (mouse_event->modifiers() == Qt::NoModifier && arm_entry_reorder(viewport_pos)) {
+      if ((mouse_event->modifiers() == Qt::NoModifier || mouse_event->modifiers() == Qt::AltModifier) &&
+          arm_entry_reorder(viewport_pos)) {
         event->accept();
         return true;
       }
@@ -1423,7 +1424,8 @@ bool LayerListWidget::viewportEvent(QEvent* event) {
       }
     } else if (mouse_event->button() == Qt::LeftButton &&
                (mouse_event->modifiers() & (Qt::ControlModifier | Qt::ShiftModifier)) == 0) {
-      if (mouse_event->modifiers() == Qt::NoModifier && arm_entry_reorder(mouse_event->pos())) {
+      if ((mouse_event->modifiers() == Qt::NoModifier || mouse_event->modifiers() == Qt::AltModifier) &&
+          arm_entry_reorder(mouse_event->pos())) {
         event->accept();
         return true;
       }
@@ -1784,32 +1786,35 @@ void LayerListWidget::start_drag(Qt::DropActions supported_actions, Qt::Keyboard
       clear_drop_preview();
       return;
     }
-    for (auto* entry : row->findChildren<QWidget*>(QStringLiteral("layerSmartFilterEntryRow"))) {
-      if (!entry->isVisible() || !entry->rect().contains(entry->mapFromGlobal(global_pos))) {
-        continue;
-      }
+    const auto copy_filters = [&](std::optional<std::size_t> index) {
       drag_anchor_layer_id_.reset();
       pending_single_select_on_release_ = false;
-      // Option on macOS is Qt::AltModifier too. Use the threshold-crossing
-      // mouse event; the application-wide modifier cache can lag that event.
+      dragged_smart_filter_.emplace(style_source, index);
+      auto mime = std::make_unique<QMimeData>();
+      mime->setData("application/x-patchy-smart-filter", QByteArrayLiteral("1"));
+      mime->setData(QString::fromLatin1(kLayerTrashDeleteMimeType),
+                    layer_trash_delete_to_mime_data(
+                        {index ? LayerTrashDeleteKind::SmartFilter : LayerTrashDeleteKind::SmartFilterStack,
+                         style_source, 0, index.value_or(0)}));
+      if (smart_filter_drag_driver_for_testing_) {
+        smart_filter_drag_driver_for_testing_(mime.get());
+      } else {
+        auto* drag = new QDrag(this);
+        drag->setMimeData(mime.release());
+        drag->exec(Qt::CopyAction);
+      }
+      dragged_smart_filter_.reset();
+      stop_auto_scroll();
+    };
+    if (modifiers.testFlag(Qt::AltModifier) &&
+        contains_start(row->findChild<QWidget*>(QStringLiteral("layerSmartFiltersLabel")))) {
+      copy_filters(std::nullopt);
+      return;
+    }
+    for (auto* entry : row->findChildren<QWidget*>(QStringLiteral("layerSmartFilterEntryRow"))) {
+      if (!contains_start(entry)) continue;
       if (modifiers.testFlag(Qt::AltModifier)) {
-        dragged_smart_filter_.emplace(origin->data(kLayerIdRole).toULongLong(),
-                                     entry->property("smartFilterExecutionIndex").toULongLong());
-        auto mime = std::make_unique<QMimeData>();
-        mime->setData("application/x-patchy-smart-filter", QByteArrayLiteral("1"));
-        mime->setData(QString::fromLatin1(kLayerTrashDeleteMimeType),
-                      layer_trash_delete_to_mime_data(
-                          {LayerTrashDeleteKind::SmartFilter, dragged_smart_filter_->first, 0,
-                           dragged_smart_filter_->second}));
-        if (smart_filter_drag_driver_for_testing_) {
-          smart_filter_drag_driver_for_testing_(mime.get());
-        } else {
-          auto* drag = new QDrag(this);
-          drag->setMimeData(mime.release());
-          drag->exec(Qt::CopyAction);
-        }
-        dragged_smart_filter_.reset();
-        stop_auto_scroll();
+        copy_filters(entry->property("smartFilterExecutionIndex").toULongLong());
       }
       return;
     }
