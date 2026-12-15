@@ -2229,6 +2229,26 @@ Document read_document(std::span<const std::uint8_t> bytes, ReadOptions options)
     apply_text_layer_flag_resource(document, *mono, kPatchyWindowsMonoTextMagic, kLayerMetadataTextAntiAlias,
                                    std::to_string(kTextAntiAliasWindowsMono), "0");
   }
+  if (const auto data = find_image_resource_payload(image_resources, 4223);
+      data && data->size() % 8 == 4) {
+    BigEndianReader frames(*data);
+    if (frames.read_u32() == 0x50425831) {
+      std::map<uint32_t, double> angles;
+      while (frames.remaining() >= 8) {
+        const auto id = frames.read_u32();
+        const auto encoded = frames.read_u32();
+        if (encoded <= 720000000) angles[id] = encoded / 1e6 - 360;
+      }
+      const auto restore = [&](auto& self, std::vector<Layer>& layers) -> void {
+        for (auto& layer : layers) {
+          if (auto id = photoshop_layer_id(layer); id && angles.contains(*id))
+            layer.metadata()["pbox"] = std::to_string(angles.at(*id));
+          self(self, layer.children());
+        }
+      };
+      restore(restore, document.layers());
+    }
+  }
   if (const auto data = find_image_resource_payload(image_resources, 4217);
       data && data->size() >= 4) {
     BigEndianReader reader(*data);

@@ -1,5 +1,10 @@
 # Free Transform sessions: Skew, Distort, Perspective, steps, and the drag preview
 
+## Oriented frames in Super
+
+Single-layer transforms use the text baseline, affine Smart Object placement or a remembered frame angle. The local box and the source raster rectangle stay separate. Reset Bounding Box changes the reference direction without changing pixels. Layered files store overrides by Photoshop layer ID in resource 4223 (PBX1).
+
+
 Session-level behavior of Free Transform and Warp beyond the modifier rules in [tools-transform-modifiers.md](tools-transform-modifiers.md) ("Free Transform modifiers"), the hit zones in [move-tool.md](move-tool.md), the warp cage in [warp.md](warp.md), and the shared drag-preview machinery in [interactive-previews.md](interactive-previews.md).
 
 Related documents:

@@ -1239,6 +1239,7 @@ bool CanvasWidget::brush_outline_uses_overlay() const {
   if (retouch_source_tool_active() && !painting_ && retouch_press_would_refuse()) {
     return true;
   }
+  if (tool_ == CanvasTool::SelectionBrush) return true;
   if (active_outline_brush_size() <= 1) {
     return false;
   }
@@ -1248,6 +1249,11 @@ bool CanvasWidget::brush_outline_uses_overlay() const {
 
 QRect CanvasWidget::brush_hover_outline_rect() const {
   const auto display = brush_outline_screen_size();
+  if (tool_ == CanvasTool::SelectionBrush && document_) {
+    const auto center = widget_position_for_stroke_point(document_position(brush_hover_widget_position_));
+    const auto radius = (selection_brush_size_ / 2 + 0.5) * zoom_ + 4;
+    return QRectF(center - QPointF(radius, radius), QSizeF(2*radius, 2*radius)).toAlignedRect();
+  }
   const auto half_width = display.width() / 2 + 4;
   const auto half_height = display.height() / 2 + 4;
   return QRect(brush_hover_widget_position_.x() - half_width, brush_hover_widget_position_.y() - half_height,
@@ -1308,6 +1314,32 @@ void CanvasWidget::draw_brush_hover_outline(QPainter& painter) const {
     return;  // the arrow stands alone over the rulers (GitHub issue 472)
   }
   painter.save();
+  if (tool_ == CanvasTool::SelectionBrush && document_) {
+    // Match the stamp's pixel centres and 128/255 marching-ant threshold.
+    const auto center = widget_position_for_stroke_point(document_position(brush_hover_widget_position_));
+    const int tip = selection_brush_size_ / 2;
+    int low = -1, high = tip + 1;
+    while (high - low > 1) {
+      const int mid = (low + high) / 2;
+      const auto coverage = selection_brush_coverage(double(mid)*mid, selection_brush_size_, selection_brush_hardness_);
+      const auto value = std::lround(coverage * 255.0f);
+      if ((value * selection_brush_opacity_ + 50) / 100 >= 128) low = mid;
+      else high = mid;
+    }
+    painter.setBrush(Qt::NoBrush);
+    painter.setRenderHint(QPainter::Antialiasing);
+    const auto circle = [&](double radius, Qt::PenStyle style) {
+      painter.setPen(QPen(QColor(0,0,0,190), 2, style));
+      painter.drawEllipse(center, radius, radius);
+      painter.setPen(QPen(Qt::white, 1, style));
+      painter.drawEllipse(center, radius, radius);
+    };
+    if (low < tip) circle((tip + 0.5) * zoom_, Qt::DashLine);
+    if (low >= 0) circle((low + 0.5) * zoom_, Qt::SolidLine);
+    painter.restore();
+    brush_outline_drawn_rect_ = brush_hover_outline_rect();
+    return;
+  }
   const QPoint center = brush_hover_widget_position_;
   if (!editing_grayscale_target() && brush_tip_ != nullptr && tool_paints_with_brush_tip(tool_)) {
     const auto display = brush_outline_display_size();
@@ -1510,7 +1542,7 @@ void CanvasWidget::end_brush_adjust_drag(bool commit) {
   brush_adjust_rebase_pointer_ = false;
   brush_adjust_pointer_lock_.reset();
   if (!commit) {
-    if (uses_selection_brush_cursor(tool_)) {
+    if (tool_ == CanvasTool::QuickSelect) {
       quick_select_size_ = brush_adjust_start_size_;
     } else if (tool_ == CanvasTool::SelectionBrush) {
       selection_brush_size_ = brush_adjust_start_size_;
@@ -1623,7 +1655,7 @@ void CanvasWidget::draw_brush_adjust_readout(QPainter& painter, QPointF center, 
   // view (GitHub issue 422: outlined text alone vanished on busy artwork).
   // Quick Select has no softness, so its readout is the size alone (GitHub issue 428).
   const auto readout =
-      uses_selection_brush_cursor(tool_)
+      tool_ == CanvasTool::QuickSelect
           ? QCoreApplication::translate("patchy::ui::MainWindow", "Size: %1 px").arg(quick_select_size_)
           : tool_ == CanvasTool::SelectionBrush
                 ? tr("Size: %1 px  Hardness: %2%").arg(selection_brush_size_).arg(selection_brush_hardness_)

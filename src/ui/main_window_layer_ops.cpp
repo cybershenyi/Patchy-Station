@@ -1654,6 +1654,18 @@ void MainWindow::sync_layer_size_fields() {
   const bool shown = state.has_value();
   const bool editable = shown && state->editable && !preview_dialog_edit_locked() && layer_size_fields_take_edits();
   const auto frame = shown ? state->rect : QRectF();
+  if (properties_rotation_spin_) {
+    const QSignalBlocker blocker(properties_rotation_spin_);
+    const auto ids = has_active_document() ? selected_or_active_layer_ids() : std::vector<LayerId>{};
+    const auto* target = ids.size() == 1 ? std::as_const(document()).find_layer(ids.front()) : nullptr;
+    const bool eligible = target && target->kind() == LayerKind::Pixel;
+    properties_rotation_spin_->setPrefix(LocalizationManager::instance().current_language().startsWith("zh")
+        ? QStringLiteral("旋转  ") : QStringLiteral("Rotation  "));
+    properties_rotation_spin_->setVisible(eligible);
+    properties_rotation_spin_->setEnabled(eligible && canvas_ && !canvas_->has_selection() &&
+        !canvas_->free_transform_active() && !preview_dialog_edit_locked() && (editable || vector_shape_size_controls_live()));
+    properties_rotation_spin_->setValue(eligible ? CanvasWidget::layer_frame_angle(*target) : 0);
+  }
   const auto show_value = [editable](UnitSpinBox* spin, double value) {
     if (spin == nullptr) {
       return;
@@ -6196,6 +6208,27 @@ QAction* MainWindow::add_layer_context_export_menu(QMenu* menu, bool group_targe
   if (layer_quick_export_png_action_) {
     auto* anchor = menu->actions().value(1);
     menu->insertAction(anchor, layer_quick_export_png_action_);
+  }
+  if (!group_target && ids.size() == 1 && canvas_) {
+    const auto id = ids.front();
+    const auto* target = std::as_const(document()).find_layer(id);
+    if (target && target->kind() == LayerKind::Pixel && CanvasWidget::layer_frame_angle(*target) != 0) {
+      const auto label = LocalizationManager::instance().current_language().startsWith("zh")
+          ? QStringLiteral("重置边界框") : QStringLiteral("Reset Bounding Box");
+      auto* reset = new QAction(label, menu);
+      reset->setObjectName("layerResetBoundingBox");
+      menu->insertAction(menu->actions().value(2), reset);
+      reset->setEnabled(!canvas_->free_transform_active() && !preview_dialog_edit_locked());
+      connect(reset, &QAction::triggered, this, [this, id, label] {
+        if (!has_active_document() || !document().find_layer(id)) return;
+        push_undo_snapshot(label);
+        document().find_layer(id)->metadata()["pbox"] = "0";
+        mark_session_modified(session());
+        canvas_->document_changed();
+        canvas_->update();
+        sync_layer_size_fields();
+      });
+    }
   }
   if (layer_export_as_action_) export_menu->addAction(layer_export_as_action_);
   export_menu->addSeparator();

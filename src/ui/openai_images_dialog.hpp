@@ -79,6 +79,7 @@ class OpenAiExpandFrameView final : public QWidget {
 };
 
 class OpenAiImagesDialog final : public QDialog {
+  friend class StudioActionTest;
   Q_OBJECT
  public:
   // The operation tabs, in order.

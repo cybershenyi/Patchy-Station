@@ -76,6 +76,7 @@ int CanvasWidget::selection_brush_hardness() const noexcept {
 
 void CanvasWidget::set_selection_brush_opacity(int percent) {
   selection_brush_opacity_ = std::clamp(percent, 0, 100);
+  if (tool_ == CanvasTool::SelectionBrush && brush_hover_position_valid_) update(brush_hover_outline_rect());
 }
 
 int CanvasWidget::selection_brush_opacity() const noexcept {
@@ -163,14 +164,12 @@ void CanvasWidget::begin_selection_brush_stroke(QPoint document_point, Qt::Keybo
     return;
   }
   capture_selection_before_edit();
-  // The tool has Add and Subtract only. Shift adds and the subtract key subtracts, as on the
-  // other selection tools; with nothing selected there is nothing to subtract from, so the
-  // keys leave the tool's own mode (selection_operation).
-  auto operation = selection_operation(modifiers);
-  if (operation != SelectionMode::Subtract) {
-    operation = SelectionMode::Add;
+  const auto operation = selection_operation(modifiers);
+  selection_operation_ = operation == SelectionMode::Intersect ? SelectionMode::Add : operation;
+  if (selection_operation_ == SelectionMode::Replace) {
+    selection_brush_tiles_.clear();
+    update();
   }
-  selection_operation_ = operation;
   selection_brushing_ = true;
   // The plane starts as a rect around the first dab and grows with the stroke
   // (SelectionBrushStroke), so a press costs the tip's area, not the canvas's.
@@ -178,6 +177,7 @@ void CanvasWidget::begin_selection_brush_stroke(QPoint document_point, Qt::Keybo
                                   selection_brush_hardness_, selection_brush_opacity_);
   reset_selection_brush_live_outline();
   selection_brush_live_region_ = selection_display_region_.isEmpty() ? selection_ : selection_display_region_;
+  if (selection_operation_ == SelectionMode::Replace) selection_brush_live_region_ = {};
   selection_brush_last_document_point_ = document_point;
   stamp_selection_brush_segment(document_point, document_point);
 }
@@ -191,6 +191,7 @@ void CanvasWidget::extend_selection_brush_stroke(QPoint document_point) {
 }
 
 void CanvasWidget::cancel_selection_brush_stroke() {
+  reset_axis_constrained_stroke();
   if (!selection_brush_stroke_) {
     return;
   }
@@ -199,6 +200,10 @@ void CanvasWidget::cancel_selection_brush_stroke() {
   selection_brush_stroke_.reset();
   reset_selection_brush_live_outline();
   clear_selection_before_edit();
+  if (selection_operation_ == SelectionMode::Replace) {
+    selection_brush_tiles_.clear();
+    update();
+  }
   invalidate_selection_brush_tiles(shown);
   update(widget_rect_for_document_rect(shown));
 }
@@ -330,6 +335,8 @@ void CanvasWidget::finish_selection_brush_stroke() {
   {
     const QScopedValueRollback<bool> committing(committing_selection_brush_, true);
     combine_selection_from_mask(bounds, std::move(mask));
+    if (selection_operation_ == SelectionMode::Replace && !selection_.isEmpty())
+      set_selection_mode(SelectionMode::Add);
   }
   if (status_callback_) {
     status_callback_(subtract ? tr("Selection Brush subtracted from the selection")
@@ -622,8 +629,12 @@ void CanvasWidget::render_selection_brush_tint(QImage& tile, QPoint tile_origin,
     const auto row_end = rows[static_cast<std::size_t>(row) + 1U];
     for (int doc_y = row_start; doc_y < row_end; ++doc_y) {
       const auto* source = base.row(doc_y - base_rect.y()).data() + (first_column - base_rect.x());
+      if (selection_brush_stroke_ && selection_operation_ == SelectionMode::Replace) {
+        std::fill(line.begin(), line.end(), 0);
+        source = line.data();
+      }
       if (!overlap.isEmpty() && doc_y >= overlap.top() && doc_y <= overlap.bottom()) {
-        std::memcpy(line.data(), source, line.size());
+        if (source != line.data()) std::memcpy(line.data(), source, line.size());
         const auto stroke = selection_brush_stroke_->plane_row(doc_y);
         const auto* stroke_row = stroke.data() + (overlap.left() - plane.x());
         auto* combined = line.data() + (overlap.left() - first_column);
@@ -734,32 +745,12 @@ void CanvasWidget::draw_selection_brush_overlay(QPainter& painter, const QRectF&
   painter.restore();
 }
 
-// Zoom-scaled brush circle with the Add or Subtract badge in its center, and a dashed inner
-// ring where full coverage ends when the edge is soft. Rebuilt per call like the Brush
-// cursor: it depends on the live size, hardness and zoom.
 QCursor CanvasWidget::selection_brush_cursor(SelectionMode mode) const {
-  const auto diameter =
-      std::max(3, static_cast<int>(std::round(static_cast<double>(selection_brush_size_) * zoom_)));
-  const auto extent = std::clamp(diameter + 5, 21, 160);
-  QPixmap pixmap(extent, extent);
+  QPixmap pixmap(21,21);
   pixmap.fill(Qt::transparent);
   QPainter painter(&pixmap);
   painter.setRenderHint(QPainter::Antialiasing);
-  const QPoint center(extent / 2, extent / 2);
-  const auto radius = std::max(2, std::min(diameter, extent - 5) / 2);
-  painter.setBrush(Qt::NoBrush);
-  painter.setPen(QPen(kSelectionCursorInk, 1));
-  painter.drawEllipse(center, radius, radius);
-  painter.setPen(QPen(kSelectionCursorHalo, 1));
-  painter.drawEllipse(center, std::max(1, radius - 1), std::max(1, radius - 1));
-  if (selection_brush_hardness_ < 100 && radius >= 8) {
-    const auto softness = static_cast<double>(100 - selection_brush_hardness_) / 100.0;
-    const auto inner = std::max(1.0, static_cast<double>(radius) * (1.0 - softness));
-    if (inner >= 3.0) {
-      painter.setPen(QPen(kSelectionCursorHalo, 1, Qt::DashLine));
-      painter.drawEllipse(QPointF(center), inner, inner);
-    }
-  }
+  const QPoint center(10,10);
   paint_selection_mode_badge(painter, mode == SelectionMode::Subtract ? SelectionMode::Subtract : SelectionMode::Add,
                              QPointF(center));
   painter.end();

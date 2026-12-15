@@ -1066,7 +1066,7 @@ std::optional<Document> prepare_compound_vector_psd(const Document& document) {
           recognized_text_group_value(layer).has_value() ||
           custom_layer_label_rgb(layer).has_value() ||
           layer.metadata().contains("pcmp") ||
-          layer.metadata().contains("paut") ||
+          layer.metadata().contains("pbox") || layer.metadata().contains("paut") ||
           layer.metadata().contains(kLayerMetadataTextAutoHeight) ||
           layer.metadata().contains(kTextLayerCustomName) || has_windows_mono_text(layer)) {
         marked.push_back(layer.id());
@@ -1810,6 +1810,8 @@ std::vector<std::uint8_t> image_resources_for_document(const Document& document,
   } else {
     remove_image_resource(*parsed, kImageResourcePatchyPalette);
   }
+  BigEndianWriter frames;
+  frames.write_u32(0x50425831); // PBX1
   BigEndianWriter design;
   design.write_u32(
       0x50445331); // PDS1: per-layer layout and component properties
@@ -1830,6 +1832,13 @@ std::vector<std::uint8_t> image_resources_for_document(const Document& document,
         if (const auto rgb = custom_layer_label_rgb(layer); rgb && layer.color_label() == kLayerColorNone) {
           custom_labels.write_u32(*id);
           custom_labels.write_u32(*rgb);
+        }
+        if (auto it = layer.metadata().find("pbox"); it != layer.metadata().end()) {
+          const auto angle = std::strtod(it->second.c_str(), nullptr);
+          if (std::isfinite(angle) && std::abs(angle) <= 360) {
+            frames.write_u32(*id);
+            frames.write_u32(static_cast<uint32_t>(std::lround((angle + 360) * 1e6)));
+          }
         }
         for (const char *key : {"paut", "pcmp"}) {
           const auto it = layer.metadata().find(key);
@@ -1867,6 +1876,16 @@ std::vector<std::uint8_t> image_resources_for_document(const Document& document,
       BigEndianReader reader(resource.payload);
       return reader.read_u32() == kPatchyCustomLayerLabelsMagic && reader.read_u16() == 1;
     });
+  }
+  const bool foreign_frame_resource = std::any_of(parsed->begin(), parsed->end(), [](const auto& resource) {
+    return resource.id == 4223 && (resource.payload.size() < 4 ||
+        BigEndianReader(resource.payload).read_u32() != 0x50425831);
+  });
+  if (!foreign_frame_resource) {
+    if (layered && frames.bytes().size() > 4)
+      upsert_image_resource(*parsed, 4223, frames.bytes());
+    else
+      remove_image_resource(*parsed, 4223);
   }
   if (layered && design.bytes().size() > 4)
     upsert_image_resource(*parsed, 4217, design.bytes());

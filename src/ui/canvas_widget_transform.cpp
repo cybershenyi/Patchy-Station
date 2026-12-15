@@ -1519,6 +1519,7 @@ bool CanvasWidget::begin_free_transform(bool restore_placement_quad) {
           ? QRectF(*floating_rect)
           : QRectF(bounds.x + local_transform_rect->x(), bounds.y + local_transform_rect->y(),
                    local_transform_rect->width(), local_transform_rect->height());
+  transform_initial_angle_ = 0.0;
   transform_original_placement_quad_.reset();
   if (restore_placement_quad && layer_is_smart_object(*layer)) {
     if (const auto placement = smart_object_placement_from_layer(*layer); placement.has_value()) {
@@ -1528,12 +1529,18 @@ bool CanvasWidget::begin_free_transform(bool restore_placement_quad) {
       }
     }
   }
+  transform_raster_rect_ = transform_original_rect_;
+  if (!floating && !transform_original_placement_quad_ && selection_.isEmpty() &&
+      !quick_mask_active_ && layer_edit_target_ == LayerEditTarget::Content) {
+    transform_initial_angle_ = layer_frame_angle(*layer);
+    transform_original_rect_ = oriented_layer_frame(*layer, transform_raster_rect_, transform_initial_angle_);
+  }
   transform_current_rect_ = transform_original_rect_;
   transform_drag_start_rect_ = transform_current_rect_;
   transform_drag_start_point_ = {};
   transform_drag_handle_ = TransformHandle::None;
-  transform_angle_ = 0.0;
-  transform_start_angle_ = 0.0;
+  transform_angle_ = transform_initial_angle_;
+  transform_start_angle_ = transform_initial_angle_;
   transform_scale_x_sign_ = 1.0;
   transform_scale_y_sign_ = 1.0;
   transform_drag_start_scale_x_sign_ = 1.0;
@@ -1928,6 +1935,7 @@ bool CanvasWidget::begin_free_transform_multi(TransformTargetCollection collecti
   transforming_layer_ = true;
   move_transform_box_awaits_layer_pick_ = false;  // a transform is a pick (GitHub issue 785)
   clear_transform_session_steps();
+  transform_initial_angle_ = 0.0;
   transform_original_placement_quad_.reset();
   transform_corner_offsets_ = {};
   transform_distort_mode_ = TransformDistortMode::None;
@@ -2049,7 +2057,7 @@ QImage CanvasWidget::compose_transform_commit_hold_image() const {
     if (proxy) {
       painter.setOpacity(transform_proxy_layer_opacity_);
     }
-    if (transform_is_distorted()) {
+    if (transform_initial_angle_ || transform_is_distorted()) {
       painter.setTransform(transform_session_image_to_document(source), true);
       painter.drawImage(QRectF(source.rect()), source, QRectF(source.rect()));
       return hold;
@@ -2089,6 +2097,7 @@ void CanvasWidget::clear_transform_commit_hold() {
 void CanvasWidget::reset_free_transform_session_state() {
   transforming_layer_ = false;
   clear_transform_session_steps();
+  transform_initial_angle_ = 0.0;
   transform_original_placement_quad_.reset();
   transform_corner_offsets_ = {};
   transform_distort_mode_ = TransformDistortMode::None;
@@ -2190,6 +2199,73 @@ void CanvasWidget::finish_free_transform() {
   commit_free_transform();
 }
 
+// The first column is the baseline of the type matrix. A bitmap has no
+// intrinsic axes, so it remembers the last committed frame instead.
+double CanvasWidget::layer_frame_angle(const Layer& layer) {
+  double angle = 0;
+  if (const auto it = layer.metadata().find("pbox"); it != layer.metadata().end()) {
+    angle = QString::fromStdString(it->second).toDouble();
+  } else if (layer_is_text(layer)) {
+    if (const auto matrix = stored_text_transform_for_layer(layer))
+      angle = std::atan2((*matrix)[1], (*matrix)[0]) * 180.0 / kPi;
+  } else if (layer_is_smart_object(layer)) {
+    if (const auto placement = smart_object_placement_from_layer(layer)) {
+      if (smart_object_perspective_quad(*placement)) return 0;
+      const auto& q = smart_object_render_quad(*placement);
+      angle = std::atan2(q[3] - q[1], q[2] - q[0]) * 180.0 / kPi;
+    }
+  }
+  return std::isfinite(angle) && std::abs(angle) > 1e-7 ? std::remainder(angle, 360.0) : 0.0;
+}
+
+double CanvasWidget::move_frame_angle() const {
+  if (!document_ || selected_layer_ids_.size() > 1 || !selection_.isEmpty() ||
+      layer_edit_target_ != LayerEditTarget::Content || quick_mask_active_) return 0;
+  const auto id = selected_layer_ids_.empty() ? document_->active_layer_id()
+                                              : std::optional<LayerId>(selected_layer_ids_.front());
+  if (!id || effective_link_group(std::as_const(*document_).layers(), *id)) return 0;
+  const auto* layer = std::as_const(*document_).find_layer(*id);
+  return layer && layer->kind() == LayerKind::Pixel ? layer_frame_angle(*layer) : 0;
+}
+
+QRectF CanvasWidget::oriented_layer_frame(const Layer& layer, QRectF raster, double degrees) const {
+  if (degrees == 0) return raster;
+  if (layer_is_smart_object(layer)) {
+    if (const auto placement = smart_object_placement_from_layer(layer)) {
+      const auto& q = smart_object_render_quad(*placement);
+      QTransform inverse;
+      inverse.rotate(-degrees);
+      QPolygonF corners;
+      for (int i = 0; i < 8; i += 2) corners << inverse.map(QPointF(q[i], q[i+1]));
+      auto rect = corners.boundingRect();
+      rect.moveCenter(rotate_offset(rect.center(), degrees));
+      if (!rect.isEmpty()) return rect;
+    }
+  }
+  // Project the endpoints of each occupied scanline. Interior samples
+  // cannot be extrema under an affine map. Cache in layer-local coordinates.
+  const auto origin = QPointF(layer.bounds().x, layer.bounds().y);
+  if (frame_revision_ == layer.pixel_revision() && frame_angle_ == degrees && !frame_local_bounds_.isEmpty())
+    return frame_local_bounds_.translated(origin);
+  const auto& pixels = layer.pixels();
+  QTransform inverse;
+  inverse.rotate(-degrees);
+  QRectF local;
+  for (int y = 0; y < pixels.height(); ++y) {
+    int left = 0, right = pixels.width() - 1;
+    while (left <= right && pixel_alpha_at(pixels, left, y) <= 0) ++left;
+    if (left > right) continue;
+    while (right > left && pixel_alpha_at(pixels, right, y) <= 0) --right;
+    local = local.united(inverse.mapRect(QRectF(left, y, right-left+1, 1)));
+  }
+  if (local.isEmpty()) return raster;
+  local.moveCenter(rotate_offset(local.center(), degrees));
+  frame_revision_ = layer.pixel_revision();
+  frame_angle_ = degrees;
+  frame_local_bounds_ = local;
+  return local.translated(origin);
+}
+
 std::optional<QRectF> CanvasWidget::transform_controls_rect_for_layer(const Layer& layer) const {
   const auto local_rect = move_layer_transform_local_rect(layer);
   if (!local_rect.has_value() || local_rect->isEmpty()) {
@@ -2240,7 +2316,9 @@ std::optional<QRectF> CanvasWidget::move_transform_target_rect() const {
         }
         return QRectF(*floating_rect);
       }
-      return transform_controls_rect_for_layer(*layer);
+      auto frame = transform_controls_rect_for_layer(*layer);
+      if (frame) *frame = oriented_layer_frame(*layer, *frame, move_frame_angle());
+      return frame;
     }
   }
 
@@ -2326,7 +2404,16 @@ QPointF CanvasWidget::transform_reference_position(QRectF document_rect, double 
 }
 
 void CanvasWidget::update_move_transform_controls_dirty(std::optional<QRectF> old_rect) {
-  const auto new_rect = move_transform_controls_rect();
+  auto new_rect = move_transform_controls_rect();
+  if (old_rect || new_rect) {
+    // A previous frame may have a different angle. Invalidate its circumscribed square.
+    const auto expand = [](std::optional<QRectF>& rect) {
+      if (!rect) return;
+      const auto half = std::hypot(rect->width(), rect->height()) * 0.5;
+      *rect = QRectF(rect->center() - QPointF(half,half), QSizeF(2*half,2*half));
+    };
+    expand(old_rect); expand(new_rect);
+  }
   if (old_rect == new_rect) {
     return;
   }
@@ -2446,7 +2533,7 @@ bool CanvasWidget::transform_identity_patches_from_render_cache() {
       std::as_const(*document_).color_state().bit_depth != BitDepth::UInt8 || palette_snap_context() != nullptr) {
     return false;
   }
-  if (transform_current_rect_ != transform_original_rect_ || transform_angle_ != 0.0 ||
+  if (transform_current_rect_ != transform_original_rect_ || transform_angle_ != transform_initial_angle_ ||
       transform_scale_x_sign_ != 1.0 || transform_scale_y_sign_ != 1.0 || !transform_session_delta().isIdentity()) {
     return false;
   }
@@ -3333,7 +3420,7 @@ void CanvasWidget::ensure_transform_proxy_image() {
   QImage source = transform_preview_source_image();
   if (document_ != nullptr && transform_layer_id_.has_value() && !transform_floating_.has_value()) {
     if (const auto* layer = std::as_const(*document_).find_layer(*transform_layer_id_); layer != nullptr) {
-      source = source_image_with_mask_coverage(source, *layer, transform_original_rect_);
+      source = source_image_with_mask_coverage(source, *layer, transform_initial_angle_ ? transform_raster_rect_ : transform_original_rect_);
     }
   }
   const auto source_area = static_cast<std::int64_t>(source.width()) * static_cast<std::int64_t>(source.height());
@@ -3978,6 +4065,7 @@ std::optional<CanvasWidget::TransformControlsState> CanvasWidget::transform_cont
     rect = move_transform_controls_target_rect();
     if (rect.has_value()) {
       original_rect = *rect;
+      angle = move_frame_angle();
     }
   }
 
@@ -4155,7 +4243,7 @@ bool CanvasWidget::transform_session_has_changes() const {
   }
   if (transforming_layer_) {
     return transform_has_pending_warp_ || transform_current_rect_ != transform_original_rect_ ||
-           transform_angle_ != 0.0 || transform_scale_x_sign_ != 1.0 || transform_scale_y_sign_ != 1.0 ||
+           transform_angle_ != transform_initial_angle_ || transform_scale_x_sign_ != 1.0 || transform_scale_y_sign_ != 1.0 ||
            transform_has_corner_edits();
   }
   return false;
@@ -4171,8 +4259,17 @@ bool CanvasWidget::transform_has_corner_edits() const noexcept {
 }
 
 QTransform CanvasWidget::transform_affine_delta() const {
-  return free_transform_delta(transform_original_rect_, transform_current_rect_, transform_angle_,
-                              transform_scale_x_sign_, transform_scale_y_sign_);
+  const auto delta = free_transform_delta(transform_original_rect_, transform_current_rect_, transform_angle_,
+                                          transform_scale_x_sign_, transform_scale_y_sign_);
+  if (!transform_initial_angle_) return delta;
+  if (transform_current_rect_ == transform_original_rect_ && transform_angle_ == transform_initial_angle_ &&
+      transform_scale_x_sign_ == 1 && transform_scale_y_sign_ == 1) return {};
+  const auto center = transform_original_rect_.center();
+  QTransform local;
+  local.translate(center.x(), center.y());
+  local.rotate(-transform_initial_angle_);
+  local.translate(-center.x(), -center.y());
+  return local * delta;
 }
 
 std::array<QPointF, 4> CanvasWidget::transform_original_corners() const {
@@ -4180,6 +4277,10 @@ std::array<QPointF, 4> CanvasWidget::transform_original_corners() const {
     return *transform_original_placement_quad_;
   }
   const auto& rect = transform_original_rect_;
+  if (transform_initial_angle_) {
+    const auto map = [&](QPointF p) { return rect.center() + rotate_offset(p - rect.center(), transform_initial_angle_); };
+    return {map(rect.topLeft()), map(rect.topRight()), map(rect.bottomRight()), map(rect.bottomLeft())};
+  }
   return {QPointF(rect.x(), rect.y()), QPointF(rect.x() + rect.width(), rect.y()),
           QPointF(rect.x() + rect.width(), rect.y() + rect.height()), QPointF(rect.x(), rect.y() + rect.height())};
 }
@@ -4279,16 +4380,17 @@ QTransform CanvasWidget::transform_session_delta() const {
 }
 
 QTransform CanvasWidget::transform_session_source_to_document(QSize source_size) const {
-  if (!transform_has_corner_edits()) {
+  if (!transform_initial_angle_ && !transform_has_corner_edits()) {
     return transform_source_to_document(source_size, transform_current_rect_, transform_angle_,
                                         transform_scale_x_sign_, transform_scale_y_sign_);
   }
   // The source image spans the original box exactly (the undistorted map at the
   // session start), so source -> original box, then the session homography.
+  const auto& raster = transform_initial_angle_ ? transform_raster_rect_ : transform_original_rect_;
   QTransform source_to_original;
-  source_to_original.translate(transform_original_rect_.x(), transform_original_rect_.y());
-  source_to_original.scale(std::max(1.0, transform_original_rect_.width()) / std::max(1, source_size.width()),
-                           std::max(1.0, transform_original_rect_.height()) / std::max(1, source_size.height()));
+  source_to_original.translate(raster.x(), raster.y());
+  source_to_original.scale(std::max(1.0, raster.width()) / std::max(1, source_size.width()),
+                           std::max(1.0, raster.height()) / std::max(1, source_size.height()));
   return source_to_original * transform_session_delta();
 }
 
@@ -4738,7 +4840,7 @@ bool CanvasWidget::apply_move_box_handle_cursor(QPoint widget_point, Qt::Keyboar
   if (!rect.has_value()) {
     return false;
   }
-  const auto handle = transform_handle_at(widget_point, *rect, 0.0, TransformHitZones::EdgesAndCorners);
+  const auto handle = transform_handle_at(widget_point, *rect, move_frame_angle(), TransformHitZones::EdgesAndCorners);
   const bool corner = transform_handle_is_corner(handle);
   if (!corner && !transform_handle_is_edge(handle)) {
     return false;
@@ -4761,7 +4863,7 @@ bool CanvasWidget::apply_move_box_handle_cursor(QPoint widget_point, Qt::Keyboar
       return true;
     }
   }
-  set_transform_cursor_at(widget_point, handle, *rect, 0.0);
+  set_transform_cursor_at(widget_point, handle, *rect, move_frame_angle());
   return true;
 }
 
@@ -5405,7 +5507,7 @@ void CanvasWidget::draw_free_transform(QPainter& painter) const {
       painter.setTransform(transform_session_delta() * view_transform().to_widget(), true);
       painter.drawImage(QRectF(transform_styled_proxy_rect_), transform_styled_proxy_image_,
                         QRectF(transform_styled_proxy_image_.rect()));
-    } else if (transform_has_corner_edits()) {
+    } else if (transform_initial_angle_ || transform_has_corner_edits()) {
       // Skew/Distort/Perspective: the quad's homography maps the proxy directly.
       const auto document_to_widget = view_transform().to_widget();
       painter.setTransform(transform_session_image_to_document(transform_proxy_image_) * document_to_widget, true);
@@ -5425,7 +5527,7 @@ void CanvasWidget::draw_free_transform(QPainter& painter) const {
     painter.setRenderHint(QPainter::SmoothPixmapTransform,
                           transform_interpolation_ != TransformInterpolation::NearestNeighbor);
     const auto& source = transform_preview_source_image();
-    if (transform_has_corner_edits()) {
+    if (transform_initial_angle_ || transform_has_corner_edits()) {
       const auto document_to_widget = view_transform().to_widget();
       painter.setTransform(transform_session_image_to_document(source) * document_to_widget, true);
       painter.drawImage(QRectF(source.rect()), source, QRectF(source.rect()));
@@ -5528,7 +5630,7 @@ void CanvasWidget::draw_move_transform_controls(QPainter& painter) const {
   if (!rect.has_value()) {
     return;
   }
-  draw_transform_controls(painter, *rect, 0.0);
+  draw_transform_controls(painter, *rect, move_frame_angle());
 }
 
 CanvasWidget::TransformHandle CanvasWidget::transform_handle_at(QPoint widget_point, TransformHitZones zones) const {
@@ -6045,7 +6147,7 @@ void CanvasWidget::commit_free_transform() {
   // owner asks before anything is written, and a refusal cancels the session untouched.
   if (transforming_layer_ && document_ != nullptr && missing_font_transform_confirm_callback_) {
     const bool geometry_changed =
-        transform_scale_x_sign_ < 0.0 || transform_scale_y_sign_ < 0.0 || std::abs(transform_angle_) > 0.01 ||
+        transform_scale_x_sign_ < 0.0 || transform_scale_y_sign_ < 0.0 || std::abs(transform_angle_ - transform_initial_angle_) > 0.01 ||
         transform_has_corner_edits() ||
         std::lround(transform_current_rect_.left()) != std::lround(transform_original_rect_.left()) ||
         std::lround(transform_current_rect_.top()) != std::lround(transform_original_rect_.top()) ||
@@ -6090,7 +6192,7 @@ void CanvasWidget::commit_free_transform() {
     return;
   }
   const bool restored_placement = transform_original_placement_quad_.has_value();
-  if (restored_placement && !transform_session_has_changes()) {
+  if ((restored_placement || transform_initial_angle_) && !transform_session_has_changes()) {
     cancel_free_transform();
     return;
   }
@@ -6114,7 +6216,7 @@ void CanvasWidget::commit_free_transform() {
            static_cast<std::int32_t>(std::round(transform_original_rect_.width())),
            static_cast<std::int32_t>(std::round(transform_original_rect_.height()))};
   const auto orientation_changed = transform_scale_x_sign_ < 0.0 || transform_scale_y_sign_ < 0.0;
-  const auto changed = restored_placement || orientation_changed || std::abs(transform_angle_) > 0.01 ||
+  const auto changed = restored_placement || transform_initial_angle_ || orientation_changed || std::abs(transform_angle_ - transform_initial_angle_) > 0.01 ||
                        transform_has_corner_edits() || new_bounds.x != original_transform_bounds.x ||
                        new_bounds.y != original_transform_bounds.y ||
                        new_bounds.width != original_transform_bounds.width ||
@@ -6189,6 +6291,11 @@ void CanvasWidget::commit_free_transform() {
       } else if (transactional_smart_filter) {
         smart_filter_rerender_failed = true;
       }
+    }
+    if (!transform_has_corner_edits() && !restored_placement &&
+        ((!text_layer && !layer_is_smart_object(*layer)) || layer->metadata().contains("pbox"))) {
+      if (transform_angle_ != 0 || layer->metadata().contains("pbox"))
+        layer->metadata()["pbox"] = QString::number(std::remainder(transform_angle_, 360.0), 'g', 15).toStdString();
     }
     // A linked raster mask follows the layer through the same delta (Photoshop
     // behavior; an unlinked mask stays put). Every layer type takes this path:
@@ -6489,7 +6596,7 @@ Document CanvasWidget::free_transform_vector_preview_document(const std::pair<La
 QTransform CanvasWidget::shape_layer_commit_delta(const Layer& layer) const {
   const auto* shape = layer_is_vector_shape(layer) ? layer.vector_shape() : nullptr;
   const auto path_bounds = shape != nullptr ? shape->path.bounds() : std::nullopt;
-  return path_bounds.has_value() && !transform_is_distorted()
+  return path_bounds.has_value() && !transform_initial_angle_ && !transform_is_distorted()
              ? shape_free_transform_delta(transform_original_rect_, transform_current_rect_, transform_angle_,
                                           transform_scale_x_sign_, transform_scale_y_sign_, *path_bounds)
              : transform_session_delta();
@@ -7783,6 +7890,7 @@ bool CanvasWidget::switch_warp_to_free_transform() {
 
   transforming_layer_ = true;
   clear_transform_session_steps();
+  transform_initial_angle_ = 0.0;
   transform_original_placement_quad_.reset();
   transform_corner_offsets_ = {};
   transform_distort_mode_ = TransformDistortMode::None;

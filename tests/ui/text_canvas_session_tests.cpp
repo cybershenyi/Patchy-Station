@@ -369,6 +369,13 @@ void ui_rotated_psd_box_text_edit_keeps_transform() {
 
   SessionWindow session;
   open_document(session, std::move(document), QStringLiteral("Rotated PSD Box"));
+  session.window.resize(2200, 1300);
+  require_action_by_text(session.window, QStringLiteral("Type"))->trigger();
+  session.window.activateWindow();
+  session.canvas->setFocus();
+  process_events_for(350);
+  QApplication::processEvents();
+  session.canvas->center_document_in_view();
   check_edit_keeps_transform(session, *id, "rotated box", false, false);
 }
 

@@ -133,7 +133,7 @@ void ui_selection_brush_is_in_the_lasso_flyout() {
   CHECK(actions.contains(selection_brush));
   CHECK(actions.indexOf(selection_brush) == actions.indexOf(magnetic) + 1);
   CHECK(!selection_brush->icon().isNull());
-  CHECK(selection_brush->shortcut().isEmpty());
+  CHECK(selection_brush->shortcut() == QKeySequence(Qt::Key_L));
   CHECK(selection_brush->text().contains(QStringLiteral("Selection Brush")));
 
   const auto* command = window.hotkey_registry().find_command(QStringLiteral("tools.selection_brush"));
@@ -148,7 +148,7 @@ void ui_selection_brush_is_in_the_lasso_flyout() {
   QApplication::processEvents();
   CHECK(canvas->tool() == CanvasTool::SelectionBrush);
   CHECK(lasso_button->defaultAction() == selection_brush);
-  // The tool has Add and Subtract only, and starts on Add.
+  // Super also supports New Selection and starts on Add.
   CHECK(canvas->selection_mode() == SelectionMode::Add);
 
   // Shift+L walks the group: Lasso, Polygonal, Magnetic, Selection Brush, and around.
@@ -186,7 +186,7 @@ void ui_selection_brush_options_bar_drives_the_tool() {
   auto* intersect = require_action(window, "selectionIntersectModeAction");
   CHECK(add->isVisible());
   CHECK(subtract->isVisible());
-  CHECK(!fresh->isVisible());
+  CHECK(fresh->isVisible());
   CHECK(!intersect->isVisible());
   CHECK(add->isChecked());
 
@@ -464,6 +464,8 @@ void ui_selection_brush_shows_overlay_while_painting() {
   document.add_pixel_layer("Art", std::move(pixels));
   patchy::ui::MainWindow window;
   show_window(window);
+  window.resize(2400, 1460);  // Keep the sample points visible with both Super docks open.
+  QApplication::processEvents();
   window.add_document_session(std::move(document), QStringLiteral("Overlay"));
   QApplication::processEvents();
   auto* canvas = require_canvas(window);
@@ -605,6 +607,8 @@ void ui_selection_brush_shows_marching_ants_with_the_tint() {
   patchy::ui::MainWindow window;
   window.resize(1600, 1000);
   show_window(window);
+  window.resize(2400, 1460);  // Keep the sample points visible with both Super docks open.
+  QApplication::processEvents();
   window.add_document_session(std::move(document), QStringLiteral("Pumpkin"));
   QApplication::processEvents();
   auto* canvas = require_canvas(window);
@@ -882,6 +886,8 @@ void ui_selection_brush_press_shows_hidden_selection_edges() {
   const auto restorers = clear_selection_brush_settings();
   patchy::ui::MainWindow window;
   show_window(window);
+  window.resize(2400, 1460);  // Keep the sample points visible with both Super docks open.
+  QApplication::processEvents();
   window.add_document_session(white_document(600, 400), QStringLiteral("Edges"));
   QApplication::processEvents();
   auto* canvas = require_canvas(window);
@@ -922,7 +928,7 @@ void ui_selection_brush_press_shows_hidden_selection_edges() {
   CHECK(tinted(QPoint(190, 150)));
   CHECK(tinted(QPoint(380, 260)));
   send_mouse(*canvas, QEvent::MouseMove, widget_point(*canvas, QPoint(470, 260)), Qt::NoButton, Qt::LeftButton);
-  CHECK(tinted(QPoint(440, 260)));
+  CHECK(tinted(QPoint(430, 260)));  // x=440 is under the 60 px cursor ring at x=470.
   (void)capture_widget_artifact("ui_selection_brush_edges_back_while_painting", window);
   send_mouse(*canvas, QEvent::MouseButtonRelease, widget_point(*canvas, QPoint(470, 260)), Qt::LeftButton,
              Qt::NoButton);
@@ -930,7 +936,7 @@ void ui_selection_brush_press_shows_hidden_selection_edges() {
   CHECK(canvas->selection_edges_visible());
   CHECK(canvas->selection_alpha_at(QPoint(440, 260)) == 255);
   CHECK(tinted(QPoint(190, 150)));
-  CHECK(tinted(QPoint(440, 260)));
+  CHECK(tinted(QPoint(430, 260)));  // x=440 is under the 60 px cursor ring at x=470.
   // Extras stays off, so the next Ctrl+H hides the edges again and the one after it brings
   // every extra back (toggle_extras_visible).
   CHECK(!canvas->extras_visible());
@@ -938,13 +944,13 @@ void ui_selection_brush_press_shows_hidden_selection_edges() {
   QApplication::processEvents();
   CHECK(!canvas->selection_edges_visible());
   CHECK(!canvas->extras_visible());
-  CHECK(white(QPoint(440, 260)));
+  CHECK(white(QPoint(430, 260)));
 
   // A Subtract press shows them too.
   send_mouse(*canvas, QEvent::MouseButtonPress, widget_point(*canvas, QPoint(120, 150)), Qt::LeftButton,
              Qt::LeftButton, Qt::AltModifier);
   CHECK(canvas->selection_edges_visible());
-  CHECK(tinted(QPoint(440, 260)));
+  CHECK(tinted(QPoint(430, 260)));  // x=440 is under the 60 px cursor ring at x=470.
   send_mouse(*canvas, QEvent::MouseButtonRelease, widget_point(*canvas, QPoint(120, 150)), Qt::LeftButton,
              Qt::NoButton, Qt::AltModifier);
   QApplication::processEvents();
@@ -961,9 +967,9 @@ void ui_selection_brush_press_shows_hidden_selection_edges() {
   paint_stroke(*canvas, {QPoint(300, 80), QPoint(360, 80)});
   CHECK(canvas->selection_alpha_at(QPoint(330, 80)) == 255);
   CHECK(!canvas->selection_edges_drawn());
-  CHECK(white(QPoint(330, 80)));
+  CHECK(white(QPoint(320, 80)));
   canvas->set_show_selection_edges(true);
-  CHECK(tinted(QPoint(330, 80)));
+  CHECK(tinted(QPoint(320, 80)));
 }
 
 // The lag fix of GitHub issue 823: a move redraws only what it changed. The tint tiles on
@@ -1061,6 +1067,8 @@ void ui_selection_brush_path_through_release() {
     auto document = white_document(1200, 900);
     patchy::ui::MainWindow window;
     show_window(window);
+    window.resize(2400, 1460);  // Keep the sample points visible with both Super docks open.
+    QApplication::processEvents();
     window.add_document_session(std::move(document), QStringLiteral("Selection"));
     auto* canvas = require_canvas(window);
     require_action(window, "toolSelectionBrushAction")->trigger();

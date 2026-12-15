@@ -1319,7 +1319,7 @@ bool CanvasWidget::move_press_drags_at(QPoint widget_position) const {
   }
   auto passive_handle = TransformHandle::None;
   if (const auto rect = move_transform_controls_rect(); rect.has_value()) {
-    passive_handle = transform_handle_at(widget_position, *rect, 0.0, TransformHitZones::EdgesAndCorners);
+    passive_handle = transform_handle_at(widget_position, *rect, move_frame_angle(), TransformHitZones::EdgesAndCorners);
   }
   // Inside the pixel selection the press moves the selected pixels (GitHub issue 532).
   if (move_press_floats_selection(document_point)) {

@@ -1545,6 +1545,7 @@ public:
   [[nodiscard]] int selection_feather_radius() const noexcept;
   void set_selection_antialias(bool enabled) noexcept;
   [[nodiscard]] bool selection_antialias() const noexcept;
+  [[nodiscard]] static double layer_frame_angle(const Layer& layer);
   bool begin_free_transform(bool restore_placement_quad = true);
   void finish_free_transform();
   void cancel_free_transform();
@@ -6049,6 +6050,14 @@ private:
   };
   std::optional<MovePreviewAdoption> move_preview_adoption_{};
   std::optional<LayerId> transform_layer_id_;
+  // The raster remains axis-aligned even when the handles follow a local frame.
+  QRectF transform_raster_rect_{};
+  double transform_initial_angle_{0.0};
+  [[nodiscard]] double move_frame_angle() const;
+  [[nodiscard]] QRectF oriented_layer_frame(const Layer& layer, QRectF raster, double degrees) const;
+  mutable std::uint64_t frame_revision_{};
+  mutable double frame_angle_{};
+  mutable QRectF frame_local_bounds_{};
   QRectF transform_original_rect_{};
   QRectF transform_current_rect_{};
   QRectF transform_drag_start_rect_{};

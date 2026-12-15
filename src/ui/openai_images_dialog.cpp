@@ -3345,6 +3345,7 @@ void OpenAiImagesDialog::build_ui() {
   status_label_ = new QLabel(this);
   status_label_->setObjectName(QStringLiteral("openAiImagesStatusLabel"));
   status_label_->setWordWrap(true);
+  status_label_->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
   status_label_->setTextFormat(Qt::RichText);
   status_label_->setTextInteractionFlags(Qt::TextBrowserInteraction);
   status_label_->setOpenExternalLinks(true);
@@ -3362,6 +3363,7 @@ void OpenAiImagesDialog::build_ui() {
   content->addWidget(last_task_label_);
   dispatch_status_=new QLabel(this);
   dispatch_status_->setTextFormat(Qt::PlainText); dispatch_status_->setWordWrap(true);
+  dispatch_status_->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
   dispatch_status_->setTextInteractionFlags(Qt::TextSelectableByMouse);
   content->addWidget(dispatch_status_); dispatch_status_->hide();
   view_dispatch_results_ = new QPushButton(tr("Model results"), this);
@@ -6860,11 +6862,27 @@ void OpenAiImagesDialog::advance_spinner() {
   spinner_angle_ = (spinner_angle_ + 30) % 360;
 }
 
+// Rich text otherwise treats a request ID as the dock's minimum width.
+static QString wrapped_status_html(const QString& message) {
+  QString text;
+  int run = 0;
+  for (const auto ch : message) {
+    if (ch.unicode() <= 126 && !ch.isSpace()) {
+      if (++run > 16) {
+        text += QChar(0x200b);
+        run = 1;
+      }
+    } else run = 0;
+    text += ch;
+  }
+  return text.toHtmlEscaped().replace(QLatin1Char('\n'), QStringLiteral("<br>"));
+}
+
 void OpenAiImagesDialog::show_error(const QString& message, const openai::ErrorHelp& help) {
   show_status(message, true);
   if (!help.url.isEmpty()) {
     // A link to the OpenAI page that fixes it, after the message.
-    set_themed_label_text(*status_label_, message.toHtmlEscaped() +
+    set_themed_label_text(*status_label_, wrapped_status_html(message) +
                                               QStringLiteral(" <a style=\"color:@accent\" href=\"%1\">%2</a>")
                                                   .arg(help.url.toHtmlEscaped(), help.text.toHtmlEscaped()));
   }
@@ -6880,7 +6898,7 @@ void OpenAiImagesDialog::show_status(const QString& message, bool error) {
   latest_status_ = message;
   if (error && task_sent_ && !generate_button_->property("busy").toBool()) finish_task(TaskOutcome::Failed);
   if (docked_) status_label_->setVisible(!message.isEmpty());
-  set_themed_label_text(*status_label_, message.toHtmlEscaped());
+  set_themed_label_text(*status_label_, wrapped_status_html(message));
   if (status_label_->property("error").toBool() != error) {
     status_label_->setProperty("error", error);
     status_label_->style()->unpolish(status_label_);

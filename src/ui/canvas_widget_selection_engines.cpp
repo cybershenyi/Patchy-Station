@@ -345,20 +345,7 @@ void CanvasWidget::finish_quick_select_stroke() {
     return;
   }
 
-  if (tool_ == CanvasTool::SelectionBrush) {
-    const auto bounds = quick_select_seed_bounds_.intersected(quick_select_seed_mask_.rect());
-    if (!bounds.isEmpty()) {
-      combine_selection_from_mask(bounds, quick_select_seed_mask_.copy(bounds));
-      record_selection_history(QCoreApplication::translate("patchy::ui::MainWindow", "Selection Brush"), selection_snapshot_before_edit());
-      if (selection_operation_ == SelectionMode::Replace && !selection_.isEmpty())
-        set_selection_mode(SelectionMode::Add);
-    }
-    drop_stroke_state();
-    clear_before_edit();
-    refresh_info_display();
-    update();
-    return;
-  }
+
 
   QImage source_image;
   if (quick_select_sample_all_layers_) {
@@ -502,32 +489,6 @@ void CanvasWidget::finish_quick_select_stroke() {
 // raw brush footprint only — no classification result is computed or shown mid-drag (see
 // finish_quick_select_stroke for why).
 void CanvasWidget::draw_quick_select_stroke_overlay(QPainter& painter) const {
-  const bool brush = tool_ == CanvasTool::SelectionBrush;
-  const QColor lavender(165, 109, 226, 62);
-  if (brush && !quick_mask_active_ && selection_edges_drawn() && !selection_.isEmpty() &&
-      !free_transform_targets_selection() && !free_transform_floats_selection()) {
-    painter.save();
-    painter.setTransform(view_transform().to_widget(), true);
-    if (selection_mask_alpha_.isNull()) {
-      painter.setClipRegion(selection_, Qt::IntersectClip);
-      painter.fillRect(selection_.boundingRect(), lavender);
-    } else {
-      // The selection stores coverage as bytes. A palette lets the overlay
-      // follow feathered edges without allocating another document-sized image.
-      QImage coverage(selection_mask_alpha_.constBits(), selection_mask_alpha_.width(), selection_mask_alpha_.height(),
-                      selection_mask_alpha_.bytesPerLine(), QImage::Format_Indexed8);
-      static const auto ramp = [lavender] {
-        QList<QRgb> colors;
-        colors.reserve(256);
-        for (int i = 0; i < 256; ++i)
-          colors.append(qRgba(lavender.red(), lavender.green(), lavender.blue(), i * lavender.alpha() / 255));
-        return colors;
-      }();
-      coverage.setColorTable(ramp);
-      painter.drawImage(selection_mask_bounds_.topLeft(), coverage);
-    }
-    painter.restore();
-  }
   if (!quick_selecting_ || quick_select_stroke_points_.isEmpty()) {
     return;
   }
@@ -539,7 +500,7 @@ void CanvasWidget::draw_quick_select_stroke_overlay(QPainter& painter) const {
     widget_points << widget_position_f(point + QPointF(0.5, 0.5));
   }
   const auto footprint_width = std::max(3.0, static_cast<double>(quick_select_size_) * zoom_);
-  const QColor fill = brush ? lavender : QColor(90, 170, 255, 70);
+  const QColor fill = QColor(90, 170, 255, 70);
   if (widget_points.size() == 1) {
     painter.setPen(Qt::NoPen);
     painter.setBrush(fill);

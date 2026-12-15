@@ -328,14 +328,7 @@ bool CanvasWidget::apply_selection_cursor_for_mode(SelectionMode mode) {
       setCursor(quick_select_cursor(mode == SelectionMode::Intersect ? SelectionMode::Add : mode));
       return true;
     case CanvasTool::SelectionBrush:
-      if (brush_outline_uses_overlay()) {
-        // Too big for an OS cursor, as for Quick Select: the circle is a canvas overlay.
-        setCursor(brush_center_cross_cursor());
-        if (brush_hover_position_valid_) {
-          update(brush_hover_outline_rect().adjusted(-2, -2, 2, 2));
-        }
-        return true;
-      }
+      // The canvas draws the exact footprint at every zoom. Keep only the mode badge here.
       // Add and Subtract only: every other mode shows the Add badge.
       setCursor(selection_brush_cursor(mode));
       return true;
@@ -422,10 +415,10 @@ void CanvasWidget::apply_move_tool_cursor(QPoint widget_position) {
     return;
   }
   if (const auto rect = move_transform_controls_rect(); rect.has_value()) {
-    const auto handle = transform_handle_at(widget_position, *rect, 0.0, TransformHitZones::EdgesAndCorners);
+    const auto handle = transform_handle_at(widget_position, *rect, move_frame_angle(), TransformHitZones::EdgesAndCorners);
     if (handle != TransformHandle::None && handle != TransformHandle::Move) {
       if (!apply_move_box_handle_cursor(widget_position, transform_cursor_modifiers_)) {
-        set_transform_cursor_at(widget_position, handle, *rect, 0.0);
+        set_transform_cursor_at(widget_position, handle, *rect, move_frame_angle());
       }
       return;
     }

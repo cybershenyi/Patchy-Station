@@ -7252,7 +7252,7 @@ public:
     auto* canvas = window.canvas_;
     window.select_layers_in_layer_list({target}, target);
     window.activate_tool(CanvasTool::SelectionBrush);
-    canvas->set_quick_select_size(8);
+    canvas->set_selection_brush_size(8);
     canvas->set_selection_mode(CanvasWidget::SelectionMode::Replace);
     const auto mouse = [&](QEvent::Type type, QPoint document_point, Qt::KeyboardModifiers modifiers) {
       const auto position = canvas->widget_position_for_document_point(document_point);
@@ -7868,6 +7868,72 @@ public:
     std::cout << "PASS text spacing shortcuts, caret, selection, undo, and selected layer\n";
   }
 
+  static void check_oriented_frame() {
+    MainWindow w;
+    Document doc(440, 300, PixelFormat::rgba8());
+    PixelBuffer pixels(440, 300, PixelFormat::rgba8());
+    pixels.clear(255);
+    const auto pixel = doc.add_pixel_layer("Pixels", pixels).id();
+    const auto source = doc.add_pixel_layer("Smart source", pixels).id();
+    w.add_document_session(std::move(doc), "Frame");
+    w.resize(2050,1200);
+    w.show();
+    w.select_layers_in_layer_list({source}, source);
+    require(w.convert_layers_to_smart_object({source}), "make Smart Object");
+    const auto smart = w.document().active_layer_id().value();
+    w.add_text_at({100,150});
+    auto* editor=w.canvas_->findChild<QTextEdit*>("inlineTextEditor");
+    require(editor != nullptr, "text editor");
+    editor->insertPlainText("Rotate Test");
+    w.commit_active_text_editor();
+    const auto text = w.document().active_layer_id().value();
+    auto* c = w.canvas_;
+    w.activate_tool(CanvasTool::Move);
+    c->set_show_transform_controls(true);
+    for (const auto id : {pixel,smart,text}) {
+      w.select_layers_in_layer_list({id}, id);
+      require(c->begin_free_transform() && c->rotate_free_transform_session(30), "rotate");
+      c->finish_free_transform();
+      auto angle = [&] {return CanvasWidget::layer_frame_angle(*w.document().find_layer(id));};
+      std::cerr << "Layer " << w.document().find_layer(id)->name() << " angle " << angle() << std::endl;
+      require(std::abs(angle()-30)<0.01, "angle after rotation");
+      require(c->begin_free_transform(), "reopen rotated frame");
+      auto q = c->free_transform_quad();
+      auto edge = q[1]-q[0];
+      require(std::abs(std::atan2(edge.y(),edge.x())-0.523599)<0.001, "handles follow baseline");
+      const auto state = c->transform_controls_state();
+      require(state && c->set_transform_controls_state(state->reference_position,120,100,30), "local resize");
+      c->finish_free_transform();
+      require(std::abs(angle()-30)<0.01, "local resize retains angle");
+    }
+    auto saved=psd::DocumentIo::read(psd::DocumentIo::write_layered_rgb8(w.document()));
+    for (const auto& layer : saved.layers()) {
+      std::cerr << "PSD " << layer.name() << " angle " << CanvasWidget::layer_frame_angle(layer) << std::endl;
+      require(std::abs(CanvasWidget::layer_frame_angle(layer)-30)<0.01,"PSD angle");
+    }
+    auto* panel = qobject_cast<OpenAiImagesDialog*>(w.openai_images_dialog_.data());
+    require(panel != nullptr, "AI dock");
+    const auto dir = qEnvironmentVariable("PATCHY_TEST_CAPTURE_DIR");
+    QApplication::processEvents();
+    const int before = panel->minimumSizeHint().width();
+    panel->show_status(QStringLiteral("HTTP 400 · Request id: ") + QString(150, 'f'), true);
+    QApplication::processEvents();
+    require(panel->minimumSizeHint().width() <= before, "long error does not widen AI tools");
+    for (auto scheme : {ColorSchemePreference::Dark, ColorSchemePreference::Light}) {
+      ThemeManager::instance().set_preference(scheme,false);
+      QApplication::processEvents();
+      if (!dir.isEmpty()) w.grab().save(dir+(scheme==ColorSchemePreference::Light?"/frame-light.png":"/frame-dark.png"));
+    }
+    QMenu menu;
+    w.add_layer_context_export_menu(&menu,false);
+    require(w.properties_rotation_spin_->isEnabled(), "angle field available");
+    w.properties_rotation_spin_->setValue(-15);
+    require(std::abs(CanvasWidget::layer_frame_angle(*w.document().find_layer(text))+15)<0.01, "absolute angle");
+    auto* reset = menu.findChild<QAction*>("layerResetBoundingBox");
+    require(reset != nullptr, "reset frame menu");
+    reset->trigger();
+    require(CanvasWidget::layer_frame_angle(*w.document().find_layer(text))==0,"reset angle");
+  }
   static void check_filter_initial_values() {
     MainWindow w;
     Document doc(80, 64, PixelFormat::rgba8());
@@ -11136,6 +11202,10 @@ int main(int argc, char **argv) {
     }
     if (argc == 2 && QByteArray(argv[1]) == "--check-text-spacing-shortcuts") {
       patchy::ui::StudioActionTest::check_text_spacing_shortcuts();
+      return 0;
+    }
+    if (argc == 2 && QByteArray(argv[1]) == "--check-oriented-frame") {
+      patchy::ui::StudioActionTest::check_oriented_frame();
       return 0;
     }
     if (argc == 2 && QByteArray(argv[1]) == "--check-filter-initial-values") {

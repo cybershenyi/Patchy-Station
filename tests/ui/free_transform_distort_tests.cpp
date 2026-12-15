@@ -1029,6 +1029,7 @@ void ui_free_transform_scale_and_rotate_modes() {
   const QRect bounds(100, 70, 160, 110);
   prepare_distort_scene(window, bounds);
   auto* canvas = require_canvas(window);
+  canvas->set_transform_scale_linked(false);  // This test expects a width-only drag.
 
   require_action(window, "editTransformRotateAction")->trigger();
   QApplication::processEvents();

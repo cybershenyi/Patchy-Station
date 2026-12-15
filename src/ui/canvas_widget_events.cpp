@@ -1642,7 +1642,7 @@ void CanvasWidget::mousePressEvent(QMouseEvent* event) {
     auto passive_handle = TransformHandle::None;
     if (passive_transform_rect.has_value()) {
       passive_handle =
-          transform_handle_at(event->pos(), *passive_transform_rect, 0.0, TransformHitZones::EdgesAndCorners);
+          transform_handle_at(event->pos(), *passive_transform_rect, move_frame_angle(), TransformHitZones::EdgesAndCorners);
     }
     if (event->button() == Qt::LeftButton) {
       // A Move press picks a layer, drags one or deselects: the box a newly opened
@@ -1986,7 +1986,7 @@ void CanvasWidget::mousePressEvent(QMouseEvent* event) {
     return;
   }
 
-  if (uses_selection_brush_cursor(tool_)) {
+  if (tool_ == CanvasTool::QuickSelect) {
     if (document_ == nullptr) {
       return;
     }
@@ -1998,17 +1998,7 @@ void CanvasWidget::mousePressEvent(QMouseEvent* event) {
       operation = SelectionMode::Add;
     }
     selection_operation_ = operation;
-    if (tool_ == CanvasTool::SelectionBrush) {
-      begin_axis_constrained_stroke(document_point);
-      if (event->modifiers().testFlag(Qt::ShiftModifier) && selection_brush_endpoint_) {
-        begin_quick_select_stroke(*selection_brush_endpoint_);
-        extend_quick_select_stroke(document_point);
-      } else {
-        begin_quick_select_stroke(document_point);
-      }
-    } else {
-      begin_quick_select_stroke(document_point);
-    }
+    begin_quick_select_stroke(document_point);
     emit_info_for_widget_position(event->pos());
     update();
     return;
@@ -2028,7 +2018,11 @@ void CanvasWidget::mousePressEvent(QMouseEvent* event) {
     // The circle stands where the first dab lands, even when no hover move came first (a pen
     // that touches down where it was not hovering).
     track_brush_hover_position(event->pos());
-    begin_selection_brush_stroke(document_point, event->modifiers());
+    begin_axis_constrained_stroke(document_point);
+    const auto first = event->modifiers().testFlag(Qt::ShiftModifier)
+                           ? selection_brush_endpoint_.value_or(document_point) : document_point;
+    begin_selection_brush_stroke(first, event->modifiers());
+    extend_selection_brush_stroke(document_point);
     emit_info_for_widget_position(event->pos());
     update_tool_cursor();
     return;
@@ -3209,19 +3203,16 @@ void CanvasWidget::mouseMoveEvent(QMouseEvent* event) {
     emit_info_for_widget_position(event->pos());
   } else if (quick_selecting_) {
     clear_move_hover_outline();
-    const auto point = tool_ == CanvasTool::SelectionBrush
-                           ? axis_constrained_stroke_point(document_point, event->modifiers())
-                           : document_point;
-    extend_quick_select_stroke(point);
+    extend_quick_select_stroke(document_point);
     emit_info_for_widget_position(event->pos());
   } else if (selection_brushing_) {
     clear_move_hover_outline();
     // Every position the platform folded into this event, and every one a coalesced replay
     // recorded, is its own stroke point (the Wayland drag rule: a stroke keeps its path).
     for (const auto& position : coalesced_stroke_positions(*event)) {
-      extend_selection_brush_stroke(document_position(position.toPoint()));
+      extend_selection_brush_stroke(axis_constrained_stroke_point(document_position(position.toPoint()), event->modifiers()));
     }
-    extend_selection_brush_stroke(document_point);
+    extend_selection_brush_stroke(axis_constrained_stroke_point(document_point, event->modifiers()));
     emit_info_for_widget_position(event->pos());
   } else if (object_selecting_) {
     clear_move_hover_outline();
@@ -3270,12 +3261,12 @@ void CanvasWidget::mouseMoveEvent(QMouseEvent* event) {
     } else {
       if (tool_ == CanvasTool::Move) {
         if (const auto rect = move_transform_controls_rect(); rect.has_value()) {
-          const auto handle = transform_handle_at(event->pos(), *rect, 0.0, TransformHitZones::EdgesAndCorners);
+          const auto handle = transform_handle_at(event->pos(), *rect, move_frame_angle(), TransformHitZones::EdgesAndCorners);
           if (handle != TransformHandle::None) {
             if (handle == TransformHandle::Move) {
               apply_move_tool_cursor(event->pos());
             } else if (!apply_move_box_handle_cursor(event->pos(), event->modifiers())) {
-              set_transform_cursor_at(event->pos(), handle, *rect, 0.0);
+              set_transform_cursor_at(event->pos(), handle, *rect, move_frame_angle());
             }
             if (handle == TransformHandle::Move && auto_select_layer_) {
               update_move_hover_outline(event->pos(), event->modifiers());
@@ -4263,14 +4254,7 @@ void CanvasWidget::mouseReleaseEvent(QMouseEvent* event) {
 
   if (quick_selecting_) {
     const auto document_point = document_position(event->pos());
-    if (tool_ == CanvasTool::SelectionBrush) {
-      const auto endpoint = axis_constrained_stroke_point(document_point, event->modifiers());
-      extend_quick_select_stroke(endpoint);
-      selection_brush_endpoint_ = endpoint;
-      reset_axis_constrained_stroke();
-    } else {
-      extend_quick_select_stroke(document_point);
-    }
+    extend_quick_select_stroke(document_point);
     finish_quick_select_stroke();
     emit_info_for_widget_position(event->pos());
     update();
@@ -4278,7 +4262,10 @@ void CanvasWidget::mouseReleaseEvent(QMouseEvent* event) {
   }
 
   if (selection_brushing_) {
-    extend_selection_brush_stroke(document_position(event->pos()));
+    const auto endpoint = axis_constrained_stroke_point(document_position(event->pos()), event->modifiers());
+    extend_selection_brush_stroke(endpoint);
+    selection_brush_endpoint_ = endpoint;
+    reset_axis_constrained_stroke();
     finish_selection_brush_stroke();
     emit_info_for_widget_position(event->pos());
     update_tool_cursor();

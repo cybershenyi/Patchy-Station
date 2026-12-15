@@ -1,5 +1,10 @@
 # Painting, selections, and retouching
 
+## Super selection preview
+
+The Selection Brush uses its own tip for both preview and commit. Shift-click connects endpoints. Shift-drag constrains a stroke along an axis.
+
+
 For text, vectors and other editing features, see the [full feature list](features.md).
 
 ## Painting and retouching

@@ -1,5 +1,6 @@
 # Platforms, privacy, and interface
 
+Super supports rotated layer frames, Reset Bounding Box and wrapping AI errors.
 Desktop Home centers the icon beside the introduction. Toggle pinned folders separately from recent files. The version button opens release notes. The top row groups scratch space, shortcut profiles, scale, language, theme and preferences. Panel groups restore the last tab or show the first by default. Enlarging a reduced bitmap offers Smart Object recovery when the original is cached.
 
 Character and both Properties inspectors offer Auto width, Auto height and Fixed size for horizontal text. Auto height keeps the line width and fits the frame to the wrapped text.

@@ -247,7 +247,7 @@ std::optional<LayerId> CanvasWidget::move_artboard_target_at(QPoint widget_posit
   }
   // The passive transform box's edges and corners keep their grabs.
   if (const auto rect = move_transform_controls_rect(); rect.has_value()) {
-    const auto handle = transform_handle_at(widget_position, *rect, 0.0, TransformHitZones::EdgesAndCorners);
+    const auto handle = transform_handle_at(widget_position, *rect, move_frame_angle(), TransformHitZones::EdgesAndCorners);
     if (handle != TransformHandle::None && handle != TransformHandle::Move) {
       return std::nullopt;
     }

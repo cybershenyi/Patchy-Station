@@ -4963,6 +4963,7 @@ private:
   QSpinBox* properties_polygon_left_curve_spin_{nullptr};
   QSpinBox* properties_polygon_right_curve_spin_{nullptr};
   QPushButton* properties_shape_link_size_button_{nullptr};
+  QDoubleSpinBox* properties_rotation_spin_{nullptr};
   QWidget* properties_layer_size_panel_{nullptr};
   UnitSpinBox* properties_layer_width_spin_{nullptr};
   UnitSpinBox* properties_layer_height_spin_{nullptr};

@@ -3686,6 +3686,25 @@ void MainWindow::create_docks() {
   layoutAndComponents(designOuter);
   const auto geometry = section(properties_layout, "Transform","变换", {properties_layer_size_panel_,properties_shape_size_panel_,properties_live_shape_panel_,properties_artboard_panel_});
   geometry.body->installEventFilter(this);
+  properties_rotation_spin_ = new QDoubleSpinBox(geometry.body);
+  properties_rotation_spin_->setObjectName("propertiesRotationSpin");
+  properties_rotation_spin_->setRange(-360, 360);
+  properties_rotation_spin_->setKeyboardTracking(false);
+  properties_rotation_spin_->setSuffix(QStringLiteral("°"));
+  geometry.layout->addWidget(properties_rotation_spin_);
+  connect(properties_rotation_spin_, &QDoubleSpinBox::valueChanged, this, [this](double angle) {
+    if (!canvas_ || canvas_->has_selection() || canvas_->free_transform_active() ||
+        !properties_rotation_spin_->isEnabled()) return;
+    if (canvas_->begin_free_transform(false)) {
+      const auto state = canvas_->transform_controls_state();
+      if (state && !canvas_->free_transform_is_multi_target() &&
+          canvas_->set_transform_controls_state(state->reference_position, 100, 100, angle))
+        canvas_->finish_free_transform();
+      else
+        canvas_->cancel_free_transform();
+    }
+    sync_layer_size_fields();
+  });
   auto position = section(designLayout, "Position and size", "位置与尺寸");
   auto* axes = new QGridLayout;
   position.layout->addLayout(axes);

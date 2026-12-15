@@ -3,6 +3,22 @@
 Older Patchy release notes are collected here. The most recent release
 remains in [README.md](https://github.com/SethRobinson/Patchy#whats-new).
 
+## 1.54.90.001 - December 15, 2026
+
+#### macOS 测试版
+
+- 重新选中旋转后的文字、智能对象或图层时，控制框跟随图层方向。拖动边角沿局部方向缩放。
+- 在属性中输入角度，或右键图层选择「重置边界框」，保留原内容方向。
+- 画笔选区的光标、预览和落笔共用大小和硬度。实线表示半覆盖边界，虚线表示软边范围。
+- AI 图像工具的长报错自动换行，避免请求编号挤宽面板。
+
+#### macOS test build
+
+- Transform handles follow rotated text, Smart Objects and layers. Drag edges or corners to resize along local axes.
+- Enter a rotation in Properties or choose Reset Bounding Box from the layer context menu to realign handles without rotating the content.
+- Selection Brush previews and strokes share the same tip. The solid ring follows the half-coverage threshold and the dashed ring shows the soft extent.
+- Long AI request IDs wrap within the panel after a failure.
+
 ## 1.54.89 - December 15, 2026
 
 #### 正式版
