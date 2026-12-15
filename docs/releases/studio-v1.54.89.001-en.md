@@ -8,4 +8,3 @@
 - Reopening a new F10 archive from JPEG preserves JPEG export. Accepted file drops dismiss their receipts.
 - Center the welcome icon and introduction together, wrap long song titles and scroll stacked panels within the window.
 - Quick Export as PNG is now on the layer context menu. Gaussian Blur, Add Noise and Unsharp Mask also appear at the bottom of Filter.
-- Check only stable Patchy Super releases on GitHub.

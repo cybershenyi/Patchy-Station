@@ -1504,6 +1504,7 @@ void lift_file_info_resources(Document& document, std::uint16_t source_color_mod
 namespace {
 constexpr std::uint16_t kExportSourceResource = 4221;
 constexpr std::array<std::uint8_t, 8> kJpegSource{'P','S','Q','E',1,'J','P','G'};
+constexpr std::array<std::uint8_t, 8> kPngSource{'P','S','Q','E',1,'P','N','G'};
 }
 
 std::string export_source_format(const Document& document) {
@@ -1512,6 +1513,7 @@ std::string export_source_format(const Document& document) {
     const auto tag = find_image_resource_payload(document.metadata().raw_psd_image_resources,
                                                  kExportSourceResource);
     if (tag && std::ranges::equal(*tag, kJpegSource)) return "JPEG";
+    if (tag && std::ranges::equal(*tag, kPngSource)) return "PNG";
   }
   return format;
 }
@@ -1526,12 +1528,13 @@ std::vector<std::uint8_t> image_resources_for_document(const Document& document,
   if (!parsed.has_value()) {
     parsed = std::vector<ImageResource>{};
   }
-  // PNG is already the default for unmarked archives. Preserve any existing
+  // Record opaque PNGs too. Preserve any existing
   // resource verbatim on resave, including unknown versions or foreign data.
   const auto& source = document.file_info().source_format;
-  if ((source == "JPEG" || source == "JPG") &&
+  if ((source == "JPEG" || source == "JPG" || source == "PNG") &&
       std::ranges::none_of(*parsed, [](const ImageResource& r) { return r.id == kExportSourceResource; })) {
-    upsert_image_resource(*parsed, kExportSourceResource, {kJpegSource.begin(), kJpegSource.end()});
+    const auto& tag = source == "PNG" ? kPngSource : kJpegSource;
+    upsert_image_resource(*parsed, kExportSourceResource, {tag.begin(), tag.end()});
   }
   // File Info owns the metadata resources once the reader lifted them
   // (lift_file_info_resources). A blob that still carries some was never lifted (a

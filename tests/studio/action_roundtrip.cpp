@@ -234,6 +234,15 @@ public:
     app_settings().setValue("studio/imageExportRoot", folder);
     app_settings().setValue("studio/manualExportRoot", dir + "/manual");
     app_settings().setValue("studio/defaultExportMetadata", "all");
+    const auto waitForArchive = [&window] {
+      QElapsedTimer timer;
+      timer.start();
+      while (window.property("studioArchiveAnimating").toBool() && timer.elapsed() < 15000) {
+        QApplication::processEvents(QEventLoop::AllEvents, 50);
+        QThread::msleep(10);
+      }
+      require(!window.property("studioArchiveAnimating").toBool(), "archive animation completed");
+    };
     for (const bool png : {false, true}) {
       WebExportSettings manual;
       manual.format = png ? WebExportFormat::Jpeg : WebExportFormat::Png;
@@ -256,6 +265,8 @@ public:
       const QString name = png ? "/alpha.png" : "/photo.jpg";
       require(input.save(dir + name), "save F12 source");
       window.open_document_path(dir + name);
+      require(window.document().layers().front().name() == (png ? "alpha.PNG" : "photo.JPG"),
+              "opened image layer includes its format");
       bool correctFormat=false;
       QTimer::singleShot(0,&window,[&] {
         auto* dialog=window.findChild<QDialog*>("webExportDialog");
@@ -308,15 +319,44 @@ public:
         app_settings().setValue("studio/archiveRoot", root + "/archives");
         app_settings().setValue("studio/imageExportRoot", root);
         window.studio_quick_export(true);
-        QEventLoop settle;
-        QTimer::singleShot(1750, &settle, &QEventLoop::quit);
-        settle.exec();
+        waitForArchive();
         require(QImageReader::imageFormat(root + name) == (png ? "png" : "jpeg"),
                 "F10 preserves encoded format through repeated PSD reopening");
         const auto archive = root + "/archives/" + QFileInfo(name).completeBaseName() + ".psd";
         require(QFileInfo::exists(archive), "F10 writes a new archive");
         if (pass < 2) window.open_document_path(archive);
       }
+      app_settings().setValue("studio/imageExportRoot", folder);
+    }
+    for (const auto& stem : {QStringLiteral("legacy-opaque"), QStringLiteral("legacy-alpha"),
+                             QStringLiteral("marked-opaque")}) {
+      const auto base = dir + "/" + stem;
+      QImage input(60,40,QImage::Format_ARGB32);
+      input.fill(Qt::red);
+      if (stem.endsWith("alpha")) input.setPixelColor(59,39,QColor(0,0,0,127));
+      require(input.save(base + ".png"), "prepare old archive pixels");
+      window.open_document_path(base + ".png");
+      if (stem.startsWith("legacy")) {
+        window.document().file_info().source_format.clear();
+        window.document().layers().front().set_name(stem.endsWith("alpha") ? "scan.PnG" : "scan.JpEg");
+      } else {
+        window.document().layers().front().set_name("renamed.jpg");
+      }
+      require(window.save_document_to_path(base + ".psd", std::nullopt, MainWindow::SaveToPathPolicy{true, true, true}), "save archive fixture");
+      window.open_document_path(base + ".psd");
+      const bool jpeg = stem == "legacy-opaque";
+      const auto output = "/" + stem + (jpeg ? ".jpg" : ".png");
+      window.studio_quick_export(false);
+      require(QImageReader::imageFormat(folder + output) == (jpeg ? "jpeg" : "png"),
+              "F12 reads legacy base names but trusts an explicit PNG tag over a rename");
+      if (stem.endsWith("alpha"))
+        require(QImage(folder + output).pixelColor(59,39).alpha() == 127, "keep last translucent pixel");
+      app_settings().setValue("studio/archiveRoot", dir + "/legacy-archives");
+      app_settings().setValue("studio/imageExportRoot", dir + "/legacy-f10");
+      window.studio_quick_export(true);
+      waitForArchive();
+      require(QImageReader::imageFormat(dir + "/legacy-f10" + output) == (jpeg ? "jpeg" : "png"),
+              "F10 agrees with F12 for old archives and opaque PNG");
       app_settings().setValue("studio/imageExportRoot", folder);
     }
   }
@@ -10736,8 +10776,9 @@ public:
     w.open_document_path(archived);
     require(w.session().path == archived, "reopen dated PSD");
     quick->action->trigger();
-    require(!QImage(exportDir + "/" + stem + ".png").isNull(), "native PSD exports a PNG image");
-    QFile::remove(exportDir + "/" + stem + ".png");
+    const auto third = exportDir + "/" + stem + " (3).jpg";
+    require(QImageReader::imageFormat(third) == "jpeg", "reopened JPEG archive exports JPEG");
+    QFile::remove(third);
     require(!w.findChild<QFrame*>("studioExportReceipt") && w.findChild<QFrame*>("quickExportCard"), "export card is the only success notification");
     {
       QComboBox choices;

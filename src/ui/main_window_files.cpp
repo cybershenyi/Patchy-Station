@@ -1471,6 +1471,20 @@ bool offers_animation_frames(const Document& document) {
   return layers.size() >= 2 || animation::animation_frames(layers, true).size() >= 2;
 }
 
+// Prefer the decoder's format over a misleading filename (e.g. PNG named .jpg).
+QString imported_raster_name(const QFileInfo& file, const Document& doc) {
+  const auto format = QString::fromStdString(doc.file_info().source_format).toUpper();
+  auto suffix = file.suffix().toUpper();
+  if (format == "JPEG" || format == "JPG") {
+    if (suffix != "JPG" && suffix != "JPEG") suffix = "JPEG";
+  } else if (format == "PNG" || format == "WEBP" || format == "BMP" || format == "GIF") {
+    suffix = format;
+  } else {
+    return {};
+  }
+  return file.completeBaseName() + "." + suffix;
+}
+
 // File Info (docs/file-info.md): the PSD reader lifted PSD/PSB metadata and the XCF reader
 // read XCF parasites; every other format is scanned here from the file bytes. The source
 // RGB profile becomes the document's embedded profile only when the pixels are still in
@@ -2464,6 +2478,10 @@ OpenDocumentResult load_document_from_path_as(const QString& path, const QString
                              app_settings().value(QStringLiteral("imports/flatAlphaAsLayerMask"), false).toBool());
   }
   capture_file_info(opened, path, pixels_in_source_space, orientation_applied);
+  if (std::as_const(opened).layers().size() == 1 && std::as_const(opened).layers().front().kind() == LayerKind::Pixel) {
+    const auto name = imported_raster_name(QFileInfo(path), opened);
+    if (!name.isEmpty()) opened.layers().front().set_name(name.toStdString());
+  }
   // Convert, Keep, or leave it for the interactive open's question.
   const bool convert_rgb_profiles = !defer_rgb_profile && stored_convert_rgb_profiles_on_open();
   bool rgb_profile_pending = defer_rgb_profile && opened_rgb_profile_converts(std::as_const(opened), cmyk_source);
@@ -3498,7 +3516,8 @@ MainWindow::AddFilesAsLayersResult MainWindow::add_files_as_layers(
         set_layer_lock_flags(*layer, layer_lock_flags(*layer) & ~(kLayerLockPosition | kLayerLockTransparentPixels |
                                                                   kLayerLockArtboardAutonest));
       }
-      const auto layer_name = QFileInfo(path).completeBaseName().toStdString();
+      const auto rasterName = imported_raster_name(QFileInfo(path), document);
+      const auto layer_name = (rasterName.isEmpty() ? QFileInfo(path).completeBaseName() : rasterName).toStdString();
       if (document.layers().size() == 1U) {
         if (!layer_name.empty()) {
           document.layers().front().set_name(layer_name);
@@ -8386,6 +8405,22 @@ static void show_export_receipt(QWidget* window, const QStringList& paths) {
   animation->start();
 }
 
+namespace {
+// Only the bottom image layer can back up a missing archive tag. Never
+// infer a format from overlaid text, a group or a newly placed top image.
+QString studio_source_format(const Document& doc, const QString& content, const QString& path) {
+  auto format = QString::fromStdString(psd::export_source_format(doc)).trimmed().toLower();
+  if (format.isEmpty()) format = content.toLower();
+  if (format.isEmpty()) format = QFileInfo(path).suffix().toLower();
+  if (format != "psd" || doc.layers().empty()) return format;
+  const auto& base = doc.layers().front();
+  if (base.kind() != LayerKind::Pixel && base.kind() != LayerKind::SmartObject) return format;
+  const auto suffix = QFileInfo(QString::fromStdString(base.name())).suffix().toLower();
+  if (suffix == "jpg" || suffix == "jpeg" || suffix == "png") return suffix;
+  return format;
+}
+}  // namespace
+
 void MainWindow::studio_quick_export(bool save_psd_and_close) {
   if (!has_active_document() || preview_dialog_edit_locked() || property("studioExportSaving").toBool() ||
       property("studioArchiveAnimating").toBool()) return;
@@ -8398,9 +8433,7 @@ void MainWindow::studio_quick_export(bool save_psd_and_close) {
   if (stem.isEmpty()) stem = tr("Untitled");
 
   // Save As may have changed the session path since the image was opened.
-  auto extension = QString::fromStdString(psd::export_source_format(document())).toLower();
-  if (extension.isEmpty()) extension = session().content_extension.toLower();
-  if (extension.isEmpty()) extension = source.suffix().toLower();
+  auto extension = studio_source_format(document(), session().content_extension, session().path);
   if (extension == "jpeg") extension = source.suffix().compare("jpeg", Qt::CaseInsensitive) == 0 ? "jpeg" : "jpg";
   if (extension == "tiff" && source.suffix().compare("tif", Qt::CaseInsensitive) == 0) extension = "tif";
   const bool exportable = std::ranges::any_of(file_format_entries(), [&](const FileFormatEntry& entry) {
@@ -8617,9 +8650,7 @@ void MainWindow::export_for_web(const WebExportOpening* opening) {
   }
   // An explicit animation/export request takes precedence over the source.
   if (!preset && !(session().smart_object_link && !session().smart_object_link->external)) {
-    auto source = QString::fromStdString(psd::export_source_format(*snapshot)).trimmed().toLower();
-    if (source.isEmpty()) source = session().content_extension.toLower();
-    if (source.isEmpty()) source = QFileInfo(session().path).suffix().toLower();
+    const auto source = studio_source_format(*snapshot, session().content_extension, session().path);
     if (source == "jpg" || source == "jpeg")
       preset = WebExportOpening{WebExportFormat::Jpeg, false, false};
     else if (source == "png")
