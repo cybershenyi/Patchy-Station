@@ -73,6 +73,7 @@ enum class SmartFilterKind {
   SmartSharpen,
   SharpenEdges,
   Liquify,
+  DirectionalJitter,
 };
 
 struct GaussianBlurSmartFilter {

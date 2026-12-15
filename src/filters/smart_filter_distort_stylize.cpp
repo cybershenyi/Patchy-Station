@@ -708,6 +708,14 @@ FilterRenderResult render_schema_smart_filter(const FilterRenderResult& current,
                            settings.values[2], progress);
     case SmartFilterKind::Wave:
       return render_wave(current, filter_canvas_bounds, settings, progress);
+    case SmartFilterKind::DirectionalJitter: {
+      const auto& v = settings.values;
+      if (v[1] == 0) return current;
+      auto result = render_directional_jitter(current.pixels, static_cast<JitterDirection>(v[0]),
+                                              v[1] / 100.0, v[2], v[3], progress);
+      result.bounds = current.bounds;
+      return result;
+    }
     case SmartFilterKind::Ripple:
       return render_ripple(current, filter_canvas_bounds, settings.values[0], settings.values[1],
                            progress);

@@ -65,7 +65,7 @@ directional_jitter: direction=both amount=65 size=1 seed=1
 
 A `FilterInvocation` stores filter ID, schema version, named parameters, and captured foreground/background colors. Parameter keys are stable within a schema; unknown keys are ignored. An unknown filter ID or schema version makes the invocation and its containing recipe unsupported; never run the newest schema instead or fall back to another filter. Values normalize through the catalog before execution: declared types kept, numerics clamped to range; a wrong-typed known key or unknown option token is invalid, not coerced.
 
-Ripple shares the [native Ripple kernel](smart-filters-distort-stylize.md) with Smart Objects. Directional Jitter is a raster effect. Each horizontal band shifts sideways, each vertical band shifts down, or both offsets sample the original in one pass. Strength 100% sets a one-pixel displacement limit per axis. The seed fixes the pattern across repeated renders.
+Ripple shares the [native Ripple kernel](smart-filters-distort-stylize.md) with Smart Objects. Directional Jitter uses the same renderer for raster layers and editable Smart Objects. Patchy Super writes its full filter descriptor in private image resource 4222, preserving native entries in the placed layer. A standalone jitter stack also stores its cache and mask there. Reopen in Patchy Super to edit jitter. Other applications may ignore it or discard the resource on save. Each horizontal band shifts sideways, each vertical band shifts down, or both offsets sample the original in one pass. Strength 100% sets a one-pixel displacement limit per axis. The seed fixes the pattern across repeated renders.
 
 ## Categories and UI contracts
 

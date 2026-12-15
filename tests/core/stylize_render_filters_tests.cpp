@@ -124,6 +124,9 @@ void filter_directional_jitter_axes() {
   for (const std::string mode : {"down", "horizontal", "both"}) {
     const auto invocation = invocation_for(registry, "patchy.filters.directional_jitter", {{"direction", mode}});
     const auto result = applied(registry, invocation, ramp);
+    patchy::SmartFilterEntry entry;
+    CHECK(same_pixels(result, smart_filter_pixels(registry, invocation, ramp, &entry)));
+    CHECK(entry.kind == patchy::SmartFilterKind::DirectionalJitter);
     CHECK(same_pixels(result, applied(registry, invocation, ramp)));
     bool moved_x = false, moved_y = false;
     for (int y = 1; y < 23; ++y) {

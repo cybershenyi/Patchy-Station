@@ -357,6 +357,9 @@ struct EncodedLayer {
   bool preserve_native_color_blocks{false};
 };
 
+std::optional<Document> prepare_jitter_save(const Document& source);
+void restore_jitter(Document& document);
+
 struct ImageResource {
   std::array<char, 4> signature{'8', 'B', 'I', 'M'};
   std::uint16_t id{0};

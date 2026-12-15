@@ -1,3 +1,6 @@
+#include "core/document_depth.hpp"
+#include <map>
+#include <utility>
 #include <charconv>
 // Image-resources (8BIM) section codec for the PSD reader/writer: resource
 // parse/serialize, alpha-channel names/identifiers/display-info records, the
@@ -1499,6 +1502,138 @@ void lift_file_info_resources(Document& document, std::uint16_t source_color_mod
     std::erase_if(*parsed, [](const ImageResource& resource) { return is_file_info_resource(resource.id); });
     raw = write_image_resources(*parsed);
   }
+}
+
+namespace {
+// Photoshop must never receive a private filter class in a placed-layer descriptor.
+// Keep a complete editable copy, keyed by placed instance, alongside the native subset.
+constexpr std::uint16_t kJitterResource = 4222;
+constexpr std::uint32_t kJitterVersion = 0x50534a01; // PSJ 1
+
+bool has_jitter(const SmartFilterStack* stack) {
+  return stack && std::ranges::any_of(stack->entries, [](const auto& entry) {
+    return entry.kind == SmartFilterKind::DirectionalJitter;
+  });
+}
+
+using Bytes = std::vector<std::uint8_t>;
+Bytes placed_bytes(const Layer& layer, std::string_view key, const Bytes& original,
+                   const SmartFilterDescriptorEdit& edit) {
+  const auto placement = smart_object_placement_from_layer(layer);
+  const auto warp = smart_object_warp_from_layer(layer);
+  if (placement) {
+    auto result = regenerate_placed_layer_payload(key, original, *placement, warp ? &*warp : nullptr,
+                                                smart_object_placed_uuid(layer), edit);
+    if (result) return std::move(*result);
+  }
+  throw std::runtime_error("Cannot preserve editable Directional Jitter");
+}
+
+Bytes native_subset(const Layer& layer, std::string_view key, const Bytes& original, SmartFilterStack& stack) {
+  SmartFilterDescriptorEdit edit{SmartFilterDescriptorAction::Replace, &stack};
+  for (std::size_t i = 0; i < stack.entries.size(); ++i) {
+    if (stack.entries[i].kind != SmartFilterKind::DirectionalJitter) edit.entry_sources.emplace_back(i);
+  }
+  std::erase_if(stack.entries, [](const auto& e) { return e.kind == SmartFilterKind::DirectionalJitter; });
+  if (stack.entries.empty()) edit.action = SmartFilterDescriptorAction::Remove;
+  return placed_bytes(layer, key, original, edit);
+}
+}  // namespace
+
+std::optional<Document> prepare_jitter_save(const Document& source) {
+  const auto needs_copy = [](auto&& self, const auto& layers) -> bool {
+    for (const auto& layer : layers)
+      if (has_jitter(layer.smart_filter_stack()) || self(self, layer.children())) return true;
+    return false;
+  };
+  if (!needs_copy(needs_copy, source.layers())) return std::nullopt;
+  auto doc = source;
+  auto& raw = doc.metadata().raw_psd_image_resources;
+  auto resources = read_image_resources(raw);
+  if (!resources || std::ranges::any_of(*resources, [](const auto& r) { return r.id == kJitterResource; }))
+    throw std::runtime_error("Cannot reserve Directional Jitter resource");
+  BigEndianWriter writer;
+  writer.write_u32(kJitterVersion);
+  auto& store = doc.metadata().smart_filter_effects;
+  const auto visit = [&](auto&& self, std::vector<Layer>& layers) -> void {
+    for (auto& layer : layers) {
+      if (!std::as_const(layer).children().empty()) self(self, layer.children());
+      if (!has_jitter(layer.smart_filter_stack())) continue;
+      auto stack = *layer.smart_filter_stack();
+      const auto uuid = smart_object_placed_uuid(layer);
+      auto& blocks = layer.unknown_psd_blocks();
+      auto found = std::ranges::find_if(blocks, [](const auto& b) { return b.key == "SoLd" || b.key == "SoLE"; });
+      if (found == blocks.end() || uuid.empty() || !store.find_unique(uuid))
+        throw std::runtime_error("Missing Directional Jitter placement");
+      const auto full = placed_bytes(layer, found->key, found->payload, {SmartFilterDescriptorAction::Replace, &stack});
+      found->payload = native_subset(layer, found->key, full, stack);
+      writer.write_u32(static_cast<std::uint32_t>(full.size()));
+      writer.write_bytes(full);
+      if (stack.entries.empty()) {
+        SmartFilterEffectsBlock block;
+        block.records.push_back(*store.find_unique(uuid));
+        const auto cache = serialize_filter_effects_block(block, document_bit_depth(doc));
+        writer.write_u32(static_cast<std::uint32_t>(cache.size()));
+        writer.write_bytes(cache);
+        if (!store.remove(uuid)) throw std::runtime_error("Ambiguous Directional Jitter cache");
+        layer.clear_smart_filter_stack();
+      } else {
+        writer.write_u32(0);
+        layer.set_smart_filter_stack(std::move(stack));
+      }
+    }
+  };
+  visit(visit, doc.layers());
+  upsert_image_resource(*resources, kJitterResource, std::move(writer.bytes()));
+  raw = write_image_resources(*resources);
+  return doc;
+}
+
+void restore_jitter(Document& doc) {
+  auto& raw = doc.metadata().raw_psd_image_resources;
+  auto payload = find_image_resource_payload(raw, kJitterResource);
+  if (!payload || payload->size() < 4) return;
+  BigEndianReader reader(*payload);
+  if (reader.read_u32() != kJitterVersion) return;
+  auto resources = read_image_resources(raw);
+  if (!resources) return;
+  std::map<std::string, Layer*> by_id;
+  const auto index = [&](auto&& self, std::vector<Layer>& layers) -> void {
+    for (auto& layer : layers) {
+      if (!std::as_const(layer).children().empty()) self(self, layer.children());
+      const auto uuid = smart_object_placed_uuid(layer);
+      if (!uuid.empty() && !by_id.emplace(uuid, &layer).second) by_id[uuid] = nullptr;
+    }
+  };
+  index(index, doc.layers());
+  try {
+    while (reader.remaining()) {
+      auto full = reader.read_bytes(reader.read_u32());
+      const auto cache = reader.read_span(reader.read_u32());
+      auto info = parse_placed_layer_block("SoLd", full);
+      if (!info || !info->smart_filters || !has_jitter(&*info->smart_filters)) continue;
+      auto it = by_id.find(info->placed_uuid);
+      if (it == by_id.end() || !it->second) continue;
+      auto& layer = *it->second;
+      auto& blocks = layer.unknown_psd_blocks();
+      auto found = std::ranges::find_if(blocks, [](const auto& b) { return b.key == "SoLd" || b.key == "SoLE"; });
+      auto subset = *info->smart_filters;
+      // Discard stale sidecars after another editor changes the native descriptor.
+      if (found == blocks.end() || native_subset(layer, found->key, full, subset) != found->payload) continue;
+      if (subset.entries.empty()) {
+        auto block = parse_filter_effects_block("FEid", cache);
+        if (block.records.size() != 1 || block.records.front().placed_uuid != info->placed_uuid ||
+            !doc.metadata().smart_filter_effects.adopt(block.records.front(), info->placed_uuid)) continue;
+      }
+      found->payload = std::move(full);
+      layer.set_smart_filter_stack(std::move(*info->smart_filters));
+      it->second = nullptr;
+    }
+  } catch (const std::exception&) {
+    // Malformed optional resource: native placed content is still usable.
+  }
+  std::erase_if(*resources, [](const auto& r) { return r.id == kJitterResource; });
+  raw = write_image_resources(*resources);
 }
 
 namespace {

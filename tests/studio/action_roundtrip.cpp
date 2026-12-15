@@ -7873,6 +7873,9 @@ public:
     Document doc(80, 64, PixelFormat::rgba8());
     PixelBuffer pixels(80, 64, PixelFormat::rgba8());
     pixels.clear(255);
+    for (int y = 8; y < 56; ++y)
+      for (int x = 12; x < 68; ++x)
+        if (x % 6 < 2 || y % 10 < 2) std::fill_n(pixels.pixel(x, y), 3, 0);
     const auto pixel = doc.add_pixel_layer("Pixels", pixels).id();
     const auto source = doc.add_pixel_layer("Smart source", pixels).id();
     w.add_document_session(std::move(doc), "Filter inputs");
@@ -7880,6 +7883,79 @@ public:
     w.select_layers_in_layer_list({source}, source);
     require(w.convert_layers_to_smart_object({source}), "make filter test Smart Object");
     const auto smart = w.document().active_layer_id().value();
+
+    const auto jitter_dialog = [&](bool editing) {
+      bool checked = false;
+      QTimer::singleShot(300, &w, [&] {
+        auto* dialog = w.findChild<QDialog*>("patchyFilterDialog");
+        if (!dialog) return;
+        auto* amount = dialog->findChild<QSpinBox*>("filterAmountSpin");
+        auto* size = dialog->findChild<QSpinBox*>("filterSizeSpin");
+        auto* seed = dialog->findChild<QSpinBox*>("filterSeedSpin");
+        auto* direction = dialog->findChild<QComboBox*>("filterDirectionCombo");
+        if (amount && size && seed && direction) {
+          checked = !editing || (amount->value() == 123 && size->value() == 3 &&
+                                 seed->value() == 78 && direction->currentIndex() == 1);
+          direction->setCurrentIndex(1);
+          amount->setValue(editing ? 145 : 123);
+          size->setValue(3);
+          seed->setValue(78);
+          if (const auto dir = qEnvironmentVariable("PATCHY_TEST_CAPTURE_DIR"); !dir.isEmpty())
+            dialog->grab().save(dir + (editing ? "/jitter-dark.png" : "/jitter-light.png"));
+        }
+        dialog->done(checked ? QDialog::Accepted : QDialog::Rejected);
+      });
+      if (editing) w.edit_smart_filter(smart, 0);
+      else w.apply_filter("patchy.filters.directional_jitter");
+      require(checked, "editable jitter controls");
+    };
+    const auto check_saved = [&](std::size_t count, bool enabled, int amount) {
+      const auto bytes = psd::DocumentIo::write_layered_rgb8(std::as_const(w).document());
+      if (const auto dir = qEnvironmentVariable("PATCHY_TEST_CAPTURE_DIR"); !dir.isEmpty()) {
+        QFile fixture(dir + (count == 2 ? "/jitter-mixed.psd" : "/jitter-only.psd"));
+        require(fixture.open(QIODevice::WriteOnly) &&
+                fixture.write(reinterpret_cast<const char*>(bytes.data()), bytes.size()) == qint64(bytes.size()),
+                "capture jitter test document");
+      }
+      auto doc2 = psd::DocumentIo::read(bytes);
+      for (int pass = 0; pass != 2; ++pass) {
+        const auto& layer = std::as_const(doc2).layers().back();
+        const auto* stack = layer.smart_filter_stack();
+        require(layer_is_smart_object(layer) && stack && stack->entries.size() == count &&
+                stack->support == SmartFilterStackSupport::Supported, "editable stack after reopen");
+        const auto& entry = stack->entries.front();
+        require(entry.kind == SmartFilterKind::DirectionalJitter && entry.enabled == enabled &&
+                std::get<SchemaSmartFilter>(entry.parameters).values == std::vector<int>{1,amount,3,78},
+                "jitter direction, strength, block size, seed and visibility");
+        if (count == 2) require(stack->entries.back().kind == SmartFilterKind::Ripple, "native ripple retained");
+        psd::WriteOptions options;
+        options.large_document = pass == 0;
+        doc2 = psd::DocumentIo::read(psd::DocumentIo::write_layered_rgb8(doc2, options));
+      }
+    };
+    ThemeManager::instance().set_preference(ColorSchemePreference::Light, false);
+    jitter_dialog(false);
+    check_saved(1, true, 123);
+    ThemeManager::instance().set_preference(ColorSchemePreference::Dark, false);
+    jitter_dialog(true);
+    check_saved(1, true, 145);
+    w.undo();
+    check_saved(1, true, 123);
+    w.redo();
+    require(w.set_smart_filter_enabled(smart, 0, false), "hide jitter");
+    check_saved(1, false, 145);
+    require(w.set_smart_filter_enabled(smart, 0, true), "show jitter");
+    QTimer::singleShot(300, &w, [&] {
+      if (auto* dialog = w.findChild<QDialog*>("patchyFilterDialog")) dialog->accept();
+    });
+    w.apply_filter("patchy.filters.ripple");
+    check_saved(2, true, 145);
+    w.undo();
+    w.undo();
+    w.undo();
+    w.undo();
+    w.undo();
+    require(!std::as_const(w).document().find_layer(smart)->smart_filter_stack(), "undo jitter");
 
     const auto interact = [&](const char* name, const QString& expected, const QString& replacement,
                               bool accept, const auto& open) {

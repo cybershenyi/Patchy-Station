@@ -2194,6 +2194,7 @@ Document read_document(std::span<const std::uint8_t> bytes, ReadOptions options)
   }
 
   append_damaged_row_notice(damaged_rows, options.notices);
+  restore_jitter(document);
   finalize_smart_filter_layers(document.layers(), document.metadata().smart_filter_effects,
                                header.color_mode == kColorModeRgb && (header.depth == 8 || header.depth == 16));
   SmartObjectImportCounts smart_object_counts;
@@ -2994,6 +2995,7 @@ std::vector<std::uint8_t> DocumentIo::write_layered_rgb8(const Document& documen
       return write_layered_rgb8(writable, options);
     }
   }
+  if (auto prepared = prepare_jitter_save(document)) return write_layered_rgb8(*prepared, options);
   if (auto standard = standardize_aseprite_cels_for_photoshop(document)) {
     return write_layered_rgb8(*standard, options);
   }

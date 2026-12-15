@@ -65,6 +65,23 @@ constexpr SmartFilterField kWaveFields[]{
      {}, INT32_MIN, INT32_MAX, 1, 0, 1, nullptr, false, true},
 };
 
+// Internal descriptor only. The PSD writer separates this from Photoshop's filterFX.
+constexpr SmartFilterFieldOption kJitterDirections[]{
+    {"Down", "down", PATCHY_TRANSLATE_NOOP("QObject", "Downward")},
+    {"Hrzn", "horizontal", PATCHY_TRANSLATE_NOOP("QObject", "Horizontal")},
+    {"Both", "both", PATCHY_TRANSLATE_NOOP("QObject", "Both")},
+};
+constexpr SmartFilterField kJitterFields[]{
+    {"Drct", "direction", PATCHY_TRANSLATE_NOOP("QObject", "Direction"), SmartFilterFieldType::Enum,
+     "Drct", kJitterDirections, 0, 0, 2},
+    {"Amnt", "amount", PATCHY_TRANSLATE_NOOP("QObject", "Strength"), SmartFilterFieldType::Integer,
+     nullptr, {}, 0, 500, 65, 0, 500, PATCHY_TRANSLATE_NOOP("QObject", "%")},
+    {"Sz  ", "size", PATCHY_TRANSLATE_NOOP("QObject", "Block Size"), SmartFilterFieldType::Integer,
+     nullptr, {}, 1, 16, 1, 1, 16},
+    {"Seed", "seed", PATCHY_TRANSLATE_NOOP("QObject", "Seed"), SmartFilterFieldType::Integer,
+     nullptr, {}, 1, 9999, 1, 1, 9999},
+};
+
 constexpr SmartFilterFieldOption kRippleSizes[]{
     {"Sml ", "small", PATCHY_TRANSLATE_NOOP("QObject", "Small")},
     {"Mdm ", "medium", PATCHY_TRANSLATE_NOOP("QObject", "Medium")},
@@ -158,6 +175,10 @@ constexpr SmartFilterField kDiffuseFields[]{
 };
 
 constexpr std::array kSchemas{
+    SmartFilterSchema{SmartFilterKind::DirectionalJitter, "patchyDirectionalJitter", true, 0x50534a54U,
+                      "Directional Jitter", "Directional Jitter...",
+                      PATCHY_TRANSLATE_NOOP("QObject", "Directional Jitter"),
+                      "patchy.smart_filters.directional_jitter", kJitterFields},
     // Neither stores a Fltr object; the entry name has no ellipsis.
     SmartFilterSchema{SmartFilterKind::Solarize, "Slrz", false, 0x536c727aU, "Solarize",
                       "Solarize", PATCHY_TRANSLATE_NOOP("QObject", "Solarize"),

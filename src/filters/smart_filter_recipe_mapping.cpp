@@ -39,6 +39,7 @@ constexpr NativeSmartFilterCommand kNativeSmartFilterCommands[] = {
     {"patchy.filters.solarize", SmartFilterKind::Solarize},
     {"patchy.filters.find_edges", SmartFilterKind::FindEdges},
     {"patchy.filters.trace_contour", SmartFilterKind::TraceContour},
+    {"patchy.filters.directional_jitter", SmartFilterKind::DirectionalJitter},
     {"patchy.filters.ripple", SmartFilterKind::Ripple},
     {"patchy.filters.diffuse", SmartFilterKind::Diffuse},
     {"patchy.filters.fibers", SmartFilterKind::Fibers},
@@ -207,6 +208,7 @@ bool native_smart_filter_kind_supported(SmartFilterKind kind) {
     case SmartFilterKind::FindEdges:
     case SmartFilterKind::ZigZag:
     case SmartFilterKind::Wave:
+    case SmartFilterKind::DirectionalJitter:
     case SmartFilterKind::Ripple:
     case SmartFilterKind::Shear:
     // Imported only: no Filter-menu action appends one, but its settings open the
