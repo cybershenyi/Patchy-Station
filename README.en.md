@@ -82,7 +82,7 @@ Open the purple icon in the top toolbar. Select just the region you want to edit
 
 - **Batch document naming (macOS).** With several images open, right-click a document tab to generate names from the contents of each canvas. Edit the suggestions row by row and apply just the ones you select.
 - **🗂️ Organize layers with AI.** Open the tool beside the layer locks to preview suggested names and groups of adjacent layers. Apply the changes together, or undo the whole operation in one step.
-- 🔎 **Find fonts by pinyin, brand, or app.** In the Character panel, type a Chinese font name in pinyin, or search your installed fonts by association. Try “苹果” (Apple) to find PingFang and SF Pro, or “小米” (Xiaomi) to find MiSans. Only remember which app you saw a font in? Try its name and see what turns up. You can also pick a font again from the recent fonts list. I’ll leave the other keywords for you to discover 😁
+- 🔎 **Find fonts by association.** Search installed fonts by brand, app name, or nickname. Type “米” to find MiSans or “华为” to find HarmonyOS Sans. Add your own keywords in Font preferences alongside the built-in associations. You can also pick a font again from the recent fonts list. I’ll leave the other keywords for you to discover 😁
 - **🖋️ One-click channel cutout.** A photographed signature or handwritten note usually arrives with the paper's grain and shadows attached. Click the cutout button in the layer lock row (the same button, icon only, also sits right of the watermark settings in the options bar): pick the channel where the ink reads clearest, press the paper down and lift the ink with two sliders, fill the result with red or pure black if you like, then output it as a new layer or a selection. The whole job stays in one panel, with no trips back to the Channels dock.
 - **Keep AI alternatives in one layer.** Switch between generated images in place. Save the project and you can keep comparing those versions the next time you open it.
 - **Track PSD editing time across sessions.** Reopen a PSD to pick up its timer. Check your current session, the previous session, or the total time spent editing.
@@ -225,7 +225,7 @@ See the [source license](LICENSE) and [third-party notices](NOTICE-THIRD-PARTY.m
 88. Ask the canvas assistant to analyze fonts and text areas.
 89. Get a photographic critique with a score, strengths and shooting suggestions.
 90. Adjust the baseline of selected characters.
-91. Find installed Chinese fonts by pinyin.
+91. Find installed fonts using built-in or custom keyword associations.
 
 </details>
 
