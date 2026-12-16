@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.26)
 
 project(
   Patchy
-  VERSION 1.54.93.001
+  VERSION 1.55.93.001
   DESCRIPTION "A native, PSD-oriented image editor foundation"
   LANGUAGES CXX
 )
@@ -92,6 +92,23 @@ if(MSVC)
   string(APPEND CMAKE_EXE_LINKER_FLAGS_RELEASE " /DEBUG:FULL /INCREMENTAL:NO /LTCG")
   string(APPEND CMAKE_SHARED_LINKER_FLAGS_RELEASE " /DEBUG:FULL /INCREMENTAL:NO /LTCG")
   string(APPEND CMAKE_STATIC_LINKER_FLAGS_RELEASE " /LTCG")
+endif()
+
+# Windows ARM64 developer links (opt-dev's RelWithDebInfo, Debug) are full links. An incremental
+# link sends calls through its thunk table, which an ARM64 branch (BRANCH26) reaches only within
+# 128 MB: the UI test executable outgrew that and stopped linking (LNK2013 "BRANCH26 fixup
+# overflow" on a {thunk}). A full link places range-extension thunks beside the callers. The
+# flag is replaced, not appended, so the linker never sees both forms.
+if(MSVC AND CMAKE_CXX_COMPILER_ARCHITECTURE_ID STREQUAL "ARM64")
+  foreach(patchy_link_kind EXE SHARED MODULE)
+    foreach(patchy_link_config RELWITHDEBINFO DEBUG)
+      set(patchy_link_flags_var CMAKE_${patchy_link_kind}_LINKER_FLAGS_${patchy_link_config})
+      string(REGEX REPLACE "/INCREMENTAL(:YES)?( |$)" "\\2" ${patchy_link_flags_var} "${${patchy_link_flags_var}}")
+      if(NOT ${patchy_link_flags_var} MATCHES "/INCREMENTAL:NO")
+        string(APPEND ${patchy_link_flags_var} " /INCREMENTAL:NO")
+      endif()
+    endforeach()
+  endforeach()
 endif()
 
 # Miniz declares an internal fixed table without const qualification. Keep strict

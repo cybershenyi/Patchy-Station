@@ -2,16 +2,18 @@
 
 [Patchy Super releases](https://github.com/cybershenyi/Patchy-Super/releases)
 
-## 1.54.93.001 - December 17, 2026
+## 1.55.93.001 - December 17, 2026
 
 #### Mac 测试版
 
+- 合并 Patchy 1.55，修复 PDF 选项窗口变窄时出现横向滚动条的问题。
 - 欢迎页精简为标题、版本、简介和项目署名。图层面板收窄时优先显示 FX 和展开箭头。
 - 使用选区建立蒙版后自动取消选区。松开 Option 后再次拖动图层不再继续复制。
 - 智能对象转回图层时，普通单文字组可继承智能滤镜。无法直接转移时，原智能对象保留在组内并隐藏。
 
 #### Mac test build
 
+- Merged Patchy 1.55, including the scrollbar fix for PDF Options.
 - Simplified the welcome screen and kept FX and disclosure controls visible in narrow layer panels.
 - Creating a mask clears the selection. Releasing Option ends drag duplication.
 - A single text layer inside plain groups can inherit Smart Filters. When transfer is unsafe, the group keeps the original Smart Object hidden.
@@ -304,6 +306,20 @@ I used to switch back and forth and hunt for the same spot every time I wanted t
 - Separate Quick Export from Export settings and report output color profiles.
 - Improve Regular font matching on macOS and remove dark fringes on text with group color overlays.
 - Merge Patchy 1.53 improvements to shapes, selection brushes, PSD compatibility and canvas navigation.
+
+## 1.54 - December 15, 2026
+
+- **Find Matching Font.** Type > Find Matching Font: select one line of text in an image and type what it says (Read Text fills it in with text recognition), and Patchy lists the installed fonts that draw it most alike, each shown in your text at the size that fits. Use Font sets the Type tool to that font and size. It runs on your computer with no AI model or online service and works best on clean text from screenshots and graphics. Scripts get `doc.findMatchingFonts` and `layer.findMatchingFonts`. ([Issue 844](https://github.com/SethRobinson/Patchy/issues/844))
+- **PDF Options.** A Preset sets how images are saved: High quality print keeps their full resolution, Standard reduces them to 300 ppi, Smallest file size to 150 ppi with a lower JPEG quality, and Custom lets you pick Compression (Lossless (ZIP), JPEG or JPEG 2000), Quality and Downsampling. "Keep layers for reopening in Patchy or Photoshop" stores the layered document inside the PDF, so Patchy and Photoshop open it with all its layers, and an optional password to open the PDF is encrypted with AES-256. ([Issue 832](https://github.com/SethRobinson/Patchy/issues/832))
+- **Editable PDFs.** "Keep layers as editable objects" keeps blend modes, folder opacity and layer masks, so a saved PDF opens again as its shape and text layers instead of one picture. When the document has missing fonts, PDF Options offers Resolve Missing Fonts before saving, and a note after the save appears only when text had to use a substitute font. The note under that check box is no longer cut off. ([Issue 831](https://github.com/SethRobinson/Patchy/issues/831), [issue 830](https://github.com/SethRobinson/Patchy/issues/830))
+- **Layers panel menus.** Right-clicking a layer's fx badge lists Blending Options... and every effect, with a check on the ones the layer has, and each opens Layer Style on that effect. The Layer Styles entries are plural everywhere. Copy Shape Attributes and Paste Shape Attributes (Layer > Shape, and a Shape Attributes submenu in a shape layer's right-click menu) put one shape's fill and stroke on every selected shape; Combine Shapes moved to the Merge submenu. Artboard from Layers... is also in a layer's right-click New menu, starting from the layers' size. ([Issue 841](https://github.com/SethRobinson/Patchy/issues/841), [issue 840](https://github.com/SethRobinson/Patchy/issues/840), [issue 839](https://github.com/SethRobinson/Patchy/issues/839), [issue 838](https://github.com/SethRobinson/Patchy/issues/838))
+- **Move tool.** Holding Ctrl (Cmd on macOS) during a drag turns snapping off until you let go. Right-clicking the selected layer starts the menu with Free Transform and the Transform and Rotate & Flip submenus, with Select All Layers Here and the layers under the pointer below them. ([Issue 843](https://github.com/SethRobinson/Patchy/issues/843), [issue 842](https://github.com/SethRobinson/Patchy/issues/842))
+- **PDF and Illustrator imports.** Text keeps the file's baseline and each word its place when a missing font is drawn with a stand-in, and letters set at different heights come in as one text layer with baseline shifts. The Character dialog has a Baseline shift field. ([Issue 778](https://github.com/SethRobinson/Patchy/issues/778))
+- **Affinity import.** Ruler guides come in, including guides off the canvas, and an artboard's guides become document guides. ([Issue 829](https://github.com/SethRobinson/Patchy/issues/829))
+- **Vibrance.** A Use Legacy box picks between Photoshop's older Vibrance and Saturation and the newer one Photoshop 27 uses, so its Color and Vibrance layers apply instead of opening as placeholders, and a White Balance eyedropper sets Temperature and Tint from a color that should be neutral. ([Issue 802](https://github.com/SethRobinson/Patchy/issues/802))
+- **Selection Brush and polygons.** The marching ants follow the selection while you paint, and a stroke started right after the last one begins sooner. The Polygon bar's Radius shows the radius a selected polygon or star is drawn with, the Shape Appearance window follows edits made in the options bar and Properties, and a star with rounded corners or curved sides stays a live polygon when resized with only W or H. ([Issue 834](https://github.com/SethRobinson/Patchy/issues/834))
+- **Select menu.** Expand, Contract, Border, Smooth and Feather moved into a Select > Modify submenu, so the menu fits a small screen. Their shortcuts stay the same. ([Issue 836](https://github.com/SethRobinson/Patchy/issues/836))
+- **Fixes.** Recognize Text judges a line's color by its letters against what they stand on, so colored text no longer comes out in the color of the area around it. ([Issue 835](https://github.com/SethRobinson/Patchy/issues/835)) The Missing Fonts dialog lists the fonts by name. ([Issue 833](https://github.com/SethRobinson/Patchy/issues/833)) The What's New dialog at startup opens once the window is in place, centered on it. ([Issue 811](https://github.com/SethRobinson/Patchy/issues/811))
 
 ## 1.53 - December 13, 2026
 
