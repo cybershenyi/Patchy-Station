@@ -17416,10 +17416,6 @@ Pobieraj tylko obrazy, których możesz używać. Kontynuowanie pobiera, sprawdz
         <translation>Każda klatka jest rysowana razem z klatkami przed nią, więc ostatnia pokazuje je wszystkie. Warstwy zachowują swoją kolejność w stosie.</translation>
     </message>
     <message>
-        <source>Inspired by SmartisanOS</source>
-        <translation>Inspiracja: SmartisanOS</translation>
-    </message>
-    <message>
         <source>Restore original file name</source>
         <translation>Przywróć pierwotną nazwę pliku</translation>
     </message>
@@ -41911,10 +41907,6 @@ Tak czy inaczej, Patchy pisze kopię; otwarty dokument zachowuje swoje warstwy i
     <message>
         <source>Softly fades about 8–50% of the result from the outside inward. 0% turns it off.</source>
         <translation>Łagodnie wygasza około 8–50% wyniku od krawędzi do środka. Wartość 0% wyłącza efekt.</translation>
-    </message>
-    <message>
-        <source>Inspired by SmartisanOS</source>
-        <translation>Inspiracja: SmartisanOS</translation>
     </message>
     <message>
         <source>✓ Returned · %1 s</source>

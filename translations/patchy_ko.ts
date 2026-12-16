@@ -17296,10 +17296,6 @@ Download only artwork you have permission to use. Continuing downloads, validate
         <translation>각 프레임을 그 앞의 프레임들과 함께 그리므로 마지막 프레임에는 모든 프레임이 표시됩니다. 레이어 순서는 그대로 유지됩니다.</translation>
     </message>
     <message>
-        <source>Inspired by SmartisanOS</source>
-        <translation>SmartisanOS에서 영감을 받음</translation>
-    </message>
-    <message>
         <source>Restore original file name</source>
         <translation>원래 파일 이름 복원</translation>
     </message>
@@ -41607,10 +41603,6 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
     <message>
         <source>Softly fades about 8–50% of the result from the outside inward. 0% turns it off.</source>
         <translation>결과의 가장자리에서 안쪽으로 약 8~50%를 부드럽게 흐리게 합니다. 0%에서는 효과를 끕니다.</translation>
-    </message>
-    <message>
-        <source>Inspired by SmartisanOS</source>
-        <translation>SmartisanOS에서 영감을 받음</translation>
     </message>
     <message>
         <source>✓ Returned · %1 s</source>

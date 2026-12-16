@@ -17296,10 +17296,6 @@ Download only artwork you have permission to use. Continuing downloads, validate
         <translation>每個影格都會與它之前的影格一起繪製，因此最後一個影格會顯示所有影格。圖層維持其堆疊順序。</translation>
     </message>
     <message>
-        <source>Inspired by SmartisanOS</source>
-        <translation>靈感源自SmartisanOS</translation>
-    </message>
-    <message>
         <source>Restore original file name</source>
         <translation>還原原始檔名</translation>
     </message>
@@ -41607,10 +41603,6 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
     <message>
         <source>Softly fades about 8–50% of the result from the outside inward. 0% turns it off.</source>
         <translation>從回傳圖片邊緣向內柔和淡出約 8%～50% 的範圍。0% 時關閉。</translation>
-    </message>
-    <message>
-        <source>Inspired by SmartisanOS</source>
-        <translation>靈感源自SmartisanOS</translation>
     </message>
     <message>
         <source>✓ Returned · %1 s</source>

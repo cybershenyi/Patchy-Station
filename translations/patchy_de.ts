@@ -17356,10 +17356,6 @@ Laden Sie nur Bilder herunter, die Sie verwenden dürfen. Beim Fortfahren wird d
         <translation>Jedes Bild wird zusammen mit den Bildern davor gezeichnet, sodass das letzte Bild alle zeigt. Die Ebenen behalten ihre Reihenfolge im Stapel.</translation>
     </message>
     <message>
-        <source>Inspired by SmartisanOS</source>
-        <translation>Inspiriert von SmartisanOS</translation>
-    </message>
-    <message>
         <source>Restore original file name</source>
         <translation>Ursprünglichen Dateinamen wiederherstellen</translation>
     </message>
@@ -41759,10 +41755,6 @@ In beiden Fällen schreibt Patchy eine Kopie; das geöffnete Dokument behält se
     <message>
         <source>Softly fades about 8–50% of the result from the outside inward. 0% turns it off.</source>
         <translation>Blendet etwa 8–50 % des Ergebnisses sanft vom Rand nach innen aus. Bei 0 % ist der Effekt aus.</translation>
-    </message>
-    <message>
-        <source>Inspired by SmartisanOS</source>
-        <translation>Inspiriert von SmartisanOS</translation>
     </message>
     <message>
         <source>✓ Returned · %1 s</source>

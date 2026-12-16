@@ -6339,13 +6339,9 @@ void OpenAiImagesDialog::dispatch_models() {
   arrangeDeck();
   auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Close);
   auto* footer=new QHBoxLayout;
-  auto* credit=new QLabel(tr("Inspired by SmartisanOS"),board);
-  credit->setObjectName("dealerInspiration");
-  set_themed_style(*credit,QStringLiteral("QLabel {font-size:8px;color:@text_disabled;background:transparent;}"));
   buttons->setStyleSheet("QPushButton {font-size:15px;}");
   buttons->setCenterButtons(true);
   footer->addWidget(buttons);layout->addLayout(footer);
-  layout->addWidget(credit,0,Qt::AlignLeft);
   auto* cancelAll = buttons->addButton(tr("Cancel all"),QDialogButtonBox::ActionRole);
   cancelAll->setObjectName("dealerCancelAll");
   cancelAll->setAutoDefault(false);

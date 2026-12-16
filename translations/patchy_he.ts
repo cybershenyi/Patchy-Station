@@ -17356,10 +17356,6 @@ Download only artwork you have permission to use. Continuing downloads, validate
         <translation>כל מסגרת מצוירת יחד עם המסגרות שלפניה, כך שהמסגרת האחרונה מציגה את כולן. השכבות שומרות על הסדר שלהן בערימת השכבות.</translation>
     </message>
     <message>
-        <source>Inspired by SmartisanOS</source>
-        <translation>בהשראת SmartisanOS</translation>
-    </message>
-    <message>
         <source>Restore original file name</source>
         <translation>שחזור שם הקובץ המקורי</translation>
     </message>
@@ -41759,10 +41755,6 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
     <message>
         <source>Softly fades about 8–50% of the result from the outside inward. 0% turns it off.</source>
         <translation>מעמעם בעדינות כ־8–50% מהתוצאה מהשוליים פנימה. ערך של 0% מכבה את האפקט.</translation>
-    </message>
-    <message>
-        <source>Inspired by SmartisanOS</source>
-        <translation>בהשראת SmartisanOS</translation>
     </message>
     <message>
         <source>✓ Returned · %1 s</source>

@@ -90,6 +90,7 @@ ZoomableImagePreview::ZoomableImagePreview(QWidget* parent) : QWidget(parent) {
 
 void ZoomableImagePreview::set_image(QImage image, QSize logical_size) {
   if (logical_size.isEmpty()) logical_size = image.size();
+  if (image.cacheKey() != image_.cacheKey()) scaled_image_ = {};
   image_ = std::move(image);
   set_logical_size(logical_size);
 }

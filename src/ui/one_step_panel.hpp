@@ -53,9 +53,8 @@ private:
   bool accept_drag(QDropEvent*, bool drop);
   void request_document_close(qint64 id);
   QToolButton* close_button_{};
-  QLabel* credit_{};
   QLabel* title_{};
-  void layoutCredit();
+  void layoutSidebarControls();
   void set_thumbnail_mode(int mode,bool user);
   QTabWidget* tabs_;
   QPropertyAnimation* slide_;

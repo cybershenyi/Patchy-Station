@@ -1,5 +1,7 @@
 #pragma once
 
+#include "core/bitmap_filters.hpp"
+#include "filters/smart_filter_renderer.hpp"
 #include "core/adjustment_deep.hpp"
 #include "core/adjustment_layer.hpp"
 #include "core/aseprite_blend.hpp"
@@ -302,7 +304,40 @@ inline const PixelBuffer& layer_pixels_for_render(const Layer& layer,
       override != nullptr && override->pixels != nullptr) {
     return *override->pixels;
   }
-  return layer.pixels();
+  const auto* stack = layer.smart_filter_stack();
+  if (!stack || !stack->enabled || !bitmap_filter_target(layer) ||
+      stack->support != SmartFilterStackSupport::Supported) return layer.pixels();
+
+  // Render once per source/recipe revision, even when the compositor requests
+  // many tiles. Revisions are process-wide and change on paint and stack edits.
+  struct CachedBitmap { std::uint64_t revision{}; PixelBuffer pixels; };
+  thread_local CachedBitmap cached;
+  if (cached.revision != layer.render_revision()) {
+    const auto bounds = layer.bounds();
+    try {
+      auto result = render_smart_filter_stack(bitmap_filter_input(layer), bounds, *stack);
+      if (result.bounds.x == bounds.x && result.bounds.y == bounds.y &&
+          result.bounds.width == bounds.width && result.bounds.height == bounds.height) {
+        cached = {layer.render_revision(), std::move(result.pixels)};
+        return cached.pixels;
+      }
+      // Some kernels trim transparent margins. Restore the paintable extent.
+      const auto area = intersect_rect(bounds, result.bounds);
+      PixelBuffer pixels(bounds.width, bounds.height, PixelFormat::rgba8());
+      pixels.clear(0);
+      if (!area.empty()) {
+        for (int y = area.y; y < area.y + area.height; ++y) {
+          const auto row = std::as_const(result.pixels).row(y - result.bounds.y);
+          std::copy_n(row.data() + 4 * (area.x - result.bounds.x), 4 * area.width,
+                      pixels.row(y - bounds.y).data() + 4 * (area.x - bounds.x));
+        }
+      }
+      cached = {layer.render_revision(), std::move(pixels)};
+    } catch (const std::invalid_argument&) {
+      return layer.pixels();
+    }
+  }
+  return cached.pixels;
 }
 
 inline Rect adjustment_bounds_for_render(const Layer& layer, const std::vector<LayerBoundsOverride>* overrides) {

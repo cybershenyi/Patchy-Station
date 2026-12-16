@@ -12,9 +12,9 @@
 
 <div align="center">
 
-[![正式版](https://img.shields.io/badge/release-v1.54.92-208442)](https://github.com/cybershenyi/Patchy-Super/releases/tag/studio-v1.54.92) [![平台](https://img.shields.io/badge/platform-macOS%20%C2%B7%20Windows-626d78)](#兼容性) [![许可证](https://img.shields.io/badge/license-MIT-1976b9)](LICENSE)
+[![正式版](https://img.shields.io/badge/release-v1.55.93-208442)](https://github.com/cybershenyi/Patchy-Super/releases/tag/studio-v1.55.93) [![平台](https://img.shields.io/badge/platform-macOS%20%C2%B7%20Windows-626d78)](#兼容性) [![许可证](https://img.shields.io/badge/license-MIT-1976b9)](LICENSE)
 
-[兼容性](#兼容性) · [亮点](#亮点) · [24 项特色功能](#24-项特色功能) · [常见问题](#常见问题) · [项目来源](#项目来源) · [English](README.en.md)
+[兼容性](#兼容性) · [亮点](#亮点) · [25 项特色功能](#25-项特色功能) · [常见问题](#常见问题) · [项目来源](#项目来源) · [English](README.en.md)
 
 </div>
 
@@ -22,7 +22,8 @@
 
 ✅ 支持　🟡 有限制
 
-- ✅ **macOS**　支持 Apple 芯片的 Mac，1.54.92 正式版已签名并通过 Apple 公证。
+- ✅ **macOS**　支持搭载 Apple 芯片、运行 macOS 12 或更高版本的 Mac。正式版已签名并通过 Apple 公证。
+- 🟡 **本地 AI 分割**　Mac 版的本地分割引擎需要 macOS 14 或更高版本。
 - ✅ **Windows**　支持 x64 架构，解压后即可运行。
 - ✅ **PSD 互通**　与 Photoshop 的常用 PSD 工作流程高度兼容，文字、图层蒙版和智能对象可保留在原有图层中继续编辑。
 - 🟡 **超大画笔**　使用超大尺寸画笔时，笔触跟随速度仍不及 Photoshop。
@@ -62,9 +63,9 @@
 
 </details>
 
-## 24 项特色功能
+## 25 项特色功能
 
-*也许还不止 24 项。以下功能介绍由 AI 撰写。*
+*也许还不止 25 项。以下功能介绍由 AI 撰写。*
 
 [找素材](#找素材) · [改文字](#改文字) · [调图层](#调图层) · [局部修图](#局部修图) · [出图交付](#出图交付) · [工作台](#工作台)
 
@@ -93,6 +94,7 @@
 
 ### 局部修图
 
+- **位图智能滤镜**　在 8 位 RGB 文档中，普通位图也能挂上高斯模糊、波纹等智能滤镜。直接画在底图上，效果跟着更新。点小眼睛看底图，双击滤镜改参数。用 Patchy Super 重开 PSD 后仍可编辑。
 - **调色大师**　在同一调整层中控制白平衡、自然饱和度、色相／饱和度和亮度／对比度，四组调整共用一张蒙版。
 - **AI 参考范围**　可单独发送选区，或按三档范围附带周围画面。提交前可预览选区。
 - **多选区并行处理**　每个任务独立保留选区、提示词和历次结果。点击缩略图可恢复原选区，修改提示词后重新提交。
@@ -136,6 +138,6 @@
 
 我已经把 Patchy Super 当成主力工具来日常使用，接下来我会持续迭代更新，直到我退休～
 
-这个分支由我独立维护，基于 Seth A. Robinson 的 [Patchy](https://github.com/SethRobinson/Patchy)。OneStep、大爆炸、发牌手、图钉的灵感来自 SmartisanOS，自动布局参考了 Figma。再次感谢原作者和所有开源贡献者。
+这个分支由我独立维护，基于 Seth A. Robinson 的 [Patchy](https://github.com/SethRobinson/Patchy)。OneStep、大爆炸、发牌手、图钉的灵感来自锤子科技的 SmartisanOS，自动布局参考了 Figma。再次感谢原作者和所有开源贡献者。
 
 [MIT 许可证](LICENSE) · [第三方组件声明](NOTICE-THIRD-PARTY.md) · [回到顶部](#patchy-super)

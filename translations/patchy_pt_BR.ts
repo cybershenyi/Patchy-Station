@@ -17356,10 +17356,6 @@ Baixe apenas imagens que você tem permissão para usar. Ao continuar, o ZIP ser
         <translation>Cada quadro é desenhado junto com os quadros anteriores, de modo que o último mostra todos. As camadas mantêm sua ordem na pilha.</translation>
     </message>
     <message>
-        <source>Inspired by SmartisanOS</source>
-        <translation>Inspirado no SmartisanOS</translation>
-    </message>
-    <message>
         <source>Restore original file name</source>
         <translation>Restaurar o nome original do arquivo</translation>
     </message>
@@ -41759,10 +41755,6 @@ De qualquer forma, Patchy escreve uma cópia; o documento aberto mantém suas ca
     <message>
         <source>Softly fades about 8–50% of the result from the outside inward. 0% turns it off.</source>
         <translation>Suaviza de 8 a 50% do resultado, das bordas para dentro. O valor de 0% desativa o efeito.</translation>
-    </message>
-    <message>
-        <source>Inspired by SmartisanOS</source>
-        <translation>Inspirado no SmartisanOS</translation>
     </message>
     <message>
         <source>✓ Returned · %1 s</source>

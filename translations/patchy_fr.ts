@@ -17356,10 +17356,6 @@ Téléchargez uniquement les images que vous êtes autorisé à utiliser. En con
         <translation>Chaque image est dessinée avec les images qui la précèdent, si bien que la dernière les montre toutes. Les calques gardent leur ordre dans la pile.</translation>
     </message>
     <message>
-        <source>Inspired by SmartisanOS</source>
-        <translation>Inspiré de SmartisanOS</translation>
-    </message>
-    <message>
         <source>Restore original file name</source>
         <translation>Rétablir le nom de fichier d’origine</translation>
     </message>
@@ -41759,10 +41755,6 @@ Dans les deux cas, Patchy écrit une copie ; le document ouvert conserve ses cal
     <message>
         <source>Softly fades about 8–50% of the result from the outside inward. 0% turns it off.</source>
         <translation>Estompe en douceur environ 8 à 50 % du résultat, des bords vers l’intérieur. À 0 %, l’effet est désactivé.</translation>
-    </message>
-    <message>
-        <source>Inspired by SmartisanOS</source>
-        <translation>Inspiré de SmartisanOS</translation>
     </message>
     <message>
         <source>✓ Returned · %1 s</source>

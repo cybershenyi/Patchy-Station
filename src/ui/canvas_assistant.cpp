@@ -1684,6 +1684,7 @@ class CanvasComparison final : public QDialog {
     const auto addPane = [&](const char* name, const QString& title, const QImage& image) {
       auto* column = new QVBoxLayout;
       auto* label = new QLabel(title, this);
+      rightLabel_ = label;
       label->setAlignment(Qt::AlignCenter);
       label->setMargin(6);
       column->addWidget(label);
@@ -1700,6 +1701,10 @@ class CanvasComparison final : public QDialog {
     };
     auto* left = addPane("compareBefore", assistant_text("打开时", "As opened"), before);
     auto* right = addPane("compareAfter", assistant_text("当前效果", "Current"), after);
+    right_ = right;
+    before_ = before;
+    after_ = after;
+    qApp->installEventFilter(this);
     auto* controls = new QHBoxLayout;
     controls->setContentsMargins(8, 6, 8, 6);
     controls->setSpacing(5);
@@ -1735,6 +1740,31 @@ class CanvasComparison final : public QDialog {
     setGeometry(QRect(canvas->mapToGlobal(area.topLeft()), area.size()));
   }
  private:
+  void showOriginal(bool held) {
+    if (held == held_) return;
+    held_ = held;
+    right_->set_image(held ? before_ : after_, after_.size());
+    rightLabel_->setText(held ? assistant_text("打开时", "As opened") : assistant_text("当前效果", "Current"));
+  }
+  bool eventFilter(QObject* target, QEvent* event) override {
+    if (target == this && event->type() == QEvent::WindowDeactivate) showOriginal(false);
+    if (isVisible() && (target == this || isAncestorOf(qobject_cast<QWidget*>(target))) &&
+        (event->type() == QEvent::ShortcutOverride || event->type() == QEvent::KeyPress ||
+         event->type() == QEvent::KeyRelease)) {
+      auto* key = static_cast<QKeyEvent*>(event);
+      if (key->key() == Qt::Key_Space && (held_ || key->modifiers() == Qt::NoModifier)) {
+        if (!key->isAutoRepeat() && event->type() != QEvent::ShortcutOverride)
+          showOriginal(event->type() == QEvent::KeyPress);
+        event->accept();
+        return true;
+      }
+    }
+    return QDialog::eventFilter(target, event);
+  }
+  ComparisonPane* right_{};
+  QLabel* rightLabel_{};
+  QImage before_, after_;
+  bool held_{};
   bool syncing_{};
 };
 

@@ -1,3 +1,6 @@
+#include "ui/canvas_widget.hpp"
+#include <QToolButton>
+#include "ui/image_document_io.hpp"
 #include "ui/filter_workflows.hpp"
 // Smart Filters from scripts (layer.smartFilters, addSmartFilter, setSmartFilter,
 // moveSmartFilter, removeSmartFilter, clearSmartFilters, smartFiltersVisible, and
@@ -284,14 +287,69 @@ void ui_smart_filter_script_apply_filter_adds_a_smart_filter_and_refusals_throw(
   CHECK(std::get<patchy::RadialBlurSmartFilter>(active_stack(window).entries[1].parameters).quality ==
         patchy::RadialBlurQuality::Draft);
 
-  // A plain pixel layer has no Smart Filters.
-  const auto plain = run_script(window, QStringLiteral(R"JS(
-    var doc = app.activeDocument;
-    var p = doc.addLayer('plain');
-    var n = p.smartFilters;
-  )JS"));
-  CHECK(!plain.ok);
-  CHECK(messages_contain(plain, QStringLiteral("smartFilters needs a Smart Object layer")));
+  CHECK(run_script(window, QStringLiteral(
+      "var p=app.activeDocument.addLayer('plain'); p.fill('#ffffff'); if(p.smartFilters.length)throw Error('stack');")).ok);
+}
+
+void ui_bitmap_live_filters() {
+  patchy::ui::MainWindow window;
+  show_window(window);
+  CHECK(run_script(window, QStringLiteral(
+      "var d=app.newDocument(96,64);var p=d.addLayer('paint');p.fill('#ffffff');"
+      "p.fillRect(20,20,8,8,'#000000');")).ok);
+  const auto original = layer_bytes(window);
+  const auto image = [&] {return patchy::ui::qimage_from_document(patchy::ui::MainWindowTestAccess::document(window),true);};
+  const auto raw = image();
+  CHECK(run_script(window, QStringLiteral(
+      "app.activeDocument.activeLayer.addSmartFilter('patchy.filters.gaussian_blur',{radius:2});")).ok);
+  CHECK(!patchy::layer_is_smart_object(active_layer(window)));
+  CHECK(layer_bytes(window) == original);
+  CHECK(image() != raw);
+  auto* eye = window.findChild<QToolButton*>("layerSmartFilterVisibilityButton");
+  CHECK(eye && eye->isEnabled());
+  if (!eye) return;
+  eye->click();
+  QApplication::processEvents();
+  CHECK(image() == raw);
+  CHECK(run_script(window, QStringLiteral("app.activeDocument.activeLayer.setSmartFilter(0,{visible:true});")).ok);
+  auto* canvas = require_canvas(window);
+  require_action_by_text(window, QStringLiteral("Brush"))->trigger();
+  canvas->set_primary_color(Qt::black);
+  canvas->set_brush_size(8);
+  canvas->set_brush_opacity(100);
+  canvas->set_brush_softness(0);
+  const auto point = canvas->widget_position_for_document_point(QPoint(72,40));
+  send_mouse(*canvas, QEvent::MouseButtonPress, point, Qt::LeftButton, Qt::LeftButton);
+  send_mouse(*canvas, QEvent::MouseButtonRelease, point, Qt::LeftButton, Qt::NoButton);
+  QApplication::processEvents();
+  CHECK(layer_bytes(window) != original);
+  CHECK(image().pixelColor(72,40).red() < 255);
+  CHECK(run_script(window, QStringLiteral(
+      "app.activeDocument.activeLayer.fillRect(50,20,8,8,'#000000');")).ok);
+  const auto painted = layer_bytes(window);
+  CHECK(painted != original);
+  const auto shown = image();
+  CHECK(shown.pixelColor(49,22).red() < 255);
+  CHECK(run_script(window, QStringLiteral(
+      "app.activeDocument.activeLayer.setSmartFilter(0,{visible:false});")).ok);
+  CHECK(image().pixelColor(49,22).red() == 255);
+  CHECK(image().pixelColor(50,22).red() == 0);
+  CHECK(run_script(window, QStringLiteral(
+      "app.activeDocument.activeLayer.setSmartFilter(0,{visible:true});")).ok);
+  CHECK(layer_bytes(window) == painted && image() == shown);
+  const auto bytes = patchy::psd::DocumentIo::write_layered_rgb8(patchy::ui::MainWindowTestAccess::document(window));
+  const auto reopened = patchy::psd::DocumentIo::read(bytes);
+  CHECK(patchy::ui::qimage_from_document(reopened,true) == shown);
+  patchy::Document rgb(64,64,patchy::PixelFormat::rgb8());
+  auto source = solid_pixels(64,64,patchy::PixelFormat::rgb8(), QColor(Qt::white));
+  source.row(32)[32*3] = 0;
+  rgb.add_pixel_layer("opaque", std::move(source));
+  window.add_document_session(std::move(rgb), QStringLiteral("Opaque"));
+  const auto opaque = layer_bytes(window);
+  CHECK(run_script(window, QStringLiteral(
+      "app.activeDocument.activeLayer.addSmartFilter('patchy.filters.gaussian_blur',{radius:2});")).ok);
+  CHECK(layer_bytes(window) == opaque);
+  CHECK(image().pixelColor(32,32).red() > 0);
 }
 
 void ui_common_filter_menu_shortcuts() {
@@ -551,6 +609,7 @@ std::vector<patchy::test::TestCase> smart_filter_tests_scripting() {
       {"ui_strong_plus_weight_and_psd", ui_strong_plus_weight_and_psd},
       {"ui_smart_filter_backup_round_trip", ui_smart_filter_backup_round_trip},
       {"ui_grouped_type_unwrap_smart_filters", ui_grouped_type_unwrap_smart_filters},
+      {"ui_bitmap_live_filters", ui_bitmap_live_filters},
       {"ui_type_unwrap_smart_filters", ui_type_unwrap_smart_filters},
       {"ui_type_perspective_filter_round_trip", ui_type_perspective_filter_round_trip},
       {"ui_filter_geometry_resize", ui_filter_geometry_resize},

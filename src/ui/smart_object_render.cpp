@@ -1,3 +1,4 @@
+#include "core/bitmap_filters.hpp"
 #include "ui/smart_object_render.hpp"
 #include "ui/canvas_widget.hpp"
 
@@ -702,6 +703,7 @@ std::optional<FilterRenderResult> render_smart_object_unfiltered_layer_preview(
     CanvasWidget::TransformInterpolation interpolation,
     const QString& parent_document_dir,
     SmartObjectSourceRenderCache* cache) {
+  if (bitmap_filter_target(layer)) return FilterRenderResult{bitmap_filter_input(layer), layer.bounds()};
   if (layer_is_text(layer)) {
     auto text = layer;
     text.clear_smart_filter_stack();

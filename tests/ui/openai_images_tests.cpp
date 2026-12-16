@@ -1764,6 +1764,12 @@ void ui_canvas_compare_and_pin_clipboard() {
   CHECK(right->zoom() == 4.0 && left->view_state().pan == right->view_state().pan);
   right->set_view_state({false, 3.0, QPointF(65,47)});
   CHECK(left->zoom() == 3.0 && left->view_state().pan == QPointF(65,47));
+  QTest::keyPress(view, Qt::Key_Space);
+  CHECK(right->image().pixelColor(5,5) == QColor(Qt::red));
+  CHECK(right->zoom() == 3.0 && right->view_state().pan == QPointF(65,47));
+  QTest::keyRelease(view, Qt::Key_Space);
+  CHECK(right->image().pixelColor(5,5) == QColor(Qt::blue));
+  CHECK(right->zoom() == 3.0 && right->view_state().pan == QPointF(65,47));
   const QPoint anchor(60, 70);
   QWheelEvent wheel(anchor, left->mapToGlobal(anchor), {}, QPoint(0,120),
                     Qt::NoButton, Qt::NoModifier, Qt::NoScrollPhase, false);

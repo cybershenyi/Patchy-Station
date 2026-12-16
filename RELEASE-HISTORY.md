@@ -2,21 +2,43 @@
 
 [Patchy Super releases](https://github.com/cybershenyi/Patchy-Super/releases)
 
-## 1.55.93.001 - December 17, 2026
+## 1.55.93 - December 17, 2026
 
-#### Mac 测试版
+#### 普通位图也能用智能滤镜
 
-- 合并 Patchy 1.55，修复 PDF 选项窗口变窄时出现横向滚动条的问题。
-- 欢迎页精简为标题、版本、简介和项目署名。图层面板收窄时优先显示 FX 和展开箭头。
-- 使用选区建立蒙版后自动取消选区。松开 Option 后再次拖动图层不再继续复制。
-- 智能对象转回图层时，普通单文字组可继承智能滤镜。无法直接转移时，原智能对象保留在组内并隐藏。
+- **直接画，滤镜跟着变。** 在 8 位 RGB 文档中，给普通位图图层添加高斯模糊、波纹等支持的滤镜，图层仍可用画笔编辑，无需转成智能对象。
+- **随时看底图。** 点击图层下方的小眼睛，单独开关某个滤镜，或隐藏整组效果。新画的笔触也在底图里。双击滤镜可重新调参数。
+- **保存后接着改。** 用 Patchy Super 重开 PSD，底图和滤镜仍可分开编辑。其他软件可能只读取底图，交付成品时建议另导出图片。
 
-#### Mac test build
+#### 其他改进
 
-- Merged Patchy 1.55, including the scrollbar fix for PDF Options.
-- Simplified the welcome screen and kept FX and disclosure controls visible in narrow layer panels.
-- Creating a mask clears the selection. Releasing Option ends drag duplication.
-- A single text layer inside plain groups can inherit Smart Filters. When transfer is unsafe, the group keeps the original Smart Object hidden.
+- 在线音乐里，右键歌单名可从本机移除歌单。支持恢复内置歌单，曲目列表增加序号，并高亮当前曲目。调整音量立即生效，切歌时沿用当前音量。
+- 优化 Mac 上涂抹图层蒙版时的画布刷新，减少笔触附近短暂出现的黑线。
+- 在对比视图中按住空格，右侧原位显示打开时的画面。松开恢复当前效果，缩放和位置保持不变。
+- 智能对象转回图层时，普通单文字组可继承智能滤镜。遇到无法直接转移的效果，会在组内保留并隐藏原智能对象。
+- 图层面板较窄时，优先留出 FX 和展开箭头的位置。
+- 从选区创建或替换蒙版后自动取消选区，撤销可恢复选区。
+- 修复松开 Option 或 Alt 后，再次拖动仍会复制图层的问题。
+- 合并上游 Patchy 1.55，修复 PDF 选项窗口变窄时出现横向滚动条的问题。
+
+---
+
+#### Smart Filters on ordinary pixel layers
+
+- **Keep painting with filters on.** In 8-bit RGB documents, apply supported filters such as Gaussian Blur and Ripple directly to a pixel layer. Your brush edits the source and the effects update as you paint. No Smart Object conversion is needed.
+- **Check the underlying pixels.** Click the eye beside a filter or the entire stack to hide its effects. Your latest strokes stay on the layer. Double-click a filter to adjust its settings.
+- **Keep editing after a save.** Reopen the PSD in Patchy Super to edit the source and filters separately. Other editors may only read the source layer. Export a flattened image to share the finished result.
+
+#### Other improvements
+
+- Right-click a playlist to remove it locally. You can restore built-in playlists. Tracks are numbered and the current track is highlighted. Volume changes apply immediately and persist across tracks.
+- Improved canvas refresh on Mac to reduce transient dark seams when brushing a layer mask.
+- Hold Space in Compare to see the original in the right pane. Release to return to the current edit at the same zoom and position.
+- When converting a Smart Object back to layers, a simple group containing one text layer can inherit Smart Filters. If effects cannot transfer directly, the original Smart Object stays hidden inside the group.
+- Narrow Layers panels now reserve space for FX and disclosure arrows.
+- Creating or replacing a mask from a selection clears the selection. Undo restores it.
+- Fixed a case where dragging again after releasing Option or Alt still duplicated the layer.
+- Merged upstream Patchy 1.55, including a fix for horizontal scrolling in narrow PDF options windows.
 
 ## 1.54.92 - December 16, 2026
 

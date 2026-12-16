@@ -17356,10 +17356,6 @@ Descarga solo imágenes que tengas permiso para usar. Al continuar se descarga, 
         <translation>Cada fotograma se dibuja junto con los anteriores, de modo que el último los muestra todos. Las capas conservan su orden en la pila.</translation>
     </message>
     <message>
-        <source>Inspired by SmartisanOS</source>
-        <translation>Inspirado en SmartisanOS</translation>
-    </message>
-    <message>
         <source>Restore original file name</source>
         <translation>Restaurar el nombre original del archivo</translation>
     </message>
@@ -41759,10 +41755,6 @@ En ambos casos Patchy escribe una copia; el documento abierto conserva sus capas
     <message>
         <source>Softly fades about 8–50% of the result from the outside inward. 0% turns it off.</source>
         <translation>Atenúa suavemente entre el 8 y el 50 % del resultado desde los bordes hacia dentro. El 0 % desactiva el efecto.</translation>
-    </message>
-    <message>
-        <source>Inspired by SmartisanOS</source>
-        <translation>Inspirado en SmartisanOS</translation>
     </message>
     <message>
         <source>✓ Returned · %1 s</source>

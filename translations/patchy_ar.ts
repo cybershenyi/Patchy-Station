@@ -17596,10 +17596,6 @@ Download only artwork you have permission to use. Continuing downloads, validate
         <translation>يرسم كل إطار مع الإطارات التي تسبقه، فيعرض الإطار الأخير جميع الإطارات. تحتفظ الطبقات بترتيبها في تراص الطبقات.</translation>
     </message>
     <message>
-        <source>Inspired by SmartisanOS</source>
-        <translation>مستوحى من SmartisanOS</translation>
-    </message>
-    <message>
         <source>Restore original file name</source>
         <translation>استعادة اسم الملف الأصلي</translation>
     </message>
@@ -42367,10 +42363,6 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
     <message>
         <source>Softly fades about 8–50% of the result from the outside inward. 0% turns it off.</source>
         <translation>يتلاشى نحو 8–50% من النتيجة تدريجيًا من الحواف إلى الداخل. 0% يعطّل التأثير.</translation>
-    </message>
-    <message>
-        <source>Inspired by SmartisanOS</source>
-        <translation>مستوحى من SmartisanOS</translation>
     </message>
     <message>
         <source>✓ Returned · %1 s</source>

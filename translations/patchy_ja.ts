@@ -17296,10 +17296,6 @@ Download only artwork you have permission to use. Continuing downloads, validate
         <translation>各フレームをそれより前のフレームと一緒に描画するため、最後のフレームにはすべてのフレームが表示されます。レイヤーの重なり順は変わりません。</translation>
     </message>
     <message>
-        <source>Inspired by SmartisanOS</source>
-        <translation>SmartisanOS に着想</translation>
-    </message>
-    <message>
         <source>Restore original file name</source>
         <translation>元のファイル名に戻す</translation>
     </message>
@@ -41607,10 +41603,6 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
     <message>
         <source>Softly fades about 8–50% of the result from the outside inward. 0% turns it off.</source>
         <translation>結果の外側から内側へ約8〜50%をやわらかくなじませます。0%でオフになります。</translation>
-    </message>
-    <message>
-        <source>Inspired by SmartisanOS</source>
-        <translation>SmartisanOS に着想</translation>
     </message>
     <message>
         <source>✓ Returned · %1 s</source>

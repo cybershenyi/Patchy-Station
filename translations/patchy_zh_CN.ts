@@ -17296,10 +17296,6 @@ Download only artwork you have permission to use. Continuing downloads, validate
         <translation>每一帧都与它之前的帧一起绘制，因此最后一帧会显示所有帧。图层保持其堆叠顺序。</translation>
     </message>
     <message>
-        <source>Inspired by SmartisanOS</source>
-        <translation>灵感源自SmartisanOS</translation>
-    </message>
-    <message>
         <source>Restore original file name</source>
         <translation>恢复原文件名</translation>
     </message>
@@ -41607,10 +41603,6 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
     <message>
         <source>Softly fades about 8–50% of the result from the outside inward. 0% turns it off.</source>
         <translation>从返图边缘向内柔和淡出约 8%～50% 的范围。0% 时关闭。</translation>
-    </message>
-    <message>
-        <source>Inspired by SmartisanOS</source>
-        <translation>灵感源自SmartisanOS</translation>
     </message>
     <message>
         <source>✓ Returned · %1 s</source>

@@ -17352,10 +17352,6 @@ Download only artwork you have permission to use. Continuing downloads, validate
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Inspired by SmartisanOS</source>
-        <translation>Inspired by SmartisanOS</translation>
-    </message>
-    <message>
         <source>Restore original file name</source>
         <translation>Restore original file name</translation>
     </message>
@@ -41665,10 +41661,6 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
     <message>
         <source>Softly fades about 8–50% of the result from the outside inward. 0% turns it off.</source>
         <translation>Softly fades about 8–50% of the result from the outside inward. 0% turns it off.</translation>
-    </message>
-    <message>
-        <source>Inspired by SmartisanOS</source>
-        <translation>Inspired by SmartisanOS</translation>
     </message>
     <message>
         <source>✓ Returned · %1 s</source>

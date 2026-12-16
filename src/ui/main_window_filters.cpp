@@ -1,3 +1,4 @@
+#include "core/bitmap_filters.hpp"
 #include "psd/psd_type_filters.hpp"
 #include "ui/app_settings.hpp"
 // MainWindow Filter-menu implementation, split out of main_window_adjustments.cpp:
@@ -1540,7 +1541,7 @@ bool MainWindow::commit_smart_filter_stack_edit(
   }
   auto& doc = target_session.document;
   auto* layer = doc.find_layer(layer_id);
-  if (layer == nullptr || (!layer_is_smart_object(*layer) && !layer_is_text(*layer))) {
+  if (layer == nullptr || (!layer_is_smart_object(*layer) && !layer_is_text(*layer) && !bitmap_filter_target(*layer))) {
     return false;
   }
   const auto lock = smart_object_lock_reason(*layer);
@@ -1594,7 +1595,7 @@ bool MainWindow::commit_smart_filter_stack_edit(
     }
   }
 
-  if (layer_is_text(*layer)) {
+  if (!layer_is_smart_object(*layer)) {
     if (candidate && !psd::encode_type_filters(candidate->entries)) return false;
     const auto old = layer->bounds();
     if (before_mutation) {
@@ -1611,8 +1612,10 @@ bool MainWindow::commit_smart_filter_stack_edit(
     } else {
       layer->clear_smart_filter_stack();
     }
-    layer->set_pixels(std::move(result.pixels));
-    layer->set_bounds(result.bounds);
+    if (layer_is_text(*layer)) {
+      layer->set_pixels(std::move(result.pixels));
+      layer->set_bounds(result.bounds);
+    }
     if (target_canvas == canvas_) {
       refresh_layer_list();
       refresh_layer_controls();
@@ -1864,7 +1867,7 @@ void MainWindow::editable_smart_filter_dialog(
   auto* layer = doc.find_layer(layer_id);
   const auto lock = layer != nullptr ? smart_object_lock_reason(*layer)
                                      : std::string{};
-  if (layer == nullptr || (!layer_is_smart_object(*layer) && !layer_is_text(*layer)) ||
+  if (layer == nullptr || (!layer_is_smart_object(*layer) && !layer_is_text(*layer) && !bitmap_filter_target(*layer)) ||
       (!lock.empty() && lock != "external")) {
     show_status_error(
         tr("This Smart Object can only preserve its imported filters"));
@@ -1977,13 +1980,15 @@ void MainWindow::editable_smart_filter_dialog(
       smart_filter_canvas_bounds(doc.width(), doc.height(), unfiltered_bounds);
   auto original_pixels =
       std::make_shared<const PixelBuffer>(std::as_const(*layer).pixels());
+  const auto bitmap_original = bitmap_filter_target(*layer) && layer->smart_filter_stack()
+      ? std::make_shared<const Layer>(*layer) : std::shared_ptr<const Layer>{};
   const auto original_bounds = layer->bounds();
   auto last_preview_bounds = std::make_shared<Rect>(original_bounds);
   auto preview_state =
       std::make_shared<AsyncPixelPreviewState<FilterPreviewSettings>>();
   preview_state->start =
       [this, preview_state, layer_id, stack, filter_index, adding,
-       unfiltered_pixels, unfiltered_bounds, original_pixels,
+       unfiltered_pixels, unfiltered_bounds, original_pixels, bitmap_original,
        original_bounds, filter_canvas_bounds,
        last_preview_bounds](const FilterPreviewSettings& settings) {
         auto candidate =
@@ -2018,6 +2023,7 @@ void MainWindow::editable_smart_filter_dialog(
           ++preview_state->generation;
           if (auto* preview_layer = document().find_layer(layer_id);
               preview_layer != nullptr) {
+            if (bitmap_original) *preview_layer = *bitmap_original;
             preview_layer->set_pixels(*original_pixels);
             preview_layer->set_bounds(original_bounds);
             if (canvas_ != nullptr) {
@@ -2066,6 +2072,7 @@ void MainWindow::editable_smart_filter_dialog(
                     if (auto* preview_layer =
                             window->document().find_layer(layer_id);
                         preview_layer != nullptr) {
+                      if (bitmap_filter_target(*preview_layer)) preview_layer->clear_smart_filter_stack();
                       preview_layer->set_pixels(std::move(result->pixels));
                       preview_layer->set_bounds(result->bounds);
                       if (window->canvas_ != nullptr) {
@@ -2119,6 +2126,7 @@ void MainWindow::editable_smart_filter_dialog(
   if (layer == nullptr) {
     return;
   }
+  if (bitmap_original) *layer = *bitmap_original;
   layer->set_pixels(*original_pixels);
   layer->set_bounds(original_bounds);
   canvas_->document_changed(to_qrect(*last_preview_bounds)
@@ -2438,7 +2446,7 @@ bool MainWindow::can_paste_smart_filters(LayerId target) const {
   }
   const auto& doc = document();
   const auto* layer = doc.find_layer(target);
-  if (!layer || (!layer_is_smart_object(*layer) && !layer_is_text(*layer)) ||
+  if (!layer || (!layer_is_smart_object(*layer) && !layer_is_text(*layer) && !bitmap_filter_target(*layer)) ||
       !smart_object_lock_allows_smart_filter_edits(smart_object_lock_reason(*layer)) ||
       (layer_effective_lock_flags(doc.layers(), target) & kLayerLockImagePixels) != kLayerLockNone) {
     return false;
@@ -2608,7 +2616,7 @@ bool MainWindow::replay_smart_filter_step(const QVariantMap& step, std::optional
   const auto& doc = std::as_const(document());
   const auto id = target ? target : doc.active_layer_id();
   const auto* layer = id ? doc.find_layer(*id) : nullptr;
-  if (layer == nullptr || (!layer_is_smart_object(*layer) && !layer_is_text(*layer))) {
+  if (layer == nullptr || (!layer_is_smart_object(*layer) && !layer_is_text(*layer) && !bitmap_filter_target(*layer))) {
     show_status_error(tr("Select an editable Smart Object to replay this action"));
     return false;
   }
@@ -2872,6 +2880,15 @@ void MainWindow::apply_filter(const QString& identifier, const FilterInvocation*
     }
     layer = doc.find_layer(*active);
     if (layer == nullptr) {
+      return;
+    }
+  }
+  if (bitmap_filter_target(*layer) &&
+      canvas_->layer_edit_target() == CanvasWidget::LayerEditTarget::Content && !canvas_->quick_mask_active()) {
+    const auto* spec = registry.find(identifier.toStdString());
+    if (const auto native = native_smart_filter_kind_for(identifier.toStdString());
+        native && spec && !is_adjustment_only_filter(*spec)) {
+      editable_smart_filter_dialog(*active, *native);
       return;
     }
   }
@@ -3441,7 +3458,7 @@ void MainWindow::liquify_smart_filter_dialog(LayerId layer_id,
 
   const auto& doc = std::as_const(document());
   const auto* layer = doc.find_layer(layer_id);
-  if (layer == nullptr || (!layer_is_smart_object(*layer) && !layer_is_text(*layer))) return;
+  if (layer == nullptr || (!layer_is_smart_object(*layer) && !layer_is_text(*layer) && !bitmap_filter_target(*layer))) return;
   const auto lock = smart_object_lock_reason(*layer);
   if (!lock.empty() && lock != "external") {
     show_status_error(tr("This Smart Object can only preserve its imported filters"));

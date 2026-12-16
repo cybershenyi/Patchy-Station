@@ -572,6 +572,8 @@ class FocusTools final : public QWidget {
     if (!name) return;
     auto settings = app_settings();
     auto bookmarks = settings.value("focus/radioBookmarks").toMap();
+    auto hidden = settings.value("focus/hiddenRadioSources").toStringList();
+    if (hidden.removeAll(page.toString())) settings.setValue("focus/hiddenRadioSources", hidden);
     bookmarks.insert(page.toString(),name->isEmpty() ? page.host() : name->left(70));
     settings.setValue("focus/radioBookmarks",bookmarks);
     status_->showMessage(label("链接已保存到「在线音乐」","Link saved in Online music"),4500);
@@ -590,6 +592,7 @@ class FocusTools final : public QWidget {
     auto* action = new QWidgetAction(detail);
     auto* tracks = new QListWidget(detail);
     tracks->setObjectName(QStringLiteral("studioOnlineMusicTracks"));
+    set_themed_style(*tracks, QStringLiteral("QListWidget::item:selected, QListWidget::item:selected:!active {background:@menu_item_selected_bg;color:@text_on_accent;}"));
     tracks->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     tracks->setTextElideMode(Qt::ElideNone);
     const QString loading = label("正在读取曲目…", "Loading tracks…");
@@ -619,19 +622,38 @@ class FocusTools final : public QWidget {
       if (target->property("titles").toStringList() != titles) {
         target->setProperty("titles", titles);
         target->clear();
-        const int width = target->width() - target->verticalScrollBar()->sizeHint().width() - 32;
+        target->setProperty("playingRow", -1);
+        const int width = target->width() - target->verticalScrollBar()->sizeHint().width() - 50;
         int height = 2 * target->frameWidth();
         const int limit = std::max(24, window->height()/2-12);
         for (const auto& title : titles) {
-          auto* item = new QListWidgetItem(wrapped_track_name(title, target->font(), width), target);
+          auto* item = new QListWidgetItem(wrapped_track_name(QString::number(target->count()+1) + ". " + title, target->font(), width), target);
           item->setToolTip(title);
+          item->setData(Qt::UserRole, title);
+          item->setData(Qt::UserRole+1, item->text());
           if (height < limit) height += target->sizeHintForRow(target->count()-1);
         }
         height = std::clamp(height, 24, limit);
         target->setFixedHeight(height);
         popup->setFixedHeight(height + 2*popup->style()->pixelMetric(QStyle::PM_MenuPanelWidth));
       }
-      if (current >= 0) target->setCurrentRow(current);
+      const int previous = target->property("playingRow").toInt();
+      const int next = current >= 0 && current < target->count() ? current : -1;
+      if (previous != next) {
+        const auto mark = [target](int row, bool playing) {
+          if (auto* item = target->item(row)) {
+            auto font = target->font();
+            font.setBold(playing);
+            item->setFont(font);
+            item->setText((playing ? QStringLiteral("▶ ") : QString()) + item->data(Qt::UserRole+1).toString());
+          }
+        };
+        mark(previous, false);
+        mark(next, true);
+        target->setProperty("playingRow", next);
+        if (next >= 0) target->scrollToItem(target->item(next), QAbstractItemView::EnsureVisible);
+      }
+      if (target->currentRow() != next) target->setCurrentRow(next);
     };
     const auto cached = app_settings().value(cacheKey).toStringList();
     display(cached, -1);
@@ -672,7 +694,7 @@ class FocusTools final : public QWidget {
     const auto selectTrack = [this, window, tracks, command](QListWidgetItem* item) {
       if (item && item->flags().testFlag(Qt::ItemIsEnabled))
         read_focus_radio_tracks(*window, [guard=QPointer(tracks), owner=QPointer(this), command,
-                                       row=tracks->row(item), name=item->text()](const QStringList& live, int) {
+                                       row=tracks->row(item), name=item->data(Qt::UserRole).toString()](const QStringList& live, int) {
           if (!guard || !owner) return;
           const int index = live.value(row)==name ? row : live.indexOf(name);
           if (index>=0) command(QStringLiteral("track:%1").arg(index));
@@ -848,8 +870,9 @@ class FocusTools final : public QWidget {
 
   void updateRadioMenu(QMenu* menu) {
     menu->clear();
-    const auto addSource = [this,menu](const QUrl& url, const QString& title) {
-#if defined(Q_OS_MACOS) || defined(PATCHY_WINDOWS_RADIO)
+    const auto hidden = app_settings().value("focus/hiddenRadioSources").toStringList();
+    const auto addSource = [this,menu,&hidden](const QUrl& url, const QString& title, bool builtin = true) {
+      if (builtin && hidden.contains(url.toString())) return;
       auto* source = new QWidgetAction(menu);
       const auto& caption = title;
       source->setText(caption);
@@ -858,7 +881,51 @@ class FocusTools final : public QWidget {
       source->setDefaultWidget(button);
       menu->addAction(source);
 
+      button->setContextMenuPolicy(Qt::CustomContextMenu);
+      button->setToolTip(label("右键移除歌单", "Right-click to remove this playlist"));
+      connect(button, &QWidget::customContextMenuRequested, this, [this, menu, button, url, builtin](QPoint pos) {
+        auto* context = new QMenu(menu);
+        context->setAttribute(Qt::WA_DeleteOnClose);
+        context->addAction(label("移除歌单", "Remove playlist"), this, [this, menu, url, builtin] {
+          auto settings = app_settings();
+          auto bookmarks = settings.value("focus/radioBookmarks").toMap();
+          for (auto it = bookmarks.begin(); it != bookmarks.end();) {
+            if (sharedPlaylist(it.key()) == url) it = bookmarks.erase(it);
+            else ++it;
+          }
+          settings.setValue("focus/radioBookmarks", bookmarks);
+          if (builtin) {
+            auto removed = settings.value("focus/hiddenRadioSources").toStringList();
+            if (!removed.contains(url.toString())) removed.append(url.toString());
+            settings.setValue("focus/hiddenRadioSources", removed);
+          }
+          settings.remove(QStringLiteral("focus/radioTracks/") + QString::fromLatin1(url.toEncoded().toHex()));
+          if (settings.value("focus/radioSession").toMap().value("page").toUrl() == url)
+            settings.remove("focus/radioSession");
+#if defined(Q_OS_MACOS) || defined(PATCHY_WINDOWS_RADIO)
+          if (radioPage_ == url) {
+            setRadioPlaying(false);
+            radioReady_ = false;
+            radioPage_.clear();
+            radioTitle_.clear();
+            updateRadioButton();
+          }
+#endif
+          menu->close();
+        })->setObjectName("removeRadioSource");
+        context->popup(button->mapToGlobal(pos));
+      });
       const auto choose = [this,url,title,menu,button] {
+        if (url.host() != "music.163.com") {
+          menu->close();
+#ifdef Q_OS_MACOS
+          auto* window = qobject_cast<QMainWindow*>(status_->window());
+          if (window && show_playlist_embed(*window, url, title)) return;
+#endif
+          QDesktopServices::openUrl(url);
+          return;
+        }
+#if defined(Q_OS_MACOS) || defined(PATCHY_WINDOWS_RADIO)
         if (!radioReady_ || radioPage_ != url) openRadio(url,title);
         if (auto* player=menu->findChild<QWidget*>("studioOnlineMusicPlayer")) {
           player->setEnabled(radioReady_);
@@ -871,12 +938,13 @@ class FocusTools final : public QWidget {
         }
         if (menu->isVisible() && radioReady_ && radioPage_ == url)
           if (auto* window = qobject_cast<QMainWindow*>(status_->window())) showRadioTracks(menu, button, window);
+#else
+        menu->close();
+        openRadio(url,title);
+#endif
       };
       connect(button,&QPushButton::clicked,this,choose);
       connect(source,&QAction::triggered,this,choose);
-#else
-      menu->addAction(title,this,[this,url,title]{openRadio(url,title);});
-#endif
     };
     const auto ambience = neteasePage(QStringLiteral("https://music.163.com/djradio?id=1231368766"));
     const auto playlist = label("冒险岛 AI 翻奏音乐 BGM","MapleStory AI Covers BGM");
@@ -891,14 +959,12 @@ class FocusTools final : public QWidget {
       const auto url = sharedPlaylist(it.key());
       if (url.isEmpty() || url == radio || url == crossroads || url == ambience) continue;
       const auto name = it.value().toString();
-      if (url.host() == "music.163.com") addSource(url,name);
-      else menu->addAction(name, this, [this,url,name] {
-#ifdef Q_OS_MACOS
-        auto* window = qobject_cast<QMainWindow*>(status_->window());
-        if (window && show_playlist_embed(*window, url, name)) return;
-#endif
-        QDesktopServices::openUrl(url);
-      });
+      addSource(url, name, false);
+    }
+    if (!hidden.isEmpty()) {
+      menu->addAction(label("恢复内置歌单", "Restore built-in playlists"), this, [] {
+        app_settings().remove("focus/hiddenRadioSources");
+      })->setObjectName("restoreRadioSources");
     }
     menu->addSeparator();
 #if defined(Q_OS_MACOS) || defined(PATCHY_WINDOWS_RADIO)

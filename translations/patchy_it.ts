@@ -17356,10 +17356,6 @@ Scarica solo immagini che puoi usare. Continuando, lo ZIP verrà scaricato, veri
         <translation>Ogni fotogramma viene disegnato insieme a quelli che lo precedono, così l&apos;ultimo li mostra tutti. I livelli mantengono il loro ordine nella pila.</translation>
     </message>
     <message>
-        <source>Inspired by SmartisanOS</source>
-        <translation>Ispirato a SmartisanOS</translation>
-    </message>
-    <message>
         <source>Restore original file name</source>
         <translation>Ripristina il nome originale del file</translation>
     </message>
@@ -41759,10 +41755,6 @@ In entrambi i casi Patchy scrive una copia; il documento aperto conserva i livel
     <message>
         <source>Softly fades about 8–50% of the result from the outside inward. 0% turns it off.</source>
         <translation>Sfuma delicatamente circa il 8–50% del risultato dai bordi verso l’interno. Lo 0% disattiva l’effetto.</translation>
-    </message>
-    <message>
-        <source>Inspired by SmartisanOS</source>
-        <translation>Ispirato a SmartisanOS</translation>
     </message>
     <message>
         <source>✓ Returned · %1 s</source>

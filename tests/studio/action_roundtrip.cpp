@@ -5192,6 +5192,41 @@ public:
     require(mask_value() == before_mask, "undo restores the original feathered mask");
   }
 
+  static void check_panel_footers() {
+    qputenv("OPENAI_API_KEY", "patchy-fixture-no-network");
+    app_settings().setValue("studio/dealerFlipTutorialSeen", true);
+    MainWindow window;
+    window.show();
+    Document doc(240, 160, PixelFormat::rgba8());
+    doc.add_pixel_layer("Base", PixelBuffer(240, 160, PixelFormat::rgba8()));
+    window.add_document_session(std::move(doc), "Demo");
+    show_ocr_clipboard(&window, {}, "Demo", window.canvas_);
+    auto* dock = window.findChild<QDockWidget*>("studio.bigBangDock");
+    QApplication::processEvents();
+    OpenAiImagesDialog panel(&window, &window, true);
+    panel.show_operation(OpenAiImagesDialog::EditTab);
+    panel.show();
+    QApplication::processEvents();
+    panel.open_dealer();
+    QApplication::processEvents();
+    auto* board = panel.findChild<QDialog*>("studioDealer");
+    require(dock, "Big Bang dock exists");
+    require(board, "Dealer board exists");
+    const auto dir = qEnvironmentVariable("PATCHY_STUDIO_RENDER_DIR");
+    for (auto scheme : {ColorSchemePreference::Light, ColorSchemePreference::Dark}) {
+      ThemeManager::instance().set_preference(scheme, false);
+      QApplication::processEvents();
+      for (QWidget* widget : std::array<QWidget*, 2>{dock, board}) {
+        for (auto* label : widget->findChildren<QLabel*>())
+          require(!label->text().contains("SmartisanOS", Qt::CaseInsensitive), "no panel attribution");
+        if (!dir.isEmpty())
+          require(widget->grab().save(dir + "/" + widget->objectName() +
+                       (scheme == ColorSchemePreference::Light ? "-light.png" : "-dark.png")), "capture panel");
+      }
+    }
+    board->reject();
+  }
+
   static void check_one_step_and_phrases() {
     {
       app_settings().remove("studio/oneStepThumbnailMode");
@@ -5246,9 +5281,7 @@ public:
       require(toggle && toggle->isChecked()==expected,"OneStep restores last explicit choice");
       if (expected) {
         auto* list=w.findChild<QListWidget*>("studioOneStepProjects");
-        auto* credit=list->findChild<QLabel*>("oneStepCredit");
-        require(credit && credit->isVisible() && credit->y()>list->viewport()->geometry().bottom(),
-                "OneStep credit stays below scrolling projects");
+        require(list && !list->findChild<QLabel*>("oneStepCredit"), "no sidebar attribution label");
         require(list->count()==2, "two projects for thumbnail layout switching");
         const int regularWidth=list->width();
         const auto settle=[&] {
@@ -5282,12 +5315,7 @@ public:
           auto* close = list->findChild<QToolButton*>("oneStepClose");
           require(close && close->isVisible() && close->y() > list->viewport()->geometry().bottom(),
                   "close button stays below the scroll area");
-          if (credit->font().pixelSize() != 6 || credit->y() - close->geometry().bottom() < 12 ||
-              !credit->text().endsWith("SmartisanOS")) {
-            throw std::runtime_error(QString("OneStep credit at %1 px, gap %2, text '%3', width %4")
-                .arg(credit->font().pixelSize()).arg(credit->y() - close->geometry().bottom())
-                .arg(credit->text()).arg(credit->width()).toStdString());
-          }
+          require(list->height() - close->geometry().bottom() <= 10, "no empty credit row below close");
           const auto labels = list->findChildren<QLabel*>(QString(), Qt::FindDirectChildrenOnly);
           const auto title = std::find_if(labels.begin(), labels.end(),
                                           [](const QLabel* label){ return label->text() == "OneStep"; });
@@ -11238,6 +11266,7 @@ int main(int argc, char **argv) {
       patchy::ui::StudioActionTest::check_feathered_mask(argc == 3 ? QString::fromLocal8Bit(argv[2]) : QString());
       return 0;
     }
+    if(argc==2 && QByteArray(argv[1])=="--check-panel-footers"){patchy::ui::StudioActionTest::check_panel_footers();return 0;}
     if(argc==2 && QByteArray(argv[1])=="--check-one-step-phrases"){patchy::ui::StudioActionTest::check_one_step_and_phrases();return 0;}
     if(argc==2 && QByteArray(argv[1])=="--check-assistant-themes"){patchy::ui::StudioActionTest::check_assistant_themes();return 0;}
     if (argc == 3 && QByteArray(argv[1]) == "--check-bill-fonts") {

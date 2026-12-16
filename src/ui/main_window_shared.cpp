@@ -1276,7 +1276,7 @@ bool smart_filter_records_available_for_clone(
     const std::vector<SmartFilterEffectsRecord>* transferred_records) {
   // Live type owns its filter recipe on the layer. Only placed instances
   // have a document-wide FEid/FXid cache to validate before cloning.
-  if (source.smart_filter_stack() != nullptr && !layer_is_text(source)) {
+  if (source.smart_filter_stack() != nullptr && layer_is_smart_object(source)) {
     const auto placed_uuid = smart_object_placed_uuid(source);
     const auto* record = transferred_records != nullptr
                              ? transferred_smart_filter_record(*transferred_records, placed_uuid)

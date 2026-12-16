@@ -194,21 +194,13 @@ OneStepPanel::OneStepPanel(QTabWidget* tabs) : QListWidget(tabs), tabs_(tabs), s
   connect(cycle,&QToolButton::clicked,this,[this]{
     set_thumbnail_mode(next_thumbnail_mode(property("thumbnailMode").toInt()),true);
   });
-  set_themed_style(*title_, "color:@text_primary; background:transparent;font-weight:600;");
   close_button_ = new QToolButton(this);
   close_button_->setObjectName("oneStepClose");
   close_button_->setText(QStringLiteral("×"));
   close_button_->setAutoRaise(true);
   close_button_->setFixedSize(28, 26);
   connect(close_button_, &QToolButton::clicked, this, [this]{ if (request_close) request_close(); });
-  credit_=new QLabel(this);
-  credit_->setObjectName("oneStepCredit");
-  credit_->setAlignment(Qt::AlignCenter);
-  credit_->setWordWrap(false);
-  credit_->setTextFormat(Qt::PlainText);
-  set_themed_style(*credit_, "QLabel#oneStepCredit {font-size:6px;font-weight:normal;"
-                             "color:@text_disabled;background:transparent;}");
-  layoutCredit();
+  layoutSidebarControls();
   setViewMode(QListView::ListMode);
   setItemDelegate(new ProjectCard(this));
   setFlow(QListView::TopToBottom);
@@ -305,7 +297,7 @@ void OneStepPanel::set_thumbnail_mode(int mode,bool user) {
   if (mode != kSmallSingleColumn && mode != kLargeTwoColumns) mode = kLargeSingleColumn;
   setProperty("thumbnailMode", mode);
   setProperty("compact", mode == kSmallSingleColumn);
-  layoutCredit();
+  layoutSidebarControls();
   setFlow(mode == kLargeTwoColumns ? QListView::LeftToRight : QListView::TopToBottom);
   setWrapping(mode == kLargeTwoColumns);
   setResizeMode(QListView::Adjust);
@@ -327,12 +319,11 @@ void OneStepPanel::set_thumbnail_mode(int mode,bool user) {
     fade->start();
   }
 }
-void OneStepPanel::layoutCredit() {
-  if (!credit_) return;
+void OneStepPanel::layoutSidebarControls() {
+  if (!close_button_) return;
   const bool zh=LocalizationManager::instance().current_language().startsWith("zh");
-  const auto credit = QObject::tr("Inspired by SmartisanOS");
   const int side = this->width() <= kSmallSidebarWidth ? 4 : 8;
-  constexpr int credit_side = 2, top = 6, bottom = 7, credit_gap = 12;
+  constexpr int top = 6, bottom = 7;
   auto* cycle=findChild<QToolButton*>("oneStepCycleLayout",Qt::FindDirectChildrenOnly);
   if(!cycle)return;
   cycle->move(this->width()-cycle->width()-4,(kHeaderHeight-cycle->height())/2);
@@ -346,14 +337,9 @@ void OneStepPanel::layoutCredit() {
   cycle->setAccessibleName(cycle->toolTip());
   cycle->update();
   const int width=std::max(1,cycle->x()-side-2);
-  const int credit_width = std::max(1, this->width() - 2 * credit_side);
-  credit_->ensurePolished();
-  const int text_height = credit_->fontMetrics().height();
-  credit_->setText(credit_->fontMetrics().elidedText(credit, Qt::ElideRight, credit_width));
-  credit_->setToolTip(credit);
   close_button_->setToolTip(zh ? QStringLiteral("收起侧栏") : QStringLiteral("Close sidebar"));
   close_button_->setAccessibleName(close_button_->toolTip());
-  const int footer = top + close_button_->height() + credit_gap + text_height + bottom;
+  const int footer = top + close_button_->height() + bottom;
   close_button_->move((this->width() - close_button_->width()) / 2,
                       height() - footer + top);
   title_->setGeometry(side, 0, width, kHeaderHeight);
@@ -368,18 +354,23 @@ void OneStepPanel::layoutCredit() {
     while(px>8 && QFontMetrics(title_font).horizontalAdvance(title_->text())>width)
       title_font.setPixelSize(--px);
   }
-  if (title_->font() != title_font) title_->setFont(title_font);
+  // Keep the fitted size when Qt repolishes the label on a theme change.
+  const int px = QFontInfo(title_font).pixelSize();
+  if (title_->property("oneStepTitlePixels").toInt() != px) {
+    title_->setProperty("oneStepTitlePixels", px);
+    set_themed_style(*title_, QStringLiteral("color:@text_primary; background:transparent;"
+                                             "font-weight:600; font-size:%1px;").arg(px));
+  }
   if (viewportMargins().top() != kHeaderHeight || viewportMargins().bottom() != footer)
     setViewportMargins(0, kHeaderHeight, 0, footer);
-  credit_->setGeometry(credit_side, height() - text_height - bottom, credit_width, text_height);
 }
 void OneStepPanel::resizeEvent(QResizeEvent* e) {
   QListWidget::resizeEvent(e);
-  layoutCredit();
+  layoutSidebarControls();
 }
 void OneStepPanel::changeEvent(QEvent* e) {
   QListWidget::changeEvent(e);
-  if(e->type()==QEvent::LanguageChange || e->type()==QEvent::FontChange) layoutCredit();
+  if(e->type()==QEvent::LanguageChange || e->type()==QEvent::FontChange) layoutSidebarControls();
 }
 void OneStepPanel::sync() {
   const auto docs = projects();

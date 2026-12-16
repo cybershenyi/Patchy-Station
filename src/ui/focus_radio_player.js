@@ -2,9 +2,25 @@
   let activeMedia = null;
   const player = () => activeMedia || document.querySelector('audio,video');
   // The embed can play a detached Audio object. Its events never bubble to document.
+  // The embedded player can reset volume on load, seek or track changes.
+  // Retain the current fade level even for detached Audio instances.
+  const levels = new WeakMap();
+  const setLevel = (media, level) => {
+    if (!levels.has(media)) {
+      media.addEventListener('volumechange', () => {
+        const wanted = levels.get(media);
+        if (media === activeMedia && Math.abs(media.volume - wanted) > 0.0001)
+          media.volume = wanted;
+      });
+    }
+    levels.set(media, level);
+    media.volume = level;
+  };
   const nativePlay = HTMLMediaElement.prototype.play;
   HTMLMediaElement.prototype.play = function(...args) {
+    if (activeMedia !== this) window.clearInterval(window.patchyVolumeTimer);
     activeMedia = this;
+    setLevel(this, window.patchyGain);
     return nativePlay.apply(this, args);
   };
   const tracks = () => [...document.querySelectorAll('#song-list [data-action=playByIndex], #list-box [data-action=playByIndex]')]
@@ -21,7 +37,7 @@
     const from = media.volume, start = performance.now();
     window.patchyVolumeTimer = window.setInterval(() => {
       const t = Math.min(1, (performance.now()-start)/duration);
-      media.volume = from + (volume-from)*(.5-.5*Math.cos(Math.PI*t));
+      setLevel(media, from + (volume-from)*(.5-.5*Math.cos(Math.PI*t)));
       if (t === 1) { window.clearInterval(window.patchyVolumeTimer); if (pause) media.pause(); }
     }, 16);
   };
@@ -29,7 +45,8 @@
   document.addEventListener('play', event => {
     if (!(event.target instanceof HTMLMediaElement)) return;
     finishing.delete(event.target);
-    event.target.volume = 0;
+    activeMedia = event.target;
+    setLevel(activeMedia, 0);
     window.patchyFade(window.patchyGain);
   }, true);
   document.addEventListener('timeupdate', event => {
@@ -126,7 +143,11 @@
   window.patchyRadioVolume = value => {
     window.patchyGain = Math.min(1, Math.max(0, value));
     const media = player();
-    if (media && !media.paused && !finishing.has(media)) window.patchyFade(window.patchyGain, false, 100);
+    if (!media || finishing.has(media)) return;
+    // UI tracking must not depend on timers in a hidden WebView.
+    window.clearInterval(window.patchyVolumeTimer);
+    activeMedia = media;
+    setLevel(media, window.patchyGain);
   };
   window.patchyRadioTracks = () => {
     const rows = tracks();

@@ -1,3 +1,5 @@
+#include "core/smart_filter.hpp"
+#include "core/bitmap_filters.hpp"
 // CanvasWidget's rendering implementation, split out of canvas_widget.cpp:
 // paintEvent, the render invalidation and processing-operation plumbing (the
 // document_changed overload family, force_refresh, and the processing overlay),
@@ -886,6 +888,13 @@ void CanvasWidget::document_changed_impl(QRegion document_region, bool includes_
                             (layer_edit_target_ == LayerEditTarget::Content ||
                              (layer_edit_target_ == LayerEditTarget::Mask && !active_mask_is_feathered())) &&
                             document_ != nullptr && document_->active_layer_id().has_value();
+  // A live bitmap effect may move the painted pixels arbitrarily far from
+  // the dab. Keep the history footprint local but refresh the affected layer.
+  if (brush_update && layer_edit_target_ == LayerEditTarget::Content) {
+    const auto* source = std::as_const(*document_).find_layer(*document_->active_layer_id());
+    if (source && source->smart_filter_stack() && source->smart_filter_stack()->enabled &&
+        bitmap_filter_target(*source)) document_region += to_qrect(source->bounds());
+  }
   // The bases describe the state before this dab. They are taken out here and written
   // back only by the patch below, so every path that does not render that patch (a full
   // refresh, a hidden widget, a background preview) leaves none, and the next patch
@@ -1084,6 +1093,17 @@ void CanvasWidget::document_changed_impl(QRegion document_region, bool includes_
   }
   notify_document_changed(reason);
   {
+#ifdef Q_OS_MACOS
+    // Present a continuous frame on Retina. Independently clipped fractional
+    // mask dabs can leave one-device-pixel seams in the backing store. The
+    // expensive document composite above still patches just the dirty region.
+    if (layer_edit_target_ == LayerEditTarget::Mask &&
+        (reason == DocumentChangeReason::BrushStrokePreview ||
+         reason == DocumentChangeReason::BrushStrokeFinished)) {
+      update();
+      return;
+    }
+#endif
     // Zoomed out, the patched display mip changes only the blocks under the
     // region (patch_display_mip_cache); the repaint rect covers the smooth
     // scale's reach into the neighbours. A whole-widget repaint here made

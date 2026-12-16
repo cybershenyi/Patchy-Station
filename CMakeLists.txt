@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.26)
 
 project(
   Patchy
-  VERSION 1.55.93.001
+  VERSION 1.55.93
   DESCRIPTION "A native, PSD-oriented image editor foundation"
   LANGUAGES CXX
 )
@@ -337,7 +337,7 @@ add_library(patchy_render
 )
 # flatten_rgb8 composites large documents in parallel strips (std::async).
 find_package(Threads REQUIRED)
-target_link_libraries(patchy_render PUBLIC patchy_core Threads::Threads PRIVATE patchy_color)
+target_link_libraries(patchy_render PUBLIC patchy_core Threads::Threads PRIVATE patchy_color patchy_filters)
 patchy_configure_target(patchy_render)
 
 # Vendored Little CMS 2.17 core (MIT), used to convert CMYK PSDs through their embedded

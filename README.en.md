@@ -2,11 +2,15 @@
 
 <img src="packaging/branding/patchy-pro.png" alt="Patchy Super" width="112" align="right">
 
-[中文](README.md) · [Downloads](https://github.com/cybershenyi/Patchy-Super/releases) · [1.54.92 release notes](docs/releases/studio-v1.54.92-en.md)
+[中文](README.md) · [Downloads](https://github.com/cybershenyi/Patchy-Super/releases) · [1.55.93 release notes](docs/releases/studio-v1.55.93-en.md)
 
 **Patchy Super is an open-source PSD editor for macOS and Windows. I maintain it independently as a fork of Seth A. Robinson’s Patchy.**
 
-I've made **dozens of improvements** to the original. Some fix things that used to drive me up the wall. Others are there for the sheer pleasure of using them. A lot of the work is in the details, but a few features earned names of their own, like Poker Dealer, Big Bang, and OneStep. (Yep, a lot of the inspiration came from SmartisanOS.)
+The Mac build requires Apple silicon and macOS 12 or later. Local AI segmentation requires macOS 14 or later.
+
+**Smart Filters on pixel layers** let you paint directly on an 8-bit RGB layer while the effects update. Toggle individual filters, edit their settings and reopen the PSD in Patchy Super to continue editing.
+
+I've made **dozens of improvements** to the original. Some fix things that used to drive me up the wall. Others are there for the sheer pleasure of using them. Many changes are small details. OneStep, Big Bang, Poker Dealer, and Pin draw inspiration from Smartisan Technology’s SmartisanOS.
 
 - 📐 **Auto layout** — Select layers, groups or smart objects and press **Shift+A** to create a row or column. Drag to reorder, use the arrow keys or change the layer order. For a responsive button, select a point text label and its rounded rectangle together. Change “Save” to “Save to device” and watch the button grow as you type, keeping its padding.
 - 🃏 **Poker Dealer** — Bring your own API keys, make one selection, and write one prompt. Deal it to several AI models at once and compare their images side by side. Zoom in on a favorite, then use Deep Blend to work it back into the original, or open it as a new document.

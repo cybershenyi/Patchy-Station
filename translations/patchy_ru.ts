@@ -17416,10 +17416,6 @@ Download only artwork you have permission to use. Continuing downloads, validate
         <translation>Каждый кадр рисуется вместе с предыдущими кадрами, поэтому последний кадр показывает их все. Слои сохраняют свой порядок в стеке.</translation>
     </message>
     <message>
-        <source>Inspired by SmartisanOS</source>
-        <translation>По мотивам SmartisanOS</translation>
-    </message>
-    <message>
         <source>Restore original file name</source>
         <translation>Восстановить исходное имя файла</translation>
     </message>
@@ -41911,10 +41907,6 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
     <message>
         <source>Softly fades about 8–50% of the result from the outside inward. 0% turns it off.</source>
         <translation>Плавно ослабляет примерно 8–50% результата от краёв к центру. При 0% эффект отключён.</translation>
-    </message>
-    <message>
-        <source>Inspired by SmartisanOS</source>
-        <translation>По мотивам SmartisanOS</translation>
     </message>
     <message>
         <source>✓ Returned · %1 s</source>

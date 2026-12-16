@@ -85,6 +85,27 @@ void check_native_online_music() {
   auto* button = window.findChild<QToolButton*>("studioRadioPlayback");
   if (!button || !button->menu()) throw std::runtime_error("online music entry");
   auto* menu = button->menu();
+  const auto removeSource = [&](QAction* action) {
+    auto* source = qobject_cast<QWidgetAction*>(action);
+    auto* entry = source ? qobject_cast<QPushButton*>(source->defaultWidget()) : nullptr;
+    if (!entry) throw std::runtime_error("missing playlist button");
+    entry->customContextMenuRequested(QPoint(1,1));
+    auto* context = qobject_cast<QMenu*>(QApplication::activePopupWidget());
+    auto* remove = context ? context->findChild<QAction*>("removeRadioSource") : nullptr;
+    if (!remove) throw std::runtime_error("missing remove playlist action");
+    remove->trigger();
+    context->close();
+    QMetaObject::invokeMethod(menu,"aboutToShow");
+  };
+  for (auto* action : menu->actions()) if (action->text()=="Custom") { removeSource(action); break; }
+  if (app_settings().value("focus/radioBookmarks").toMap().contains(otherPlaylist))
+    throw std::runtime_error("bookmark not removed");
+  removeSource(menu->actions().front());
+  auto* restore = menu->findChild<QAction*>("restoreRadioSources");
+  if (!restore || menu->actions().front()->text().contains("MapleStory"))
+    throw std::runtime_error("built-in playlist not hidden");
+  restore->trigger();
+  QMetaObject::invokeMethod(menu,"aboutToShow");
   const auto sources = menu->actions();
   if (sources.isEmpty() || !sources.front()->text().contains("MapleStory"))
     throw std::runtime_error("public online music source");
@@ -142,6 +163,20 @@ void check_native_online_music() {
   if (!menu->isVisible() || !tracks || !tracks->isVisible() || tracks->window()==menu ||
       tracks->window()->height()>window.height()/2 || (tracks->count()!=3 || tracks->viewport()->height()<3*tracks->sizeHintForRow(0)))
     throw std::runtime_error("anchored track list and persistent root menu");
+  if (!tracks->item(0)->text().startsWith("▶ 1. ") || !tracks->item(0)->font().bold() || !tracks->item(2)->text().startsWith("3. "))
+    throw std::runtime_error("track numbers missing");
+  [web evaluateJavaScript:@"let rows=document.querySelectorAll('#song-list button'); rows[0].className=''; rows[1].className='z-sel'" completionHandler:nil];
+  wait(1200);
+  if (tracks->currentRow()!=1 || !tracks->item(1)->text().startsWith("▶ 2. ") || tracks->item(0)->font().bold())
+    throw std::runtime_error("now-playing highlight did not follow track change");
+  if (const auto out=qEnvironmentVariable("PATCHY_TEST_CAPTURE_DIR"); !out.isEmpty()) {
+    for (auto mode : {ColorSchemePreference::Light, ColorSchemePreference::Dark}) {
+      ThemeManager::instance().set_preference(mode, false);
+      QApplication::processEvents();
+      tracks->grab().save(out + (mode==ColorSchemePreference::Dark ? "/tracks-dark.png" : "/tracks-light.png"));
+    }
+  }
+  [web evaluateJavaScript:@"rows[1].className=''; rows[0].className='z-sel'" completionHandler:nil];
   tracks->window()->close();
   wait(100);
   const int ambience = app_settings().value("focus/trackVolumes/0", 90).toInt();
@@ -171,6 +206,17 @@ void check_native_online_music() {
   }
   if (current.duration != 20 || !current.seekable || !current.playing || progress->maximum() != 20)
     throw std::runtime_error("native playback exposes duration and a seekable range");
+  for (int percent : {0, 58, 100, 38}) {
+    volume->setValue(percent);
+    [web evaluateJavaScript:@"document.querySelector('audio').volume=.77" completionHandler:nil];
+    wait(160);
+    auto actual = std::make_shared<double>(-1);
+    [web evaluateJavaScript:@"document.querySelector('audio').volume" completionHandler:^(id value, NSError*) {
+      if ([value isKindOfClass:NSNumber.class]) *actual = [value doubleValue];
+    }];
+    wait(120);
+    if (std::abs(*actual - percent/100.) > .001) throw std::runtime_error("player volume mismatch");
+  }
   progress->setValue(11);
   wait(350);
   current = read();

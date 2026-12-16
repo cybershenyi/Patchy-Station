@@ -659,11 +659,6 @@ public:
       section(global ? QT_TRANSLATE_NOOP("QObject", "Global phrases") : QT_TRANSLATE_NOOP("QObject", "Document phrases"), shelf, global ? "global" : "document");
     }
     layout->addStretch();
-    credit = new QLabel(QObject::tr("Inspired by SmartisanOS"));
-    credit->setWordWrap(false);
-    credit->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
-    set_themed_style(*credit, "QLabel{font-size:8px;color:@text_disabled;background:transparent;}");
-    layout->addWidget(credit);
     scroll->setWidget(panel);
     setWidget(scroll);
     bind(nullptr, {});
@@ -718,11 +713,10 @@ public:
   }
   void changeEvent(QEvent* event) override {
     QDockWidget::changeEvent(event);
-    if (event->type() != QEvent::LanguageChange || !credit) return;
+    if (event->type() != QEvent::LanguageChange || !all) return;
     show_result();
     setWindowTitle(QObject::tr("Big Bang"));
     toggleViewAction()->setToolTip(windowTitle());
-    credit->setText(QObject::tr("Inspired by SmartisanOS"));
     all->setText(QObject::tr("Copy all"));
     for (auto* header : findChildren<QToolButton*>()) {
       const auto source = header->property("sourceTitle").toByteArray();
@@ -777,7 +771,6 @@ public:
   QPointer<QWidget> rendered_owner;
   QStringList rendered_lines;
   std::function<void(QWidget*)> retry_scan;
-  QLabel* credit{};
   QPointer<QWidget> current;
   QString document_title;
   CopyStatus* status{};

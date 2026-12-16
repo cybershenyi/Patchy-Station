@@ -159,3 +159,7 @@ Writes use `QSaveFile`; memory state changes only after the atomic commit. Loadi
 Keep separate coverage for: wrapper output per built-in ID; defaults and explicit parameters; the exact catalog (IDs, categories, parameters, scaling, bounds); bad parameters, IDs and schemas, recipe order; Clouds colors and canvas filling; progress and cancel; menu, action and hotkey contracts; selection, growth, Cancel, one-step Undo/Redo; the autos; the contact sheet.
 
 Never re-pin an output canary as part of a structural refactor. Capture the contact-sheet SHA-256 from a full pre-refactor suite run of the same tree, then show the refactored path reproduces the old focused outputs and that SHA. Never compare against a SHA from an older commit: the sheet changes whenever filters are added.
+
+## Patchy Super bitmap Smart Filters
+
+The Filter menu routes mapped effects on ordinary RGB8 and RGBA8 pixel layers to the editable stack. The brush writes source pixels. The compositor evaluates enabled entries within the bitmap extent before layer styles and masking. The PSD stores the source and PTF1 recipe separately (flag bit 4 indicates bitmap ownership). Other readers can display the source without these effects. Use a flattened export for delivery. The existing 64 MP editable mask limit applies.
