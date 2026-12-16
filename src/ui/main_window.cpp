@@ -762,18 +762,6 @@ qint64 text_editor_preview_clock_ms() {
   return clock.elapsed();
 }
 
-// A NEW session still showing the "Type" placeholder nobody has typed over or restyled. Esc
-// drops such a session even when Esc commits text: there is nothing of the user's to keep
-// (GitHub issue 415).
-bool text_editor_shows_untouched_placeholder(const QTextEdit& editor, const QString& placeholder) {
-  return editor.property(kTextEditorProvisionalLayerProperty).isValid() &&
-         !editor.property(kTextEditorChangedProperty).toBool() && editor.toPlainText() == placeholder;
-}
-
-
-
-
-
 bool mark_text_editor_finished(QTextEdit* editor) {
   if (editor == nullptr || editor->property(kTextEditorFinishedProperty).toBool()) {
     return false;
@@ -7518,27 +7506,38 @@ bool MainWindow::eventFilter(QObject* watched, QEvent* event) {
     }
   }
 
+  if (!shutting_down_ && canvas_ && current_tool_ == CanvasTool::Text &&
+      (event->type() == QEvent::ApplicationDeactivate ||
+       (event->type() == QEvent::ApplicationStateChange &&
+        QApplication::applicationState() != Qt::ApplicationActive) ||
+       (event->type() == QEvent::WindowDeactivate && watched == canvas_->window() &&
+        !QApplication::activePopupWidget() && !canvas_color_picker_active(*canvas_))) &&
+      !canvas_->findChild<QTextEdit*>(QStringLiteral("inlineTextEditor"))) {
+    setProperty("patchy.guardNextTypePress", true);
+  }
   if (type_activation_press_ && watched == type_activation_press_ &&
       (event->type() == QEvent::MouseButtonRelease || event->type() == QEvent::TabletRelease)) {
     type_activation_press_.clear();
     event->accept();
     return true;
   }
-  if ((event->type() == QEvent::MouseButtonPress || event->type() == QEvent::TabletPress) && !shutting_down_) {
+  if ((event->type() == QEvent::MouseButtonPress || event->type() == QEvent::TabletPress ||
+       event->type() == QEvent::MouseButtonDblClick) && !shutting_down_) {
     type_activation_press_.clear();
-    // A press on a non-active canvas activates its document (clicking the
-    // visible tab page while a float holds the active document). The FocusIn
-    // path cannot cover it: the canvas may already hold keyboard focus, so
-    // mousePressEvent's setFocus is a no-op there. The processing-wait guard
-    // mirrors mousePressEvent's own early return.
     if (auto* canvas = qobject_cast<CanvasWidget*>(watched);
-        canvas != nullptr && canvas != canvas_ && !canvas->processing_render_wait_active() &&
-        session_for_canvas(canvas) != nullptr) {
-      if (canvas_color_picker_active(*canvas)) return false;
-      const bool activate_only = current_tool_ == CanvasTool::Text &&
-          static_cast<QSinglePointEvent*>(event)->button() == Qt::LeftButton;
-      activate_document_canvas(canvas);
-      if (activate_only) {
+        canvas && !canvas->processing_render_wait_active() && session_for_canvas(canvas)) {
+      const bool switching = canvas != canvas_;
+      if (switching && canvas_color_picker_active(*canvas)) return false;
+      const bool protect = current_tool_ == CanvasTool::Text &&
+          (switching || property("patchy.guardNextTypePress").toBool()) &&
+          static_cast<QSinglePointEvent*>(event)->button() == Qt::LeftButton &&
+          !canvas_color_picker_active(*canvas) && !canvas->has_transient_read_interaction();
+      if (switching) activate_document_canvas(canvas);
+      if (protect) {
+        // The same click can both activate a tiled document and arm the
+        // tab-switch guard. Consume it once, including its matching release.
+        setProperty("patchy.guardNextTypePress", false);
+        swallow_next_canvas_left_press_ = false;
         type_activation_press_ = canvas;
         event->accept();
         return true;
@@ -7563,9 +7562,7 @@ bool MainWindow::eventFilter(QObject* watched, QEvent* event) {
       editor->setProperty(kTextEditorPreviewNowProperty, key_event->isAutoRepeat());
       if (key_event->key() == Qt::Key_Escape) {
         // Preferences > Tools "Use Esc to commit text" (GitHub issue 173); off, Esc cancels.
-        // An untouched placeholder is dropped either way (issue 415).
-        if (escape_commits_text_ && !editor->property(kTextEditorTypeMaskProperty).toBool() &&
-            !text_editor_shows_untouched_placeholder(*editor, tr("Type"))) {
+        if (escape_commits_text_ && !editor->property(kTextEditorTypeMaskProperty).toBool()) {
           commit_text_editor(editor,
                              QPoint(editor->property("patchy.documentTextX").toInt(),
                                     editor->property("patchy.documentTextY").toInt()),
@@ -9156,6 +9153,9 @@ void MainWindow::add_text_at(QPoint document_point, QRect requested_text_box, bo
     finish_active_text_editor();
   }
 
+  // An explicit edit (for example, from the Layers panel) supersedes
+  // the one-shot guard. Do not swallow a later click to place the caret.
+  if (show_editor) setProperty("patchy.guardNextTypePress", false);
   const QPoint requested_document_point = document_point;
   // The press's own point, between whole pixels, when the canvas delivered this request from a
   // press: a re-edit's caret resolves from it, as an in-session click resolves from the pointer.
@@ -9599,7 +9599,7 @@ void MainWindow::add_text_at(QPoint document_point, QRect requested_text_box, bo
     // and no modified flag here: commit removes it again before taking the single "Type"
     // snapshot and recreates the committed layer under the same id, while cancel and an empty
     // commit remove it outright, leaving history exactly as before the click.
-    TextToolSettings placeholder_settings{tr("Type"),
+    TextToolSettings placeholder_settings{QString(),
                                           QString(),
                                           family,
                                           document_text_size,
@@ -9615,7 +9615,7 @@ void MainWindow::add_text_at(QPoint document_point, QRect requested_text_box, bo
       placeholder_settings.path = path_text->path;
       placeholder_settings.path_range = path_text->range;
     }
-    Layer provisional(document().allocate_layer_id(), placeholder_settings.text.toStdString(),
+    Layer provisional(document().allocate_layer_id(), plain_utf8(tr("Type")),
                       make_solid_pixels(1, 1, QColor(0, 0, 0, 0), area_text || path_text
                           ? with_bit_depth(PixelFormat::rgba8(), document().color_state().bit_depth)
                           : PixelFormat::rgba8()));
@@ -9765,7 +9765,7 @@ void MainWindow::add_text_at(QPoint document_point, QRect requested_text_box, bo
     auto document_font =
         render_text_font_for_display_family(family, std::max(1, document_text_size), text_bold, text_italic,
                                             text_anti_alias);
-    editor->setPlainText(initial_text.isEmpty() && !((area_text || path_text) && editing_layer) ? tr("Type") : initial_text);
+    editor->setPlainText(initial_text);
     apply_patchy_text_runs_to_document(*editor->document(), initial_rich_text_runs, document_font, text_color,
                                        canvas_->zoom(), text_anti_alias);
     if (!initial_paragraph_runs.trimmed().isEmpty()) {
@@ -9790,7 +9790,7 @@ void MainWindow::add_text_at(QPoint document_point, QRect requested_text_box, bo
     }
     apply_text_smoothing_to_document(*editor->document(), text_anti_alias);
   } else {
-    editor->setPlainText(initial_text.isEmpty() && !((area_text || path_text) && editing_layer) ? tr("Type") : initial_text);
+    editor->setPlainText(initial_text);
     QTextCursor cursor(editor->document());
     cursor.select(QTextCursor::Document);
     auto format = text_editor_typing_format(editor_font, text_color);
@@ -10023,8 +10023,7 @@ void MainWindow::add_text_at(QPoint document_point, QRect requested_text_box, bo
             if (*committed || editor == nullptr) {
               return;
             }
-            if (escape_commits_text_ && !editor->property(kTextEditorTypeMaskProperty).toBool() &&
-                !text_editor_shows_untouched_placeholder(*editor, tr("Type"))) {
+            if (escape_commits_text_ && !editor->property(kTextEditorTypeMaskProperty).toBool()) {
               commit();
               return;
             }
@@ -13521,10 +13520,14 @@ void MainWindow::request_warp_text_dialog() {
   }
   // The dialog operates on the committed layer, so an open inline edit commits first. Photoshop
   // keeps the type in edit mode across Warp Text, so a live session reopens afterwards with its
-  // selection: a still-selected "Type" placeholder stays replaceable (GitHub issue 175).
+  // selection. An empty new session has no layer to warp yet.
   std::optional<std::pair<int, int>> resume_selection;
   if (const auto* live = canvas_->findChild<QTextEdit*>(QStringLiteral("inlineTextEditor"));
       live != nullptr && !live->property(kTextEditorFinishedProperty).toBool() && live->isVisible()) {
+    if (live->property(kTextEditorProvisionalLayerProperty).isValid() && live->toPlainText().trimmed().isEmpty()) {
+      return_keyboard_to_text_editor();
+      return;
+    }
     resume_selection = std::pair{live->textCursor().anchor(), live->textCursor().position()};
   }
   commit_active_text_editor();
@@ -17911,8 +17914,9 @@ void MainWindow::return_keyboard_after_text_panel_edits(QWidget& panel) {
       }
     });
   }
-  for (auto* check : panel.findChildren<QCheckBox*>()) {
-    connect(check, &QCheckBox::clicked, this, [this](bool) { return_keyboard_to_text_editor(); });
+  for (auto* button : panel.findChildren<QAbstractButton*>()) {
+    if (button->isCheckable() && (qobject_cast<QCheckBox*>(button) || qobject_cast<QPushButton*>(button)))
+      connect(button, &QAbstractButton::clicked, this, [this] { return_keyboard_to_text_editor(); });
   }
   for (auto* combo : panel.findChildren<QComboBox*>()) {
     connect(combo, QOverload<int>::of(&QComboBox::activated), this, [this](int) { return_keyboard_to_text_editor(); });

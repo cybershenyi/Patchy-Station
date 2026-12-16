@@ -9,6 +9,7 @@
 #include "test_scratch_remove.hpp"
 #include "ui/edit_conversions.hpp"
 #include "ui/canvas_widget.hpp"
+#include "ui/zoomable_image_preview.hpp"
 #include "ui/companion_apps.hpp"
 #include "ui/main_window.hpp"
 #include "ui/model_portraits.hpp"
@@ -46,6 +47,7 @@
 #include <QLineEdit>
 #include <QPainter>
 #include <QPlainTextEdit>
+#include "ui/localization.hpp"
 #include <QPushButton>
 #include <QScopeGuard>
 #include <QListWidget>
@@ -1731,6 +1733,96 @@ void ui_ai_first_submission_timestamp() {
   CHECK(queued.msecsTo(client.submitted_at()) >= 1900);
 }
 
+void ui_canvas_compare_and_pin_clipboard() {
+  using namespace patchy::ui;
+  MainWindow window;
+  show_window(window);
+  patchy::Document doc(640,480,patchy::PixelFormat::rgba8());
+  doc.add_pixel_layer("Original", solid_pixels(640,480,patchy::PixelFormat::rgba8(),Qt::red));
+  window.add_document_session(std::move(doc), QStringLiteral("Compare"));
+  QApplication::processEvents();
+  auto* canvas = MainWindowTestAccess::canvas(window);
+  auto* compare = canvas->findChild<QPushButton*>("canvasCompareLaunch");
+  auto* ai = canvas->findChild<QPushButton*>("canvasAssistantLaunch");
+  CHECK(compare && ai && compare->isVisible() && compare->geometry().right() < ai->x());
+  if (!compare || !ai) return;
+  auto& document = MainWindowTestAccess::document(window);
+  document.add_pixel_layer("Edit", solid_pixels(640,480,patchy::PixelFormat::rgba8(),Qt::blue));
+  const auto zoom = canvas->zoom();
+  compare->click();
+  QApplication::processEvents();
+  auto* view = canvas->findChild<QDialog*>("canvasComparison");
+  CHECK(view && view->isVisible());
+  if (!view) return;
+  auto* left = dynamic_cast<ZoomableImagePreview*>(view->findChild<QWidget*>("compareBefore"));
+  auto* right = dynamic_cast<ZoomableImagePreview*>(view->findChild<QWidget*>("compareAfter"));
+  CHECK(left && right);
+  if (!left || !right) return;
+  CHECK(left->image().pixelColor(5,5) == QColor(Qt::red));
+  CHECK(right->image().pixelColor(5,5) == QColor(Qt::blue));
+  left->zoom_to(4.0, QPointF(120,100));
+  CHECK(right->zoom() == 4.0 && left->view_state().pan == right->view_state().pan);
+  right->set_view_state({false, 3.0, QPointF(65,47)});
+  CHECK(left->zoom() == 3.0 && left->view_state().pan == QPointF(65,47));
+  const QPoint anchor(60, 70);
+  QWheelEvent wheel(anchor, left->mapToGlobal(anchor), {}, QPoint(0,120),
+                    Qt::NoButton, Qt::NoModifier, Qt::NoScrollPhase, false);
+  QApplication::sendEvent(left, &wheel);
+  CHECK(left->zoom() > 3.0 && left->zoom() == right->zoom());
+  const auto pan = left->view_state().pan;
+  const auto destination = anchor + QPoint(15, 22);
+  QTest::mousePress(right, Qt::LeftButton, Qt::NoModifier, anchor);
+  QMouseEvent drag(QEvent::MouseMove, destination, right->mapToGlobal(destination),
+                   Qt::NoButton, Qt::LeftButton, Qt::NoModifier);
+  QApplication::sendEvent(right, &drag);
+  QTest::mouseRelease(right, Qt::LeftButton, Qt::NoModifier, destination);
+  CHECK(left->view_state().pan == pan + QPointF(15,22));
+  CHECK(left->view_state().pan == right->view_state().pan);
+  auto& theme = ThemeManager::instance();
+  const auto previous = theme.preference();
+  const auto restore = qScopeGuard([&] { theme.set_preference(previous, false); });
+  for (const auto scheme : {ColorSchemePreference::Light, ColorSchemePreference::Dark}) {
+    theme.set_preference(scheme, false);
+    QApplication::processEvents();
+    const std::string key = scheme == ColorSchemePreference::Light ? "compare_light" : "compare_dark";
+    save_widget_artifact(key, *view);
+    save_widget_artifact(key + "_button", *compare);
+    compare->setAttribute(Qt::WA_UnderMouse, true);
+    save_widget_artifact(key + "_hover", *compare);
+    compare->setDown(true);
+    save_widget_artifact(key + "_pressed", *compare);
+    compare->setDown(false);
+    compare->setAttribute(Qt::WA_UnderMouse, false);
+    compare->setEnabled(false);
+    save_widget_artifact(key + "_disabled", *compare);
+    compare->setEnabled(true);
+  }
+  QTest::keyClick(view, Qt::Key_Escape);
+  CHECK(!view->isVisible() && canvas->zoom() == zoom && document.layers().size() == 2);
+
+  auto* pin = window.findChild<QToolButton*>("studioPinReference");
+  CHECK(pin);
+  if (!pin) return;
+  auto* menu = pin->findChild<QMenu*>("pinReferenceMenu");
+  auto* paste = pin->findChild<QAction*>("pinPasteReference");
+  CHECK(menu && paste);
+  if (!menu || !paste) return;
+  QApplication::clipboard()->setText(QStringLiteral("text only"));
+  pin->customContextMenuRequested(QPoint(4,4));
+  CHECK(!paste->isEnabled());
+  menu->hide();
+  QImage image(120,90,QImage::Format_ARGB32);
+  image.fill(Qt::green);
+  QApplication::clipboard()->setImage(image);
+  pin->customContextMenuRequested(QPoint(4,4));
+  CHECK(paste->isEnabled());
+  menu->hide();
+  paste->trigger();
+  auto* pinned = window.findChild<QWidget*>("studioPinnedReference");
+  CHECK(pinned && pinned->isVisible() && document.layers().size() == 2);
+  if (pinned) pinned->close();
+}
+
 void ui_ai_expansion_and_remembered_key() {
   SettingsGroupRestorer settings(QStringLiteral("imageServices"));
   patchy::ui::app_settings().setValue("imageServices/provider", 0);
@@ -1786,6 +1878,10 @@ void ui_ai_expansion_and_remembered_key() {
     CHECK(canvas->selected_document_rect() == QRect(1,4,30,20));
   }
   dock.show_operation(patchy::ui::OpenAiImagesDialog::EditTab);
+  auto& language = patchy::ui::LocalizationManager::instance();
+  const auto previousLanguage = language.current_language();
+  const auto restoreLanguage = qScopeGuard([&] { language.set_language(previousLanguage, false); });
+  language.set_language(QStringLiteral("zh_CN"), false);
   dock.open_dealer();
   auto* board = dock.findChild<QDialog*>("studioDealer");
   CHECK(board && !board->isModal());
@@ -1809,6 +1905,50 @@ void ui_ai_expansion_and_remembered_key() {
   accounts->close();
   CHECK(!accounts->isVisible());
   CHECK(board->isVisible() && large->isChecked());
+  auto* refresh = board->findChild<QToolButton*>("dealerRefreshSelection");
+  auto* prompt = board->findChild<QPlainTextEdit*>("dealerPrompt");
+  CHECK(refresh && prompt);
+  if (!refresh || !prompt) return;
+  prompt->setPlainText(QStringLiteral("Keep this prompt"));
+  const auto oldSession = board->property("dealerSession").toLongLong();
+  patchy::Document other(200,100,patchy::PixelFormat::rgba8());
+  other.add_pixel_layer("Other", solid_pixels(200,100,patchy::PixelFormat::rgba8(),Qt::blue));
+  window.add_document_session(std::move(other),QStringLiteral("Refresh"));
+  refresh->click();
+  CHECK(oldSession != board->property("dealerSession").toLongLong());
+  CHECK(board->property("dealerSession").toLongLong() == window.openai_target_session_id());
+  CHECK(preview->pixmap().toImage().pixelColor(5,5) == QColor(Qt::blue));
+  const auto fullPreview = preview->pixmap().size();
+  auto* nextCanvas = patchy::ui::MainWindowTestAccess::canvas(window);
+  nextCanvas->set_selection_from_coverage({150,70,30,20},mask);
+  refresh->click();
+  CHECK(preview->pixmap().size() != fullPreview);
+  CHECK(refresh->isVisible() && refresh->width() >= refresh->fontMetrics().horizontalAdvance(refresh->text()));
+  auto& theme = patchy::ui::ThemeManager::instance();
+  const auto previousTheme = theme.preference();
+  const auto restoreTheme = qScopeGuard([&] { theme.set_preference(previousTheme, false); });
+  for (const auto scheme : {patchy::ui::ColorSchemePreference::Light, patchy::ui::ColorSchemePreference::Dark}) {
+    theme.set_preference(scheme, false);
+    QApplication::processEvents();
+    const std::string name = scheme == patchy::ui::ColorSchemePreference::Light ? "dealer_refresh_light" : "dealer_refresh_dark";
+    auto* sample = refresh->parentWidget();
+    CHECK(sample->rect().contains(refresh->geometry()));
+    auto* title = sample->findChild<QLabel*>("dealerSelectionTitle");
+    CHECK(title && title->width() >= title->sizeHint().width());
+    save_widget_artifact(name, *sample);
+    refresh->setAttribute(Qt::WA_UnderMouse, true);
+    save_widget_artifact(name + "_hover", *sample);
+    refresh->setDown(true);
+    save_widget_artifact(name + "_pressed", *sample);
+    refresh->setDown(false);
+    refresh->setAttribute(Qt::WA_UnderMouse, false);
+    refresh->setEnabled(false);
+    save_widget_artifact(name + "_disabled", *sample);
+    refresh->setEnabled(true);
+  }
+  CHECK(!preview->pixmap().isNull());
+  CHECK(prompt->toPlainText() == QStringLiteral("Keep this prompt") && large->isChecked());
+
 
 }
 
@@ -2506,6 +2646,7 @@ std::vector<patchy::test::TestCase> openai_images_tests() {
       {"ui_dealer_preview_close_keeps_docked_board_open", ui_dealer_preview_close_keeps_docked_board_open},
       {"ui_dealer_paste_routes_into_open_board_references", ui_dealer_paste_routes_into_open_board_references},
       {"ui_ai_first_submission_timestamp", ui_ai_first_submission_timestamp},
+      {"ui_canvas_compare_and_pin_clipboard", ui_canvas_compare_and_pin_clipboard},
       {"ui_ai_expansion_and_remembered_key", ui_ai_expansion_and_remembered_key},
       {"ui_panel_sliders_follow_every_builtin_theme", ui_panel_sliders_follow_every_builtin_theme},
       {"ui_openai_images_dialog_adds_generated_layers", ui_openai_images_dialog_adds_generated_layers},

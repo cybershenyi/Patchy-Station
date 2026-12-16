@@ -1298,6 +1298,76 @@ void ui_layer_smart_filter_alt_drag_copies_entry_and_parameters() {
   CHECK(!stack(text_id));
 }
 
+void ui_cross_document_text_disclosure() {
+  using Access = patchy::ui::MainWindowTestAccess;
+  using patchy::test::ui::scripting_support::run_script;
+  patchy::ui::MainWindow window;
+  show_window(window);
+  CHECK(run_script(window, QStringLiteral(R"JS(
+    var d=app.activeDocument;
+    d.addTextLayer('Plain',{size:30,x:10,y:60});
+    var t=d.addTextLayer('Filtered',{size:30,x:10,y:120});
+    t.addSmartFilter('patchy.filters.gaussian_blur',{radius:2});
+  )JS")));
+  auto* source = Access::canvas(window);
+  auto& doc = Access::document(window);
+  const auto source_id = Access::session_id_for_canvas(window, source);
+  auto* list = window.findChild<QListWidget*>(QStringLiteral("layerList"));
+  CHECK(list);
+  for (const auto& name : {QStringLiteral("Plain"), QStringLiteral("Filtered")}) {
+    const bool filtered = name == QStringLiteral("Filtered");
+    const auto id = select_named_layer(window, name);
+    patchy::LayerDropShadow shadow;
+    shadow.enabled = true;
+    doc.find_layer(id)->layer_style().drop_shadows.push_back(shadow);
+    Access::refresh_layer_ui(window);
+    QApplication::processEvents();
+    select_named_layer(window, name);
+    auto row = [&](const QString& label) { return list->itemWidget(require_layer_item(*list, label)); };
+    auto toggle = [&](const QString& control) {
+      auto* button = row(name)->findChild<QToolButton*>(control);
+      CHECK(button);
+      button->click();
+      QApplication::processEvents();
+    };
+    const auto fx = QStringLiteral("layerFxFoldButton");
+    const auto filters = QStringLiteral("layerSmartFiltersDisclosureButton");
+    if (row(name)->findChild<QToolButton*>(fx)->arrowType() == Qt::DownArrow) toggle(fx);
+    if (filtered && row(name)->findChild<QToolButton*>(filters)->isChecked()) toggle(filters);
+    require_action(window, "editCopyAction")->trigger();
+    for (bool paste : {false, true}) {
+      if (paste) {
+        // The clipboard must remember copy time, even after the source is folded.
+        toggle(fx);
+        if (filtered) toggle(filters);
+      }
+      patchy::Document target(200, 200, patchy::PixelFormat::rgba8());
+      target.add_pixel_layer("Base", solid_pixels(200, 200, patchy::PixelFormat::rgba8(), Qt::white));
+      window.add_document_session(std::move(target), QStringLiteral("Destination"));
+      QApplication::processEvents();
+      const auto target_id = Access::session_id_for_canvas(window, Access::canvas(window));
+      if (paste) Access::paste_clipboard(window);
+      else CHECK(Access::duplicate_layers_to_session(window, source_id, {id}, target_id));
+      QApplication::processEvents();
+      const auto& dest = Access::document(window);
+      CHECK(dest.active_layer_id().has_value());
+      const auto* copy = dest.find_layer(*dest.active_layer_id());
+      CHECK(copy && patchy::layer_is_text(*copy));
+      CHECK(!copy->metadata().contains("patchy.clipboard.disclosure"));
+      auto* result = row(QString::fromStdString(copy->name()));
+      CHECK(result && result->findChild<QToolButton*>(fx));
+      CHECK(result->findChild<QToolButton*>(fx)->arrowType() == Qt::UpArrow);
+      CHECK(result->findChild<QWidget*>(QStringLiteral("layerEffectEntryRow")));
+      if (filtered) {
+        CHECK(result->findChild<QToolButton*>(filters));
+        CHECK(!result->findChild<QToolButton*>(filters)->isChecked());
+      }
+      Access::activate_canvas(window, source);
+      QApplication::processEvents();
+    }
+  }
+}
+
 void ui_filtered_text_duplicate_layer_and_parent_group() {
   using patchy::ui::MainWindowTestAccess;
   using patchy::test::ui::scripting_support::run_script;
@@ -2966,6 +3036,7 @@ std::vector<patchy::test::TestCase> layer_effect_rows_tests() {
        ui_layer_smart_filter_plain_drag_reorders_execution_without_selecting},
       {"ui_layer_effect_plain_drag_reorders_only_same_kind_and_layer",
        ui_layer_effect_plain_drag_reorders_only_same_kind_and_layer},
+      {"ui_cross_document_text_disclosure", ui_cross_document_text_disclosure},
       {"ui_filtered_text_duplicate_layer_and_parent_group", ui_filtered_text_duplicate_layer_and_parent_group},
       {"ui_layer_smart_filter_alt_drag_copies_entry_and_parameters",
        ui_layer_smart_filter_alt_drag_copies_entry_and_parameters},

@@ -195,6 +195,8 @@ void ui_text_tool_creates_visible_text_layer() {
   CHECK(!editor->styleSheet().contains(QStringLiteral("font-size:")));
   const auto expected_editor_text_size =
       std::max(8, static_cast<int>(std::round(editor->property("patchy.documentTextSize").toInt() * canvas->zoom())));
+  CHECK(editor->toPlainText().isEmpty());
+  QTest::keyClicks(editor, QStringLiteral("A"));
   editor->selectAll();
   send_key(*editor, Qt::Key_Backspace);
   QApplication::processEvents();
@@ -644,7 +646,7 @@ void ui_text_tool_click_creates_provisional_layer() {
   CHECK(!undo_action->isEnabled());
 
   // Clicking with the Type tool shows the new layer immediately (Photoshop behavior): the row
-  // appears named after the placeholder and selected, before anything is typed or committed.
+  // is selected, but the canvas contains no placeholder text.
   require_action_by_text(window, QStringLiteral("Type"))->trigger();
   const QPoint text_document_point(80, 80);
   const auto text_widget_point = canvas->widget_position_for_document_point(text_document_point);
@@ -653,6 +655,7 @@ void ui_text_tool_click_creates_provisional_layer() {
   QApplication::processEvents();
   auto* editor = canvas->findChild<QTextEdit*>(QStringLiteral("inlineTextEditor"));
   CHECK(editor != nullptr);
+  CHECK(editor->toPlainText().isEmpty());
   CHECK(layer_list->count() == layer_count_before + 1);
   CHECK(layer_list->item(0)->text() == QStringLiteral("Type"));
   CHECK(layer_list->currentRow() == 0);
@@ -2072,12 +2075,8 @@ QString active_layer_text(patchy::ui::MainWindow& window) {
   return found == layer->metadata().end() ? QString() : QString::fromStdString(found->second);
 }
 
-// GitHub issue 175: an options-bar change while a new session's "Type" placeholder is selected
-// styles what will be typed and leaves the placeholder selected with the keyboard in the editor,
-// so the first keystroke replaces it, as in Photoshop. The color and alignment buttons used to
-// take focus and the combos kept it, so the next key went to the control (or a tool shortcut)
-// and "Type" ended up as the layer's text. Keys go to whatever QApplication::focusWidget() is,
-// the way a real keyboard routes them.
+// Changing options before typing must keep the empty editor focused and
+// apply the chosen style to the first keystroke.
 void ui_text_placeholder_survives_options_bar_changes() {
   register_test_fonts(TestFontRole::UiDefault);
   patchy::ui::MainWindow window;
@@ -2100,10 +2099,9 @@ void ui_text_placeholder_survives_options_bar_changes() {
     return;
   }
   const auto live_editor = [&] { return canvas->findChild<QTextEdit*>(QStringLiteral("inlineTextEditor")); };
-  const auto placeholder_selected = [](const QTextEdit& editor) {
+  const auto empty_editor = [](const QTextEdit& editor) {
     const auto cursor = editor.textCursor();
-    return editor.toPlainText() == QStringLiteral("Type") && cursor.selectionStart() == 0 &&
-           cursor.selectionEnd() == 4;
+    return editor.toPlainText().isEmpty() && !cursor.hasSelection() && cursor.position() == 0;
   };
   const auto type_into_focus = [](const QString& text) {
     if (auto* focus = QApplication::focusWidget(); focus != nullptr) {
@@ -2117,7 +2115,7 @@ void ui_text_placeholder_survives_options_bar_changes() {
   };
 
   // Color: the button keeps the keyboard in the editor; closing the panel hands it back with the
-  // placeholder still selected, and the replacement text takes the new color.
+  // editor still empty, and the replacement text takes the new color.
   // A failing CHECK while an editor is alive aborts the suite during unwind, so each session
   // records into locals and asserts after it ends.
   {
@@ -2131,7 +2129,7 @@ void ui_text_placeholder_survives_options_bar_changes() {
     QString typed;
     QColor typed_color;
     if (opened) {
-      starts_selected = placeholder_selected(*editor);
+      starts_selected = empty_editor(*editor);
       click_widget_like_a_user(*text_color, text_color->rect().center());
       focus_kept_on_click = QApplication::focusWidget() != text_color;
       process_events_for(50);
@@ -2153,7 +2151,7 @@ void ui_text_placeholder_survives_options_bar_changes() {
       window.activateWindow();
       process_events_for(100);
       focus_back = QApplication::focusWidget() == editor;
-      still_selected = placeholder_selected(*editor);
+      still_selected = empty_editor(*editor);
       type_into_focus(QStringLiteral("Hello"));
       process_events_for(150);
       // Issue 175 before/after picture: "Hello" in the new color, not a committed "Type".
@@ -2181,7 +2179,7 @@ void ui_text_placeholder_survives_options_bar_changes() {
   }
 
   // Alignment button, Bold button, size typed + Enter, and a font picker pick: after each,
-  // the keyboard is back in the editor with the placeholder selected.
+  // the keyboard is back in the editor with the editor still empty.
   {
     auto* editor = open_point_text_session(window, *canvas, QPoint(40, 200));
     const bool opened = editor != nullptr;
@@ -2193,13 +2191,13 @@ void ui_text_placeholder_survives_options_bar_changes() {
     if (opened) {
       click_widget_like_a_user(*align_center, align_center->rect().center());
       QApplication::processEvents();
-      align_kept = QApplication::focusWidget() == editor && placeholder_selected(*editor);
+      align_kept = QApplication::focusWidget() == editor && empty_editor(*editor);
 
       size->setFocus(Qt::MouseFocusReason);
       size->setValue(size->value() + 6.0);
       send_key(*size, Qt::Key_Return);
       process_events_for(20);
-      size_back = QApplication::focusWidget() == editor && placeholder_selected(*editor);
+      size_back = QApplication::focusWidget() == editor && empty_editor(*editor);
 
       // The real popup: Return in its search box picks the current row.
       font_picker->showPopup();
@@ -2213,7 +2211,7 @@ void ui_text_placeholder_survives_options_bar_changes() {
       }
       process_events_for(20);
       font_back = QApplication::focusWidget() == editor;
-      still_selected = placeholder_selected(*editor);
+      still_selected = empty_editor(*editor);
       type_into_focus(QStringLiteral("Ok"));
       const bool still_open = live_editor() == editor;
       typed = still_open ? editor->toPlainText() : active_layer_text(window);
@@ -2231,9 +2229,11 @@ void ui_text_placeholder_survives_options_bar_changes() {
     CHECK(active_layer_text(window) == QStringLiteral("Ok"));
   }
 
-  // Committing an untouched placeholder keeps it as the text, as before (Photoshop commits its
-  // placeholder too).
+  // Formatting alone must not create a text layer on Enter.
   {
+    const auto& doc = patchy::ui::MainWindowTestAccess::document(window);
+    const auto count = doc.layers().size();
+    const auto active = doc.active_layer_id();
     auto* editor = open_point_text_session(window, *canvas, QPoint(40, 340));
     const bool opened = editor != nullptr;
     if (opened) {
@@ -2243,13 +2243,14 @@ void ui_text_placeholder_survives_options_bar_changes() {
     }
     CHECK(opened);
     CHECK(live_editor() == nullptr);
-    CHECK(active_layer_text(window) == QStringLiteral("Type"));
+    CHECK(doc.layers().size() == count);
+    CHECK(doc.active_layer_id() == active);
   }
 }
 
 // GitHub issue 175, the rest of the Type bar: the Vertical toggle, the size field's slider popup,
 // the Character and Paragraph panels (Enter in a field, a checkbox, a combo pick) and Warp Text
-// all leave the "Type" placeholder selected with the keyboard in the editor. Warp commits the
+// all keep the editor empty with the keyboard in the editor. Warp commits the
 // session for its dialog and reopens it with the same selection, as Photoshop stays in edit mode.
 void ui_text_placeholder_survives_panels_and_warp() {
   register_test_fonts(TestFontRole::UiDefault);
@@ -2289,8 +2290,7 @@ void ui_text_placeholder_survives_panels_and_warp() {
       return false;
     }
     const auto cursor = editor->textCursor();
-    return editor->toPlainText() == QStringLiteral("Type") && cursor.selectionStart() == 0 &&
-           cursor.selectionEnd() == 4;
+    return editor->toPlainText().isEmpty() && !cursor.hasSelection() && cursor.position() == 0;
   };
   const auto top_level = [](const QString& name) -> QWidget* {
     for (auto* widget : QApplication::topLevelWidgets()) {
@@ -2323,7 +2323,7 @@ void ui_text_placeholder_survives_panels_and_warp() {
     vertical->click();
     QApplication::processEvents();
     vertical->click();
-    process_events_for(20);
+    QTest::qWait(20);
     vertical_ok = ready();
 
     size->setFocus(Qt::MouseFocusReason);  // the chevron press focuses the field first
@@ -2336,7 +2336,7 @@ void ui_text_placeholder_survives_panels_and_warp() {
       }
       popup->close();
     }
-    process_events_for(30);
+    QTest::qWait(30);
     size_popup_ok = ready();
 
     QTimer::singleShot(0, [&] {
@@ -2354,20 +2354,20 @@ void ui_text_placeholder_survives_panels_and_warp() {
         tracking->setText(QStringLiteral("4%"));
         tracking->setModified(true);
         send_key(*tracking, Qt::Key_Return);
-        process_events_for(20);
+        QTest::qWait(20);
         character_spin_ok = ready();
       }
       if (auto* faux_italic = dialog->findChild<QAbstractButton*>(QStringLiteral("textCharacterFauxItalic"));
           faux_italic != nullptr) {
         faux_italic->setFocus(Qt::MouseFocusReason);
         faux_italic->click();
-        process_events_for(20);
+        QTest::qWait(20);
         character_check_ok = ready();
       }
       dialog->close();
     });
     character->click();
-    process_events_for(20);
+    QTest::qWait(20);
 
     QTimer::singleShot(0, [&] {
       auto* dialog = window.findChild<QWidget*>(QStringLiteral("textParagraphDialog"));
@@ -2383,7 +2383,7 @@ void ui_text_placeholder_survives_panels_and_warp() {
         before->setFocus(Qt::MouseFocusReason);
         before->setValue(2.0);
         send_key(*before, Qt::Key_Return);
-        process_events_for(20);
+        QTest::qWait(20);
         paragraph_spin_ok = ready();
       }
       if (auto* align = dialog->findChild<QComboBox*>(QStringLiteral("textParagraphAlignCombo")); align != nullptr) {
@@ -2391,14 +2391,19 @@ void ui_text_placeholder_survives_panels_and_warp() {
         const auto index = (align->currentIndex() + 1) % std::max(1, align->count());
         align->setCurrentIndex(index);
         emit align->activated(index);
-        process_events_for(20);
+        QTest::qWait(20);
         paragraph_combo_ok = ready();
       }
       dialog->close();
     });
     paragraph->click();
-    process_events_for(20);
+    QTest::qWait(20);
 
+    // Warp acts on committed text. Supply real input and select it for replacement.
+    if (auto* live = live_editor()) {
+      QTest::keyClicks(live, QStringLiteral("Draft"));
+      live->selectAll();
+    }
     QTimer::singleShot(0, [&] {
       auto* dialog = find_top_level_dialog(QStringLiteral("warpTextDialog"));
       if (dialog == nullptr) {
@@ -2415,8 +2420,9 @@ void ui_text_placeholder_survives_panels_and_warp() {
       dialog->accept();
     });
     warp->trigger();
-    process_events_for(150);
-    warp_ok = ready();
+    QTest::qWait(150);
+    warp_ok = live_editor() && QApplication::focusWidget() == live_editor() &&
+              live_editor()->textCursor().selectedText() == QStringLiteral("Draft");
 
     if (auto* focus = QApplication::focusWidget(); focus != nullptr) {
       QTest::keyClicks(focus, QStringLiteral("Ok"));
@@ -2425,7 +2431,7 @@ void ui_text_placeholder_survives_panels_and_warp() {
     if (auto* reopened = live_editor(); reopened != nullptr) {
       typed = reopened->toPlainText();
       send_key(*reopened, Qt::Key_Enter, Qt::KeypadModifier);
-      process_events_for(150);
+      QTest::qWait(150);
     }
     committed = active_layer_text(window);
     auto& document = patchy::ui::MainWindowTestAccess::document(window);
@@ -2437,7 +2443,7 @@ void ui_text_placeholder_survives_panels_and_warp() {
   }
   if (auto* leftover = live_editor(); leftover != nullptr) {
     send_key(*leftover, Qt::Key_Escape);
-    process_events_for(50);
+    QTest::qWait(50);
   }
   CHECK(opened);
   CHECK(vertical_ok);

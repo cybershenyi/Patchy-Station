@@ -40,6 +40,51 @@
 #include "ui/theme_manager.hpp"
 #include "ui/theme_palette.hpp"
 
+namespace patchy::ui {
+// AppKit re-evaluates the non-key document's cursor after Qt has
+// processed the picker activation and again at the end of layout.
+void sync_native_picker_cursor(const QCursor* cursor) {
+  if (QGuiApplication::platformName() != QStringLiteral("cocoa")) return;
+  static NSCursor* dropper = nil;
+  static CFRunLoopObserverRef observer = nullptr;
+  if (!cursor && observer) {
+    CFRunLoopObserverInvalidate(observer);
+    CFRelease(observer);
+    observer = nullptr;
+  }
+  if (!cursor) {
+    if (dropper && NSCursor.currentCursor == dropper) [NSCursor.arrowCursor set];
+    return;
+  }
+  if (!NSApp.active) return;
+  if (!dropper) {
+    const auto pixels = cursor->pixmap();
+    CGImageRef bitmap = pixels.toImage().toCGImage();
+    if (!bitmap) return;
+    const auto size = pixels.deviceIndependentSize();
+    NSImage* image = [[NSImage alloc] initWithCGImage:bitmap size:NSMakeSize(size.width(), size.height())];
+    CGImageRelease(bitmap);
+    const auto tip = cursor->hotSpot();
+    dropper = [[NSCursor alloc] initWithImage:image hotSpot:NSMakePoint(tip.x(), tip.y())];
+    [image release];
+  }
+  if (!observer) {
+    // Run after AppKit's display-cycle observers. Do not wake the loop
+    // or touch the cursor if another operation has taken the override.
+    observer = CFRunLoopObserverCreateWithHandler(nullptr, kCFRunLoopBeforeWaiting | kCFRunLoopExit,
+        true, LONG_MAX, ^(CFRunLoopObserverRef, CFRunLoopActivity) {
+          if (!NSApp.active || NSCursor.currentCursor == dropper || QApplication::activePopupWidget()) return;
+          const auto* top = QApplication::overrideCursor();
+          if (top && top->shape() == Qt::BitmapCursor &&
+              top->hotSpot() == QPoint(dropper.hotSpot.x, dropper.hotSpot.y))
+            [dropper set];
+        });
+    CFRunLoopAddObserver(CFRunLoopGetMain(), observer, kCFRunLoopCommonModes);
+  }
+  if (NSCursor.currentCursor != dropper) [dropper set];
+}
+}  // namespace patchy::ui
+
 // A separate, click-through view lets Core Animation move a single uploaded image
 // while Qt is encoding the final export. It never replaces the editor's backing layer.
 @interface PatchyLiftView : NSView

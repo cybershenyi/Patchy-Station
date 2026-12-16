@@ -13,6 +13,7 @@
 #include "ui/apng_reader.hpp"
 #include "formats/jxl_document_io.hpp"
 #include "formats/webp_animation_io.hpp"
+#include "ui/image_save_option_keys.hpp"
 #include "ui/image_save_options_dialog.hpp"
 #include "ui/web_export.hpp"
 #include "ui/zoomable_image_preview.hpp"
@@ -170,12 +171,42 @@ QString artifact_dir() {
   return dir;
 }
 
+void ui_web_export_remembers_metadata() {
+  WebExportSettingsGuard guard;
+  const auto global = QStringLiteral("studio/defaultExportMetadata");
+  SettingsValueRestorer restore(global);
+  patchy::ui::app_settings().setValue(global, QStringLiteral("basic"));
+  const auto run = [](int width, const QString& expected, const QString& choice, bool accept) {
+    auto doc = std::make_shared<patchy::Document>(width, 32, patchy::PixelFormat::rgba8());
+    doc->add_pixel_layer("Photo", solid_pixels(width, 32, patchy::PixelFormat::rgba8(), Qt::white));
+    QTimer::singleShot(0, guarded([&] {
+      auto* dialog = find_top_level_dialog(QStringLiteral("webExportDialog"));
+      CHECK(dialog);
+      if (!dialog) return;
+      auto* combo = dialog->findChild<QComboBox*>(QStringLiteral("webExportMetadataCombo"));
+      CHECK(combo && combo->currentData().toString() == expected);
+      if (combo) combo->setCurrentIndex(combo->findData(choice));
+      if (accept) dialog->accept();
+      else dialog->reject();
+    }));
+    const auto result = patchy::ui::request_web_export(nullptr, doc);
+    CHECK(result.has_value() == accept);
+    if (result) CHECK(patchy::ui::metadata_policy_key(result->settings.metadata) == choice);
+  };
+  run(64, "basic", "all", true);
+  run(72, "all", "none", false);
+  run(80, "all", "copyright", true);
+  run(88, "copyright", "none", true);
+  run(96, "none", "all", false);
+  CHECK(patchy::ui::app_settings().value(global).toString() == QStringLiteral("basic"));
+}
+
 void ui_web_export_defaults_and_options() {
   WebExportSettingsGuard guard;
   const auto loaded = patchy::ui::load_web_export_settings();
-  // First use: JPEG at quality 80, progressive and optimized, no metadata, no thumbnail.
+  // First use: JPEG at quality 100, progressive and optimized, no metadata, no thumbnail.
   CHECK(loaded.format == WebExportFormat::Jpeg);
-  CHECK(loaded.jpeg_quality == 80);
+  CHECK(loaded.jpeg_quality == 100);
   CHECK(loaded.jpeg_progressive);
   CHECK(loaded.jpeg_optimize);
   CHECK(loaded.metadata == patchy::metadata::MetadataPolicy::None);
@@ -187,7 +218,7 @@ void ui_web_export_defaults_and_options() {
   settings.width = 200;
   settings.height = 100;
   const auto jpeg = patchy::ui::web_export_image_options(settings, WebExportFormat::Jpeg, size);
-  CHECK(jpeg.jpeg_quality == 80);
+  CHECK(jpeg.jpeg_quality == 100);
   CHECK(jpeg.jpeg_progressive && jpeg.jpeg_optimize);
   CHECK(!jpeg.jpeg_exif_thumbnail);
   CHECK(jpeg.metadata_policy == patchy::metadata::MetadataPolicy::None);
@@ -1600,7 +1631,7 @@ void ui_web_export_dialog_previews_and_saves() {
       return;
     }
     CHECK(list->currentItem() != nullptr && list->currentItem()->text(0) == QStringLiteral("JPEG"));
-    CHECK(quality->value() == 80);
+    CHECK(quality->value() == 100);
     CHECK(!thumbnail->isChecked() && thumbnail->isEnabled());
     CHECK(!original->isVisible());
     // Every fast row gets its real size; AVIF and JPEG XL wait until their row is selected.
@@ -1618,12 +1649,12 @@ void ui_web_export_dialog_previews_and_saves() {
     CHECK(wait_until(all_sized));
     CHECK(preview->property("webExportShowsCurrent").toBool());
     CHECK(info->text().contains(QStringLiteral("%1 x %2").arg(photo_size.width()).arg(photo_size.height())));
-    const auto size_at_80 = jpeg_row->text(2);
+    const auto size_at_default = jpeg_row->text(2);
 
     // A lower quality re-encodes after the debounce and changes the size.
     quality->setValue(40);
     CHECK(wait_until([&] { return preview->property("webExportShowsCurrent").toBool() &&
-                                  jpeg_row->text(2) != size_at_80; }));
+                                  jpeg_row->text(2) != size_at_default; }));
     // The split view at 100% over the car, for the card.
     preview->zoom_to(1.0, QPointF(preview->width() * 0.55, preview->height() * 0.8));
     QApplication::processEvents();
@@ -2585,6 +2616,7 @@ std::vector<patchy::test::TestCase> web_export_tests() {
       {"ui_web_export_layers_as_animated_open_export_for_web", ui_web_export_layers_as_animated_open_export_for_web},
       {"ui_web_export_wheel_over_unfocused_control_scrolls_the_settings",
        ui_web_export_wheel_over_unfocused_control_scrolls_the_settings},
+      {"ui_web_export_remembers_metadata", ui_web_export_remembers_metadata},
       {"ui_web_export_metadata_choices_and_thumbnail_with_none", ui_web_export_metadata_choices_and_thumbnail_with_none},
       {"ui_web_export_dialog_previews_and_saves", ui_web_export_dialog_previews_and_saves},
       {"ui_web_export_format_order_quality_steps_and_presets", ui_web_export_format_order_quality_steps_and_presets},

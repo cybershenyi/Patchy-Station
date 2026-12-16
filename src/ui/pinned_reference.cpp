@@ -5,6 +5,9 @@
 #include "ui/theme_palette.hpp"
 #include "ui/localization.hpp"
 #include <QApplication>
+#include <QClipboard>
+#include <QMenu>
+#include "ui/image_reference_drop.hpp"
 #include <QDockWidget>
 #include <QToolBar>
 #include <QLabel>
@@ -379,6 +382,26 @@ PinReferenceButton::PinReferenceButton(QWidget* parent):QToolButton(parent) {
     const QPoint pos=QCursor::pos();
     if (!rect().contains(mapFromGlobal(pos)) && !target_->rect().contains(target_->mapFromGlobal(pos))) target_->hide();
   });
+  auto* menu = new QMenu(this);
+  menu->setObjectName("pinReferenceMenu");
+  auto* paste = menu->addAction(QString());
+  paste->setObjectName("pinPasteReference");
+  connect(menu, &QMenu::aboutToShow, this, [this, paste] {
+    target_->hide();
+    paste->setText(LocalizationManager::instance().current_language().startsWith("zh")
+        ? QStringLiteral("粘贴参考图") : QStringLiteral("Paste reference image"));
+    paste->setEnabled(mime_offers_reference(QApplication::clipboard()->mimeData()));
+  });
+  connect(paste, &QAction::triggered, this, [this] {
+    if (!pinMime(QApplication::clipboard()->mimeData()))
+      QToolTip::showText(mapToGlobal(rect().center()), QObject::tr("Could not read image"), this);
+  });
+  for (auto* area : {static_cast<QWidget*>(this), static_cast<QWidget*>(target_)}) {
+    area->setContextMenuPolicy(Qt::CustomContextMenu);
+    connect(area, &QWidget::customContextMenuRequested, menu, [area, menu](QPoint point) {
+      menu->popup(area->mapToGlobal(point));
+    });
+  }
   connect(this,&QToolButton::clicked,this,[this]{
     target_->hide();
     const auto paths=QFileDialog::getOpenFileNames(this,QObject::tr("Pin reference image"),
@@ -491,16 +514,20 @@ void PinReferenceButton::dragEnterEvent(QDragEnterEvent* e) {
 }
 void PinReferenceButton::dropEvent(QDropEvent* e) {
   target_->hide();
+  if (pinMime(e->mimeData())) { e->setDropAction(Qt::CopyAction); e->accept(); }
+}
+bool PinReferenceButton::pinMime(const QMimeData* mime) {
+  if (!mime) return false;
   bool added=false;
-  for(const auto& url:e->mimeData()->urls()) {
+  for(const auto& url:mime->urls()) {
     if(!url.isLocalFile())continue;
     auto image=read_image(url.toLocalFile());
     if(!image.isNull()){pin(std::move(image),QFileInfo(url.toLocalFile()).fileName());added=true;}
   }
-  if(!added && e->mimeData()->hasImage()){
-    const auto image=qvariant_cast<QImage>(e->mimeData()->imageData());
+  if(!added && mime->hasImage()){
+    const auto image=qvariant_cast<QImage>(mime->imageData());
     if(!image.isNull()){pin(image,QObject::tr("Reference image"));added=true;}
   }
-  if(added){e->setDropAction(Qt::CopyAction);e->accept();}
+  return added;
 }
 } // namespace patchy::ui

@@ -2243,6 +2243,7 @@ void MainWindow::build_tool_palette(ActionBuildContext& ctx) {
       }
     }
     const bool tool_changed = current_tool_ != selected;
+    if (tool_changed) setProperty("patchy.guardNextTypePress", false);
     current_tool_ = selected;
     if (canvas_ != nullptr) {
       canvas_->set_tool(selected);

@@ -469,8 +469,9 @@ WebExportSettings load_web_export_settings() {
   settings.animation_keep_earlier_frames =
       stored.value(QStringLiteral("saveOptions/animationKeepEarlierFrames"), false).toBool();
   settings.fill_transparent = stored.value(QLatin1String(kFillTransparentKey), false).toBool();
+  // Manual exports remember their last confirmed policy independently of quick export.
   settings.metadata = metadata_policy_from_key(stored.value(QLatin1String(kMetadataKey)).toString())
-                          .value_or(metadata::MetadataPolicy::None);
+                          .value_or(default_export_metadata_policy());
   settings.thumbnail = stored.value(QLatin1String(kThumbnailKey), false).toBool();
   settings.resample = stored.value(QLatin1String(kResampleKey)).toString() == QStringLiteral("pixelArt")
                           ? WebExportResample::PixelArt
@@ -1874,7 +1875,6 @@ std::optional<WebExportDialogResult> request_web_export(QWidget* parent, std::sh
   settings.proof = manualProof.isEmpty() ? ProofWatermarks::instance().current()
                                          : ProofWatermark::from_json(QJsonDocument::fromJson(manualProof).object());
   auto proof = settings.proof;
-  settings.metadata = default_export_metadata_policy();
   settings.width = document_size.width();
   settings.height = document_size.height();
   settings.pixel_scale = 1;
@@ -2344,7 +2344,12 @@ std::optional<WebExportDialogResult> request_web_export(QWidget* parent, std::sh
   fit_combo_popup_to_entries(*metadata_combo);
   auto* metadata_row = new QHBoxLayout;
   metadata_row->addWidget(metadata_combo, 1);
-  metadata_row->addWidget(export_metadata_default_button(*metadata_combo));
+  auto* metadata_default = export_metadata_default_button(*metadata_combo);
+  metadata_row->addWidget(metadata_default);
+  QObject::connect(metadata_default, &QPushButton::clicked, &dialog, [metadata_combo] {
+    // Save as Default is explicit even if the rest of the dialog is cancelled.
+    app_settings().setValue(QLatin1String(kMetadataKey), metadata_combo->currentData());
+  });
   metadata_form->addRow(QObject::tr("Metadata:"), metadata_row);
   const bool metadataZh = LocalizationManager::instance().current_language().startsWith("zh");
   auto* editMetadata = new QPushButton(metadataZh ? "修改元数据…" : "Edit metadata…", metadata_group);

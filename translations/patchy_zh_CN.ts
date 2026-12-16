@@ -29321,7 +29321,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Folder %1</source>
-        <translation>文件夹 %1</translation>
+        <translation>组 %1</translation>
     </message>
     <message>
         <source>New folder</source>

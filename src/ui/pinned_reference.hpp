@@ -1,4 +1,5 @@
 #pragma once
+class QMimeData;
 #include <QColor>
 #include <QEvent>
 #include <QIcon>
@@ -52,6 +53,7 @@ private:
   QLabel* target_{};
   QTimer* dismiss_{};
   void show_target();
+  bool pinMime(const QMimeData* mime);
   void pin(QImage,QString);
 };
 } // namespace patchy::ui

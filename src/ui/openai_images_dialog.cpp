@@ -5371,8 +5371,7 @@ void OpenAiImagesDialog::dispatch_models() {
   auto* source = new ClickLabel;
   source->setAlignment(Qt::AlignCenter);
   auto selection = std::make_shared<QRegion>(window_->openai_selection_snapshot().selection);
-  const auto canvasSize = window_->openai_canvas_size();
-  const QRect canvasRect(QPoint(), canvasSize);
+  const auto boardSession = [board] { return board->property("dealerSession").toLongLong(); };
   auto frame = std::make_shared<QImage>(window_->dealer_canvas_frame());
   if (frame->isNull()) *frame = window_->openai_reference_from_visible_image(nullptr);
   // The same crop at full canvas resolution, for the click-to-zoom view: the panel preview
@@ -5385,7 +5384,20 @@ void OpenAiImagesDialog::dispatch_models() {
   auto* sample = new QVBoxLayout(sampleFrame);
   sample->setContentsMargins(9, 8, 9, 8);
   sample->setSpacing(5);
-  sample->addWidget(new QLabel(tr("Current selection")));
+  auto* selectionHeader = new QHBoxLayout;
+  selectionHeader->setContentsMargins(0, 0, 0, 0);
+  selectionHeader->setSpacing(3);
+  auto* selectionTitle = new QLabel(tr("Current selection"), sampleFrame);
+  selectionTitle->setObjectName("dealerSelectionTitle");
+  selectionHeader->addWidget(selectionTitle, 1);
+  auto* refreshSelection = new QToolButton(sampleFrame);
+  refreshSelection->setObjectName("dealerRefreshSelection");
+  refreshSelection->setText(panel_text("Refresh", "刷新选区"));
+  refreshSelection->setToolTip(panel_text("Refresh selection from the active document", "重新读取当前文档的画面和选区，保留提示词"));
+  refreshSelection->setProperty("dealerLock", true);
+  refreshSelection->setCursor(Qt::PointingHandCursor);
+  selectionHeader->addWidget(refreshSelection, 0, Qt::AlignRight);
+  sample->addLayout(selectionHeader);
   sampleFrame->setFixedWidth(sourceWidth);
   source->setFixedSize(sourceWidth - 18, 128);
   source->setObjectName("dealerRangePreview");
@@ -5495,6 +5507,7 @@ void OpenAiImagesDialog::dispatch_models() {
   connect(sharpen,&QCheckBox::toggled,smart,syncSmart);
   syncSmart();
   const auto editArea = [=] {
+    const auto canvasRect = frame->rect();
     const auto originalBounds = selection->boundingRect();
     if (originalBounds.isEmpty() || operation == CreateTab) return canvasRect;
     const auto grow = openai::selection_expansion_pixels(originalBounds.size(), expand->checkedId());
@@ -6057,6 +6070,8 @@ void OpenAiImagesDialog::dispatch_models() {
     selectionPath.addRegion(*selection);
     selectionPath = selectionPath.simplified();
     expandControls->setVisible(operation != CreateTab && !selection->isEmpty());
+    const auto canvasRect = frame->rect();
+    const auto canvasSize = canvasRect.size();
     const auto edit = editArea();
     growHint->setText(expansion_label_text(originalBounds.size(), expand->checkedId()));
     const auto reference = operation == CreateTab ? edit : openai::surrounding_region(edit, canvasSize, scope->checkedId()-1);
@@ -6130,13 +6145,36 @@ void OpenAiImagesDialog::dispatch_models() {
   connect(&ThemeManager::instance(), &ThemeManager::color_scheme_changed, source, refreshPreview);
   connect(scope,&QButtonGroup::idToggled,source,[refreshPreview](int,bool checked){if(checked)refreshPreview();});
   connect(expand,&QButtonGroup::idToggled,source,[refreshPreview](int,bool checked){if(checked)refreshPreview();});
+  // The board outlives document switches. Rebind only after obtaining a usable frame.
+  connect(refreshSelection, &QToolButton::clicked, board, [=, this] {
+    if (busy()) return;
+    const auto session = window_->openai_target_session_id();
+    if (session < 0) {
+      QMessageBox::information(board, board->windowTitle(), tr("Open a document first."));
+      return;
+    }
+    auto nextFrame = window_->dealer_canvas_frame();
+    QString error;
+    if (nextFrame.isNull()) nextFrame = window_->openai_reference_from_visible_image(&error);
+    if (nextFrame.isNull()) {
+      QMessageBox::warning(board, board->windowTitle(), error.isEmpty()
+          ? panel_text("Unable to read the current image.", "无法读取当前画面。") : error);
+      return;
+    }
+    *selection = window_->openai_selection_snapshot().selection;
+    *frame = std::move(nextFrame);
+    board->setProperty("dealerSession", qlonglong(session));
+    refreshPreview();
+  });
   auto* selectionTimer = new QTimer(board);
   connect(selectionTimer, &QTimer::timeout, board, [=,this] {
-    if (!board->isVisible() || operation == CreateTab || window_->openai_target_session_id() != sourceSession) return;
+    if (!board->isVisible() || operation == CreateTab || window_->openai_target_session_id() != boardSession()) return;
     auto next = window_->openai_selection_snapshot().selection;
     if (next == *selection) return;
+    auto nextFrame = window_->dealer_canvas_frame();
+    if (nextFrame.isNull()) return;  // Retry after the canvas finishes repainting.
     *selection = std::move(next);
-    *frame = window_->dealer_canvas_frame();
+    *frame = std::move(nextFrame);
     refreshPreview();
   });
   selectionTimer->start(100);
@@ -6346,16 +6384,19 @@ void OpenAiImagesDialog::dispatch_models() {
 
   const int frameWidth = layout->contentsMargins().left() + layout->contentsMargins().right() +
       scroll->style()->pixelMetric(QStyle::PM_ScrollBarExtent);
+  const int minSourceWidth = std::max(sourceWidth, selectionHeader->sizeHint().width() +
+      sample->contentsMargins().left() + sample->contentsMargins().right() + 2 * sampleFrame->frameWidth());
   scroll->widthChanged = [=](int viewportWidth) {
-    const int width = std::clamp(viewportWidth - columns() * (defaultCardWidth + cardGap), 110, 360);
+    const int width = std::clamp(viewportWidth - columns() * (defaultCardWidth + cardGap),
+                                 minSourceWidth, std::max(360, minSourceWidth));
     if (sampleFrame->width() == width) return;
     sampleFrame->setFixedWidth(width);
     source->setFixedSize(width - 18, std::clamp((width - 18) * 4 / 5, 88, 200));
     QTimer::singleShot(0, board, refreshPreview);
   };
   const auto fitWidth = [=] {
-    board->setMinimumWidth(110 + columns() * (defaultCardWidth + cardGap) + frameWidth);
-    board->resize(std::min(availableWidth, sourceWidth + columns() * (defaultCardWidth + cardGap) + frameWidth), board->height());
+    board->setMinimumWidth(std::min(availableWidth, minSourceWidth + columns() * (defaultCardWidth + cardGap) + frameWidth));
+    board->resize(std::min(availableWidth, minSourceWidth + columns() * (defaultCardWidth + cardGap) + frameWidth), board->height());
   };
   fitWidth();
   buttons->button(QDialogButtonBox::Ok)->setText(tr("Deal"));
@@ -6371,7 +6412,13 @@ void OpenAiImagesDialog::dispatch_models() {
   connect(buttons,&QDialogButtonBox::rejected,board,[board,rememberPosition] { rememberPosition(); board->hide(); });
   const auto deal = [=,this](QWidget* only){
     if (busy()) return;
-    if (sourceSession!=window_->openai_target_session_id() || operation!=mode_tabs_->currentIndex()) {
+    if (boardSession() != window_->openai_target_session_id()) {
+      QMessageBox::information(board, board->windowTitle(), panel_text(
+          "The active document changed. Refresh the selection before dealing.",
+          "当前文档已切换，请先点击「刷新选区」再发牌。"));
+      return;
+    }
+    if (operation!=mode_tabs_->currentIndex()) {
       board->close();
       return;
     }

@@ -1,7 +1,14 @@
+#include "ui/dialog_utils.hpp"
 #include "ui/color_panel.hpp"
 #include "ui/tool_cursors.hpp"
 #include <patchy_version.hpp>
 #include <QAbstractButton>
+#include <QPushButton>
+#ifdef Q_OS_MACOS
+#include <objc/message.h>
+#include <CoreGraphics/CGGeometry.h>
+#include <QScopeGuard>
+#endif
 
 #include "ui/canvas_widget.hpp"
 #include "core/layer_metadata.hpp"
@@ -734,14 +741,62 @@ void ui_tile_picker_keeps_target_and_type_activation() {
   QDialog dialog(&window);
   dialog.setProperty("pickerCanvas", QVariant::fromValue(static_cast<QObject*>(target)));
   patchy::ui::PatchyColorPicker picker(Qt::blue, &dialog);
+#ifdef Q_OS_MACOS
+  const bool cocoa = QApplication::platformName() == QStringLiteral("cocoa");
+  const auto before = QCursor::pos();
+  auto restore = qScopeGuard([&] { if (cocoa) patchy::ui::move_pointer_to_global_position(before); });
+  QPushButton swatch(&window);
+  if (cocoa) {
+    swatch.setGeometry(10, 60, 70, 38);
+    swatch.show();
+    swatch.raise();
+    window.raise();
+    window.activateWindow();
+    dialog.move(window.mapToGlobal(QPoint(window.width() / 2, 10)));
+    QTest::qWait(150);
+  }
+#endif
   QColor applied = Qt::blue;
   QObject::connect(&dialog, &QDialog::accepted, [&] { applied = picker.currentColor(); });
   for (int attempt = 0; attempt < 2; ++attempt) {
     picker.setCurrentColor(Qt::blue);
+#ifdef Q_OS_MACOS
+    if (cocoa) {
+      patchy::ui::move_pointer_to_global_position(swatch.mapToGlobal(swatch.rect().center()));
+      QTest::qWait(80);
+    }
+#endif
     dialog.show();
     QApplication::processEvents();
     CHECK(patchy::ui::canvas_color_picker_active(*source));
     CHECK(source->cursor().shape() == patchy::ui::eyedropper_cursor().shape());
+#ifdef Q_OS_MACOS
+    if (cocoa) {
+      // Inspect AppKit independently of Qt. Simulate a native cursor reset
+      // during the key-window transition, without clicking either canvas.
+      QTest::qWait(120);
+      CHECK(QApplication::widgetAt(QCursor::pos()) == &swatch);
+      auto cursor = [](const char* name) {
+        return reinterpret_cast<id (*)(Class, SEL)>(objc_msgSend)(objc_getClass("NSCursor"), sel_registerName(name));
+      };
+      auto hasDropper = [&] {
+        const auto tip = reinterpret_cast<CGPoint (*)(id, SEL)>(objc_msgSend)(
+            cursor("currentCursor"), sel_registerName("hotSpot"));
+        const auto expected = patchy::ui::eyedropper_cursor().hotSpot();
+        return tip.x == expected.x() && tip.y == expected.y();
+      };
+      CHECK(hasDropper());
+      patchy::ui::move_pointer_to_global_position(source->mapToGlobal(source->rect().center()));
+      QTest::qWait(120);
+      CHECK(QApplication::widgetAt(QCursor::pos()) == source);
+      CHECK(hasDropper());
+      reinterpret_cast<void (*)(id, SEL)>(objc_msgSend)(cursor("arrowCursor"), sel_registerName("set"));
+      CHECK(!hasDropper());
+      QTest::qWait(140);
+      CHECK(hasDropper());
+      CHECK(picker.currentColor() == QColor(Qt::blue));
+    }
+#endif
     const auto hover = [](QWidget* widget) {
       const auto point = widget->rect().center();
       QEnterEvent enter(point, widget->mapTo(widget->window(), point), widget->mapToGlobal(point));
@@ -775,6 +830,21 @@ void ui_tile_picker_keeps_target_and_type_activation() {
   click(source);
   CHECK(Access::canvas(window) == source);
   CHECK(!source->findChild<QTextEdit*>(QStringLiteral("inlineTextEditor")));
+  const auto editing = [](auto* c) { return c->template findChild<QTextEdit*>(QStringLiteral("inlineTextEditor")); };
+  click(source);
+  CHECK(editing(source));
+  send_key(*editing(source), Qt::Key_Escape);
+  QApplication::processEvents();
+
+  // A tab/OneStep switch precedes the press, so the target is already active.
+  Access::activate_canvas(window, target);
+  click(target);
+  CHECK(!editing(target));
+  click(target);
+  CHECK(editing(target));
+  send_key(*editing(target), Qt::Key_Escape);
+  QApplication::processEvents();
+  Access::activate_canvas(window, source);
   require_action(window, "fileCloseAction")->trigger();
   flush_deferred_deletes();
   CHECK(Access::canvas(window) == target);
@@ -782,7 +852,19 @@ void ui_tile_picker_keeps_target_and_type_activation() {
   CHECK(!window.findChild<QWidget*>(QStringLiteral("documentTilePage")));
   CHECK(!tile()->isEnabled());
   click(target);
-  CHECK(target->findChild<QTextEdit*>(QStringLiteral("inlineTextEditor")));
+  CHECK(!editing(target));
+  click(target);
+  CHECK(editing(target));
+  send_key(*editing(target), Qt::Key_Escape);
+  QApplication::processEvents();
+  QEvent leave(QEvent::ApplicationDeactivate);
+  QApplication::sendEvent(qApp, &leave);
+  QEvent back(QEvent::ApplicationActivate);
+  QApplication::sendEvent(qApp, &back);
+  click(target);
+  CHECK(!editing(target));
+  click(target);
+  CHECK(editing(target));
 }
 
 void ui_window_float_all_tile_and_cascade() {

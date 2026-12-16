@@ -9,7 +9,9 @@ class QWidget;
 class QAction;
 class QDateTime;
 class QFrame;
+namespace patchy { class Document; }
 namespace patchy::ui {
+void set_canvas_comparison_source(QWidget* canvas, const Document& opened, std::function<const Document*()> current);
 struct AssistantLayerPreview {
   QJsonObject details;
   QImage image;

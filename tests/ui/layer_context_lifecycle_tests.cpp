@@ -4821,6 +4821,53 @@ void ui_background_layer_stays_at_bottom_and_takes_no_styles() {
 // padlock badge, layer styles allowed. The original stays the Background, an ordinary
 // layer's own locks survive its duplicate, undo takes each copy back out, and the copy that
 // becomes the only layer of a new document stays that document's Background.
+void ui_cross_document_group_disclosure() {
+  using Access = patchy::ui::MainWindowTestAccess;
+  auto&& [window, canvas] = ShownWindowFixture{};
+  patchy::Document source(48, 48, patchy::PixelFormat::rgba8());
+  patchy::Layer group(source.allocate_layer_id(), "Styled", patchy::LayerKind::Group);
+  const auto id = group.id();
+  patchy::LayerDropShadow shadow;
+  shadow.enabled = true;
+  group.layer_style().drop_shadows.push_back(shadow);
+  patchy::Layer nested(source.allocate_layer_id(), "Nested", patchy::LayerKind::Group);
+  nested.add_child(patchy::Layer(source.allocate_layer_id(), "Dot",
+      solid_pixels(8, 8, patchy::PixelFormat::rgba8(), Qt::red)));
+  group.add_child(std::move(nested));
+  source.add_layer(std::move(group));
+  window.add_document_session(std::move(source), QStringLiteral("Source"));
+  QApplication::processEvents();
+  const auto src = Access::session_id_for_canvas(window, Access::canvas(window));
+  auto* list = window.findChild<QListWidget*>(QStringLiteral("layerList"));
+  CHECK(list);
+  const auto button = [&](const QString& name, const QString& control) {
+    auto* row = list->itemWidget(require_layer_item(*list, name));
+    CHECK(row);
+    auto* result = row->findChild<QToolButton*>(control);
+    CHECK(result);
+    return result;
+  };
+  const auto fx = [&] { return button(QStringLiteral("Styled"), QStringLiteral("layerFxFoldButton")); };
+  const auto folder = [&](const QString& name) { return button(name, QStringLiteral("layerFolderDisclosureButton")); };
+  if (fx()->arrowType() == Qt::DownArrow) fx()->click();
+  QApplication::processEvents();
+  folder(QStringLiteral("Nested"))->click();
+  QApplication::processEvents();
+  CHECK(fx()->arrowType() == Qt::UpArrow);
+  CHECK(!folder(QStringLiteral("Nested"))->isChecked());
+
+  patchy::Document target(48, 48, patchy::PixelFormat::rgba8());
+  target.add_pixel_layer("Base", solid_pixels(48, 48, patchy::PixelFormat::rgba8(), Qt::white));
+  window.add_document_session(std::move(target), QStringLiteral("Target"));
+  QApplication::processEvents();
+  const auto dst = Access::session_id_for_canvas(window, Access::canvas(window));
+  CHECK(Access::duplicate_layers_to_session(window, src, {id}, dst));
+  QApplication::processEvents();
+  CHECK(folder(QStringLiteral("Styled"))->isChecked());
+  CHECK(fx()->arrowType() == Qt::UpArrow);
+  CHECK(!folder(QStringLiteral("Nested"))->isChecked());
+}
+
 void ui_duplicate_background_layer_makes_unlocked_copy() {
   auto&& [window, canvas] = ShownWindowFixture{};
   auto* layer_list = window.findChild<QListWidget*>(QStringLiteral("layerList"));
@@ -6464,6 +6511,7 @@ std::vector<patchy::test::TestCase> layer_context_lifecycle_tests() {
        ui_background_layer_stays_at_bottom_and_takes_no_styles},
       {"ui_background_layer_marker_and_short_menu", ui_background_layer_marker_and_short_menu},
       {"ui_background_padlock_click_makes_ordinary_layer", ui_background_padlock_click_makes_ordinary_layer},
+      {"ui_cross_document_group_disclosure", ui_cross_document_group_disclosure},
       {"ui_duplicate_background_layer_makes_unlocked_copy", ui_duplicate_background_layer_makes_unlocked_copy},
       {"ui_new_layer_dialog_applies_each_field_and_cancel_adds_nothing",
        ui_new_layer_dialog_applies_each_field_and_cancel_adds_nothing},

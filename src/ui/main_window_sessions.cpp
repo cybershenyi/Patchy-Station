@@ -527,6 +527,10 @@ void MainWindow::activate_document_canvas(CanvasWidget* canvas, const std::funct
   }
   if (canvas != canvas_) finish_pending_shape_appearance_edit();
   const auto canvas_changed = canvas != canvas_;
+  // Tabs, OneStep and native window activation can all switch documents
+  // before the first canvas press is dispatched.
+  if (canvas_changed && canvas_ && canvas && current_tool_ == CanvasTool::Text)
+    setProperty("patchy.guardNextTypePress", true);
   if (canvas_changed) {
     // A status message is about the document that was active when it showed ("Created
     // 800 x 600 document", "Canvas 640 x 480"): it does not stay under another document
@@ -911,6 +915,7 @@ bool MainWindow::close_document_session(DocumentSession& target_session, CloseCo
     }
   }
   if (canvas_ == canvas) {
+    setProperty("patchy.guardNextTypePress", current_tool_ == CanvasTool::Text && sessions_.size() > 1);
     // Brush settings are application-wide; capture the closing canvas's live
     // values while it is still canvas_ (the blocked removeTab means no
     // activation ran to stash them), then drop the pointer before the delete so

@@ -6,6 +6,7 @@
 // much of the canvas an undo/redo restore must recomposite.
 
 #include "ui/canvas_types.hpp"
+#include "ui/canvas_assistant.hpp"
 #include "ui/theme_script_host.hpp"
 #include "core/smart_filter.hpp"
 #include "ui/main_window.hpp"
@@ -707,6 +708,14 @@ Document MainWindow::materialize_history_state(const DocumentSession& target_ses
 
 void MainWindow::initialize_session_history(DocumentSession& target_session, QString initial_label) {
   target_session.history.initialize(std::move(initial_label));
+#ifndef Q_OS_WASM
+  // Only new sessions and explicit file reloads establish a comparison baseline.
+  set_canvas_comparison_source(target_session.canvas, target_session.document,
+      [this, id = target_session.session_id]() -> const Document* {
+        const auto* owner = session_with_id(id);
+        return owner && !preview_dialog_edit_locked() ? &owner->document : nullptr;
+      });
+#endif
   if (&target_session == active_session()) {
     refresh_history_panel();
   }

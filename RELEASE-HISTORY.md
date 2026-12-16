@@ -2,6 +2,44 @@
 
 [Patchy Super releases](https://github.com/cybershenyi/Patchy-Super/releases)
 
+## 1.54.92 - December 16, 2026
+
+#### 对比视图
+
+- **打开时和现在，并排看。** 点击画布右上角 AI 左边的「对比」，左边是刚打开文档时的画面，右边是当前效果。
+- **放大看同一处。** 在任意一侧缩放或拖动画面，另一侧会跟着移动，方便对照局部细节。按 Esc 退出，回到原来的编辑视图。
+
+以前想看某个细节到底修得怎么样，得来回切换，还要找准刚才看的位置。现在把两边放大到同一块地方，哪里修过头了，一眼就能看出来。😁
+
+#### 其他改进
+
+- **跨文档复制保留展开状态。** 文字层、图层组和嵌套组复制到另一份 PSD 后，图层样式和智能滤镜各自保持原来的展开或折叠状态。拖放、复制到其他文档和复制粘贴都支持。
+- **文字工具防误触。** 切回窗口或切换文档后，第一次点画布只激活文档。新建文字从空白开始，没打字就按 Esc 或提交，不会留下多余图层。
+- **拾色器。** 在 Mac 上打开拾色器，鼠标立即变成吸管，无需先点一下画布。
+- **发牌手。** 点击「当前选区」右上角的「刷新选区」，换图后也能沿用提示词、参考图、模型和融合设置。
+- **图钉。** 右键点击图钉即可粘贴剪贴板里的参考图，置顶查看。
+- **导出。** 导出图片或应用设置后，记住上次选择的元数据范围。修复顶部导出按钮留白过宽的问题。
+- **图层与菜单。** 中文界面新建图层组默认命名为「组 1」「组 2」等。移除「窗口」菜单里重复的「属性」入口。
+
+---
+
+#### Compare view
+
+- **See the original and your edits side by side.** Click Compare just to the left of AI in the upper-right corner of the canvas. The left pane shows the document as you opened it. The right pane shows your current edits.
+- **Inspect the same detail in both panes.** Zoom or pan on either side and the other follows. Press Esc to return to your previous editing view.
+
+I used to switch back and forth and hunt for the same spot every time I wanted to check a small edit. Now I can zoom in on both versions and see right away if I went too far. 😁
+
+#### Other improvements
+
+- **Copy layers between documents.** Groups and nested groups keep their open or closed state. Layer styles and Smart Filters stay expanded or collapsed independently, including on editable text layers. This works with drag and drop, Duplicate to Document, and layer copy and paste.
+- **Fewer accidental text layers.** With the Type tool active, the first canvas click after switching windows or documents just activates the document. New text starts blank. Pressing Esc or committing without typing leaves no extra layer.
+- **Color picker.** On macOS, the pointer changes to an eyedropper as soon as the picker opens. No initial canvas click is needed.
+- **Poker Dealer.** Use Refresh Selection in the top-right corner of the selection panel to switch images while keeping your prompt, references, models and blending settings.
+- **Pin.** Right-click the pin to paste a reference image from the clipboard and keep it on top.
+- **Export.** Exporting an image or applying settings remembers your metadata choice. Fixed excessive spacing in the export buttons.
+- **Layers and menus.** New groups in the Chinese interface use shorter names. Removed the duplicate Properties entry from the Window menu.
+
 ## 1.54.91 - December 16, 2026
 
 #### 可编辑文字与智能滤镜

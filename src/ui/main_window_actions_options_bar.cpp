@@ -1045,7 +1045,8 @@ void MainWindow::build_options_bar(ActionBuildContext& ctx) {
     };
     auto* icon = new Glyph(button,themed_svg_icon(QString::fromLatin1(glyph)));
     auto* title = new QLabel(button);
-    title->setSizePolicy(QSizePolicy::Minimum, QSizePolicy::Preferred);
+    // Follow the current translation and font without pinning a previous caption width.
+    title->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Preferred);
     auto* badge = new QLabel(button);
     badge->setObjectName("studioExportShortcut");
     badge->setStyleSheet("background:transparent;border:0;padding:0 3px;");
@@ -1058,10 +1059,10 @@ void MainWindow::build_options_bar(ActionBuildContext& ctx) {
     const auto refresh = [=] {
       const auto key = action->shortcut().toString(QKeySequence::NativeText);
       title->setText(action->text());
-      title->setMinimumWidth(title->sizeHint().width());
       badge->setText(key);
       badge->setVisible(!key.isEmpty());
       icon->update();
+      row->invalidate();
       button->setAccessibleName(action->text());
       button->setToolTip(key.isEmpty() ? action->text() : action->text() + " · " + key);
       button->updateGeometry();

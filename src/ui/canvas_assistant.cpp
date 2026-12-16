@@ -3,6 +3,10 @@
 #include "ui/model_portraits.hpp"
 #include <QMenu>
 #include "ui/canvas_assistant.hpp"
+#include "ui/zoomable_image_preview.hpp"
+#include "ui/edit_conversions.hpp"
+#include "formats/document_flatten.hpp"
+#include <QNativeGestureEvent>
 #include "ui/edit_session_clock.hpp"
 #include "ui/app_settings.hpp"
 #include "ui/dialog_utils.hpp"
@@ -1642,14 +1646,137 @@ protected:
       painter.setBrush(hover);
       painter.drawRoundedRect(QRectF(rect()).adjusted(1,1,-1,-1),15,15);
     }
-    painter.setPen(theme().text_primary);
+    painter.setPen(isEnabled() ? theme().text_primary : theme().text_secondary);
     painter.drawText(rect(),Qt::AlignCenter,text());
   }
 };
+class ComparisonPane final : public ZoomableImagePreview {
+ public:
+  using ZoomableImagePreview::ZoomableImagePreview;
+ protected:
+  bool event(QEvent* event) override {
+    if (event->type() == QEvent::NativeGesture) {
+      auto* gesture = static_cast<QNativeGestureEvent*>(event);
+      if (gesture->gestureType() == Qt::ZoomNativeGesture) {
+        zoom_to(zoom() * (1.0 + gesture->value()), gesture->position());
+        event->accept();
+        return true;
+      }
+    }
+    return ZoomableImagePreview::event(event);
+  }
+};
+
+class CanvasComparison final : public QDialog {
+ public:
+  CanvasComparison(QWidget* canvas, const QImage& before, const QImage& after)
+      : QDialog(canvas, Qt::Dialog | Qt::FramelessWindowHint) {
+    setObjectName("canvasComparison");
+    setWindowTitle(assistant_text("对比视图", "Compare"));
+    setWindowModality(Qt::WindowModal);
+    setAttribute(Qt::WA_DeleteOnClose);
+    auto* layout = new QVBoxLayout(this);
+    layout->setContentsMargins(0, 0, 0, 0);
+    layout->setSpacing(1);
+    auto* columns = new QHBoxLayout;
+    columns->setSpacing(1);
+    layout->addLayout(columns, 1);
+    const auto addPane = [&](const char* name, const QString& title, const QImage& image) {
+      auto* column = new QVBoxLayout;
+      auto* label = new QLabel(title, this);
+      label->setAlignment(Qt::AlignCenter);
+      label->setMargin(6);
+      column->addWidget(label);
+      auto* pane = new ComparisonPane(this);
+      pane->setObjectName(name);
+      pane->setMinimumSize(1, 1);
+      pane->set_fine_zoom(true);
+      // Equal-aspect resizes share one coordinate system without stretching crops.
+      const bool sameAspect = qint64(image.width()) * after.height() == qint64(image.height()) * after.width();
+      pane->set_image(image, sameAspect ? after.size() : image.size());
+      column->addWidget(pane, 1);
+      columns->addLayout(column, 1);
+      return pane;
+    };
+    auto* left = addPane("compareBefore", assistant_text("打开时", "As opened"), before);
+    auto* right = addPane("compareAfter", assistant_text("当前效果", "Current"), after);
+    auto* controls = new QHBoxLayout;
+    controls->setContentsMargins(8, 6, 8, 6);
+    controls->setSpacing(5);
+    controls->addStretch();
+    const auto action = [&](const QString& label, auto fn) {
+      auto* button = new QPushButton(label, this);
+      button->setAutoDefault(false);
+      connect(button, &QPushButton::clicked, this, fn);
+      controls->addWidget(button);
+      return button;
+    };
+    action(QStringLiteral("−"), [left] { left->zoom_step(-1); });
+    auto* percent = new QLabel(this);
+    percent->setAlignment(Qt::AlignCenter);
+    controls->addWidget(percent);
+    action(QStringLiteral("+"), [left] { left->zoom_step(1); });
+    action(QStringLiteral("100%"), [left] { left->zoom_to(1.0); });
+    action(assistant_text("适合", "Fit"), [left] { left->zoom_to_fit(); });
+    controls->addStretch();
+    action(assistant_text("退出对比", "Close"), [this] { reject(); })->setObjectName("exitComparison");
+    layout->addLayout(controls);
+    const auto link = [this, percent](ComparisonPane* from, ComparisonPane* to) {
+      if (syncing_) return;
+      QScopedValueRollback<bool> guard(syncing_, true);
+      to->set_view_state(from->view_state());
+      percent->setText(QString::number(from->zoom()*100, 'f', 1) + '%');
+    };
+    left->set_view_changed_callback([=] { link(left, right); });
+    right->set_view_changed_callback([=] { link(right, left); });
+    link(left, right);
+    auto* host = qobject_cast<CanvasWidget*>(canvas);
+    const auto area = host ? host->view_content_rect().toAlignedRect() : canvas->rect();
+    setGeometry(QRect(canvas->mapToGlobal(area.topLeft()), area.size()));
+  }
+ private:
+  bool syncing_{};
+};
+
+class CompareButton final : public GlassButton {
+ public:
+  explicit CompareButton(QWidget* canvas) : GlassButton({}, canvas) {
+    setObjectName("canvasCompareLaunch");
+    setCursor(Qt::PointingHandCursor);
+    connect(this, &QPushButton::clicked, this, [this] {
+      const auto* current = current_ ? current_() : nullptr;
+      if (!current) return;
+      // Share the opening document's copy-on-write storage until the first comparison.
+      if (opened_) {
+        before_ = display_qimage_from_pixel_buffer(flatten_document_rgba8(*opened_));
+        if (!before_.isNull()) opened_.reset();
+      }
+      const auto after = display_qimage_from_pixel_buffer(flatten_document_rgba8(*current));
+      if (before_.isNull() || after.isNull()) {
+        QMessageBox::warning(this, text(), assistant_text("无法生成对比预览", "Could not render the comparison"));
+        return;
+      }
+      auto* view = new CanvasComparison(parentWidget(), before_, after);
+      view->show();
+      view->activateWindow();
+    });
+  }
+  void reset(const Document& doc, std::function<const Document*()> current) {
+    opened_ = std::make_unique<Document>(doc);
+    before_ = {};
+    current_ = std::move(current);
+  }
+ private:
+  std::unique_ptr<Document> opened_;
+  QImage before_;
+  std::function<const Document*()> current_;
+};
+
 class Launcher final : public GlassButton {
 public:
   Launcher(QWidget* canvas,AssistantCanvas access):GlassButton(QStringLiteral("✦  AI"),canvas){
     setObjectName("canvasAssistantLaunch");
+    compare_ = new CompareButton(canvas);
     panel=new Assistant(canvas,access);
     auto* organize=new QAction(this);
     organize->setObjectName("organizeCanvasLayers");
@@ -1813,6 +1940,9 @@ public:
     retranslate_launcher_ = [this, refreshAvatar, sendShortcut] {
       setText(QStringLiteral("✦  AI"));
       setAccessibleName(QStringLiteral("AI"));
+      compare_->setText(assistant_text("对比", "Compare"));
+      compare_->setToolTip(assistant_text("对比打开时与当前画面，按 Esc 退出", "Compare with the opening image. Press Esc to exit."));
+      compare_->setAccessibleName(compare_->text());
       praisePhoto->setText(assistant_text("夸","Praise"));
       critiquePhoto->setText(assistant_text("锐评","Critique"));
       critique->setText(assistant_text("☆  锐评照片", "☆  Photo review"));
@@ -2038,6 +2168,11 @@ public:
       entry->setGeometry(40,(32-line)/2,std::max(1,w-115),line);
       micButton->setGeometry(w-73,2,28,28);
     }
+    const int compareWidth = std::max(66, compare_->fontMetrics().horizontalAdvance(compare_->text()) + 22);
+    const int compareLeft = (showComposer ? composer->x() : x()) - compareWidth - 6;
+    compare_->setGeometry(compareLeft, top, compareWidth, 32);
+    compare_->setVisible(compareLeft >= left);
+    compare_->raise();
     sendButton->setGeometry(w-47,h-30,42,28);
     if (!inputOnly) {composer->raise();raise();critique->raise();}
   }
@@ -2062,6 +2197,7 @@ public:
     return false;
   }
 private:
+  CompareButton* compare_{};
   QPointer<Assistant> panel;
   std::function<void()> retranslate_launcher_;
   QPointer<QFrame> milestoneNotice_;
@@ -2308,6 +2444,11 @@ QWidget* make_ai_settings_page(QWidget* parent, bool chatOnly){
   };
   reload();
   return page;
+}
+void set_canvas_comparison_source(QWidget* canvas, const Document& opened, std::function<const Document*()> current) {
+  if (!canvas) return;
+  auto* button = canvas->findChild<QPushButton*>("canvasCompareLaunch", Qt::FindDirectChildrenOnly);
+  if (auto* compare = dynamic_cast<CompareButton*>(button)) compare->reset(opened, std::move(current));
 }
 void install_canvas_assistant(QWidget* canvas,AssistantCanvas access){new Launcher(canvas,std::move(access));}
 }

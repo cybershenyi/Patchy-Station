@@ -943,7 +943,7 @@ void ui_text_wheel_over_the_editor_moves_the_canvas() {
 }
 
 void ui_text_escape_drops_the_untouched_placeholder() {
-  // GitHub issue 415: Esc on a new session still showing the "Type" placeholder leaves no
+  // GitHub issue 415: Esc on a new session with no text leaves no
   // layer and no undo step, also with "Use Esc to commit text" on; Esc after typing keeps its
   // usual meaning (cancel, or commit with the preference on).
   for (const bool escape_commits : {false, true}) {
@@ -960,7 +960,7 @@ void ui_text_escape_drops_the_untouched_placeholder() {
     if (editor == nullptr) {
       return;
     }
-    CHECK(editor->toPlainText() == QStringLiteral("Type"));
+    CHECK(editor->toPlainText().isEmpty());
     send_key(*editor, Qt::Key_Escape);
     process_events_for(150);
     std::printf("  Esc commits %d, placeholder: session open %d, layers %zu (before %zu), undo %d\n",
@@ -1752,7 +1752,7 @@ void ui_text_session_undo_redo_steps_through_typing() {
                 editor.document()->availableRedoSteps());
   };
 
-  // A new session: nothing to undo until something is typed, then Undo brings the placeholder back.
+  // A new session: nothing to undo until something is typed, then Undo restores the empty editor.
   patchy::ui::MainWindowTestAccess::add_text_at(session.window, QPoint(60, 100));
   QApplication::processEvents();
   (void)wait_for_text_editor_settled(*canvas, 1000);
@@ -1765,10 +1765,10 @@ void ui_text_session_undo_redo_steps_through_typing() {
   expect(!editor->document()->isUndoAvailable(), "a new session has nothing to undo");
   session_key(*canvas, *editor, Qt::Key_H);
   show("typed h", *editor);
-  expect(editor->toPlainText() == QStringLiteral("h"), "the first key replaces the placeholder");
+  expect(editor->toPlainText() == QStringLiteral("h"), "the first key inserts text");
   session_key(*canvas, *editor, Qt::Key_Z, Qt::ControlModifier);
   show("Ctrl+Z", *editor);
-  expect(editor->toPlainText() == QStringLiteral("Type"), "Undo brings the placeholder back");
+  expect(editor->toPlainText().isEmpty(), "Undo restores the empty editor");
   expect(live_editor(*canvas) == editor, "the session is still open");
   editor->setPlainText(QStringLiteral("This is a Test"));
   QApplication::processEvents();

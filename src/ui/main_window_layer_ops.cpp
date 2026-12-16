@@ -544,6 +544,33 @@ void remap_copied_links(Layer& layer, const std::map<std::string, std::string>& 
   }
 }
 
+// The clipboard outlives the source document. Keep the three independent
+// panel flags on the private clipboard copies only, never on document layers.
+// PSD's one FX flag cannot represent open styles and closed filters together.
+constexpr char kClipboardDisclosure[] = "patchy.clipboard.disclosure";
+void capture_clipboard_disclosure(Layer& copy, const auto& session) {
+  const auto id = copy.id();
+  copy.metadata()[kClipboardDisclosure] = std::string{
+      session.collapsed_layer_groups.contains(id) ? '1' : '0',
+      session.expanded_layer_effects.contains(id) ? '1' : '0',
+      session.collapsed_smart_filters.contains(id) ? '1' : '0'};
+  for (auto& child : copy.children()) capture_clipboard_disclosure(child, session);
+}
+
+void restore_clipboard_disclosure(Layer& pasted, auto& session) {
+  auto flags = pasted.metadata().extract(kClipboardDisclosure);
+  if (flags && flags.mapped().size() == 3) {
+    const auto apply = [&](auto& ids, char state) {
+      if (state == '1') ids.insert(pasted.id());
+      else ids.erase(pasted.id());
+    };
+    apply(session.collapsed_layer_groups, flags.mapped()[0]);
+    apply(session.expanded_layer_effects, flags.mapped()[1]);
+    apply(session.collapsed_smart_filters, flags.mapped()[2]);
+  }
+  for (auto& child : pasted.children()) restore_clipboard_disclosure(child, session);
+}
+
 std::vector<const Layer*> find_layers_top_to_bottom(const std::vector<Layer>& layers,
                                                     const std::vector<LayerId>& ids_top_to_bottom) {
   std::vector<const Layer*> found_layers;
@@ -1063,6 +1090,7 @@ bool MainWindow::copy_selected_pixels(bool cutting) {
       collect_referenced_pattern_resources(*layer, document().metadata().patterns,
                                            payload.pattern_resources);
     }
+    for (auto& copy : payload.layers_top_to_bottom) capture_clipboard_disclosure(copy, session());
     clipboard_ = std::move(payload);
     // Other programs get the layers' pixels too. This used to clear the system clipboard,
     // so a paste into another app came up empty (GitHub issue 116, from a Wayland AppImage,
@@ -1413,6 +1441,7 @@ void MainWindow::paste_clipboard(bool in_place) {
       existing_names.insert(pasted->name());
       convert_layer_depth(*pasted, std::as_const(doc).color_state().bit_depth);
       const auto pasted_id = pasted->id();
+      restore_clipboard_disclosure(*pasted, session());
       insert_layer_after_anchor(doc, std::move(*pasted), anchor_id);
       anchor_id = pasted_id;
       doc.set_active_layer(pasted_id);
@@ -3177,8 +3206,31 @@ std::vector<LayerId> MainWindow::copy_layers_between_sessions(DocumentSession& s
   if (&source == &target) {
     return fail(tr("Choose a different document to copy the layers into"));
   }
-  return copy_layers_between_documents(std::as_const(source.document), source.path, std::move(ids), target.document,
-                                       target.path, placement, before_mutation, error);
+  const auto& original = std::as_const(source.document);
+  const auto roots = root_drop_layer_ids(original.layers(), ids);
+  auto copies = copy_layers_between_documents(original, source.path, roots, target.document,
+                                               target.path, placement, before_mutation, error);
+  if (copies.empty()) return copies;
+
+  // Disclosure belongs to the live session, not the saved PSD. Cloning
+  // preserves sibling order but assigns fresh IDs throughout the tree.
+  const auto transfer = [&](auto&& self, const Layer& from, const Layer& to) -> void {
+    const auto mirror = [&](const auto& old_ids, auto& new_ids) {
+      if (old_ids.contains(from.id())) new_ids.insert(to.id());
+      else new_ids.erase(to.id());
+    };
+    mirror(source.collapsed_layer_groups, target.collapsed_layer_groups);
+    mirror(source.expanded_layer_effects, target.expanded_layer_effects);
+    mirror(source.collapsed_smart_filters, target.collapsed_smart_filters);
+    for (std::size_t i = 0; i < from.children().size() && i < to.children().size(); ++i)
+      self(self, from.children()[i], to.children()[i]);
+  };
+  for (std::size_t i = 0; i < copies.size() && i < roots.size(); ++i) {
+    const auto* from = original.find_layer(roots[i]);
+    const auto* to = std::as_const(target.document).find_layer(copies[i]);
+    if (from && to) transfer(transfer, *from, *to);
+  }
+  return copies;
 }
 
 std::vector<LayerId> MainWindow::copy_layers_between_documents(const Document& source_document,

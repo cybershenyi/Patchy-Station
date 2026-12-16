@@ -4,6 +4,10 @@ The rest of the Layers panel, Delete Layer included, is in [layer-panel.md](laye
 
 ## Drag to another document
 
+Cross-document drag, Duplicate to Document and internal layer copy/paste preserve group, layer style
+and Smart Filter disclosure independently, including editable type and nested layers. The internal
+clipboard captures panel state at copy time and removes its temporary flags before insertion.
+
 Dragging rows onto another open document copies the layers there. The drag's mime data carries the layer ids (`application/x-patchy-layer-ids`) plus the source session as `pid:session_id`
 (`application/x-patchy-layer-source-session`, from the id `refresh_layer_list` stamps on the list): layer ids
 restart per document, and a drag from another Patchy process never matches. `startDrag` offers `Copy | Move` so the

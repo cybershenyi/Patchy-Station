@@ -2,7 +2,7 @@
 
 <img src="packaging/branding/patchy-pro.png" alt="Patchy Super" width="112" align="right">
 
-[中文](README.md) · [Downloads](https://github.com/cybershenyi/Patchy-Super/releases) · [1.54.91 release notes](docs/releases/studio-v1.54.91-en.md)
+[中文](README.md) · [Downloads](https://github.com/cybershenyi/Patchy-Super/releases) · [1.54.92 release notes](docs/releases/studio-v1.54.92-en.md)
 
 **Patchy Super is an open-source PSD editor for macOS and Windows. I maintain it independently as a fork of Seth A. Robinson’s Patchy.**
 

@@ -863,7 +863,7 @@ StartPanel::StartPanel(QWidget* parent) : QWidget(parent) {
   set_themed_style(*feature_counts, QStringLiteral("color:@start_panel_muted_text;background:transparent;"));
   retranslation_callbacks_.push_back([feature_counts] {
     feature_counts->setText(LocalizationManager::instance().current_language().startsWith("zh")
-        ? QStringLiteral("相比原版新增数十项功能，解决了许多痛点。\n欢迎私信或留言，一起加速迭代。")
+        ? QStringLiteral("相比原版新增数十项功能。\n欢迎私信或留言，一起加速迭代。")
         : QStringLiteral("Patchy Super adds dozens of features to the original.\nSend a message or leave a comment to help shape the next update."));
   });
   feature_counts->setAlignment(Qt::AlignCenter);

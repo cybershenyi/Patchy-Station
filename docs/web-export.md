@@ -117,6 +117,8 @@ The dialog opens at its minimum size the first time, then at the size it last cl
   "Resample:": Smooth (the export resize,
   `export_width`/`export_height`) or Pixel art (whole-pixel `export_scale` 1x-16x, the size fields
   then follow the scale); Trim transparent edges. The size is per document, never persisted.
+- Export Image and Apply Settings remember the metadata choice across documents and restarts.
+  Until then the dialog uses the global default. Cancel discards edits except an explicit Save as Default.
 - Metadata (Seth, October 27, 2026): None (default), Basic, Copyright and Contact Info, All, each
   with a tooltip (`add_export_metadata_choices`, shared with the Export section). Basic is the
   Preferences "Saved metadata: Basic" save stamp alone, for the exported file ([file-info.md](file-info.md),

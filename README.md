@@ -12,7 +12,7 @@
 
 <div align="center">
 
-[![正式版](https://img.shields.io/badge/release-v1.54.91-208442)](https://github.com/cybershenyi/Patchy-Super/releases/tag/studio-v1.54.91) [![平台](https://img.shields.io/badge/platform-macOS%20%C2%B7%20Windows-626d78)](#兼容性) [![许可证](https://img.shields.io/badge/license-MIT-1976b9)](LICENSE)
+[![正式版](https://img.shields.io/badge/release-v1.54.92-208442)](https://github.com/cybershenyi/Patchy-Super/releases/tag/studio-v1.54.92) [![平台](https://img.shields.io/badge/platform-macOS%20%C2%B7%20Windows-626d78)](#兼容性) [![许可证](https://img.shields.io/badge/license-MIT-1976b9)](LICENSE)
 
 [兼容性](#兼容性) · [亮点](#亮点) · [24 项特色功能](#24-项特色功能) · [常见问题](#常见问题) · [项目来源](#项目来源) · [English](README.en.md)
 
@@ -22,7 +22,7 @@
 
 ✅ 支持　🟡 有限制
 
-- ✅ **macOS**　支持 Apple 芯片的 Mac，1.54.91 正式版已签名并通过 Apple 公证。
+- ✅ **macOS**　支持 Apple 芯片的 Mac，1.54.92 正式版已签名并通过 Apple 公证。
 - ✅ **Windows**　支持 x64 架构，解压后即可运行。
 - ✅ **PSD 互通**　与 Photoshop 的常用 PSD 工作流程高度兼容，文字、图层蒙版和智能对象可保留在原有图层中继续编辑。
 - 🟡 **超大画笔**　使用超大尺寸画笔时，笔触跟随速度仍不及 Photoshop。

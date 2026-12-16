@@ -3934,8 +3934,7 @@ void MainWindow::create_docks() {
   addDockWidget(Qt::RightDockWidgetArea, designDock);
   designDock->hide();
   register_retranslation([designDock] { designDock->setWindowTitle(tr("Properties")); });
-  if (auto* menu = menuBar()->findChild<QMenu*>("windowMenu"))
-    menu->addAction(designDock->toggleViewAction());
+  // The Window menu already exposes Properties via windowPanelPropertiesAction.
   properties_layout->addStretch(0);
   for (auto* panel : {properties_panel, designPanel}) {
     for (auto* spin : panel->findChildren<QAbstractSpinBox*>()) {
