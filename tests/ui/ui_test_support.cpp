@@ -1909,13 +1909,15 @@ int count_pixels_close(const QImage& image, QRect region, QColor expected, int t
 
 QColor canvas_pixel(patchy::ui::CanvasWidget& canvas, QPoint document_point) {
   const auto widget_point = canvas.widget_position_for_document_point(document_point);
-  return canvas.grab().toImage().pixelColor(widget_point);
+  // QWidget coordinates are logical. A Retina grab stores device pixels.
+  const auto image = canvas.grab().toImage();
+  return image.pixelColor(widget_point * image.devicePixelRatio());
 }
 
 CanvasGrab::CanvasGrab(patchy::ui::CanvasWidget& canvas) : canvas_(canvas), image_(canvas.grab().toImage()) {}
 
 QColor CanvasGrab::pixel(QPoint document_point) const {
-  return image_.pixelColor(canvas_.widget_position_for_document_point(document_point));
+  return image_.pixelColor(canvas_.widget_position_for_document_point(document_point) * image_.devicePixelRatio());
 }
 
 // The Fill command honors the dedicated Fill Opacity/Soft settings (default 100% / 0, so fills are
