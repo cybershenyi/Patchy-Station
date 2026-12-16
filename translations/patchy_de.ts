@@ -32594,6 +32594,14 @@ Die eigene Ansicht-Einstellung jedes Elements gilt weiterhin.</translation>
         <source>Could not convert the smart object to layers</source>
         <translation>Das Smartobjekt konnte nicht in Ebenen konvertiert werden</translation>
     </message>
+    <message>
+        <source>Smart Filter backup</source>
+        <translation>Smartfilter-Sicherung</translation>
+    </message>
+    <message>
+        <source>Layers unpacked. Smart Filters remain on the hidden original inside the group.</source>
+        <translation>Ebenen entpackt. Die Smartfilter bleiben auf dem ausgeblendeten Original in der Gruppe.</translation>
+    </message>
     <message numerus="yes">
         <source>Converted the smart object to %n layer(s)</source>
         <translation>

@@ -2065,10 +2065,7 @@ void ui_smart_object_orphaned_source_is_not_written() {
   }
 }
 
-// A Smart Object carrying Smart Filters used to have "Convert to Layers" greyed out.
-// Conversion now unpacks the embedded contents and discards the filter stack: the
-// action is enabled, conversion succeeds, and neither the resulting folder nor the
-// document keeps any Smart Filters (the orphaned filter effect is removed too).
+// Composite filters stay editable on the hidden original, never on each child.
 void ui_smart_object_with_filters_converts_to_layers() {
   patchy::ui::MainWindow window;
   show_window(window);
@@ -2103,18 +2100,16 @@ void ui_smart_object_with_filters_converts_to_layers() {
   action->trigger();
   QApplication::processEvents();
 
-  // The Smart Object was replaced by a folder carrying its unpacked contents.
-  const auto* folder = document.find_layer(smart_id);
-  CHECK(folder == nullptr || !patchy::layer_is_smart_object(*folder));
-  CHECK(!patchy::ui::document_contains_smart_filters(document));
-  const auto folder_id = document.active_layer_id();
-  CHECK(folder_id.has_value());
-  const auto* installed = document.find_layer(*folder_id);
-  CHECK(installed != nullptr && installed->kind() == patchy::LayerKind::Group);
-  CHECK(installed->smart_filter_stack() == nullptr);
-  for (const auto& child : installed->children()) {
-    CHECK(child.smart_filter_stack() == nullptr);
-  }
+  const auto* installed = document.find_layer(document.active_layer_id().value());
+  CHECK(installed && installed->kind() == patchy::LayerKind::Group);
+  CHECK(installed->children().size() == 3);
+  const auto& backup = installed->children().front();
+  CHECK(backup.id() == smart_id && !backup.visible());
+  CHECK(patchy::smart_object_placed_uuid(backup) == placed_uuid);
+  CHECK(backup.smart_filter_stack() && backup.smart_filter_stack()->entries.size() == 1);
+  CHECK(!installed->smart_filter_stack());
+  CHECK(!installed->children()[1].smart_filter_stack());
+  CHECK(!installed->children()[2].smart_filter_stack());
 }
 
 // A scaled placement maps the unpacked layers through the same transform the

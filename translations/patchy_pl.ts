@@ -32437,6 +32437,14 @@ Własne ustawienie każdego elementu w menu Widok nadal obowiązuje.</translatio
         <source>Could not convert the smart object to layers</source>
         <translation>Nie można przekonwertować inteligentnego obiektu na warstwy</translation>
     </message>
+    <message>
+        <source>Smart Filter backup</source>
+        <translation>Kopia filtrów inteligentnych</translation>
+    </message>
+    <message>
+        <source>Layers unpacked. Smart Filters remain on the hidden original inside the group.</source>
+        <translation>Wyodrębniono warstwy. Filtry inteligentne pozostają na ukrytym oryginale w grupie.</translation>
+    </message>
     <message numerus="yes">
         <source>Converted the smart object to %n layer(s)</source>
         <translation>

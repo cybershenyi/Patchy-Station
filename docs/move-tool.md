@@ -2,6 +2,8 @@
 
 The Move tool's options-bar row, what a click or selection rectangle picks, where its transform box takes a grab, and its cursor. Canvas click, drag and rectangle selection rules are in [move-tool-layer-selection.md](move-tool-layer-selection.md#layer-selection-from-the-canvas), their panel side in the "Move tool on the canvas" section of [layer-panel-selection.md](layer-panel-selection.md); snapping and Align/Distribute in [alignment.md](alignment.md), whose legal boundaries ([legal-constraints.md](legal-constraints.md), Alignment guides) bind everything here: the buttons only trigger the one-shot commands, nothing joins the drag path.
 
+Hold Alt (Option on macOS) from the mouse press until the drag starts to duplicate layers. Releasing the key before the drag starts moves the originals. Once the copy appears, releasing the key keeps moving that copy. Each new drag checks the key again.
+
 ## Related documents
 
 - [move-tool-layer-selection.md](move-tool-layer-selection.md): rectangle pre-selection, the Move-tool layer menu, and layer selection from the canvas (clicks, Auto-Select, off-canvas drags).

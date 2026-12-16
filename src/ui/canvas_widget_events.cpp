@@ -2871,7 +2871,15 @@ void CanvasWidget::mouseMoveEvent(QMouseEvent* event) {
         // request keeps the originals moving.
         auto roots = std::move(move_drag_duplicate_roots_);
         move_drag_duplicate_roots_.clear();
-        if (move_duplicate_requested_callback_ && move_duplicate_requested_callback_(std::move(roots))) {
+        // The press may still carry Option from the previous drag. Confirm
+        // once at the drag threshold, before creating a copy or an undo step.
+        bool duplicate = event->modifiers().testFlag(Qt::AltModifier);
+#ifdef Q_OS_MACOS
+        if (duplicate && event->spontaneous() && QApplication::platformName() == QStringLiteral("cocoa")) {
+          duplicate = QApplication::queryKeyboardModifiers().testFlag(Qt::AltModifier);
+        }
+#endif
+        if (duplicate && move_duplicate_requested_callback_ && move_duplicate_requested_callback_(std::move(roots))) {
           if (const auto copies = movable_layer_ids(); !copies.empty()) {
             begin_move_drag(copies, move_start_, move_press_widget_position_);
           }
@@ -3813,6 +3821,7 @@ void CanvasWidget::mouseReleaseEvent(QMouseEvent* event) {
 
   if (move_drag_pending_) {
     move_drag_pending_ = false;
+    move_drag_duplicate_roots_.clear();
     moving_layers_.clear();
     move_preview_delta_ = QPoint();
     move_preview_patches_.clear();
@@ -4036,6 +4045,7 @@ void CanvasWidget::mouseReleaseEvent(QMouseEvent* event) {
     }
     moving_layer_ = false;
     move_drag_pending_ = false;
+    move_drag_duplicate_roots_.clear();
     moving_layers_.clear();
     move_preview_patches_.clear();
     move_preview_patches_delta_.reset();

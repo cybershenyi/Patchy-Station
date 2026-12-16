@@ -8,6 +8,7 @@
 #include "core/vector_raster.hpp"
 #include "core/vector_shape.hpp"
 #include "ui/layer_thumbnail_size.hpp"
+#include "ui/layer_row_options.hpp"
 #include "psd/psd_document_io.hpp"
 #include "ui/canvas_widget.hpp"
 #include "ui/image_document_io.hpp"
@@ -501,9 +502,9 @@ void ui_layer_effect_rows_align_under_the_layer_styles_eye() {
               header_mark < header_label;
     for (auto* entry : entries) {
       auto* edit = entry->findChild<QToolButton*>(QStringLiteral("layerEffectEditButton"));
-      ok = ok && left_of(entry->findChild<QToolButton*>(QStringLiteral("layerEffectVisibilityButton"))) == header_eye &&
-           left_of(entry->findChild<QWidget*>(QStringLiteral("layerEffectEntryIcon"))) == header_mark &&
-           left_of(entry->findChild<QLabel*>(QStringLiteral("layerEffectEntryLabel"))) == header_label &&
+      ok = ok && left_of(entry->findChild<QToolButton*>(QStringLiteral("layerEffectVisibilityButton"))) == header_eye + 16 &&
+           left_of(entry->findChild<QWidget*>(QStringLiteral("layerEffectEntryIcon"))) == header_mark + 16 &&
+           left_of(entry->findChild<QLabel*>(QStringLiteral("layerEffectEntryLabel"))) == header_label + 16 &&
            edit != nullptr && viewport->rect().contains(QRect(edit->mapTo(viewport, QPoint()), edit->size()));
     }
     return ok;
@@ -1575,6 +1576,9 @@ void ui_layer_effect_alt_drag_appends_one_instance_across_layer_types() {
 // saved open/closed state (layer record flags bit 5) seeds it, a toggle is not an edit, and a
 // save writes the panel's state back.
 void ui_layer_smart_filter_rows_collapse_and_save_state() {
+  // These height checks exercise the two-line layout, not the compact default.
+  SettingsValueRestorer compact_setting{QString::fromLatin1(patchy::ui::kLayerCompactRowsSettingsKey)};
+  patchy::ui::app_settings().setValue(QLatin1String(patchy::ui::kLayerCompactRowsSettingsKey), false);
   ColorSchemeRestorer restore_scheme;
   ColorSchemeRestorer::apply(patchy::ui::ColorSchemePreference::Dark);
   // Photoshop's file with one list closed (a cleared bit 5; the core test pins the bit itself).
@@ -2218,7 +2222,7 @@ void ui_layer_rows_with_every_badge_fit_narrow_and_wide() {
                                        QStringLiteral("layerVectorBadgeButton"), QStringLiteral("layerLockBadge"),
                                        QStringLiteral("layerLockSummaryBadge")};
   int failures = 0;
-  const auto check_rows = [&](const QString& label, bool must_fit) {
+  const auto check_rows = [&](const QString& label) {
     for (const auto& name : dressed_names) {
       auto* row = list->itemWidget(require_layer_item(*list, name));
       auto* main_row = row != nullptr ? row->findChild<QWidget*>(QStringLiteral("layerMainRow")) : nullptr;
@@ -2244,10 +2248,13 @@ void ui_layer_rows_with_every_badge_fit_narrow_and_wide() {
         line += " " + object_name.mid(5, 6).toStdString() + "=" + std::to_string(rect.left()) + ".." +
                 std::to_string(rect.right()) + "@" + std::to_string(rect.top()) + "h" + std::to_string(rect.height());
       }
-      const bool fits = main_row->width() <= list->viewport()->width();
+      const auto* arrow = main_row->findChild<QToolButton*>(QStringLiteral("layerFxFoldButton"));
+      const bool fits = main_row->width() <= list->viewport()->width() && arrow && arrow->isVisible() &&
+                        arrow->mapTo(list->viewport(), QPoint(arrow->width(), 0)).x() <= list->viewport()->width();
+      line += " viewport=" + std::to_string(list->viewport()->width());
       line += fits ? " fits" : " overflows";
       bool ok = badges.size() >= 3U && name_rect.width() >= name_label->fontMetrics().horizontalAdvance(QStringLiteral("Www")) &&
-                name_rect.right() < badges.front().second.left() && (fits || !must_fit);
+                name_rect.right() < badges.front().second.left() && fits;
       for (std::size_t index = 0; index < badges.size(); ++index) {
         // Badges keep their size however crowded the row: 20 px buttons, 18 px lock marks.
         const int expected = badges[index].first.endsWith(QStringLiteral("Button")) ? 20 : 18;
@@ -2275,24 +2282,13 @@ void ui_layer_rows_with_every_badge_fit_narrow_and_wide() {
     const std::string scheme_name = scheme == patchy::ui::ColorSchemePreference::Dark ? "dark" : "light";
     for (const auto& [size, size_name] : sizes) {
       patchy::ui::MainWindowTestAccess::set_layer_thumbnail_size(window, size);
-      for (const auto width : {minimum_width, 460}) {
-        patchy::ui::MainWindowTestAccess::set_right_dock_stack_width(window, width);
+      for (const auto width : {320, minimum_width, 460}) {
+        list->setFixedWidth(width);
         patchy::ui::MainWindowTestAccess::refresh_layer_ui(window);
         for (int pass = 0; pass < 4; ++pass) QApplication::processEvents();
         const auto label = scheme_name + "_" + size_name + "_" + std::to_string(width);
-        save_widget_artifact("issue494_all_badges_" + label, *layers_dock);
-        // Every indicator at once cannot fit beside Medium or Large thumbnails in the narrowest
-        // panel, nor beside Large ones at 460 px: the list scrolls sideways there. macOS's wider
-        // system font adds Small thumbnails in the narrowest panel to that (accepted for 1.21).
-#ifdef Q_OS_MACOS
-        const bool small_fits = width >= 460;
-#else
-        const bool small_fits = true;
-#endif
-        const bool must_fit = size == patchy::ui::LayerThumbnailSize::None ||
-                              (size == patchy::ui::LayerThumbnailSize::Small && small_fits) ||
-                              (width >= 460 && size == patchy::ui::LayerThumbnailSize::Medium);
-        check_rows(QString::fromStdString(label), must_fit);
+        save_widget_artifact("issue494_all_badges_" + label, *list);
+        check_rows(QString::fromStdString(label));
       }
     }
   }

@@ -21,6 +21,7 @@
 #include <QItemSelection>
 #include <QKeyEvent>
 #include <QLabel>
+#include <QLayout>
 #include <QLineEdit>
 #include <QMimeData>
 #include <QMouseEvent>
@@ -786,6 +787,17 @@ void LayerListWidget::refresh_row_widths() {
       continue;
     }
 
+    // Tighten gaps only on rows that would force every other row to scroll.
+    // Use the available width, not the item width left by the previous layout.
+    if (auto* main = row_widget->findChild<QWidget*>(QStringLiteral("layerMainRow"), Qt::FindDirectChildrenOnly)) {
+      auto* line = main->layout();
+      const int gap = main->property("layerNormalSpacing").toInt();
+      if (line && gap > 0) {
+        const int normal = line->minimumSize().width() + (gap - line->spacing()) * (line->count() - 1);
+        const int spacing = normal > viewport_width ? 1 : gap;
+        if (line->spacing() != spacing) line->setSpacing(spacing);
+      }
+    }
     const auto current_size = layer_item->sizeHint();
     const auto row_size = row_widget->sizeHint();
     // The minimum, not the hint: a row with every badge folds its lock badges to fit the panel

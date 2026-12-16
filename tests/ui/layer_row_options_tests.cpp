@@ -195,6 +195,7 @@ QColor row_background(QWidget& row) {
 // window starts compact.
 void ui_layer_rows_compact_hides_details_and_keeps_hit_zones() {
   RowOptionSettingsGuard settings_guard;
+  patchy::ui::app_settings().setValue(QLatin1String(patchy::ui::kLayerCompactRowsSettingsKey), false);
   {
     auto&& [window, canvas] = ShownWindowFixture{};
     window.add_document_session(labeled_document(), QStringLiteral("Compact Rows"));
@@ -207,7 +208,7 @@ void ui_layer_rows_compact_hides_details_and_keeps_hit_zones() {
     }
     auto* details = row_of(*layer_list, "Notes")->findChild<QLabel*>(QStringLiteral("layerRowDetails"));
     CHECK(details != nullptr && details->isVisible());
-    CHECK(require_layer_item(*layer_list, QStringLiteral("Notes"))->sizeHint().height() == 44 + 26);
+    CHECK(require_layer_item(*layer_list, QStringLiteral("Notes"))->sizeHint().height() == 44);
     save_widget_artifact("issue680_layers_default", *layers_dock);
 
     customize_rows(window, [](QDialog& dialog) {
@@ -331,7 +332,7 @@ void ui_layer_rows_compact_hides_details_and_keeps_hit_zones() {
   if (layer_list != nullptr) {
     CHECK(require_layer_item(*layer_list, QStringLiteral("Sky"))->sizeHint().height() == 34);
   }
-  // Unticked, the default stores no key.
+  // Unticking must override the compact default.
   customize_rows(reopened, [](QDialog& dialog) {
     auto* compact = require_child<QCheckBox>(dialog, "layerRowsCompactCheck");
     CHECK(compact != nullptr && compact->isChecked());
@@ -339,7 +340,7 @@ void ui_layer_rows_compact_hides_details_and_keeps_hit_zones() {
       compact->setChecked(false);
     }
   });
-  CHECK(!patchy::ui::app_settings().contains(QLatin1String(patchy::ui::kLayerCompactRowsSettingsKey)));
+  CHECK(!patchy::ui::app_settings().value(QLatin1String(patchy::ui::kLayerCompactRowsSettingsKey), true).toBool());
   if (layer_list != nullptr) {
     CHECK(require_layer_item(*layer_list, QStringLiteral("Sky"))->sizeHint().height() == 44);
   }

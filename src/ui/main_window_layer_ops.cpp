@@ -2509,6 +2509,9 @@ void MainWindow::add_layer_mask(bool hide) {
     layer->set_mask(mask);
     dirty = unite_rect(dirty, layer_render_bounds(*layer));
   }
+  if (from_selection) {
+    canvas_->clear_selection();
+  }
   canvas_->invalidate_mask_display();
   canvas_->document_changed(to_qrect(dirty));
   refresh_layer_list_keeping_selection();

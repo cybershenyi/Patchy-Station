@@ -31,7 +31,7 @@ Right-click a type layer and choose Edit Type Transform Frame to position the or
 
 - **🗂️ Find projects and templates.** Pin folders you use often, browse their subfolders by thumbnail, or open a PSD or PSB from today's archive. Each section remembers where you were and how large you like your thumbnails.
 - **⚙️ Set up your workspace.** The optional first-run guide helps you choose where to archive PSDs and export finished images, adjust the UI scale, and find your keyboard shortcuts. You can skip it and start editing right away.
-- **🔎 Explore features up close.** Browse update screenshots by feature, open one, then scroll to zoom and drag to pan. The Welcome screen also links to the Telegram user group.
+- **🔎 Explore features up close.** Browse update screenshots by feature, open one, then scroll to zoom and drag to pan.
 
 You can also check how much space the scratch disk is using and how much is free.
 

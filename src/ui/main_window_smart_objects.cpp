@@ -2174,14 +2174,6 @@ void MainWindow::convert_smart_object_to_layers() {
   }
   (*location->siblings)[location->index] = std::move(folder);
 
-  // Live type stores its own recipe and never references the placed-object cache.
-  // Drop the document-level filter-effects record keyed by its placed id too, or it
-  // survives as an orphan and gets written back into the PSD.
-  const auto converted_placed_uuid = smart_object_placed_uuid(smart_object);
-  if (!converted_placed_uuid.empty()) {
-    (void)staged.metadata().smart_filter_effects.remove(converted_placed_uuid);
-  }
-
   if (!translation_only) {
     auto* installed = staged.find_layer(folder_id);
     const auto interpolation = canvas_ != nullptr ? canvas_->transform_interpolation()
@@ -2191,36 +2183,51 @@ void MainWindow::convert_smart_object_to_layers() {
     }
   }
 
-  // A filter on a single type layer can be transferred as one stack. Keep
-  // the original shared mask in parent coordinates. Never distribute a
-  // composite filter across unrelated children or bake it into the text.
+  // Only pass through neutral, single-child groups. A composite filter
+  // cannot be distributed over a blend, a group mask or multiple siblings.
+  bool kept_original = false;
   if (const auto* stack = smart_object.smart_filter_stack()) {
     auto& children = staged.find_layer(folder_id)->children();
-    if (children.size() == 1 && layer_is_text(children.front())) {
-      auto& text = children.front();
-      if (text.smart_filter_stack() || stack->support != SmartFilterStackSupport::Supported ||
-          std::as_const(text).pixels().format().bit_depth != BitDepth::UInt8 ||
-          !psd::encode_type_filters(stack->entries)) {
-        show_status_error(tr("This Smart Filter descriptor cannot be edited safely"));
-        return;
-      }
+    auto* target = children.size() == 1 ? &children.front() : nullptr;
+    while (target && target->kind() == LayerKind::Group && target->children().size() == 1 &&
+           !target->mask() && !target->vector_mask() && !target->smart_filter_stack() &&
+           !target->clipped() && target->opacity() == 1.0F && target->fill_opacity() == 1.0F &&
+           target->layer_style().effect_count() == 0 &&
+           (target->blend_mode() == BlendMode::Normal || target->blend_mode() == BlendMode::PassThrough)) {
+      target = &target->children().front();
+    }
+    bool transferred = false;
+    if (target && layer_is_text(*target) && !target->smart_filter_stack() &&
+        stack->support == SmartFilterStackSupport::Supported &&
+        std::as_const(*target).pixels().format().bit_depth == BitDepth::UInt8 &&
+        psd::encode_type_filters(stack->entries)) {
+      // Stage rendering separately so a failed render leaves the unpacked child intact.
+      auto text = *target;
       auto inherited = *stack;
       inherited.layer_preview.reset();
       text.set_smart_filter_stack(std::move(inherited));
-      // The unpacked pixels already include the child placement and any
-      // original type perspective. Only render the new outer stack here.
       auto perspective = text.metadata().extract("ptxt");
-      if (!render_type_effects(text, staged.width(), staged.height())) {
-        show_status_error(tr("Could not convert the smart object to layers"));
-        return;
+      if (render_type_effects(text, staged.width(), staged.height())) {
+        if (perspective) text.metadata().insert(std::move(perspective));
+        *target = std::move(text);
+        transferred = true;
       }
-      if (perspective) text.metadata().insert(std::move(perspective));
+    }
+    if (!transferred) {
+      // Move the original instance, including its placed id and FEid record.
+      // Keep it below the unpacked layers without changing their composite.
+      auto backup = smart_object;
+      backup.set_visible(false);
+      backup.set_name(tr("Smart Filter backup").toStdString() + " · " + smart_object.name());
+      children.insert(children.begin(), std::move(backup));
+      kept_original = true;
     }
   }
+  if (!kept_original) {
+    const auto placed = smart_object_placed_uuid(smart_object);
+    if (!placed.empty()) (void)staged.metadata().smart_filter_effects.remove(placed);
+  }
 
-  // The source element stays in the store like every orphan; the PSD writer
-  // leaves unreferenced Patchy-written elements out of the file, which
-  // Photoshop requires (docs/smart-objects.md).
   staged.set_active_layer(folder_id);
   push_undo_snapshot(tr("Convert to Layers"));
   document() = std::move(staged);
@@ -2228,6 +2235,10 @@ void MainWindow::convert_smart_object_to_layers() {
   refresh_layer_controls();
   refresh_document_info();
   canvas_->document_changed();
+  if (kept_original) {
+    statusBar()->showMessage(tr("Layers unpacked. Smart Filters remain on the hidden original inside the group."));
+    return;
+  }
   statusBar()->showMessage(tr("Converted the smart object to %n layer(s)", nullptr,
                               static_cast<int>(copied_ids.size())));
 }

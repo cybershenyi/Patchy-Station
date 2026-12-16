@@ -69,9 +69,10 @@ void ui_layer_mask_from_selection_hides_pixels_and_shows_thumbnail() {
   auto* canvas = require_canvas(window);
   canvas->set_tool(patchy::ui::CanvasTool::Marquee);
 
-  const auto start = canvas->widget_position_for_document_point(QPoint(20, 20));
-  const auto end = canvas->widget_position_for_document_point(QPoint(70, 54));
-  drag(*canvas, start, end);
+  patchy::ui::CanvasWidget::SelectionSnapshot selection;
+  selection.selection = QRegion(QRect(20, 20, 50, 34));
+  canvas->apply_selection_snapshot(selection);
+  CHECK(canvas->has_selection());
   require_action(window, "layerAddMaskAction")->trigger();
   QApplication::processEvents();
 
@@ -86,8 +87,6 @@ void ui_layer_mask_from_selection_hides_pixels_and_shows_thumbnail() {
   CHECK(row->findChild<QLabel*>(QStringLiteral("layerContentThumbnail")) != nullptr);
   auto* mask_thumbnail = row->findChild<QLabel*>(QStringLiteral("layerMaskThumbnail"));
   CHECK(mask_thumbnail != nullptr);
-  require_action(window, "editDeselectAction")->trigger();
-  QApplication::processEvents();
   CHECK(!canvas->has_selection());
   send_mouse(*mask_thumbnail, QEvent::MouseButtonPress, mask_thumbnail->rect().center(), Qt::LeftButton,
              Qt::LeftButton, Qt::ControlModifier);

@@ -138,6 +138,4 @@
 
 这个分支由我独立维护，基于 Seth A. Robinson 的 [Patchy](https://github.com/SethRobinson/Patchy)。OneStep、大爆炸、发牌手、图钉的灵感来自 SmartisanOS，自动布局参考了 Figma。再次感谢原作者和所有开源贡献者。
 
-你修图时，哪一步最想省掉？欢迎从软件的欢迎页进入 Telegram 群留言，带上操作步骤和系统版本，方便我复现。
-
 [MIT 许可证](LICENSE) · [第三方组件声明](NOTICE-THIRD-PARTY.md) · [回到顶部](#patchy-super)

@@ -237,12 +237,14 @@ public:
   LayerTreeIndentWidget(int depth, bool takes_arrow_slot, QWidget* parent = nullptr)
       : QWidget(parent), depth_(std::max(0, depth)) {
     setObjectName(QStringLiteral("layerTreeIndent"));
-    setFixedWidth(layer_tree_indent_width(depth_, takes_arrow_slot));
-    setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Expanding);
+    setMaximumWidth(layer_tree_indent_width(depth_, takes_arrow_slot));
+    setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Expanding);
     setAttribute(Qt::WA_TransparentForMouseEvents);
   }
 
 protected:
+  QSize sizeHint() const override { return {maximumWidth(), 0}; }
+
   void paintEvent(QPaintEvent* event) override {
     QWidget::paintEvent(event);
     if (depth_ <= 0) {
@@ -263,6 +265,21 @@ protected:
 
 private:
   int depth_{0};
+};
+
+// Keep the requested tile at normal widths. When badges leave too little
+// room, use a smaller square without changing the pixmap cached by the panel.
+class LayerRowThumbnail final : public QLabel {
+public:
+  LayerRowThumbnail(int side, QWidget* parent) : QLabel(parent) {
+    setMaximumSize(side, side);
+    setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Preferred);
+    setScaledContents(true);
+  }
+  QSize sizeHint() const override { return maximumSize(); }
+  QSize minimumSizeHint() const override { return {16, 16}; }
+  bool hasHeightForWidth() const override { return true; }
+  int heightForWidth(int w) const override { return w; }
 };
 
 class LayerRowElidingLabel final : public QLabel {
@@ -349,22 +366,28 @@ protected:
 // The size lives in the hints and is put back after each polish (restore_layer_row_button_size).
 class LayerRowFixedSizeButton final : public QToolButton {
 public:
-  LayerRowFixedSizeButton(QSize size, QWidget* parent) : QToolButton(parent), size_(size) {
-    setFixedSize(size);
-    setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
+  LayerRowFixedSizeButton(QSize size, QWidget* parent, int min_width = 0)
+      : QToolButton(parent), size_(size), minimum_(min_width ? min_width : size.width(), size.height()) {
+    setMinimumSize(minimum_);
+    setMaximumSize(size_);
+    setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
   }
   [[nodiscard]] QSize sizeHint() const override { return size_; }
-  [[nodiscard]] QSize minimumSizeHint() const override { return size_; }
+  [[nodiscard]] QSize minimumSizeHint() const override { return minimum_; }
 
 protected:
   bool event(QEvent* event) override {
     const bool handled = QToolButton::event(event);
-    restore_layer_row_button_size(*this, event, size_);
+    if (event->type() == QEvent::Polish || event->type() == QEvent::StyleChange) {
+      setMinimumSize(minimum_);
+      setMaximumSize(size_);
+    }
     return handled;
   }
 
 private:
   QSize size_;
+  QSize minimum_;
 };
 
 // The eye's in-place update (set_layer_visibility) dims or restores a row's badges
@@ -619,8 +642,9 @@ private:
     if (summary_ == nullptr || row_layout == nullptr) {
       return;
     }
-    // The row's minimum already counts this strip folded.
-    const int unfolded_need = row_layout->minimumSize().width() - kBadge + unfolded_width();
+    // Measure the preferred tiles and indentation, not their compressed
+    // minimum. A partially squeezed lock strip would clip individual locks.
+    const int unfolded_need = row_layout->sizeHint().width() - sizeHint().width() + unfolded_width();
     const bool folded = parentWidget()->width() < unfolded_need;
     if (folded != folded_) {
       folded_ = folded;
@@ -2109,6 +2133,7 @@ QWidget* make_layer_row_widget(const Layer& layer, QListWidgetItem* item, QWidge
   const int vertical_margin = layer_main_row_vertical_margin(compact_row);
   layout->setContentsMargins(kLayerRowBaseIndent, vertical_margin, 8, vertical_margin);
   layout->setSpacing(kLayerRowHorizontalSpacing);
+  main_row->setProperty("layerNormalSpacing", kLayerRowHorizontalSpacing);
 
   auto* visibility = new QToolButton(row);
   visibility->setObjectName(QStringLiteral("layerVisibilityCheck"));
@@ -2174,7 +2199,7 @@ QWidget* make_layer_row_widget(const Layer& layer, QListWidgetItem* item, QWidge
     // As wide as the content thumbnail and in its depth's thumbnail column, so the arrow
     // centers on the base row's thumbnail below (#397); the clipped layer's thumbnail
     // takes the next column.
-    auto* clip_badge = new LayerRowFixedSizeButton(QSize(content_tile > 0 ? content_tile + 2 : 24, 24), row);
+    auto* clip_badge = new LayerRowFixedSizeButton(QSize(content_tile > 0 ? content_tile + 2 : 24, 24), row, 20);
     clip_badge->setObjectName(QStringLiteral("layerClippingBadgeButton"));
     clip_badge->setToolButtonStyle(Qt::ToolButtonIconOnly);
     clip_badge->setIcon(simple_icon(QStringLiteral("clip"), &ThemePalette::layer_clip_badge));
@@ -2196,9 +2221,8 @@ QWidget* make_layer_row_widget(const Layer& layer, QListWidgetItem* item, QWidge
 
   QLabel* thumbnail = nullptr;
   if (content_tile > 0) {
-    thumbnail = new QLabel(row);
+    thumbnail = new LayerRowThumbnail(content_tile + 2, row);
     thumbnail->setObjectName(QStringLiteral("layerContentThumbnail"));
-    thumbnail->setFixedSize(content_tile + 2, content_tile + 2);
     // Center the pixmap: QLabel's default left alignment piles the slack
     // (and the active-border clipping) onto the right/bottom edges.
     thumbnail->setAlignment(Qt::AlignCenter);
@@ -2269,9 +2293,8 @@ QWidget* make_layer_row_widget(const Layer& layer, QListWidgetItem* item, QWidge
     add_mask_link_button(QStringLiteral("layerMaskLinkButton"), layer_mask_linked(layer), false,
                          std::move(set_mask_linked));
 
-    auto* mask_preview = new QLabel(row);
+    auto* mask_preview = new LayerRowThumbnail(mask_tile + 2, row);
     mask_preview->setObjectName(QStringLiteral("layerMaskThumbnail"));
-    mask_preview->setFixedSize(mask_tile + 2, mask_tile + 2);
     mask_preview->setAlignment(Qt::AlignCenter);
     mask_preview->setPixmap(mask_thumbnail
                                 ? mask_thumbnail(layer)
@@ -2295,9 +2318,8 @@ QWidget* make_layer_row_widget(const Layer& layer, QListWidgetItem* item, QWidge
   if (layer.vector_mask() != nullptr) {
     add_mask_link_button(QStringLiteral("layerVectorMaskLinkButton"), !layer.vector_mask()->unlinked, true,
                          std::move(set_vector_mask_linked));
-    auto* vector_mask_preview = new QLabel(row);
+    auto* vector_mask_preview = new LayerRowThumbnail(mask_tile + 2, row);
     vector_mask_preview->setObjectName(QStringLiteral("layerVectorMaskThumbnail"));
-    vector_mask_preview->setFixedSize(mask_tile + 2, mask_tile + 2);
     vector_mask_preview->setAlignment(Qt::AlignCenter);
     vector_mask_preview->setPixmap(layer_vector_mask_thumbnail(
         *layer.vector_mask(), document_size.width(), document_size.height(),
@@ -2333,9 +2355,9 @@ QWidget* make_layer_row_widget(const Layer& layer, QListWidgetItem* item, QWidge
   auto* name = new LayerRowElidingLabel(display_name, row);
   name->setObjectName(QStringLiteral("layerRowName"));
   name->setTextFormat(Qt::PlainText);
-  // A few characters stay readable however many badges the row carries: past this the lock
-  // badges fold into one (LayerRowLockStrip).
-  name->setMinimumWidth(name->fontMetrics().horizontalAdvance(QStringLiteral("Www…")));
+  // A long name must not push the FX button and disclosure out of the viewport.
+  name->setMinimumWidth(name->fontMetrics().horizontalAdvance(QStringLiteral("Www")));
+  name->setToolTip(display_name);
   name->setEnabled(ancestors_visible && layer.visible());
   if (list_parent != nullptr) {
     name->installEventFilter(list_parent);
@@ -2556,7 +2578,8 @@ QWidget* make_layer_row_widget(const Layer& layer, QListWidgetItem* item, QWidge
     const auto indent = kLayerRowBaseIndent + 22 + kLayerRowHorizontalSpacing + std::max(0, depth) * kLayerChildIndent +
                         (arrow_column || is_group ? kLayerDisclosureSlotWidth + kLayerRowHorizontalSpacing : 0) +
                         extra_indent;
-    nested_layout->setContentsMargins(indent, 1, 8, 1);
+    nested_layout->setContentsMargins(0, 1, 8, 1);
+    nested_layout->addSpacerItem(new QSpacerItem(indent, 0, QSizePolicy::Maximum, QSizePolicy::Minimum));
     nested_layout->setSpacing(kNestedRowSpacing);
     row_layout->insertWidget(layout_index, nested_row);
     return std::pair{nested_row, nested_layout};
@@ -5997,7 +6020,7 @@ void MainWindow::refresh_layer_thumbnails() {
         vector_mask_thumbnail->setPixmap(layer_vector_mask_thumbnail(
             *layer->vector_mask(), doc.width(), doc.height(),
             vector_mask_thumbnail_crop(),
-            vector_mask_thumbnail->width() - 2));
+            vector_mask_thumbnail->maximumWidth() - 2));
         vector_mask_thumbnail->setProperty(kLayerMaskThumbnailRevisionProperty,
                                            QVariant::fromValue<qulonglong>(revision));
         ++mask_refreshed;

@@ -857,17 +857,6 @@ StartPanel::StartPanel(QWidget* parent) : QWidget(parent) {
     set_themed_label_text(*fork_credit, tr("Studio fork: %1").arg(fork_link));
   });
   header_text->addWidget(fork_credit);
-  auto* feature_counts = new QLabel(column);
-  feature_counts->setObjectName(QStringLiteral("startPanelFeatureCounts"));
-  feature_counts->setWordWrap(true);
-  set_themed_style(*feature_counts, QStringLiteral("color:@start_panel_muted_text;background:transparent;"));
-  retranslation_callbacks_.push_back([feature_counts] {
-    feature_counts->setText(LocalizationManager::instance().current_language().startsWith("zh")
-        ? QStringLiteral("相比原版新增数十项功能。\n欢迎私信或留言，一起加速迭代。")
-        : QStringLiteral("Patchy Super adds dozens of features to the original.\nSend a message or leave a comment to help shape the next update."));
-  });
-  feature_counts->setAlignment(Qt::AlignCenter);
-  header_text->addWidget(feature_counts);
 #ifndef Q_OS_WASM
   home_row->hide();
   fork_credit->setAlignment(Qt::AlignCenter);
@@ -877,43 +866,6 @@ StartPanel::StartPanel(QWidget* parent) : QWidget(parent) {
         project_ledger::label("　·　定制分支 ", "  ·  Studio fork ") + fork_link);
   });
 #endif
-  struct ProfileLink {
-    const char* label;
-    const char* icon;
-    const char* url;
-  };
-  const ProfileLink profile_links[] = {
-      {"Telegram", "profile-telegram", "https://t.me/+Cu4dl7qod5sxYzhl"},
-      {"GitHub", "profile-github", "https://github.com/cybershenyi/Patchy-Super"},
-      {"小红书", "profile-rednote", "https://www.xiaohongshu.com/user/profile/62ef3ebd000000001f0050bc"},
-      // Bilibili profile hidden until an intro video is published; re-add a
-      // {"哔哩哔哩", "profile-bilibili", "https://space.bilibili.com/10446131"}, entry then.
-  };
-  auto* profiles = new QHBoxLayout;
-  profiles->setContentsMargins(0, 4, 0, 0);
-  profiles->setSpacing(6);
-  profiles->addStretch();
-  for (const auto& [label, resource, address] : profile_links) {
-    auto* profile = new QToolButton(column);
-    const auto icon_name = QLatin1String(resource);
-    profile->setObjectName(icon_name);
-    profile->setAccessibleName(QString::fromUtf8(label));
-    profile->setToolTip(profile->accessibleName());
-    profile->setAutoRaise(true);
-    profile->setIconSize({17, 17});
-    profile->setFixedSize(26, 24);
-    profile->setCursor(Qt::PointingHandCursor);
-    profile->setFocusPolicy(Qt::StrongFocus);
-    profile->setIcon(icon_name == QLatin1String("profile-rednote")
-                         ? QIcon(QStringLiteral(":/patchy/icons/profile-rednote.png"))
-                         : themed_svg_icon(icon_name));
-    const QUrl url(QString::fromLatin1(address));
-    profile->setProperty("profileUrl", url);
-    connect(profile, &QToolButton::clicked, this, [url] { QDesktopServices::openUrl(url); });
-    profiles->addWidget(profile);
-  }
-  profiles->addStretch();
-  header_text->addLayout(profiles);
   header_text->setSpacing(3);
   header_text->addStretch(1);
   header_row->addLayout(header_text);

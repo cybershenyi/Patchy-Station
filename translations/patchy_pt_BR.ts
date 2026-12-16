@@ -32328,6 +32328,14 @@ A configuração própria de cada item no menu Visualizar continua valendo.</tra
         <source>Could not convert the smart object to layers</source>
         <translation>Não foi possível converter o objeto inteligente em camadas</translation>
     </message>
+    <message>
+        <source>Smart Filter backup</source>
+        <translation>Backup dos filtros inteligentes</translation>
+    </message>
+    <message>
+        <source>Layers unpacked. Smart Filters remain on the hidden original inside the group.</source>
+        <translation>Camadas extraídas. Os filtros inteligentes permanecem no original oculto dentro do grupo.</translation>
+    </message>
     <message numerus="yes">
         <source>Converted the smart object to %n layer(s)</source>
         <translation>

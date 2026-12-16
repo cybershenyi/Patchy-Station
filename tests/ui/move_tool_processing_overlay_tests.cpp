@@ -623,18 +623,39 @@ void ui_move_alt_drag_duplicates_layer() {
   CHECK(layer_list->count() == 3);
   CHECK(layer_list->selectedItems().size() == 1);
 
-  // Two undo steps bring back the single Red: the move, then the duplicate.
+  // A stale Option flag on the next press must not duplicate the copy.
+  // Also check a subsequent plain move and a fresh, intentional Option-drag.
+  const auto drag = [&](int x, Qt::KeyboardModifiers press, Qt::KeyboardModifiers motion) {
+    const auto from = canvas->widget_position_for_document_point(QPoint(x, 44));
+    const auto to = from + QPoint(18, 0);
+    send_mouse(*canvas, QEvent::MouseButtonPress, from, Qt::LeftButton, Qt::LeftButton, press);
+    send_mouse(*canvas, QEvent::MouseMove, to, Qt::NoButton, Qt::LeftButton, motion);
+    send_mouse(*canvas, QEvent::MouseButtonRelease, to, Qt::LeftButton, Qt::NoButton, Qt::NoModifier);
+    QApplication::processEvents();
+  };
+  drag(54, Qt::AltModifier, Qt::NoModifier);
+  CHECK(layer_count() == 3);
+  CHECK(live.active_layer_id() == active_id);
+  CHECK(std::as_const(live).find_layer(*active_id)->bounds().x == 66);
+  drag(72, Qt::NoModifier, Qt::NoModifier);
+  CHECK(layer_count() == 3);
+  CHECK(std::as_const(live).find_layer(*active_id)->bounds().x == 84);
+  drag(90, Qt::AltModifier, Qt::AltModifier);
+  CHECK(layer_count() == 4);
+  CHECK(live.active_layer_id() != active_id);
+  CHECK(std::as_const(live).find_layer(*active_id)->bounds().x == 84);
+
+  // Undo the second duplicate and its move, both plain moves, then the original pair.
   auto* undo_action = require_action_by_text(window, QStringLiteral("Undo"));
   CHECK(undo_action != nullptr);
   if (undo_action == nullptr) {
     return;
   }
-  undo_action->trigger();
-  QApplication::processEvents();
-  CHECK(layer_count() == 3);
-  undo_action->trigger();
-  QApplication::processEvents();
-  CHECK(layer_count() == 2);
+  for (std::size_t expected : {4, 3, 3, 3, 3, 2}) {
+    undo_action->trigger();
+    QApplication::processEvents();
+    CHECK(layer_count() == expected);
+  }
 }
 
 // GitHub issue 73: the Move tool's Auto-Select checkbox is remembered across

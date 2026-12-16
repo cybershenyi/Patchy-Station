@@ -339,10 +339,14 @@ void ui_strong_plus_weight_and_psd() {
   CHECK(false);
 }
 
-void ui_type_unwrap_smart_filters() {
+void check_type_unwrap_smart_filters(bool grouped) {
   patchy::ui::MainWindow window;
   show_window(window);
   CHECK(run_script(window, QStringLiteral("app.activeDocument.addTextLayer('Summer',{size:32,x:50,y:90});")).ok);
+  if (grouped) {
+    CHECK(run_script(window, QStringLiteral(
+        "var d=app.activeDocument; d.activeLayer=d.groupLayers([d.activeLayer], 'Type group');")).ok);
+  }
   require_action(window, "layerConvertSmartObjectAction")->trigger();
   QApplication::processEvents();
   const auto setup = run_script(window, QStringLiteral(R"JS(
@@ -367,7 +371,9 @@ void ui_type_unwrap_smart_filters() {
   if (folder.children().empty()) qWarning() << window.statusBar()->currentMessage();
   CHECK(folder.children().size() == 1);
   if (folder.children().empty()) return;
-  const auto& child = folder.children().front();
+  const auto& root = folder.children().front();
+  if (grouped) CHECK(root.children().size() == 1);
+  const auto& child = grouped ? root.children().front() : root;
   CHECK(patchy::layer_is_text(child));
   const auto* stack = child.smart_filter_stack();
   CHECK(stack && stack->entries.size() == 4);
@@ -379,6 +385,45 @@ void ui_type_unwrap_smart_filters() {
       "var t=app.activeDocument.activeLayer; t.text='Winter';"
       "if (!t.isText || t.smartFilters.length!==4 || t.smartFilters[0].params.radius!==2) throw new Error('lost stack');")).ok);
 }
+
+void ui_smart_filter_backup_round_trip() {
+  patchy::ui::MainWindow window;
+  show_window(window);
+  make_checker_smart_object(window);
+  CHECK(run_script(window, QStringLiteral(R"JS(
+    var l = app.activeDocument.activeLayer;
+    l.addSmartFilter('patchy.filters.gaussian_blur', {radius:2});
+    l.addSmartFilter('patchy.filters.motion_blur', {angle:30, distance:7}, {visible:false});
+    l.addSmartFilter('patchy.filters.ripple', {amount:30});
+  )JS")).ok);
+  const auto before = active_stack(window);
+  auto* menu = window.findChild<QMenu*>(QStringLiteral("layerSmartObjectsMenu"));
+  CHECK(menu);
+  emit menu->aboutToShow();
+  require_action(window, "layerSmartObjectToLayersAction")->trigger();
+  QApplication::processEvents();
+  const auto& folder = active_layer(window);
+  CHECK(folder.children().size() == 2);
+  const auto bytes = patchy::psd::DocumentIo::write_layered_rgb8(patchy::ui::MainWindowTestAccess::document(window));
+  const auto reopened = patchy::psd::DocumentIo::read(bytes);
+  const auto& group = reopened.layers().back();
+  CHECK(group.children().size() == 2);
+  if (group.children().size() != 2) return;
+  const auto& original = group.children().front();
+  CHECK(!original.visible());
+  const auto* stack = original.smart_filter_stack();
+  CHECK(stack && stack->entries.size() == 3);
+  if (!stack || stack->entries.size() != 3) return;
+  for (std::size_t i = 0; i < 3; ++i) {
+    CHECK(stack->entries[i].kind == before.entries[i].kind);
+    CHECK(stack->entries[i].enabled == before.entries[i].enabled);
+  }
+  CHECK(stack->support == patchy::SmartFilterStackSupport::Supported);
+  CHECK(stack->mask.bounds == before.mask.bounds);
+}
+
+void ui_type_unwrap_smart_filters() { check_type_unwrap_smart_filters(false); }
+void ui_grouped_type_unwrap_smart_filters() { check_type_unwrap_smart_filters(true); }
 
 void ui_type_perspective_filter_round_trip() {
   patchy::ui::MainWindow window;
@@ -504,6 +549,8 @@ std::vector<patchy::test::TestCase> smart_filter_tests_scripting() {
   return {
       {"ui_common_filter_menu_shortcuts", ui_common_filter_menu_shortcuts},
       {"ui_strong_plus_weight_and_psd", ui_strong_plus_weight_and_psd},
+      {"ui_smart_filter_backup_round_trip", ui_smart_filter_backup_round_trip},
+      {"ui_grouped_type_unwrap_smart_filters", ui_grouped_type_unwrap_smart_filters},
       {"ui_type_unwrap_smart_filters", ui_type_unwrap_smart_filters},
       {"ui_type_perspective_filter_round_trip", ui_type_perspective_filter_round_trip},
       {"ui_filter_geometry_resize", ui_filter_geometry_resize},

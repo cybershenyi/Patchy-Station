@@ -32483,6 +32483,14 @@ Each item&apos;s own View setting still applies.</source>
         <source>Could not convert the smart object to layers</source>
         <translation>無法將智慧型物件轉換為圖層</translation>
     </message>
+    <message>
+        <source>Smart Filter backup</source>
+        <translation>智慧型濾鏡備份</translation>
+    </message>
+    <message>
+        <source>Layers unpacked. Smart Filters remain on the hidden original inside the group.</source>
+        <translation>已轉換為圖層，智慧型濾鏡保留在群組內隱藏的原智慧型物件上。</translation>
+    </message>
     <message numerus="yes">
         <source>Converted the smart object to %n layer(s)</source>
         <translation>

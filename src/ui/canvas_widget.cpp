@@ -543,6 +543,7 @@ void CanvasWidget::set_document_internal(Document* document, bool preserve_frame
   }
   cancel_move_layer_selection();
   move_drag_pending_ = false;
+  move_drag_duplicate_roots_.clear();
   moving_layer_ = false;
   paint_ctrl_click_.reset();
   moving_layers_.clear();
@@ -729,6 +730,7 @@ void CanvasWidget::set_tool(CanvasTool tool) {
     finish_warp_transform();
     cancel_move_layer_selection();
     move_drag_pending_ = false;
+    move_drag_duplicate_roots_.clear();
     moving_layer_ = false;
     paint_ctrl_click_.reset();
     moving_layers_.clear();
@@ -792,6 +794,7 @@ void CanvasWidget::set_edit_locked(bool locked) noexcept {
     clear_move_hover_outline();
     cancel_move_layer_selection();
     move_drag_pending_ = false;
+    move_drag_duplicate_roots_.clear();
     moving_layer_ = false;
     paint_ctrl_click_.reset();
     moving_layers_.clear();

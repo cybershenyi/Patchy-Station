@@ -32594,6 +32594,14 @@ Le réglage propre de chaque élément dans le menu Affichage s&apos;applique to
         <source>Could not convert the smart object to layers</source>
         <translation>Impossible de convertir l&apos;objet dynamique en calques</translation>
     </message>
+    <message>
+        <source>Smart Filter backup</source>
+        <translation>Sauvegarde des filtres dynamiques</translation>
+    </message>
+    <message>
+        <source>Layers unpacked. Smart Filters remain on the hidden original inside the group.</source>
+        <translation>Calques extraits. Les filtres dynamiques restent sur l’original masqué dans le groupe.</translation>
+    </message>
     <message numerus="yes">
         <source>Converted the smart object to %n layer(s)</source>
         <translation>

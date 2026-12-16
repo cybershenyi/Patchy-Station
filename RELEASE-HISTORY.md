@@ -2,6 +2,20 @@
 
 [Patchy Super releases](https://github.com/cybershenyi/Patchy-Super/releases)
 
+## 1.54.93.001 - December 17, 2026
+
+#### Mac 测试版
+
+- 欢迎页精简为标题、版本、简介和项目署名。图层面板收窄时优先显示 FX 和展开箭头。
+- 使用选区建立蒙版后自动取消选区。松开 Option 后再次拖动图层不再继续复制。
+- 智能对象转回图层时，普通单文字组可继承智能滤镜。无法直接转移时，原智能对象保留在组内并隐藏。
+
+#### Mac test build
+
+- Simplified the welcome screen and kept FX and disclosure controls visible in narrow layer panels.
+- Creating a mask clears the selection. Releasing Option ends drag duplication.
+- A single text layer inside plain groups can inherit Smart Filters. When transfer is unsafe, the group keeps the original Smart Object hidden.
+
 ## 1.54.92 - December 16, 2026
 
 #### 对比视图

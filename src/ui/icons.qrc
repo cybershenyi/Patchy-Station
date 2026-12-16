@@ -249,10 +249,6 @@
     <file alias="similar.svg">icons/similar.svg</file>
     <file alias="expand.svg">icons/expand.svg</file>
     <file alias="area-compress.svg">icons/area-compress.svg</file>
-    <file alias="profile-github.svg">icons/profile-github.svg</file>
-    <file alias="profile-telegram.svg">icons/profile-telegram.svg</file>
-    <file alias="profile-rednote.png">icons/profile-rednote.png</file>
-    <file alias="profile-bilibili.svg">icons/profile-bilibili.svg</file>
     <file alias="assistant-add.svg">icons/assistant-add.svg</file>
     <file alias="assistant-microphone.svg">icons/assistant-microphone.svg</file>
     <file alias="chevron-down.svg">icons/chevron-down.svg</file>

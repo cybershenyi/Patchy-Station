@@ -22,6 +22,7 @@
 #include "ui/dialog_utils.hpp"
 #include "ui/layer_list_widget.hpp"
 #include "ui/layer_thumbnail_size.hpp"
+#include "ui/layer_row_options.hpp"
 #include "ui/localization.hpp"
 #include "ui/main_window.hpp"
 #include "ui/qt_paths.hpp"
@@ -1736,6 +1737,9 @@ void ui_layer_thumbnail_slots_draw_outline_ring() {
 // size, and is remembered for the next window. Since #481 the row menu offers it only at None,
 // where no thumbnail is left to right-click.
 void ui_layer_thumbnail_size_menu_resizes_rows_and_persists() {
+  // These height checks exercise the two-line layout, not the compact default.
+  SettingsValueRestorer compact_setting{QString::fromLatin1(patchy::ui::kLayerCompactRowsSettingsKey)};
+  patchy::ui::app_settings().setValue(QLatin1String(patchy::ui::kLayerCompactRowsSettingsKey), false);
   SettingsValueRestorer restore_size{QString::fromLatin1(patchy::ui::kLayerThumbnailSizeSettingsKey)};
   SettingsValueRestorer restore_zoom(QStringLiteral("view/zoomLayerThumbnailsToContent"));
   {
@@ -2667,6 +2671,8 @@ void ui_layer_add_mask_button_alt_click_hides_all_or_selection() {
   }
   require_canvas(window)->apply_grayscale_to_selection(coverage);
   QApplication::processEvents();
+  const auto original_selection = require_canvas(window)->selected_document_region();
+  CHECK(original_selection.boundingRect() == selected);
   QTest::mouseClick(mask_button, Qt::LeftButton, Qt::AltModifier);
   QApplication::processEvents();
   CHECK(has_mask());
@@ -2675,6 +2681,16 @@ void ui_layer_add_mask_button_alt_click_hides_all_or_selection() {
     CHECK(mask_value(9, 8) == 255 && mask_value(22, 16) == 255 && mask_value(0, 0) == 255 &&
           mask_value(39, 29) == 255);
   }
+  CHECK(!require_canvas(window)->has_selection());
+  Access::undo(window);
+  QApplication::processEvents();
+  CHECK(!has_mask());
+  CHECK(require_canvas(window)->selected_document_region() == original_selection);
+  QTest::mouseClick(mask_button, Qt::LeftButton);
+  QApplication::processEvents();
+  CHECK(has_mask());
+  CHECK(!require_canvas(window)->has_selection());
+  CHECK(mask_value(15, 12) == 255 && mask_value(9, 8) == 0);
 }
 
 // GitHub issue 447: Ctrl-click (Command-click on macOS) on Add Layer Mask adds a vector mask,
@@ -6964,6 +6980,9 @@ void ui_layer_rows_line_up_thumbnails_by_depth() {
   if (layer_list == nullptr || layers_dock == nullptr) {
     return;
   }
+  // Check the normal depth grid with room for the largest mask pair.
+  layer_list->setFixedWidth(460);
+  QApplication::processEvents();
   const auto left_of = [&](const char* row_name, const char* part) {
     auto* row = layer_list->itemWidget(require_layer_item(*layer_list, QString::fromLatin1(row_name)));
     auto* widget = row != nullptr ? row->findChild<QWidget*>(QString::fromLatin1(part)) : nullptr;

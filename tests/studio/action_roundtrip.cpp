@@ -84,7 +84,6 @@
 #include <QComboBox>
 #include <QCompleter>
 #include <QDialogButtonBox>
-#include <QDesktopServices>
 #include <QDir>
 #include <QDockWidget>
 #include <QDrag>
@@ -163,14 +162,6 @@ static void require(bool ok, const char *why) {
   if (!ok)
     throw std::runtime_error(why);
 }
-class ProfileUrlReceiver final : public QObject {
-  Q_OBJECT
-public:
-  QUrl opened;
-public slots:
-  void open(const QUrl& url) { opened = url; }
-};
-
 class StudioActionTest {
 public:
   static void check_custom_layer_label() {
@@ -830,12 +821,11 @@ public:
                 std::abs((icon->geometry().left() + title->geometry().right()) -
                          (buttons->geometry().left() + buttons->geometry().right())) <= 3,
                 "welcome artwork sits left of the text and the group centers above the buttons");
-        auto* feedback = w.findChild<QLabel*>("startPanelFeatureCounts");
-        auto* red = w.findChild<QToolButton*>("profile-rednote");
+        auto* credit = w.findChild<QLabel*>("startPanelFork");
         auto* create = w.findChild<QPushButton*>("startPanelNewButton");
-        require(feedback && feedback->isVisible() && red && red->isVisible() && create &&
-                feedback->mapTo(&w,QPoint(0,feedback->height())).y() <= red->mapTo(&w,QPoint()).y() &&
-                red->mapTo(&w,QPoint(0,red->height())).y() <= create->mapTo(&w,QPoint()).y(), "feedback, links, buttons");
+        require(credit && credit->isVisible() && create &&
+                credit->mapTo(&w,QPoint(0,credit->height())).y() <= create->mapTo(&w,QPoint()).y(),
+                "welcome text clears buttons");
         for (const auto* key : {"welcomeScratchSettings", "welcomePreferences", "welcomeHotkeys",
                                 "welcomeQuickLanguage", "homeInterfaceScale", "welcomeQuickTheme"}) {
           auto* control = w.findChild<QWidget*>(key);
@@ -1774,20 +1764,12 @@ public:
     require(edge!=family.pixelColor(0,(boundary-2)*dpr) && edge==family.pixelColor(3*dpr,(boundary+2)*dpr),"family outline spans row boundaries continuously");
     if(!capture.isEmpty())strip->viewport()->grab().save(capture+"/one-step-family.png");
   }
-  static void check_welcome_profiles() {
+  static void check_welcome_profiles(bool header_only = false) {
     MainWindow window;
     window.resize(1100, 750);
     window.show();
     QApplication::processEvents();
-    ProfileUrlReceiver receiver;
-    QDesktopServices::setUrlHandler(QStringLiteral("https"), &receiver, "open");
-    const auto restore = qScopeGuard([] { QDesktopServices::unsetUrlHandler(QStringLiteral("https")); });
     const auto capture = qEnvironmentVariable("PATCHY_STUDIO_RENDER_DIR");
-    const std::pair<const char*, const char*> profiles[] = {
-        {"profile-telegram", "https://t.me/+Cu4dl7qod5sxYzhl"},
-        {"profile-github", "https://github.com/cybershenyi/Patchy-Super"},
-        {"profile-rednote", "https://www.xiaohongshu.com/user/profile/62ef3ebd000000001f0050bc"},
-    };
     for (const auto theme : {ColorSchemePreference::Light, ColorSchemePreference::Dark}) {
       ThemeManager::instance().set_preference(theme, false);
       QApplication::processEvents();
@@ -1795,31 +1777,26 @@ public:
       require(calendar && calendar->weekdayTextFormat(Qt::Saturday) == calendar->weekdayTextFormat(Qt::Monday)
               && calendar->weekdayTextFormat(Qt::Sunday) == calendar->weekdayTextFormat(Qt::Monday),
               "weekend headers and dates use the normal weekday format");
-      auto* telegram = window.findChild<QToolButton*>("profile-telegram");
-      require(telegram && telegram->isEnabled() && !telegram->icon().isNull() &&
-              telegram->property("profileUrl").toUrl() == QUrl("https://t.me/+Cu4dl7qod5sxYzhl"), "Telegram group link");
-      QRect region;
-      for (const auto& [id, address] : profiles) {
-        auto* profile = window.findChild<QToolButton*>(id);
-        require(profile && profile->isEnabled() && !profile->icon().isNull() &&
-                profile->property("profileUrl").toUrl() == QUrl(QString::fromLatin1(address)) &&
-                profile->focusPolicy() == Qt::StrongFocus,
-                "welcome profile buttons have the correct links and accept keyboard focus");
-        require(profile->isVisible(), "welcome profile button is visible");
-        receiver.opened.clear();
-        profile->click();
-        require(receiver.opened == QUrl(QString::fromLatin1(address)), "click opens the matching HTTPS destination");
-        region |= QRect(profile->mapTo(&window, QPoint()), profile->size());
+      for (const auto* button : window.findChildren<QToolButton*>()) {
+        require(!button->property("profileUrl").isValid() && !button->objectName().startsWith("profile-"),
+                "no standalone profile buttons on welcome");
       }
       auto* fork = window.findChild<QLabel*>("startPanelFork");
       require(fork && fork->isVisible() && fork->text().contains("Seth A. Robinson") &&
               fork->text().contains("cybershenyi/Patchy-Super"), "both credits below tagline");
-      region |= QRect(fork->mapTo(&window, QPoint()), fork->size());
+      auto* artwork = window.findChild<QWidget*>("startPanelArtwork");
+      auto* title = window.findChild<QLabel*>("startPanelTitle");
+      require(artwork && title && !window.findChild<QLabel*>("startPanelFeatureCounts") &&
+              std::abs(artwork->geometry().center().y() - (title->y() + fork->geometry().bottom()) / 2) <= 2,
+              "artwork centers on title through credits");
+      require(fork->openExternalLinks() && fork->text().contains("https://github.com/cybershenyi/Patchy-Super"),
+              "project link stays in the credit line");
       if (!capture.isEmpty()) {
         const auto suffix = theme == ColorSchemePreference::Light ? "/welcome-profiles-light.png" : "/welcome-profiles-dark.png";
-        require(window.grab(region.adjusted(-10, -5, 10, 5)).save(capture + suffix), "save profile control preview");
+        require(window.grab().save(capture + suffix), "save profile control preview");
       }
     }
+    if (header_only) return;
     require(font_app_search_families(QStringLiteral("uBeR")).contains(QStringLiteral("Uber Move")),
             "app font aliases ignore case");
     std::unique_ptr<QComboBox> family(make_character_font_combo(&window));
@@ -11119,6 +11096,7 @@ int main(int argc, char **argv) {
       return text.contains(ledger::label("今日收入 ","Today's income ")+ledger::money(5000,"CNY")) &&
              text.contains(ledger::label("本月收入 ","This month ")+ledger::money(7300,"CNY")) ? 0 : 1;
     }
+    if(argc==2 && QByteArray(argv[1])=="--check-welcome-header"){patchy::ui::StudioActionTest::check_welcome_profiles(true);return 0;}
     if(argc==2 && QByteArray(argv[1])=="--check-welcome-profiles"){patchy::ui::StudioActionTest::check_welcome_profiles();return 0;}
     if(argc==2 && QByteArray(argv[1])=="--check-image-tools-language"){patchy::ui::StudioActionTest::check_image_tools_language();return 0;}
     if(argc==2 && QByteArray(argv[1])=="--check-workbuddy-renamed-tools") {
@@ -11462,5 +11440,3 @@ int main(int argc, char **argv) {
     return 1;
   }
 }
-
-#include "action_roundtrip.moc"

@@ -32483,6 +32483,14 @@ Each item&apos;s own View setting still applies.</source>
         <source>Could not convert the smart object to layers</source>
         <translation>スマートオブジェクトをレイヤーに変換できませんでした</translation>
     </message>
+    <message>
+        <source>Smart Filter backup</source>
+        <translation>スマートフィルターのバックアップ</translation>
+    </message>
+    <message>
+        <source>Layers unpacked. Smart Filters remain on the hidden original inside the group.</source>
+        <translation>レイヤーに変換しました。スマートフィルターはグループ内の非表示の元オブジェクトに残っています。</translation>
+    </message>
     <message numerus="yes">
         <source>Converted the smart object to %n layer(s)</source>
         <translation>

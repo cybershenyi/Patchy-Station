@@ -32437,6 +32437,14 @@ Each item&apos;s own View setting still applies.</source>
         <source>Could not convert the smart object to layers</source>
         <translation>Не удалось преобразовать смарт-объект в слои.</translation>
     </message>
+    <message>
+        <source>Smart Filter backup</source>
+        <translation>Резервная копия смарт-фильтров</translation>
+    </message>
+    <message>
+        <source>Layers unpacked. Smart Filters remain on the hidden original inside the group.</source>
+        <translation>Слои извлечены. Смарт-фильтры сохранены на скрытом оригинале в группе.</translation>
+    </message>
     <message numerus="yes">
         <source>Converted the smart object to %n layer(s)</source>
         <translation>
