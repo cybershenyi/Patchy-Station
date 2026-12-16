@@ -1955,7 +1955,7 @@ void ui_ai_expansion_and_remembered_key() {
 // Sample the real QSS subcontrols, not the template or Qt palette. A stale or overridden
 // stylesheet can resolve to valid tokens yet paint the wrong rail after a live theme change.
 void check_panel_slider_colors(QSlider& slider, const patchy::ui::ThemePalette& palette,
-                               const QString& theme_name) {
+                               const QString& theme_name, bool gradient = false) {
   CHECK(slider.isVisible() && slider.isEnabled());
   QStyleOptionSlider option;
   option.initFrom(&slider);
@@ -1989,8 +1989,15 @@ void check_panel_slider_colors(QSlider& slider, const patchy::ui::ThemePalette& 
                                         actual.name(QColor::HexArgb)).toStdString());
     }
   };
-  expect_color(option.upsideDown ? right : left, palette.accent, "filled rail");
-  expect_color(option.upsideDown ? left : right, palette.slider_groove_bg, "unfilled rail");
+  if (gradient) {
+    // Live adjustments have a continuous color ramp instead of a fill bar.
+    CHECK(slider.styleSheet().contains(QStringLiteral("qlineargradient")));
+    CHECK(image.pixelColor(left).alpha() == 255 && image.pixelColor(right).alpha() == 255);
+    CHECK(image.pixelColor(left) != image.pixelColor(right));
+  } else {
+    expect_color(option.upsideDown ? right : left, palette.accent, "filled rail");
+    expect_color(option.upsideDown ? left : right, palette.slider_groove_bg, "unfilled rail");
+  }
   expect_color(handle.center(), palette.slider_handle_bg, "handle");
 }
 
@@ -2053,7 +2060,7 @@ void ui_panel_sliders_follow_every_builtin_theme() {
   CHECK(panel && panel->isVisible());
   const auto adjustment_sliders = panel->findChildren<QSlider*>();
   CHECK(adjustment_sliders.size() == 9);
-  for (auto* slider : adjustment_sliders) CHECK(slider->isVisible() && slider->value() == 0 && !slider->hasTracking());
+  for (auto* slider : adjustment_sliders) CHECK(slider->isVisible() && slider->value() == 0 && slider->hasTracking());
 
   const auto check_colors = [&](const QString& name, const ThemePalette& palette) {
     QApplication::processEvents();
@@ -2062,7 +2069,7 @@ void ui_panel_sliders_follow_every_builtin_theme() {
     check_panel_slider_colors(*dealer_edge, palette, name);
     for (auto* slider : adjustment_sliders) {
       CHECK(slider->value() == 0);
-      check_panel_slider_colors(*slider, palette, name);
+      check_panel_slider_colors(*slider, palette, name, true);
     }
   };
   check_colors(QStringLiteral("Dark"), dark_palette());
@@ -2085,7 +2092,7 @@ void ui_panel_sliders_follow_every_builtin_theme() {
     if (!slider->isVisible()) continue;
     ++visible_sliders;
     CHECK(slider->minimum() == -100 && slider->maximum() == 100 && slider->value() == 0);
-    check_panel_slider_colors(*slider, dark_palette(), QStringLiteral("Vibrance / Dark"));
+    check_panel_slider_colors(*slider, dark_palette(), QStringLiteral("Vibrance / Dark"), true);
   }
   CHECK(visible_sliders == 2);
 }
