@@ -1297,6 +1297,33 @@ void ui_layer_smart_filter_alt_drag_copies_entry_and_parameters() {
   CHECK(patchy::layer_is_text(*doc.find_layer(text_id)));
   MainWindowTestAccess::undo(window);
   CHECK(!stack(text_id));
+
+  // Option/Alt over the group row targets its composite, never its children.
+  CHECK(patchy::test::ui::scripting_support::run_script(window, QStringLiteral(
+      "var d=app.activeDocument; var child=d.addTextLayer('Inside',{size:18,x:5,y:25});"
+      "d.groupLayers([child],'Posters');")));
+  target_name = QStringLiteral("Posters");
+  const auto group_id = select_named_layer(window, target_name);
+  const auto child_id = doc.find_layer(group_id)->children().front().id();
+  select_named_layer(window, source_name);
+  drag(true, Qt::AltModifier);
+  CHECK(copies == 5);
+  CHECK(stack(group_id) && stack(group_id)->entries.size() == 1U);
+  CHECK(matches_entry(stack(group_id)->entries.front(), expected));
+  drag(true, Qt::AltModifier, true);
+  CHECK(copies == 6);
+  CHECK(stack(group_id) && stack(group_id)->entries.size() == 3U);
+  CHECK(matches_entry(stack(group_id)->entries[0], expected));
+  CHECK(matches_entry(stack(group_id)->entries[1], source_entries[0]));
+  CHECK(matches_entry(stack(group_id)->entries[2], expected));
+  CHECK(!stack(child_id));
+  CHECK(stack(source_id) && stack(source_id)->entries.size() == 2U);
+  CHECK(matches_entry(stack(source_id)->entries[0], source_entries[0]));
+  CHECK(matches_entry(stack(source_id)->entries[1], expected));
+  MainWindowTestAccess::undo(window);
+  CHECK(stack(group_id) && stack(group_id)->entries.size() == 1U);
+  MainWindowTestAccess::undo(window);
+  CHECK(!stack(group_id) && !stack(child_id));
 }
 
 void ui_cross_document_text_disclosure() {

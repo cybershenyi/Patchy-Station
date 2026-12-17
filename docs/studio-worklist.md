@@ -223,6 +223,7 @@ macOS 内测 [1.52.86.001](releases/studio-v1.52.86.001-zh-CN.md) 以 1.52.85 �
 - 支持将带有可重建智能滤镜的智能对象再次包装，迁移蒙版坐标和缓存。仅平移的嵌套对象拆回组时保留内外滤镜。无法安全迁移的缓存仍会阻止操作。
 - 8 位 RGB 普通非空组支持直接挂载智能滤镜，使用组内合成结果，保留子层。组滤镜使用 Patchy 扩展数据，未验证 Photoshop 互通。
 - 本地编译 patchy 和 patchy_studio_action_test，13 语言检查通过。离屏通过 --check-group-filters、--check-filter-initial-values、--check-filter-and-mask-transfer，含高斯模糊预览、开关、嵌套、PSD 重开、拆组逐像素比对。
+- Option / Alt 拖动单个智能滤镜或「智能滤镜」标题到组行，追加到组本身，保留原图层、子图层及原有滤镜顺序，支持逐次撤销。已通过离屏拖放回归 ui_layer_smart_filter_alt_drag_copies_entry_and_parameters（模拟拖放，不含系统原生拖动循环）。
 - 后续实机复核大画布的性能、穿透混合及复杂滤镜。未替换应用，未发布。
 
 ## 下一次构建与验收
