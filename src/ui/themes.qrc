@@ -1,5 +1,7 @@
 <RCC>
   <qresource prefix="/patchy/themes">
+    <file alias="obsidian-gold.patchytheme">../../themes/bundled/obsidian-gold.patchytheme</file>
+    <file alias="moonlight-violet.patchytheme">../../themes/bundled/moonlight-violet.patchytheme</file>
     <file alias="darkest.patchytheme">../../themes/bundled/darkest.patchytheme</file>
     <file alias="medium-gray.patchytheme">../../themes/bundled/medium-gray.patchytheme</file>
     <file alias="solarized-dark.patchytheme">../../themes/bundled/solarized-dark.patchytheme</file>

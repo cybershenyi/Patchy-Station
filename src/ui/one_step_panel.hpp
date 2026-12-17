@@ -52,6 +52,9 @@ private:
   void set_position(bool animate);
   bool accept_drag(QDropEvent*, bool drop);
   void request_document_close(qint64 id);
+  QWidget* grip_{};
+  int extent_{};
+  std::function<void()> update_inset_;
   QToolButton* close_button_{};
   QLabel* title_{};
   void layoutSidebarControls();

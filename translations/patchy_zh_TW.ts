@@ -17852,6 +17852,14 @@ Each item&apos;s own View setting still applies.</source>
         <source>Downward</source>
         <translation>向下</translation>
     </message>
+    <message>
+        <source>Bottom row, large thumbnails</source>
+        <translation>底部大圖單列</translation>
+    </message>
+    <message>
+        <source>Bottom row, small thumbnails</source>
+        <translation>底部小圖單列</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>

@@ -17888,6 +17888,14 @@ Each item&apos;s own View setting still applies.</source>
         <source>Downward</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>Bottom row, large thumbnails</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Bottom row, small thumbnails</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>

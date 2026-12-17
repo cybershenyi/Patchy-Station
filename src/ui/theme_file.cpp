@@ -342,6 +342,7 @@ QStringList bundled_theme_file_names() {
   // brightness steps first, then the named palettes, then the accessibility one, then
   // the packages (folders, theme_packages.qrc).
   static const QStringList names{
+      QStringLiteral("obsidian-gold.patchytheme"), QStringLiteral("moonlight-violet.patchytheme"),
       QStringLiteral("darkest.patchytheme"),      QStringLiteral("medium-gray.patchytheme"),
       QStringLiteral("solarized-dark.patchytheme"), QStringLiteral("nord.patchytheme"),
       QStringLiteral("dracula.patchytheme"),      QStringLiteral("gruvbox-dark.patchytheme"),

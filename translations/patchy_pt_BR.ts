@@ -17914,6 +17914,14 @@ A configuração própria de cada item no menu Visualizar continua valendo.</tra
         <source>Downward</source>
         <translation>Para baixo</translation>
     </message>
+    <message>
+        <source>Bottom row, large thumbnails</source>
+        <translation>Linha inferior, miniaturas grandes</translation>
+    </message>
+    <message>
+        <source>Bottom row, small thumbnails</source>
+        <translation>Linha inferior, miniaturas pequenas</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>

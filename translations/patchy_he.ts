@@ -17914,6 +17914,14 @@ Each item&apos;s own View setting still applies.</source>
         <source>Downward</source>
         <translation>כלפי מטה</translation>
     </message>
+    <message>
+        <source>Bottom row, large thumbnails</source>
+        <translation>שורה תחתונה, תמונות ממוזערות גדולות</translation>
+    </message>
+    <message>
+        <source>Bottom row, small thumbnails</source>
+        <translation>שורה תחתונה, תמונות ממוזערות קטנות</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>

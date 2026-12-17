@@ -1,3 +1,4 @@
+#include "ui/studio_preview.hpp"
 #include "ui/openai_images_dialog.hpp"
 #include "ui/medium_bang_panel.hpp"
 #include "ui/palette_glyph.hpp"
@@ -1013,9 +1014,20 @@ void MainWindow::build_options_bar(ActionBuildContext& ctx) {
   toolbar->addWidget(options_content);
   const auto export_button = [&](const char* label, const char* glyph, auto callback, const char* command = nullptr, QKeySequence shortcut = {}) {
     auto* button = new ExportToolButton(toolbar);
+    if (QLatin1StringView(glyph) == QLatin1StringView("studio-export-quick"))
+      button->setObjectName(QStringLiteral("studioQuickExport"));
     button->setAutoRaise(false);
     button->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
-    set_themed_style(*button, QStringLiteral(
+    if (button->objectName() == QStringLiteral("studioQuickExport")) {
+      set_themed_style(*button, QStringLiteral(
+          "QToolButton {background:@accent_bright; border:1px solid @accent_bright_border;"
+          "border-radius:5px;padding:0;margin:0;}"
+          "QToolButton QLabel:enabled {background:transparent;color:@text_on_accent_bright;}"
+          "QToolButton:hover:enabled {background:@accent_bright_hover;border-color:@text_primary;}"
+          "QToolButton:pressed:enabled {border-color:@text_on_accent_bright;}"
+          "QToolButton:disabled {background:@field_bg_disabled;border-color:@field_border_disabled;}"
+          "QToolButton QLabel:disabled {background:transparent;color:@text_disabled;}"));
+    } else set_themed_style(*button, QStringLiteral(
         "QToolButton {background:@button_bg;color:@text_primary;border:1px solid @button_border;"
         "border-radius:4px;padding:0;margin:0;}"
         "QToolButton:hover {border-color:@button_hover_border_strong;}"
@@ -1036,7 +1048,9 @@ void MainWindow::build_options_bar(ActionBuildContext& ctx) {
         auto image = icon.pixmap(size(), devicePixelRatioF());
         QPainter tint(&image);
         tint.setCompositionMode(QPainter::CompositionMode_SourceIn);
-        tint.fillRect(rect(), isEnabled() ? theme().text_primary : theme().text_secondary);
+        const auto foreground = parentWidget()->objectName() == QStringLiteral("studioQuickExport")
+            ? theme().text_on_accent_bright : theme().text_primary;
+        tint.fillRect(rect(), isEnabled() ? foreground : theme().text_secondary);
         tint.end();
         QPainter painter(this);
         painter.drawPixmap(rect(), image);
@@ -1235,10 +1249,10 @@ void MainWindow::build_options_bar(ActionBuildContext& ctx) {
       };
     }
     panel->set_open(open);
-    app_settings().setValue("studio/oneStepOpen",open);
+    app_settings().setValue(studio_layout_key(QStringLiteral("oneStepOpen")),open);
   });
   QTimer::singleShot(0,one_step,[one_step] {
-    one_step->setChecked(app_settings().value("studio/oneStepOpen", true).toBool());
+    one_step->setChecked(app_settings().value(studio_layout_key(QStringLiteral("oneStepOpen")), true).toBool());
   });
   auto* ultimate = new QAction(this);
   ultimate->setObjectName("studioUltimateBigBang");

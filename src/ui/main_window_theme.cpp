@@ -1493,6 +1493,36 @@ QString photoshop_style(double tool_palette_factor) {
       panel_revision != cached_panel_revision || text_size != cached_text_size) {
     auto sheet = resolve_tool_palette_lengths(photoshop_style_template(), tool_palette_factor);
     sheet += layer_footer_size_rules();
+    if (theme().accent == QColor(255, 181, 35) || theme().accent == QColor(112, 58, 255)) {
+      sheet += QStringLiteral(R"(
+        QTabBar#documentTabBar::tab, QTabBar#studioTitleTabs::tab, QTabBar#panelTabGroupTabBar::tab {
+          border: none; border-bottom: 2px solid transparent;
+        }
+        QTabBar#documentTabBar::tab:selected, QTabBar#studioTitleTabs::tab:selected,
+        QTabBar#panelTabGroupTabBar::tab:selected, QLabel#studioPanelName {
+          color: @text_primary; background: @panel_title_bg;
+          border: none; border-bottom: 2px solid @accent;
+        }
+        QTabBar#documentTabBar::tab:selected { background:@tab_selected_bg; }
+        QToolBar#toolPalette QToolButton, QToolBar#Options QToolButton[studioFeatureButton="true"] {
+          border-radius: 5px;
+        }
+        QToolBar#toolPalette QToolButton:checked, QToolBar#Options QToolButton[studioFeatureButton="true"]:checked {
+          background: @selection_soft_bg; border:1px solid @layer_row_selected_border; color:@text_primary;
+        }
+        QDockWidget QLineEdit, QDockWidget QComboBox, QDockWidget QAbstractSpinBox,
+        QToolBar#Options QComboBox, QToolBar#Options QAbstractSpinBox {
+          border: 1px solid @field_border; border-radius: 4px;
+        }
+        QDockWidget QLineEdit:hover:enabled, QDockWidget QComboBox:hover:enabled,
+        QDockWidget QAbstractSpinBox:hover:enabled { border-color:@scrollbar_handle_hover_bg; }
+        QDockWidget QLineEdit:focus, QDockWidget QAbstractSpinBox:focus,
+        QDockWidget QComboBox:focus { border-color:@accent; }
+        QScrollBar::handle:vertical, QScrollBar::handle:horizontal {
+          border: 3px solid @panel_scrollbar_track; border-radius: 6px;
+        }
+      )");
+    }
     // Where the window server draws no shadow around the frameless main window
     // (X11, Wayland), widen its outline so the window still has a visible edge
     // against another window; see frameless_window_edge_width in dialog_utils.hpp.

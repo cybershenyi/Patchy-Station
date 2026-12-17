@@ -71,6 +71,8 @@
 #include "ui/text_layout.hpp"
 #include <QRawFont>
 #include "ui/theme_manager.hpp"
+#include "ui/theme_file.hpp"
+#include "ui/theme_palette.hpp"
 #include "ui/photo_critique.hpp"
 #include "ui/options_flow_layout.hpp"
 #include "ui/canvas_assistant.hpp"
@@ -5250,6 +5252,100 @@ public:
     board->reject();
   }
 
+  static void check_visual_workspace() {
+    auto& manager = ThemeManager::instance();
+    const auto output = qEnvironmentVariable("PATCHY_VISUAL_DIR");
+    const auto pause = [] {
+      QEventLoop wait;
+      QTimer::singleShot(300,&wait,&QEventLoop::quit);
+      wait.exec();
+    };
+    app_settings().setValue("studio/editorAiHintSeen", true);
+    app_settings().setValue("studio/oneStepOpen", true);
+    app_settings().setValue("studio/oneStepThumbnailMode", 3);
+    LocalizationManager::instance().set_language("zh_CN", false);
+    MainWindow w;
+    w.resize(1830, 1040);
+    w.show();
+    if (QGuiApplication::platformName()=="offscreen") QCursor::setPos(w.mapToGlobal(QPoint(670,440)));
+    pause();
+    for (int i = 0; i < 18; ++i) {
+      QImage photo(qEnvironmentVariable("PATCHY_VISUAL_PHOTOS") + "/" + QString::number(i) + ".jpg");
+      if (photo.isNull()) {
+        photo = QImage(900,600,QImage::Format_RGBA8888);
+        photo.fill(QColor::fromHsv(20*i,170,195));
+      }
+      photo = photo.scaled(1280,850,Qt::KeepAspectRatio,Qt::SmoothTransformation).convertToFormat(QImage::Format_RGBA8888);
+      Document doc(photo.width(),photo.height(),PixelFormat::rgba8());
+      doc.add_pixel_layer("背景",pixels_from_image_native(photo));
+      if (i==17) {
+        for (auto name:{"光影","夏日调色","高光","环境","色彩","曲线","细节"})
+          doc.add_pixel_layer(name,pixels_from_image_native(photo));
+      }
+      w.add_document_session(std::move(doc), i==17 ? QStringLiteral("夏日公路.psd") :
+          QStringLiteral("旅行 %1.psd").arg(i+1));
+    }
+    pause();
+    auto* strip = w.findChild<QListWidget*>("studioOneStepProjects");
+    auto* cycle = strip ? strip->findChild<QToolButton*>("oneStepCycleLayout") : nullptr;
+    auto* pages = w.document_tabs_->findChild<QStackedWidget*>("qt_tabwidget_stackedwidget");
+    require(strip && cycle && pages, "OneStep controls");
+    const auto check = [&](int mode) {
+      require(strip->property("thumbnailMode").toInt() == mode, "cycle mode");
+      const bool bottom = mode>=4;
+      require(strip->flow()==(mode>=3 ? QListView::LeftToRight : QListView::TopToBottom), "flow");
+      require(strip->isWrapping()==(mode==3),"wrapping");
+      const auto inset = pages->contentsMargins();
+      require(bottom ? (inset.bottom() == strip->height() && inset.left()==0)
+                     : (inset.left()==strip->width() && inset.bottom()==0), "canvas inset follows OneStep");
+      require(!strip->viewport()->geometry().intersects(cycle->geometry()),"separate switch");
+      if (bottom) {
+        require(strip->count()==18 && strip->visualItemRect(strip->item(0)).top()==
+                strip->visualItemRect(strip->item(17)).top(),"one row only");
+        require(strip->horizontalScrollBar()->maximum()>0 && strip->verticalScrollBar()->maximum()==0,"horizontal overflow");
+        require(strip->visualItemRect(strip->item(0)).height()<=strip->viewport()->height(), "filmstrip fits");
+      }
+    };
+    auto capture = [&](QString name) {
+      w.canvas_->fit_to_view();
+      pause();
+      if (!output.isEmpty()) w.grab().save(output+"/"+name+".png");
+    };
+    manager.set_preference(ColorSchemePreference::FollowSystem,true);
+    manager.set_system_color_scheme_for_testing(Qt::ColorScheme::Dark);
+    require(theme().accent == QColor("#ffb523"),"gold system");
+    cycle->click();
+    capture("gold");
+    check(4);
+    manager.set_system_color_scheme_for_testing(Qt::ColorScheme::Light);
+    require(theme().accent == QColor("#703aff"),"violet system");
+    pause();
+    check(4);
+    cycle->click();pause();check(5);
+    cycle->click();pause();check(0);
+    capture("violet");
+    cycle->click();pause();check(2);
+    cycle->click();pause();check(3);
+    cycle->click();pause();check(4);
+    auto* toggle=w.findChild<QToolButton*>("studioOneStep");
+    toggle->click();pause();
+    require(!strip->isVisible() && pages->contentsMargins().bottom()==0, "close filmstrip");
+    toggle->click();pause();check(4);
+    manager.set_preference(ColorSchemePreference::Light,true);
+    require(theme().accent!=QColor("#703aff"), "classic light");
+    for (const auto& file : {"obsidian-gold", "moonlight-violet"}) {
+      auto id = QStringLiteral("bundled:")+file+".patchytheme";
+      auto loaded = load_theme_by_id(id);
+      require(loaded.theme && loaded.warnings.empty(),"bundled palette valid");
+      manager.set_custom_theme(id,*loaded.theme,true);
+      manager.set_preference(ColorSchemePreference::Dark,false);
+      manager.load_saved_preference();
+      require(manager.active_custom_theme_id()==id,"theme restored");
+      check(4);
+    }
+    std::cout << "PASS visual workspace" << std::endl;
+  }
+
   static void check_one_step_and_phrases() {
     {
       app_settings().remove("studio/oneStepThumbnailMode");
@@ -5332,7 +5428,7 @@ public:
             auto* popup=qobject_cast<QMenu*>(QApplication::activePopupWidget());
             if (!popup) return;
             auto* layouts=popup->actions().front()->menu();
-            if (layouts && layouts->actions().size()==3) {
+            if (layouts && layouts->actions().size()==5) {
               layouts->actions()[slot]->trigger();
               chosen=true;
             }
@@ -11386,6 +11482,7 @@ int main(int argc, char **argv) {
       return 0;
     }
     if(argc==2 && QByteArray(argv[1])=="--check-panel-footers"){patchy::ui::StudioActionTest::check_panel_footers();return 0;}
+    if(argc==2 && QByteArray(argv[1])=="--check-visual-workspace"){patchy::ui::StudioActionTest::check_visual_workspace();return 0;}
     if(argc==2 && QByteArray(argv[1])=="--check-one-step-phrases"){patchy::ui::StudioActionTest::check_one_step_and_phrases();return 0;}
     if(argc==2 && QByteArray(argv[1])=="--check-assistant-themes"){patchy::ui::StudioActionTest::check_assistant_themes();return 0;}
     if (argc == 3 && QByteArray(argv[1]) == "--check-bill-fonts") {

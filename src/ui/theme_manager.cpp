@@ -1,4 +1,5 @@
 #include "ui/theme_manager.hpp"
+#include "ui/studio_preview.hpp"
 
 #include "ui/app_settings.hpp"
 #include "ui/theme_apply_trace.hpp"
@@ -21,9 +22,26 @@ namespace patchy::ui {
 
 namespace {
 
+bool following_studio_palette = false;
+void apply_studio_scheme(ColorScheme scheme, bool follow) {
+  following_studio_palette = follow;
+  if (follow) {
+    const auto result = load_theme_by_id(scheme == ColorScheme::Dark
+        ? QStringLiteral("bundled:obsidian-gold.patchytheme")
+        : QStringLiteral("bundled:moonlight-violet.patchytheme"));
+    if (result.theme) {
+      set_active_custom_palette(result.theme->palette, scheme);
+      return;
+    }
+  }
+  clear_active_custom_palette();
+  set_active_color_scheme(scheme);
+}
+
 // Persisted identifier. Changing this orphans every existing user's choice.
 const QString& color_scheme_key() {
-  static const QString key = QStringLiteral("preferences/colorScheme");
+  static const QString key = studio_preview_build() ? QStringLiteral("studio/preview/colorScheme")
+                                             : QStringLiteral("preferences/colorScheme");
   return key;
 }
 
@@ -31,7 +49,8 @@ const QString& color_scheme_key() {
 // custom theme is active; a non-empty value is a file name within
 // user_themes_directory().
 const QString& custom_theme_id_key() {
-  static const QString key = QStringLiteral("preferences/customThemeId");
+  static const QString key = studio_preview_build() ? QStringLiteral("studio/preview/customThemeId")
+                                             : QStringLiteral("preferences/customThemeId");
   return key;
 }
 
@@ -151,12 +170,13 @@ void ThemeManager::apply_tooltip_palette() {
 
 void ThemeManager::apply_resolved_scheme() {
   const auto scheme = resolved_scheme();
-  if (scheme == active_color_scheme()) {
+  const bool follow = preference_ == ColorSchemePreference::FollowSystem;
+  if (scheme == active_color_scheme() && follow == following_studio_palette) {
     apply_tooltip_palette();
     return;
   }
   const ThemeApplyScope apply("built-in scheme (system)");
-  set_active_color_scheme(scheme);
+  apply_studio_scheme(scheme, follow);
   theme_apply_phase("palette");
   emit color_scheme_changed(scheme);
 }
@@ -198,6 +218,7 @@ void ThemeManager::set_custom_theme(const QString& id, const CustomTheme& theme,
   // not suppress this apply.
   Q_ASSERT(theme.assets == nullptr || !theme.assets->summary);  // a list summary: load it in full first
   const ThemeApplyScope apply("custom theme");
+  following_studio_palette = false;
   active_custom_id_ = id;
   // The assets go in first: set_active_custom_palette moves theme_generation(),
   // which is what the icon engine and the backdrop cache key on.
@@ -254,7 +275,7 @@ void ThemeManager::clear_custom_theme(bool persist) {
   // the label the custom theme was pinning, so force the apply and emit
   // instead of going through apply_resolved_scheme().
   const auto scheme = resolved_scheme();
-  set_active_color_scheme(scheme);
+  apply_studio_scheme(scheme, preference_ == ColorSchemePreference::FollowSystem);
   emit color_scheme_changed(scheme);
 }
 
@@ -274,7 +295,8 @@ void ThemeManager::load_saved_preference() {
           .toString();
   set_preference(color_scheme_preference_from_token(token), /*persist=*/false);
 
-  const auto custom_id = settings.value(custom_theme_id_key(), QString()).toString();
+  const auto custom_id = settings.value(custom_theme_id_key(),
+      settings.contains(color_scheme_key()) ? QString() : QStringLiteral("bundled:obsidian-gold.patchytheme")).toString();
   if (custom_id.isEmpty()) {
     return;
   }

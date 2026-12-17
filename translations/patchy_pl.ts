@@ -17976,6 +17976,14 @@ Własne ustawienie każdego elementu w menu Widok nadal obowiązuje.</translatio
         <source>Downward</source>
         <translation>W dół</translation>
     </message>
+    <message>
+        <source>Bottom row, large thumbnails</source>
+        <translation>Dolny rząd, duże miniatury</translation>
+    </message>
+    <message>
+        <source>Bottom row, small thumbnails</source>
+        <translation>Dolny rząd, małe miniatury</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>

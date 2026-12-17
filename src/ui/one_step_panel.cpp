@@ -1,3 +1,4 @@
+#include "ui/studio_preview.hpp"
 #include "ui/one_step_panel.hpp"
 #include "ui/canvas_widget.hpp"
 #include "ui/layer_list_widget.hpp"
@@ -23,6 +24,7 @@
 #include <QDragEnterEvent>
 #include <QMimeData>
 #include <QMouseEvent>
+#include <QWheelEvent>
 #include <QPropertyAnimation>
 #include <QStackedWidget>
 #include <QStyle>
@@ -36,6 +38,20 @@ namespace {
 constexpr int kLargeSingleColumn = 0;
 constexpr int kSmallSingleColumn = 2;
 constexpr int kLargeTwoColumns = 3;
+constexpr int kLargeBottom = 4;
+constexpr int kSmallBottom = 5;
+constexpr int kRailWidth = 78;
+constexpr int kGrip = 4;
+
+bool bottom_mode(int mode) { return mode == kLargeBottom || mode == kSmallBottom; }
+
+QString extent_key(int mode) { return studio_layout_key(QStringLiteral("oneStepExtent/%1").arg(mode)); }
+
+QString bottom_label(int mode) {
+  return mode == kLargeBottom ? QObject::tr("Bottom row, large thumbnails")
+                              : QObject::tr("Bottom row, small thumbnails");
+}
+
 constexpr int kLargeSidebarWidth = 158;
 constexpr int kLargeCardMinimumWidth = 144;
 constexpr int kSmallSidebarWidth = 98;  // Title and full switch hit area beside the scrollbar.
@@ -51,7 +67,9 @@ constexpr int kSmallPreviewHeight = 53;
 
 int next_thumbnail_mode(int mode) {
   return mode == kLargeSingleColumn ? kSmallSingleColumn
-       : mode == kSmallSingleColumn ? kLargeTwoColumns : kLargeSingleColumn;
+       : mode == kSmallSingleColumn ? kLargeTwoColumns
+       : mode == kLargeTwoColumns ? kLargeBottom
+       : mode == kLargeBottom ? kSmallBottom : kLargeSingleColumn;
 }
 
 class ThumbnailSwitch final : public QToolButton {
@@ -73,6 +91,12 @@ public:
     painter.setPen(QPen(ink,1.0,Qt::SolidLine,Qt::RoundCap,Qt::RoundJoin));
     painter.setBrush(Qt::NoBrush);
     const auto mode=parentWidget()->property("thumbnailMode").toInt();
+    if (bottom_mode(mode)) {
+      const int count = mode == kSmallBottom ? 4 : 3;
+      for (int i = 0; i < count; ++i)
+        painter.drawRoundedRect(QRectF(3.5 + i * (20. / count), 9.5, 20. / count - 2, 7), 1, 1);
+      return;
+    }
     if (mode == kLargeSingleColumn) {
       for (int row = 0; row < 3; ++row)
         painter.drawRoundedRect(QRectF(8.5, 5.5 + row * 6, 9, 3), .6, .6);
@@ -119,6 +143,11 @@ class ProjectCard final : public QStyledItemDelegate {
   QSize sizeHint(const QStyleOptionViewItem& opt,const QModelIndex& index) const override {
     const auto& view = *static_cast<const QListWidget*>(parent());
     const bool compact = view.property("compact").toBool();
+    if (view.property("bottomRow").toBool()) {
+      const int height = std::max(1, view.viewport()->height() - 2);
+      const int preview = std::max(26, height - opt.fontMetrics.height() - kCardTop - kCaptionGap - kCardBottom);
+      return {qRound(preview * 1.55) + 12, height};
+    }
     // Horizontal ListMode wraps at >= its layout width and reserves a non-overlay scrollbar.
     const int width = is_two_column(view)
         ? std::max(1, (view.maximumViewportSize().width() - scrollbar_reserve(view) - 1) / 2)
@@ -136,12 +165,13 @@ class ProjectCard final : public QStyledItemDelegate {
     const int depth = index.data(Qt::UserRole + 2).toInt();
     const int inset = std::min(depth, 4) * 5;
     const bool family = depth > 0 || index.data(Qt::UserRole + 4).toBool();
-    const int margin = family ? 12 : 9;
+    const bool bottom = parent()->property("bottomRow").toBool();
+    const int margin = bottom ? 5 : family ? 12 : 9;
     auto cell = opt.rect;
     const auto& view = *static_cast<const QListWidget*>(parent());
     if (is_two_column(view)) {
       const int sidebar_chrome = view.width() - view.viewport()->width();
-      cell.setWidth(std::min(cell.width(), std::max(kLargeCardMinimumWidth, kLargeSidebarWidth - sidebar_chrome)));
+      cell.setWidth(std::min(cell.width(), std::max(kLargeCardMinimumWidth, (view.width() - sidebar_chrome) / 2)));
     }
     const auto card = cell.adjusted(margin + inset, 0, -margin - inset, 0);
     const auto caption = caption_rect(card, opt.fontMetrics);
@@ -166,12 +196,11 @@ class ProjectCard final : public QStyledItemDelegate {
         p->restore();
       }
     }
-    const auto selectedBorder = ThemeManager::instance().active_custom_theme_id()
-        ? theme().accent : theme().icon_warning;
+    const auto selectedBorder = theme().accent;
     p->strokePath(frame, QPen(active ? selectedBorder : theme().panel_card_border, active ? 1.5 : 1.0));
     p->setFont(opt.font);
     p->setPen(active ? theme().text_primary : theme().text_secondary);
-    p->drawText(caption, Qt::AlignLeft | Qt::AlignVCenter | Qt::TextSingleLine,
+    p->drawText(caption, (bottom ? Qt::AlignHCenter : Qt::AlignLeft) | Qt::AlignVCenter | Qt::TextSingleLine,
                 opt.fontMetrics.elidedText(index.data().toString(), Qt::ElideRight, caption.width()));
     p->restore();
   }
@@ -179,6 +208,8 @@ class ProjectCard final : public QStyledItemDelegate {
 }
 QRect home_rect_with_project_sidebar(const QTabWidget& tabs) {
   const auto* sidebar = tabs.findChild<QWidget*>(QStringLiteral("studioOneStepProjects"), Qt::FindDirectChildrenOnly);
+  if (sidebar && sidebar->property("bottomRow").toBool() && !sidebar->isHidden())
+    return tabs.rect().adjusted(0, 0, 0, -std::clamp(tabs.height() - sidebar->y(), 0, sidebar->height()));
   const int occupied = sidebar && !sidebar->isHidden() ? std::max(0, sidebar->x() + sidebar->width()) : 0;
   return tabs.rect().adjusted(occupied, 0, 0, 0);
 }
@@ -190,6 +221,9 @@ OneStepPanel::OneStepPanel(QTabWidget* tabs) : QListWidget(tabs), tabs_(tabs), s
                           "border:0;border-right:1px solid @panel_card_border;}");
   title_ = new QLabel(this);
   title_->setObjectName("oneStepTitle");
+  grip_ = new QWidget(this);
+  grip_->setObjectName("oneStepGrip");
+  set_themed_style(*grip_, "QWidget#oneStepGrip {background:transparent;} QWidget#oneStepGrip:hover{background:@accent;}");
   auto* cycle = new ThumbnailSwitch(this);
   connect(cycle,&QToolButton::clicked,this,[this]{
     set_thumbnail_mode(next_thumbnail_mode(property("thumbnailMode").toInt()),true);
@@ -222,7 +256,8 @@ OneStepPanel::OneStepPanel(QTabWidget* tabs) : QListWidget(tabs), tabs_(tabs), s
     QStringList labels = zh ? QStringList{"大图单列", "小图单列"}
                             : QStringList{"Large single column", "Small single column"};
     labels.append(QObject::tr("Large two columns"));
-    static constexpr int kModes[] = {kLargeSingleColumn, kSmallSingleColumn, kLargeTwoColumns};
+    labels << bottom_label(kLargeBottom) << bottom_label(kSmallBottom);
+    static constexpr int kModes[] = {kLargeSingleColumn, kSmallSingleColumn, kLargeTwoColumns, kLargeBottom, kSmallBottom};
     for (int i=0;i<labels.size();++i) {
       const int mode=kModes[i];
       auto* action=views->addAction(labels[i]);
@@ -245,12 +280,13 @@ OneStepPanel::OneStepPanel(QTabWidget* tabs) : QListWidget(tabs), tabs_(tabs), s
     menu.exec(viewport()->mapToGlobal(pos));
   });
   setIconSize({118,78});
-  int saved_mode = app_settings().value("studio/oneStepThumbnailMode", kLargeSingleColumn).toInt();
+  const int initial_mode = studio_preview_build() ? kLargeBottom : kLargeSingleColumn;
+  int saved_mode = app_settings().value(studio_layout_key(QStringLiteral("oneStepThumbnailMode")), initial_mode).toInt();
   // The retired small two-column layout keeps its small-thumbnail preference.
   if (saved_mode == 1) saved_mode = kSmallSingleColumn;
   set_thumbnail_mode(saved_mode,false);
   setTextElideMode(Qt::ElideMiddle);
-  setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+  setHorizontalScrollMode(QAbstractItemView::ScrollPerPixel);
   setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
   setDragDropMode(QAbstractItemView::DropOnly);
   setDropIndicatorShown(false);
@@ -260,18 +296,21 @@ OneStepPanel::OneStepPanel(QTabWidget* tabs) : QListWidget(tabs), tabs_(tabs), s
   auto* pages = tabs_->findChild<QStackedWidget*>(QStringLiteral("qt_tabwidget_stackedwidget"), Qt::FindDirectChildrenOnly);
   if (pages) {
     const auto margins = pages->contentsMargins();
-    auto update_inset = [this, pages, margins] {
+    update_inset_ = [this, pages, margins] {
       auto inset = margins;
-      inset.setLeft(margins.left() + std::clamp(x() + width(), 0, width()));
+      if (property("bottomRow").toBool())
+        inset.setBottom(margins.bottom() + std::clamp(tabs_->height() - y(), 0, height()));
+      else
+        inset.setLeft(margins.left() + std::clamp(x() + width(), 0, width()));
       pages->setContentsMargins(inset);
       if (auto* home = tabs_->findChild<StartPanel*>(QString{}, Qt::FindDirectChildrenOnly)) {
         home->setGeometry(home_rect_with_project_sidebar(*tabs_));
       }
     };
-    connect(slide_, &QVariantAnimation::valueChanged, pages, update_inset);
-    connect(slide_, &QPropertyAnimation::finished, pages, update_inset);
-    connect(width_slide_, &QVariantAnimation::valueChanged, pages, update_inset);
-    connect(width_slide_, &QPropertyAnimation::finished, pages, update_inset);
+    connect(slide_, &QVariantAnimation::valueChanged, pages, update_inset_);
+    connect(slide_, &QPropertyAnimation::finished, pages, update_inset_);
+    connect(width_slide_, &QVariantAnimation::valueChanged, pages, update_inset_);
+    connect(width_slide_, &QPropertyAnimation::finished, pages, update_inset_);
   }
   slide_->setDuration(180);
   slide_->setEasingCurve(QEasingCurve::OutCubic);
@@ -296,20 +335,26 @@ OneStepPanel::OneStepPanel(QTabWidget* tabs) : QListWidget(tabs), tabs_(tabs), s
   qApp->installEventFilter(new InputObserver(this));
 }
 void OneStepPanel::set_thumbnail_mode(int mode,bool user) {
-  if (mode != kSmallSingleColumn && mode != kLargeTwoColumns) mode = kLargeSingleColumn;
+  const bool bottom = bottom_mode(mode);
+  const bool rotate = bottom != property("bottomRow").toBool();
+  if (!bottom && mode != kSmallSingleColumn && mode != kLargeTwoColumns) mode = kLargeSingleColumn;
+  extent_ = app_settings().value(extent_key(mode), 0).toInt();
+  setProperty("bottomRow", bottom);
+  grip_->setCursor(bottom ? Qt::SizeVerCursor : Qt::SizeHorCursor);
   setProperty("thumbnailMode", mode);
-  setProperty("compact", mode == kSmallSingleColumn);
+  setProperty("compact", mode == kSmallSingleColumn || mode == kSmallBottom);
   layoutSidebarControls();
-  setFlow(mode == kLargeTwoColumns ? QListView::LeftToRight : QListView::TopToBottom);
+  setFlow(bottom || mode == kLargeTwoColumns ? QListView::LeftToRight : QListView::TopToBottom);
   setWrapping(mode == kLargeTwoColumns);
   setResizeMode(QListView::Adjust);
-  setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
-  set_position(user);
+  setVerticalScrollBarPolicy(bottom ? Qt::ScrollBarAlwaysOff : Qt::ScrollBarAsNeeded);
+  setHorizontalScrollBarPolicy(bottom ? Qt::ScrollBarAlwaysOn : Qt::ScrollBarAlwaysOff);
+  set_position(user && !rotate && !bottom);
   setGridSize({});
   if (projects) sync();
   doItemsLayout();
   if (user) {
-    app_settings().setValue("studio/oneStepThumbnailMode",mode);
+    app_settings().setValue(studio_layout_key(QStringLiteral("oneStepThumbnailMode")),mode);
     if (currentItem()) scrollToItem(currentItem());
     auto* effect=new QGraphicsOpacityEffect(viewport());
     viewport()->setGraphicsEffect(effect);
@@ -337,6 +382,7 @@ void OneStepPanel::layoutSidebarControls() {
   cycle->move(right-cycle->width()-4,(kHeaderHeight-cycle->height())/2);
   const int mode=property("thumbnailMode").toInt();
   const auto label=[zh](int layout) {
+    if(bottom_mode(layout))return bottom_label(layout);
     if(layout==kLargeTwoColumns)return QObject::tr("Large two columns");
     if(layout==kSmallSingleColumn)return zh?QStringLiteral("小图单列"):QStringLiteral("Small single column");
     return zh?QStringLiteral("大图单列"):QStringLiteral("Large single column");
@@ -344,13 +390,24 @@ void OneStepPanel::layoutSidebarControls() {
   cycle->setToolTip(label(mode)+" → "+label(next_thumbnail_mode(mode)));
   cycle->setAccessibleName(cycle->toolTip());
   cycle->update();
-  const int width=std::max(1,cycle->x()-left-2);
+  const bool horizontal = bottom_mode(mode);
+  if (horizontal) cycle->move((kRailWidth - cycle->width())/2, height()/2 - cycle->height()/2);
+  const int width=horizontal ? kRailWidth - 8 : std::max(1,cycle->x()-left-2);
   close_button_->setToolTip(zh ? QStringLiteral("收起侧栏") : QStringLiteral("Close sidebar"));
   close_button_->setAccessibleName(close_button_->toolTip());
   const int footer = top + close_button_->height() + bottom;
   close_button_->move((this->width() - close_button_->width()) / 2,
                       height() - footer + top);
-  title_->setGeometry(left, 0, width, kHeaderHeight);
+  if (horizontal) {
+    close_button_->move((kRailWidth-close_button_->width())/2, height()-close_button_->height()-5);
+    title_->setGeometry(4, 3, width, kHeaderHeight);
+    grip_->setGeometry(0, 0, this->width(), kGrip);
+  } else {
+    title_->setGeometry(left, 0, width, kHeaderHeight);
+    grip_->setGeometry(this->width()-kGrip, 0, kGrip, height());
+  }
+  title_->setAlignment(horizontal ? Qt::AlignCenter : (Qt::AlignLeft | Qt::AlignVCenter));
+  grip_->raise();
   title_->setText(QObject::tr("OneStep"));
   auto title_font = font();
   title_font.setWeight(QFont::DemiBold);
@@ -369,8 +426,8 @@ void OneStepPanel::layoutSidebarControls() {
     set_themed_style(*title_, QStringLiteral("color:@text_primary; background:transparent;"
                                              "font-weight:600; font-size:%1px;").arg(px));
   }
-  if (viewportMargins().top() != kHeaderHeight || viewportMargins().bottom() != footer)
-    setViewportMargins(0, kHeaderHeight, 0, footer);
+  const auto margins = horizontal ? QMargins(kRailWidth,kGrip,0,0) : QMargins(0,kHeaderHeight,0,footer);
+  if (viewportMargins() != margins) setViewportMargins(margins);
 }
 void OneStepPanel::resizeEvent(QResizeEvent* e) {
   QListWidget::resizeEvent(e);
@@ -507,7 +564,19 @@ void OneStepPanel::set_position(bool animate) {
   const int mode = property("thumbnailMode").toInt();
   const int sidebar_width = mode == kLargeTwoColumns ? 2 * kLargeSidebarWidth + scrollbar_reserve(*this) + 1
       : mode == kSmallSingleColumn ? kSmallSidebarWidth : kLargeSidebarWidth;
-  const int target_width = std::min(sidebar_width, tabs_->width());
+  if (bottom_mode(mode)) {
+    slide_->stop();
+    width_slide_->stop();
+    const int preferred = (mode == kLargeBottom ? 86 : 50) + fontMetrics().height()
+        + kCardTop + kCaptionGap + kCardBottom + kGrip + horizontalScrollBar()->sizeHint().height();
+    const int h = std::clamp(extent_ ? extent_ : preferred, 96, std::max(96, std::min(240, (tabs_->height()-top)/2)));
+    setGeometry(0, tabs_->height() - (open_ ? h : 0), tabs_->width(), h);
+    if (update_inset_) update_inset_();
+    if (!open_) hide();
+    return;
+  }
+  const int target_width = std::min(std::clamp(extent_ ? extent_ : sidebar_width, sidebar_width,
+      std::max(sidebar_width, std::min(420, tabs_->width()/2))), tabs_->width());
   const int target_height = std::max(1,tabs_->height()-top);
   const QPoint end(open_ ? 0 : -target_width,top);
   slide_->stop();
@@ -523,7 +592,13 @@ void OneStepPanel::set_position(bool animate) {
     return;
   }
   resize(target_width, target_height);
-  if (!animate) { move(end); slide_->setStartValue(end); slide_->setEndValue(end); return; }
+  if (!animate) {
+    move(end);
+    slide_->setStartValue(end);
+    slide_->setEndValue(end);
+    if (update_inset_) update_inset_();
+    return;
+  }
   slide_->setStartValue(pos());
   slide_->setEndValue(end);
   slide_->start();
@@ -531,7 +606,7 @@ void OneStepPanel::set_position(bool animate) {
 void OneStepPanel::set_open(bool open) {
   open_ = open;
   if (open) {
-    if (!isVisible()) { set_position(false); move(-width(),y()); }
+    if (!isVisible()) { set_position(false); if (!property("bottomRow").toBool()) move(-width(),y()); }
     sync(); show(); raise();
   }
   set_position(true);
@@ -597,7 +672,8 @@ void OneStepPanel::mouseMoveEvent(QMouseEvent* e) {
     // Keep the sidebar's own reorder gesture until the pointer leaves its
     // right edge. Only the visible tile page takes a document-session drag.
     const auto* page = tabs_->currentWidget();
-    if (viewport()->mapTo(this, pos).x() >= width() && page && page->isVisible() &&
+    const bool bottom = property("bottomRow").toBool();
+    if ((bottom ? viewport()->mapTo(this, pos).y() < 0 : viewport()->mapTo(this, pos).x() >= width()) && page && page->isVisible() &&
         page->objectName() == QStringLiteral("documentTilePage")) {
       auto* drag = new QDrag(this);
       auto* mime = new QMimeData;
@@ -614,8 +690,12 @@ void OneStepPanel::mouseMoveEvent(QMouseEvent* e) {
     }
     if (!reordering_) order_before_drag_ = order_;
     reordering_=true;
-    if (pos.y()<14) scrollToItem(item(std::max(0,indexAt(pos).row()-1)));
-    if (pos.y()>viewport()->height()-14) scrollToItem(item(std::min(count()-1,indexAt(pos).row()+1)));
+    if (bottom) {
+      auto* bar = horizontalScrollBar();
+      if (pos.x()<14) bar->setValue(bar->value()-14);
+      if (pos.x()>viewport()->width()-14) bar->setValue(bar->value()+14);
+    } else if (pos.y()<14) scrollToItem(item(std::max(0,indexAt(pos).row()-1)));
+    else if (pos.y()>viewport()->height()-14) scrollToItem(item(std::min(count()-1,indexAt(pos).row()+1)));
     if (auto* dest=project_at(*this, pos)) {
       const int a=order_.indexOf(*pressed_), b=order_.indexOf(dest->data(Qt::UserRole).toLongLong());
       if(a>=0 && b>=0 && a!=b) { order_.move(a,b); sync(); }
@@ -648,6 +728,28 @@ void OneStepPanel::dragEnterEvent(QDragEnterEvent* e) {
 void OneStepPanel::dragMoveEvent(QDragMoveEvent* e) { if (!accept_drag(e,false)) e->ignore(); }
 void OneStepPanel::dropEvent(QDropEvent* e) { if (!accept_drag(e,true)) e->ignore(); }
 bool OneStepPanel::handle_pointer_event(QObject* watched,QEvent* event) {
+  if (watched == grip_ && (event->type()==QEvent::MouseButtonPress || event->type()==QEvent::MouseMove ||
+                           event->type()==QEvent::MouseButtonRelease)) {
+    const auto* mouse = static_cast<QMouseEvent*>(event);
+    if (mouse->button() == Qt::LeftButton || mouse->buttons().testFlag(Qt::LeftButton)) {
+      const auto point = tabs_->mapFromGlobal(mouse->globalPosition().toPoint());
+      const bool row = property("bottomRow").toBool();
+      extent_ = row ? tabs_->height()-point.y() : point.x();
+      set_position(false);
+      extent_ = row ? height() : width();
+      if (event->type()==QEvent::MouseButtonRelease)
+        app_settings().setValue(extent_key(property("thumbnailMode").toInt()), extent_);
+      return true;
+    }
+  }
+  if (event->type()==QEvent::Wheel && watched==viewport() && property("bottomRow").toBool()) {
+    auto* wheel=static_cast<QWheelEvent*>(event);
+    const auto delta=wheel->pixelDelta().isNull() ? wheel->angleDelta() : wheel->pixelDelta();
+    auto* scroll=horizontalScrollBar();
+    scroll->setValue(scroll->value()-(std::abs(delta.x())>std::abs(delta.y()) ? delta.x() : delta.y()));
+    wheel->accept();
+    return true;
+  }
   const bool idle_layout = event->type() == QEvent::LayoutRequest &&
       width_slide_->state() != QAbstractAnimation::Running && slide_->state() != QAbstractAnimation::Running;
   if (open_ && ((watched == tabs_ && (event->type() == QEvent::Resize || idle_layout)) ||

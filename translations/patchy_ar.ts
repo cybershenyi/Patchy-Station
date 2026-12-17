@@ -18162,6 +18162,14 @@ Each item&apos;s own View setting still applies.</source>
         <source>Downward</source>
         <translation>إلى الأسفل</translation>
     </message>
+    <message>
+        <source>Bottom row, large thumbnails</source>
+        <translation>الصف السفلي، صور مصغرة كبيرة</translation>
+    </message>
+    <message>
+        <source>Bottom row, small thumbnails</source>
+        <translation>الصف السفلي، صور مصغرة صغيرة</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>

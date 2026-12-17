@@ -18,9 +18,9 @@ A bitmap selection offers AI fill, AI removal and local Content-Aware Fill on th
 
 For editing tools, files and formats, see the [full feature list](features.md).
 
-The floating AI Assistant grows with the prompt. OneStep opens by default, shows its full title in both single-column layouts and remembers when closed from the footer. The upper-right feature toolbar starts in icon-only mode. Its context menu can restore feature labels. Online Music includes the MediaStorm ambience station.
+The floating AI Assistant grows with the prompt. OneStep opens by default and remembers when closed. Right-click a thumbnail to choose a left column, grid or bottom filmstrip. Right-click the feature toolbar to toggle labels. Online Music includes MediaStorm ambience.
 
-Drag a OneStep thumbnail onto a highlighted pane in Window > Arrange tiled layouts to replace or swap the visible document without closing either one. Right-click a thumbnail and choose Close Document, or middle-click it, to use the same save prompts as the tab close button. The OneStep footer button only hides the sidebar.
+In Window > Arrange, drag a OneStep thumbnail to a highlighted pane to swap or replace the visible document. Both stay open. Middle-click a thumbnail or choose Close Document from its menu for the tab's save prompts. The footer only hides OneStep.
 
 ## Platforms, privacy and updates
 

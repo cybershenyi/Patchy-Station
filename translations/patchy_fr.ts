@@ -17914,6 +17914,14 @@ Le réglage propre de chaque élément dans le menu Affichage s&apos;applique to
         <source>Downward</source>
         <translation>Vers le bas</translation>
     </message>
+    <message>
+        <source>Bottom row, large thumbnails</source>
+        <translation>Rangée du bas, grandes vignettes</translation>
+    </message>
+    <message>
+        <source>Bottom row, small thumbnails</source>
+        <translation>Rangée du bas, petites vignettes</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>

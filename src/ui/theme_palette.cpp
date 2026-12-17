@@ -161,7 +161,7 @@ const ThemePalette& dark_palette() {
       .layer_row_bg = rgb(0x4d4d4d),
       .layer_row_border = rgb(0x454545),
       .layer_row_group_bg = rgb(0x4d4d4d),
-      .layer_row_selected_bg = rgb(0x696969),
+      .layer_row_selected_bg = rgb(0x616161),
       .layer_row_selected_border = rgb(0x707070),
       .layer_row_name_text = rgb(0xededed),
       .layer_row_details_text = rgb(0xcecece),

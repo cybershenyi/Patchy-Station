@@ -17914,6 +17914,14 @@ El ajuste propio de cada elemento en el menú Vista sigue aplicándose.</transla
         <source>Downward</source>
         <translation>Hacia abajo</translation>
     </message>
+    <message>
+        <source>Bottom row, large thumbnails</source>
+        <translation>Fila inferior, miniaturas grandes</translation>
+    </message>
+    <message>
+        <source>Bottom row, small thumbnails</source>
+        <translation>Fila inferior, miniaturas pequeñas</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>

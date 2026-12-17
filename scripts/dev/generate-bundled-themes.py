@@ -161,9 +161,123 @@ def color_hex(rgba) -> str:
     return text if a == 255 else text + f"{a:02x}"
 
 
+# Studio themes inherit secondary roles (including canvas marks and warnings)
+# from their respective base. Each pair is gold / violet.
+STUDIO_TONES = {
+    "window_bg": ("#19191b", "#fdfdff"),
+    "panel_bg": ("#19191b", "#fdfdff"),
+    "layer_row_bg": ("#19191b", "#fdfdff"),
+    "list_surface_bg": ("#19191b", "#fdfdff"),
+    "title_bar_bg": ("#101012", "#f6f6fa"),
+    "status_bar_bg": ("#101012", "#f6f6fa"),
+    "tab_bg": ("#101012", "#f6f6fa"),
+    "toolbar_bg": ("#171719", "#fdfdff"),
+    "tool_palette_bg": ("#171719", "#fdfdff"),
+    "options_bar_bg": ("#171719", "#fdfdff"),
+    "panel_title_bg": ("#171719", "#fdfdff"),
+    "dock_title_bg": ("#171719", "#fdfdff"),
+    "canvas_backdrop": ("#0f0f11", "#e2e3eb"),
+    "canvas_scrollbar_track": ("#0f0f11", "#e2e3eb"),
+    "dock_separator_bg": ("#101012", "#e2e2eb"),
+    "splitter_bg": ("#101012", "#e2e2eb"),
+    "tool_palette_border": ("#101012", "#e2e2eb"),
+    "window_border": ("#101012", "#e2e2eb"),
+    "window_outer_edge": ("#47474a", "#bdbdce"),
+    "panel_border_strong": ("#303033", "#e3e3ec"),
+    "toolbar_border": ("#303033", "#e3e3ec"),
+    "panel_card_border": ("#303033", "#e3e3ec"),
+    "title_bar_border": ("#303033", "#e3e3ec"),
+    "panel_title_border_bottom": ("#303033", "#e3e3ec"),
+    "panel_title_bevel_top": ("#303033", "#e3e3ec"),
+    "options_bar_top_edge": ("#303033", "#e3e3ec"),
+    "tab_pane_border": ("#303033", "#e3e3ec"),
+    "menu_separator": ("#303033", "#e3e3ec"),
+    "option_separator": ("#303033", "#e3e3ec"),
+    "tool_palette_separator": ("#303033", "#e3e3ec"),
+    "field_bg": ("#141416", "#f6f6fb"),
+    "field_bg_large": ("#141416", "#f6f6fb"),
+    "panel_inset_bg": ("#141416", "#f6f6fb"),
+    "status_field_bg": ("#141416", "#f6f6fb"),
+    "option_chip_bg": ("#141416", "#f6f6fb"),
+    "dlg_field_bg": ("#141416", "#f6f6fb"),
+    "field_border": ("#39393d", "#dedee8"),
+    "field_inset_border": ("#39393d", "#dedee8"),
+    "field_bevel_top": ("#39393d", "#dedee8"),
+    "panel_inset_border": ("#39393d", "#dedee8"),
+    "list_surface_border": ("#39393d", "#dedee8"),
+    "dlg_field_border": ("#39393d", "#dedee8"),
+    "button_border": ("#39393d", "#dedee8"),
+    "button_bg": ("#202023", "#f5f5fa"),
+    "options_button_bg": ("#202023", "#f5f5fa"),
+    "layer_row_group_bg": ("#202023", "#f5f5fa"),
+    "menu_bg": ("#202023", "#f5f5fa"),
+    "button_hover_bg": ("#303033", "#eeeef6"),
+    "list_row_hover_bg": ("#303033", "#eeeef6"),
+    "tab_hover_bg": ("#303033", "#eeeef6"),
+    "layer_button_hover_bg": ("#303033", "#eeeef6"),
+    "neutral_button_hover_bg": ("#303033", "#eeeef6"),
+    "layer_row_border": ("#262628", "#ececf3"),
+    "list_item_border": ("#262628", "#ececf3"),
+    "text_primary": ("#f2f2f4", "#21212b"),
+    "text_bright": ("#f2f2f4", "#21212b"),
+    "layer_row_name_text": ("#f2f2f4", "#21212b"),
+    "list_selection_text": ("#f2f2f4", "#21212b"),
+    "icon_ink": ("#f2f2f4", "#21212b"),
+    "layer_eye_on": ("#f2f2f4", "#21212b"),
+    "text_secondary": ("#c5c5ca", "#505061"),
+    "layer_row_details_text": ("#c5c5ca", "#505061"),
+    "text_disabled": ("#89898f", "#818192"),
+    "spinbox_disabled_text": ("#89898f", "#818192"),
+    "field_text_disabled": ("#89898f", "#818192"),
+    "layer_eye_off": ("#797980", "#868598"),
+    "field_bg_disabled": ("#222225", "#f2f2f6"),
+    "spinbox_disabled_bg": ("#222225", "#f2f2f6"),
+    "accent": ("#ffb523", "#703aff"),
+    "accent_bright": ("#ffb523", "#703aff"),
+    "accent_control": ("#ffb523", "#703aff"),
+    "accent_ring": ("#ffb523", "#703aff"),
+    "accent_border_bright": ("#ffb523", "#703aff"),
+    "icon_accent": ("#ffb523", "#703aff"),
+    "accent_checked_border": ("#ffb523", "#703aff"),
+    "checkbox_accent_border": ("#ffb523", "#703aff"),
+    "slider_fill_border": ("#ffb523", "#703aff"),
+    "dlg_focus_border": ("#ffb523", "#703aff"),
+    "category_selected_border": ("#ffb523", "#703aff"),
+    "text_on_accent": ("#fffaf2", "#ffffff"),
+    "text_on_accent_bright": ("#171411", "#ffffff"),
+    "layer_row_selected_bg": ("#684619", "#e5dcff"),
+    "list_selection_bg": ("#684619", "#e5dcff"),
+    "layer_row_selected_border": ("#926322", "#bba5ff"),
+    "list_selection_border": ("#926322", "#bba5ff"),
+    "selection_soft_bg": ("#423119", "#ece6ff"),
+    "category_selected_bg": ("#62451c", "#6541c8"),
+    "tab_selected_bg": ("#423119", "#ece6ff"),
+    "menu_item_selected_bg": ("#62451c", "#6541c8"),
+    "accent_checked_bg": ("#60411a", "#6942d5"),
+    "accent_pressed_bg": ("#725126", "#5531b7"),
+    "primary_bg": ("#aa6807", "#6031d9"),
+    "primary_border": ("#aa6807", "#6031d9"),
+    "primary_hover_bg": ("#c07809", "#7c4aff"),
+    "panel_scrollbar_track": ("#242427", "#f2f2f7"),
+    "scrollbar_handle_bg": ("#545459", "#c3c3d1"),
+    "scrollbar_handle_border": ("#545459", "#c3c3d1"),
+    "scrollbar_handle_hover_bg": ("#898990", "#9898ae"),
+}
+
+
 def main() -> None:
     dark = parse_dark_palette()
     OUT.mkdir(parents=True, exist_ok=True)
+    for index, (stem, title, base) in enumerate((
+        ("obsidian-gold", "曜石金 · Obsidian Gold", "dark"),
+        ("moonlight-violet", "月光紫 · Moonlight Violet", "light"),
+    )):
+        roles = {key: pair[index] for key, pair in STUDIO_TONES.items()}
+        if roles.keys() - dark.keys():
+            raise SystemExit(f"{stem}: unknown color roles")
+        path = OUT / f"{stem}.patchytheme"
+        data = {"format": 1, "name": title, "base": base, "roles": roles}
+        path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     for stem, name, anchors, accent_hue, sat_scale in THEMES:
         roles = {role: color_hex(transform(value, anchors, accent_hue, sat_scale)) for role, value in dark.items()}
         for role, value in ROLE_OVERRIDES.get(stem, {}).items():

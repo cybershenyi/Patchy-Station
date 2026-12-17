@@ -17914,6 +17914,14 @@ Die eigene Ansicht-Einstellung jedes Elements gilt weiterhin.</translation>
         <source>Downward</source>
         <translation>Nach unten</translation>
     </message>
+    <message>
+        <source>Bottom row, large thumbnails</source>
+        <translation>Untere Reihe, große Miniaturen</translation>
+    </message>
+    <message>
+        <source>Bottom row, small thumbnails</source>
+        <translation>Untere Reihe, kleine Miniaturen</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
