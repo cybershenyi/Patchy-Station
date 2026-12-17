@@ -156,6 +156,8 @@ double export_lift_position(QWidget* window, bool archive = false);
 void check_export_lift_path(QWidget* window, QRect canvas, QRect landing);
 void send_native_cmd_q(QWidget*);
 void check_native_dealer(const QString& temp);
+void check_picker_backing(QWidget*);
+void check_dealer_above_bar(MainWindow&, QWidget*);
 void check_native_online_music();
 void verify_native_studio_window(const QString& temp);
 static void require(bool ok, const char *why) {
@@ -2508,6 +2510,17 @@ public:
       return strip && strip->count() == 2 && strip->isVisible() && strip->x() == 0;
     }), "OneStep shows two PSD test documents");
     const bool zh = LocalizationManager::instance().current_language().startsWith("zh");
+    if (LocalizationManager::instance().current_language() == "zh_CN") {
+      for (auto key : {Qt::Key_F10, Qt::Key_F12}) {
+        const auto caption = key == Qt::Key_F10 ? QStringLiteral("保存导出关闭") : QStringLiteral("快速导出");
+        bool found = false;
+        for (auto* button : w.findChildren<QToolButton*>()) {
+          if (!button->defaultAction() || button->defaultAction()->shortcut() != QKeySequence(key)) continue;
+          for (auto* label : button->findChildren<QLabel*>()) found |= label->text() == caption;
+        }
+        require(found, "compact Chinese export button caption");
+      }
+    }
     require(step->text() == "OneStep", "OneStep visible label");
     require(small->text() == (zh ? QStringLiteral("大爆炸") : QStringLiteral("Big Bang")), "small OCR visible label");
     require(mid->text() == (zh ? QStringLiteral("究极大爆炸") : QStringLiteral("Ultimate Big Bang")), "whole-image OCR visible label");
@@ -3263,7 +3276,7 @@ public:
     window.add_document_session(std::move(document),"Picker check");
     QApplication::processEvents();
     auto* canvas = window.canvas_;
-    QDialog* dialog = create_patchy_color_panel(&window,QColor(10,20,30),
+    QPointer<QDialog> dialog = create_patchy_color_panel(&window,QColor(10,20,30),
         QStringLiteral("Picker"),{},QDialogButtonBox::Ok);
     dialog->show();
     QApplication::processEvents();
@@ -3311,6 +3324,13 @@ public:
     for (const auto scheme : {ColorSchemePreference::Light,ColorSchemePreference::Dark}) {
       ThemeManager::instance().set_preference(scheme,false);
       QApplication::processEvents();
+      if (QApplication::platformName() == "cocoa") check_picker_backing(dialog);
+      const auto image = dialog->grab().toImage().convertToFormat(QImage::Format_ARGB32);
+      for (int y = 1; y < image.height()-1; ++y) {
+        const auto* row = reinterpret_cast<const QRgb*>(image.constScanLine(y));
+        for (int x = 1; x < image.width()-1; ++x)
+          require(qAlpha(row[x]) == 255, "opaque picker interior at all field edges");
+      }
       const auto path=qEnvironmentVariable("PATCHY_STUDIO_RENDER_DIR");
       if (!path.isEmpty()) {
         const auto variant=scheme==ColorSchemePreference::Light ? "light" : "dark";
@@ -3321,9 +3341,11 @@ public:
     const auto otherTool = canvas->tool() == CanvasTool::Move ? CanvasTool::Brush : CanvasTool::Move;
     window.activate_tool(otherTool);
     QApplication::processEvents();
-    require(canvas->tool() == otherTool && !canvas_color_picker_active(*canvas) && dialog->isVisible(),
+    require(canvas->tool() == otherTool && !canvas_color_picker_active(*canvas) && dialog && dialog->isVisible(),
             "switching tools ends sampling while the picker stays visible");
-    screenPick->click();
+    auto* currentPick = dialog->findChild<QPushButton*>("patchyPickScreenColorButton");
+    require(currentPick && currentPick->isVisible(), "sampling control survives theme and tool changes");
+    currentPick->click();
     require(canvas_color_picker_active(*canvas), "sampling can start again");
     dialog->close();
     QApplication::processEvents();
@@ -3377,6 +3399,7 @@ public:
     require(bar && pin && bar->isVisible(),"selection floating bar is visible");
     require(pin->isChecked() && app_settings().value("studio/selectionBarPinned").toBool(),
             "first selection pins the bar near the top-left of the canvas");
+    if (QApplication::platformName() == "cocoa") check_dealer_above_bar(window, bar);
     pin->click();
     QApplication::processEvents();
     const auto viewport = canvas->view_content_rect().toAlignedRect();

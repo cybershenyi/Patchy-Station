@@ -244,11 +244,17 @@ stay as they were, and translations must not assume localized decimal separators
 
 ## Packaging
 
-- Windows: `scripts\release\build-release.bat` copies every `.qm` from the build's
-  `translations` directory and refuses to package when a language listed in
-  `languages.txt` lacks its `patchy_<code>.qm` or `qtbase_<code>.qm`.
-- macOS: the bundle staging copies the whole `translations` directory and depends on every
-  `.qm` CMake produced.
+Every desktop app build runs `scripts/check-runtime-catalogs.py` with the build's
+Qt lrelease. It compares the language list with the source catalogs and recompiles
+each Patchy catalog in a temporary directory to detect stale outputs even when
+timestamps look current. For a manual release, run the same check with
+`<build>/translations --lrelease <path-to-lrelease>`, then run it again with
+`<build>/translations --verify <staged-translations>` before signing or archiving.
+
+- Windows packaging checks the required Patchy and Qt Base files and compares
+  the staged Patchy files byte for byte with the build outputs.
+- macOS builds of the `patchy` target also refresh the app's resource catalogs.
+  DMG packaging checks the staged translations before signing.
 - Linux: `install()` rules ship `${PATCHY_QM_FILES}` and `${PATCHY_QT_BASE_QM_FILES}`.
   `packaging/linux/com.rtsoft.patchy.desktop` and the AppStream metainfo carry
   `GenericName`, `Comment`, `Keywords`, `summary`, `<keyword>` and description translations

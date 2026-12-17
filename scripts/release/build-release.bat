@@ -514,6 +514,9 @@ if not exist "%PATCHY_STAGE_TRANSLATIONS%" mkdir "%PATCHY_STAGE_TRANSLATIONS%" |
 copy /Y "%PATCHY_BUILD_TRANSLATIONS%\patchy_*.qm" "%PATCHY_STAGE_TRANSLATIONS%\" >nul || exit /b 1
 copy /Y "%PATCHY_BUILD_TRANSLATIONS%\qtbase_*.qm" "%PATCHY_STAGE_TRANSLATIONS%\" >nul || exit /b 1
 copy /Y "%PATCHY_BUILD_TRANSLATIONS%\gmic_*.qm" "%PATCHY_STAGE_TRANSLATIONS%\" >nul || exit /b 1
+for /f "usebackq delims=" %%L in ("%PATCHY_BUILD_TRANSLATIONS%\languages.txt") do (
+  fc /b "%PATCHY_BUILD_TRANSLATIONS%\patchy_%%L.qm" "%PATCHY_STAGE_TRANSLATIONS%\patchy_%%L.qm" >nul || exit /b 1
+)
 exit /b 0
 
 :CopyBundledFonts

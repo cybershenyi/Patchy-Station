@@ -966,7 +966,12 @@ if(PATCHY_BUILD_APP)
       )
       add_dependencies(patchy_gmic_lrelease patchy_check_gmic_translation_catalogs)
     endif()
-    add_custom_target(patchy_translations DEPENDS ${PATCHY_QM_FILES} ${PATCHY_GMIC_QM_FILES})
+    set(PATCHY_CATALOG_CHECK "${PROJECT_SOURCE_DIR}/scripts/check-runtime-catalogs.py")
+    add_custom_target(patchy_translations
+      COMMAND "${Python3_EXECUTABLE}" "${PATCHY_CATALOG_CHECK}" "${PATCHY_TRANSLATION_OUTPUT_DIR}"
+              --lrelease "$<TARGET_FILE:Qt6::lrelease>"
+      DEPENDS ${PATCHY_QM_FILES} ${PATCHY_GMIC_QM_FILES}
+      VERBATIM)
     if(PATCHY_ENABLE_GMIC)
       # patchy_translations builds the G'MIC .qm files itself, so it too must wait for
       # their check, as it does for Patchy's own catalogs below.
@@ -2628,6 +2633,14 @@ exec \"$(dirname \"$(readlink -f \"$0\")\")/patchy\" --mcp-connector \"$@\"
       # removed files linger in the long-lived bundle forever and ship in the dmg
       # (pre-reorg loose scripts and even scripts/remote dev tooling really
       # accumulated in Resources/scripts this way).
+      # Building just patchy (without ALL) must also refresh the catalogs.
+      # Keep one writer and verify on every invocation, including no-op builds.
+      add_custom_target(patchy_bundle_translations
+        COMMAND "${Python3_EXECUTABLE}" "${PATCHY_CATALOG_CHECK}" "${PATCHY_TRANSLATION_OUTPUT_DIR}"
+                --stage "$<TARGET_BUNDLE_CONTENT_DIR:patchy>/Resources/translations"
+        VERBATIM)
+      patchy_copy_translations(patchy_bundle_translations)
+      add_dependencies(patchy patchy_bundle_translations)
       set(PATCHY_BUNDLE_RESOURCES_STAMP
           "${CMAKE_BINARY_DIR}/CMakeFiles/patchy_bundle_resources.stamp")
       set(PATCHY_BUNDLE_RESOURCE_DEPS patchy patchy-mcp patchy-gegl-host "${PATCHY_AGENT_KIT_STAMP}" ${PATCHY_QM_FILES} ${PATCHY_GMIC_QM_FILES})
@@ -2728,16 +2741,12 @@ exec \"$(dirname \"$(readlink -f \"$0\")\")/patchy\" --mcp-connector \"$@\"
         COMMAND ${CMAKE_COMMAND} -E rm -rf
                 "$<TARGET_BUNDLE_CONTENT_DIR:patchy>/Resources/licenses"
                 "$<TARGET_BUNDLE_CONTENT_DIR:patchy>/Resources/fonts"
-                "$<TARGET_BUNDLE_CONTENT_DIR:patchy>/Resources/translations"
                 "$<TARGET_BUNDLE_CONTENT_DIR:patchy>/Resources/scripts"
                 "$<TARGET_BUNDLE_CONTENT_DIR:patchy>/Resources/ai"
                 "$<TARGET_BUNDLE_CONTENT_DIR:patchy>/Resources/ai-models"
         COMMAND ${CMAKE_COMMAND} -E copy_directory
                 "${CMAKE_BINARY_DIR}/fonts"
                 "$<TARGET_BUNDLE_CONTENT_DIR:patchy>/Resources/fonts"
-        COMMAND ${CMAKE_COMMAND} -E copy_directory
-                "${CMAKE_BINARY_DIR}/translations"
-                "$<TARGET_BUNDLE_CONTENT_DIR:patchy>/Resources/translations"
         COMMAND ${CMAKE_COMMAND} -E copy_directory
                 "${CMAKE_BINARY_DIR}/scripts"
                 "$<TARGET_BUNDLE_CONTENT_DIR:patchy>/Resources/scripts"
@@ -2755,7 +2764,7 @@ exec \"$(dirname \"$(readlink -f \"$0\")\")/patchy\" --mcp-connector \"$@\"
         ${patchy_model_portrait_commands}
         COMMAND ${CMAKE_COMMAND} -E touch "${PATCHY_BUNDLE_RESOURCES_STAMP}"
         DEPENDS ${PATCHY_BUNDLE_RESOURCE_DEPS} ${PATCHY_STUDIO_AMBIENCE_FILES} ${patchy_model_portrait_files}
-        COMMENT "Staging fonts, translations, and scripts into the Patchy app bundle"
+        COMMENT "Staging fonts and scripts into the Patchy app bundle"
       )
       add_custom_target(patchy_bundle_resources ALL
                         DEPENDS "${PATCHY_BUNDLE_RESOURCES_STAMP}")

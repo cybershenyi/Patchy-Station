@@ -11,6 +11,7 @@
 #include "ui/shape_appearance_dialog.hpp"
 
 #include "ui/dialog_utils.hpp"
+#include "ui/studio_controls.hpp"
 #if PATCHY_HAVE_QT_DBUS
 #include "ui/portal_color_pick.hpp"
 #endif
@@ -181,6 +182,10 @@ QVBoxLayout* install_picker_chrome(QDialog& dialog, const QString& title) {
                                             DialogChromeCloseMode::Reject, false);
   append_themed_style(dialog, QStringLiteral(
       "QWidget#dialogChromeTitleBar {background:transparent;border-bottom-color:transparent;}"));
+  // A solid backing must extend under the field borders even at fractional UI scales.
+  dialog.setAttribute(Qt::WA_TranslucentBackground, false);
+  dialog.setAttribute(Qt::WA_NoSystemBackground, false);
+  studio_dialog_title(&dialog);
   new PickerWindowDrag(dialog);
   return layout;
 }
@@ -2642,6 +2647,10 @@ void PatchyColorPickerPrivate::pick_background(QColor color) {
 PatchyColorPicker::PatchyColorPicker(QColor initial, QWidget* parent)
     : QWidget(parent), impl_(std::make_unique<PatchyColorPickerPrivate>(*this)) {
   setObjectName(QStringLiteral("patchyAdvancedColorPicker"));
+  if (parent && parent->objectName() == QStringLiteral("patchyColorDialog")) {
+    setAttribute(Qt::WA_StyledBackground);
+    set_themed_style(*this, QStringLiteral("QWidget#patchyAdvancedColorPicker {background:@window_bg;}"));
+  }
   new PickerCanvasNavigation(*this);
   qApp->installEventFilter(this);
   impl_->build_ui();

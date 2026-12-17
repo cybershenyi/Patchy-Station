@@ -623,6 +623,13 @@ void install_title_language_button(QWidget* owner) {
       if (assistantDock && !owner_->isWindow()) return;
       auto* window = ns_window_for_widget(owner_);
       if (!window) return;
+      if (owner_->objectName() == "patchyColorDialog") {
+        const auto bg = theme().window_bg;
+        window.backgroundColor = [NSColor colorWithSRGBRed:bg.redF() green:bg.greenF() blue:bg.blueF() alpha:1];
+        window.opaque = YES;
+        window.contentView.layer.backgroundColor = window.backgroundColor.CGColor;
+        return;
+      }
       window.appearance = [NSAppearance appearanceNamed:active_color_scheme() == ColorScheme::Dark
                                                         ? NSAppearanceNameDarkAqua : NSAppearanceNameAqua];
       const auto color = theme().toolbar_bg;
@@ -726,7 +733,79 @@ void install_title_language_button(QWidget* owner) {
   (new TitleStyle(owner))->apply();
 }
 
-void studio_dialog_title(QWidget* dialog) { install_title_language_button(dialog); }
+// Cocoa puts Qt::Tool panels above ordinary dialogs. While the dealer is on
+// screen, keep its selection bar at the dealer's level and just below it.
+// Never promote the dealer above other apps or change a pin's screen position.
+class DealerWindowOrder final : public QObject {
+ public:
+  explicit DealerWindowOrder(QWidget* dealer) : QObject(dealer), dealer_(dealer) {
+    qApp->installEventFilter(this);
+  }
+  ~DealerWindowOrder() override { restore(); }
+
+ protected:
+  bool eventFilter(QObject* watched, QEvent* event) override {
+    switch (event->type()) {
+      case QEvent::Show:
+      case QEvent::Hide:
+      case QEvent::WindowActivate:
+      case QEvent::WindowStateChange:
+      case QEvent::ZOrderChange:
+        break;
+      default: return false;
+    }
+    if (watched != dealer_ && watched->objectName() != "openAiSelectionBar") return false;
+    if (!pending_) {
+      pending_ = true;
+      QTimer::singleShot(0, this, [this] { pending_ = false; sync(); });
+    }
+    return false;
+  }
+
+ private:
+  void restore() {
+    if (bar_) {
+      if (NSWindow* panel = ns_window_for_widget(bar_)) panel.level = level_;
+      bar_.clear();
+    }
+  }
+  void sync() {
+    NSWindow* board = ns_window_for_widget(dealer_);
+    if (!board || !dealer_->isVisible() || dealer_->isMinimized()) {
+      restore();
+      return;
+    }
+    if (bar_ && !bar_->isVisible()) restore();
+    if (!bar_) {
+      QWidget* root = dealer_;
+      while (root->parentWidget()) root = root->parentWidget();
+      for (auto* candidate : root->findChildren<QWidget*>("openAiSelectionBar")) {
+        if (!candidate->isVisible()) continue;
+        if (NSWindow* panel = ns_window_for_widget(candidate)) {
+          bar_ = candidate;
+          level_ = panel.level;
+          break;
+        }
+      }
+    }
+    NSWindow* panel = ns_window_for_widget(bar_);
+    if (!panel || !panel.visible || !board.visible) return;
+    if (panel.level != board.level) panel.level = board.level;
+    // orderedWindows excludes utility panels. Use this application's window numbers.
+    NSArray* order = [NSWindow windowNumbersWithOptions:0];
+    if ([order indexOfObject:@(panel.windowNumber)] < [order indexOfObject:@(board.windowNumber)])
+      [panel orderWindow:NSWindowBelow relativeTo:board.windowNumber];
+  }
+  QWidget* dealer_;
+  QPointer<QWidget> bar_;
+  NSInteger level_{};
+  bool pending_{};
+};
+
+void studio_dialog_title(QWidget* dialog) {
+  install_title_language_button(dialog);
+  if (platform_is_cocoa() && dialog->objectName() == "studioDealer") new DealerWindowOrder(dialog);
+}
 
 void keep_dialog_above_parent_window(QDialog& dialog) {
   if (!platform_is_cocoa() || dialog.property(kDialogAnchorInstalledProperty).toBool()) {

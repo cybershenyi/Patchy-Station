@@ -1811,25 +1811,27 @@ private:
   QString other_;
 };
 
-// Runs `action` once, when `widget` first shows (its children are polished by then).
-class OnFirstShow final : public QObject {
+// Measure the format controls once, but keep the footer even after a theme or font change.
+class ExportLayout final : public QObject {
 public:
-  OnFirstShow(QWidget& widget, std::function<void()> action) : action_(std::move(action)) {
+  ExportLayout(QWidget& widget, std::function<void()> footer, std::function<void()> action)
+      : footer_(std::move(footer)), action_(std::move(action)) {
     widget.installEventFilter(this);
   }
 
 protected:
   bool eventFilter(QObject* watched, QEvent* event) override {
+    if (event->type() == QEvent::LayoutRequest || event->type() == QEvent::Show) footer_();
     if (event->type() == QEvent::Show && action_) {
       auto action = std::move(action_);
       action_ = nullptr;
-      watched->removeEventFilter(this);
       action();
     }
     return QObject::eventFilter(watched, event);
   }
 
 private:
+  std::function<void()> footer_;
   std::function<void()> action_;
 };
 
@@ -3607,7 +3609,8 @@ std::optional<WebExportDialogResult> request_web_export(QWidget* parent, std::sh
   // widest section needs (fields with their - and + buttons), from 328 (GitHub issue 571's
   // narrower column) up to the first design's 410. A first open then shrinks to the new minimum.
   const bool first_open = !app_settings().contains(QLatin1String(kDialogSizeKey));
-  OnFirstShow measure_on_show(dialog, [&] {
+  const auto measure_footer = [=] { equalize_button_widths({reset_button, save_button, cancel_button}); };
+  ExportLayout measure_on_show(dialog, measure_footer, [&] {
     // The groups of the other formats are still hidden: polish them too before measuring.
     for (auto* child : controls_widget->findChildren<QWidget*>()) {
       child->ensurePolished();
@@ -3633,7 +3636,7 @@ std::optional<WebExportDialogResult> request_web_export(QWidget* parent, std::sh
 
   // Reset, Save and Cancel are a hand-built row: one width, like every button box's (GitHub
   // #773). Measured here, with the dialog's styles in place.
-  equalize_button_widths({reset_button, save_button, cancel_button});
+  measure_footer();
   const auto code = exec_dialog(dialog);
   playback_timer->stop();
   engine.close();

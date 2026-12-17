@@ -300,6 +300,58 @@ static QRect visibleDealerBack(QWidget& cover) {
   return QRect(QPoint(left,top),QPoint(right,bottom));
 }
 
+void check_picker_backing(QWidget* picker) {
+  auto* native = reinterpret_cast<NSView*>(picker->winId()).window;
+  if (!native || !native.opaque || native.backgroundColor.alphaComponent != 1)
+    throw std::runtime_error("picker backing must be opaque");
+}
+
+void check_dealer_above_bar(MainWindow& window, QWidget* bar) {
+  const auto settle = [] {
+    QEventLoop wait;
+    QTimer::singleShot(120, &wait, &QEventLoop::quit);
+    wait.exec();
+  };
+  auto* native = reinterpret_cast<NSView*>(bar->winId()).window;
+  const auto level = native.level;
+  const auto position = bar->pos();
+  app_settings().setValue("studio/dealerFlipTutorialSeen", true);
+  OpenAiImagesDialog panel(&window, &window, true);
+  panel.show_operation(OpenAiImagesDialog::EditTab);
+  panel.open_dealer();
+  settle();
+  auto* board = panel.findChild<QDialog*>("studioDealer");
+  if (!board || !board->isVisible()) throw std::runtime_error("dealer not open");
+  board->move(position);
+  settle();
+  const auto verify = [&] {
+    NSWindow* front = reinterpret_cast<NSView*>(board->winId()).window;
+    NSArray* order = [NSWindow windowNumbersWithOptions:0];
+    const auto barIndex = [order indexOfObject:@(native.windowNumber)];
+    const auto boardIndex = [order indexOfObject:@(front.windowNumber)];
+    qInfo() << "dealer/bar" << boardIndex << barIndex << front.level << native.level
+            << board->frameGeometry() << bar->frameGeometry() << position;
+    if (!native.visible || !front.visible || barIndex == NSNotFound ||
+        boardIndex >= barIndex || front.level < native.level ||
+        bar->pos() != position || !board->frameGeometry().intersects(bar->frameGeometry()))
+      throw std::runtime_error("dealer must stay above overlapping pinned selection bar");
+  };
+  verify();
+  bar->raise();
+  settle();
+  verify();
+  board->hide();
+  settle();
+  if (!bar->isVisible() || native.level != level || bar->pos() != position)
+    throw std::runtime_error("selection bar restores its level and pin");
+  board->show();
+  settle();
+  verify();
+  board->close();
+  settle();
+  std::puts("PASS native dealer above pinned bar, re-raise, hide and reopen");
+}
+
 void check_native_dealer(const QString& temp) {
   QApplication::setStyle(new AppStyle);
   for (auto brand : {"openai", "seed", "grok"}) {

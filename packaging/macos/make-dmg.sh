@@ -130,6 +130,8 @@ rm -f "${STAGE:?}/Patchy.app/Contents/MacOS/patchy-gimp-host"
 echo "== macdeployqt (bundling Qt frameworks and plugins) =="
 "$QT_BIN/macdeployqt" "$STAGE/Patchy.app" -executable="$STAGE/Patchy.app/Contents/MacOS/patchy-mcp"
 
+python3 "$ROOT/scripts/check-runtime-catalogs.py" "$BUILD_DIR/translations" \
+  --verify "$STAGE/Patchy.app/Contents/Resources/translations"
 # macdeployqt bundles libqcocoa only; the offscreen platform is what --headless loads,
 # so it is copied by hand. It lands before codesign so the hardened-runtime signature
 # covers it, and the smoke check below proves it loads from the bundle.
