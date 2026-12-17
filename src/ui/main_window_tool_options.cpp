@@ -2558,6 +2558,9 @@ void MainWindow::choose_text_color() {
       // Live like the Foreground Color window, but this window reads OK (GitHub issue 371).
       QDialogButtonBox::Ok, qobject_cast<QWidget*>(sender()));
   dialog->setProperty("patchy.colorTarget", QStringLiteral("text"));
+  if (text_character_dialog_) {
+    connect(dialog, &QDialog::finished, text_character_dialog_, qOverload<>(&QWidget::update), Qt::QueuedConnection);
+  }
   track_color_window_drag(*dialog);
   color_dialog_ = dialog;
   connect(dialog, &QObject::destroyed, this, [this, dialog] {

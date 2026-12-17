@@ -11848,6 +11848,9 @@ void MainWindow::open_text_character_dialog() {
   auto* dialog = new QWidget(character_dock_);
   character_dock_->setWidget(dialog);
   dialog->setObjectName(QStringLiteral("textCharacterDialog"));
+  // Paint an opaque backing in the gaps around the fields at fractional DPI.
+  dialog->setAttribute(Qt::WA_StyledBackground);
+  set_themed_style(*dialog, QStringLiteral("QWidget#textCharacterDialog { background: @panel_bg; }"));
   dialog->setWindowTitle(tr("Character"));
   text_character_dialog_ = dialog;
   auto* layout = new QGridLayout(dialog);
@@ -12501,8 +12504,13 @@ void MainWindow::sync_text_character_dialog_from_editor() {
     if (hex->text() != value) hex->setText(value);
     hex->setEnabled(enabled);
   }
-  if (auto* color = text_character_dialog_->findChild<QPushButton*>("studioCharacterColor"))
-    color->setStyleSheet(QStringLiteral("background:%1; border:1px solid palette(mid);").arg(current_text_color().name()));
+  if (auto* color = text_character_dialog_->findChild<QPushButton*>("studioCharacterColor")) {
+    const auto swatch = QStringLiteral("background:%1; border:1px solid palette(mid);").arg(current_text_color().name());
+    if (color->styleSheet() != swatch) {
+      color->setStyleSheet(swatch);
+      text_character_dialog_->update();
+    }
+  }
   if (auto* face = text_character_dialog_->findChild<QComboBox*>("studioCharacterFace")) {
     QSignalBlocker guard(face);
     face->setCurrentIndex(text_style_combo_->currentIndex());

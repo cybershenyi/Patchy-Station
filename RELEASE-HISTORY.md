@@ -2,19 +2,9 @@
 
 [Patchy Super releases](https://github.com/cybershenyi/Patchy-Super/releases)
 
-## 1.55.94.001 - December 17, 2026
+## 1.55.94 - December 17, 2026
 
-#### Mac 测试版 · 一键通道抠图与自由变换
-
-- 一键通道抠图跟随界面语言。黑场、白场和灰度系数直接可调，预览可放大到 12800%。
-- 自由变换缩放时，同时显示缩放比例和像素宽高。OneStep 切换视图按钮避开滚动条。
-- 恢复大爆炸和导出按钮的中文名称，调整拾色器背景、发牌手窗口层级和导出窗口按钮宽度。主窗口标题保留名称和版本号。
-
-#### Mac test build · Channel Cutout and Free Transform
-
-- Channel Cutout follows the interface language. Black point, white point and gamma are always available. Zoom the preview up to 12800%.
-- See pixel dimensions and scale together during Free Transform. The OneStep view switch stays clear of the scrollbar.
-- Restored Chinese tool labels and adjusted the color picker background, Poker Dealer window order and export button widths. The title bar shows the app name and version.
+部分界面优化。
 
 ## 1.55.93 - December 17, 2026
 

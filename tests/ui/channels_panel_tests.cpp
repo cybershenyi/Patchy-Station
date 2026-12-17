@@ -1,3 +1,5 @@
+#include <QDoubleSpinBox>
+#include <QLineEdit>
 #include <QStatusBar>
 #include <QLabel>
 #include <QGroupBox>
@@ -1769,6 +1771,55 @@ void ui_channel_rows_become_new_layers() {
   QApplication::processEvents();
 }
 
+void ui_character_color_panel_edges() {
+  ColorSchemeRestorer theme;
+  patchy::ui::MainWindow window;
+  show_window(window);
+  auto* button = window.findChild<QPushButton*>("textCharacterButton");
+  CHECK(button);
+  button->click();
+  QApplication::processEvents();
+  auto* panel = window.findChild<QWidget*>("textCharacterDialog");
+  CHECK(panel && panel->isVisible());
+  auto* size = panel->findChild<QDoubleSpinBox*>("dockCharacterSize");
+  auto* color = panel->findChild<QPushButton*>("studioCharacterColor");
+  CHECK(size && color);
+  for (const bool light : {false, true}) {
+    ColorSchemeRestorer::apply(light ? patchy::ui::ColorSchemePreference::Light : patchy::ui::ColorSchemePreference::Dark);
+    QApplication::processEvents();
+    color->click();
+    QApplication::processEvents();
+    auto* picker = window.findChild<QDialog*>("patchyColorDialog");
+    CHECK(picker && picker->isVisible());
+    auto* hex = picker->findChild<QLineEdit*>("patchyColorHtmlEdit");
+    CHECK(hex);
+    hex->setText(light ? "#ffee00" : "#fff331");
+    hex->editingFinished();
+    picker->accept();
+    button->click();
+    QApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    QApplication::processEvents();
+    save_widget_artifact(light ? "character-light" : "character-dark", *panel);
+    CHECK(color->styleSheet().contains(light ? "#ffee00" : "#fff331"));
+    const auto image = panel->grab().toImage();
+    const auto scale = image.devicePixelRatio();
+    const auto pos = size->mapTo(panel, QPoint());
+    const int right = qRound((pos.x() + size->width()) * scale);
+    const int bottom = qRound((pos.y() + size->height()) * scale);
+    // Inspect the outer device pixels for leaked yellow from the swatch.
+    for (int i = -1; i <= 1; ++i) {
+      for (int x = qRound(pos.x() * scale); x < right; ++x) {
+        const auto c = image.pixelColor(x, bottom + i);
+        CHECK(c.green() - c.blue() < 30);
+      }
+      for (int y = qRound(pos.y() * scale); y < bottom; ++y) {
+        const auto c = image.pixelColor(right + i, y);
+        CHECK(c.green() - c.blue() < 30);
+      }
+    }
+  }
+}
+
 void ui_channel_cutout_live_controls() {
   LanguageRestorer language;
   ColorSchemeRestorer theme;
@@ -1829,6 +1880,7 @@ void ui_channel_cutout_live_controls() {
 
 std::vector<patchy::test::TestCase> channels_panel_tests() {
   return {
+      {"ui_character_color_panel_edges", ui_character_color_panel_edges},
       {"ui_channel_cutout_live_controls", ui_channel_cutout_live_controls},
       {"ui_duplicated_channel_is_solo", ui_duplicated_channel_is_solo},
       {"ui_channels_panel_targets_and_alpha_edits", ui_channels_panel_targets_and_alpha_edits},
