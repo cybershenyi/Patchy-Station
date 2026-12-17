@@ -5269,6 +5269,21 @@ public:
     w.show();
     if (QGuiApplication::platformName()=="offscreen") QCursor::setPos(w.mapToGlobal(QPoint(670,440)));
     pause();
+    manager.load_saved_preference();
+    require(!manager.active_custom_theme_id(), "fresh workspace uses classic theme");
+    auto* create = w.findChild<QPushButton*>("startPanelNewButton");
+    require(create, "welcome new button");
+    for (auto file : {"obsidian-gold", "moonlight-violet"}) {
+      const auto id = QStringLiteral("bundled:") + file + ".patchytheme";
+      const auto loaded = load_theme_by_id(id);
+      require(bool(loaded.theme), "optional theme");
+      manager.set_custom_theme(id, *loaded.theme, false);
+      pause();
+      if (!output.isEmpty()) create->grab().save(output + "/" + file + "-new.png");
+      if (active_color_scheme() == ColorScheme::Light)
+        require(create->palette().color(QPalette::ButtonText) == QColor(Qt::white), "white New caption");
+    }
+    manager.set_preference(ColorSchemePreference::Dark, false);
     for (int i = 0; i < 18; ++i) {
       QImage photo(qEnvironmentVariable("PATCHY_VISUAL_PHOTOS") + "/" + QString::number(i) + ".jpg");
       if (photo.isNull()) {
@@ -5313,17 +5328,17 @@ public:
     };
     manager.set_preference(ColorSchemePreference::FollowSystem,true);
     manager.set_system_color_scheme_for_testing(Qt::ColorScheme::Dark);
-    require(theme().accent == QColor("#ffb523"),"gold system");
+    require(theme().accent == dark_palette().accent,"classic dark system");
     cycle->click();
-    capture("gold");
+    capture("classic-dark");
     check(4);
     manager.set_system_color_scheme_for_testing(Qt::ColorScheme::Light);
-    require(theme().accent == QColor("#703aff"),"violet system");
+    require(theme().accent == light_palette().accent,"classic light system");
     pause();
     check(4);
     cycle->click();pause();check(5);
     cycle->click();pause();check(0);
-    capture("violet");
+    capture("classic-light");
     cycle->click();pause();check(2);
     cycle->click();pause();check(3);
     cycle->click();pause();check(4);
@@ -5333,6 +5348,8 @@ public:
     toggle->click();pause();check(4);
     manager.set_preference(ColorSchemePreference::Light,true);
     require(theme().accent!=QColor("#703aff"), "classic light");
+    auto* quick = w.findChild<QToolButton*>("studioQuickExport");
+    require(quick && theme().text_on_accent_bright == QColor(Qt::white), "light export ink");
     for (const auto& file : {"obsidian-gold", "moonlight-violet"}) {
       auto id = QStringLiteral("bundled:")+file+".patchytheme";
       auto loaded = load_theme_by_id(id);
@@ -5341,6 +5358,7 @@ public:
       manager.set_preference(ColorSchemePreference::Dark,false);
       manager.load_saved_preference();
       require(manager.active_custom_theme_id()==id,"theme restored");
+      capture(QString::fromLatin1(file));
       check(4);
     }
     std::cout << "PASS visual workspace" << std::endl;

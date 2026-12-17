@@ -628,6 +628,11 @@ const ThemePalette& light_palette() {
     // Brand and state colors carry meaning, so they hold their hue rather than
     // being pushed to a mid tone. The blue accent already reads on both.
     light.accent = rgb(0x1473e6);
+    // The derived light foreground is pale blue on blue. Keep the filled
+    // action and its icon, caption and shortcut legible in every state.
+    light.accent_bright = rgb(0x006fc4);
+    light.accent_bright_hover = rgb(0x005da8);
+    light.text_on_accent_bright = rgb(0xffffff);
     light.window_close_hover_bg = rgb(0xc42b1c);
     light.window_close_pressed_bg = rgb(0x9f2117);
 

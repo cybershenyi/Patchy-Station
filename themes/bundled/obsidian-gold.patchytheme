@@ -73,6 +73,7 @@
     "spinbox_disabled_bg": "#222225",
     "accent": "#ffb523",
     "accent_bright": "#ffb523",
+    "accent_bright_hover": "#ffc54e",
     "accent_control": "#ffb523",
     "accent_ring": "#ffb523",
     "accent_border_bright": "#ffb523",

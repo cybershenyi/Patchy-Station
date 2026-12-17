@@ -22,22 +22,6 @@ namespace patchy::ui {
 
 namespace {
 
-bool following_studio_palette = false;
-void apply_studio_scheme(ColorScheme scheme, bool follow) {
-  following_studio_palette = follow;
-  if (follow) {
-    const auto result = load_theme_by_id(scheme == ColorScheme::Dark
-        ? QStringLiteral("bundled:obsidian-gold.patchytheme")
-        : QStringLiteral("bundled:moonlight-violet.patchytheme"));
-    if (result.theme) {
-      set_active_custom_palette(result.theme->palette, scheme);
-      return;
-    }
-  }
-  clear_active_custom_palette();
-  set_active_color_scheme(scheme);
-}
-
 // Persisted identifier. Changing this orphans every existing user's choice.
 const QString& color_scheme_key() {
   static const QString key = studio_preview_build() ? QStringLiteral("studio/preview/colorScheme")
@@ -170,13 +154,12 @@ void ThemeManager::apply_tooltip_palette() {
 
 void ThemeManager::apply_resolved_scheme() {
   const auto scheme = resolved_scheme();
-  const bool follow = preference_ == ColorSchemePreference::FollowSystem;
-  if (scheme == active_color_scheme() && follow == following_studio_palette) {
+  if (scheme == active_color_scheme()) {
     apply_tooltip_palette();
     return;
   }
   const ThemeApplyScope apply("built-in scheme (system)");
-  apply_studio_scheme(scheme, follow);
+  set_active_color_scheme(scheme);
   theme_apply_phase("palette");
   emit color_scheme_changed(scheme);
 }
@@ -218,7 +201,6 @@ void ThemeManager::set_custom_theme(const QString& id, const CustomTheme& theme,
   // not suppress this apply.
   Q_ASSERT(theme.assets == nullptr || !theme.assets->summary);  // a list summary: load it in full first
   const ThemeApplyScope apply("custom theme");
-  following_studio_palette = false;
   active_custom_id_ = id;
   // The assets go in first: set_active_custom_palette moves theme_generation(),
   // which is what the icon engine and the backdrop cache key on.
@@ -275,7 +257,7 @@ void ThemeManager::clear_custom_theme(bool persist) {
   // the label the custom theme was pinning, so force the apply and emit
   // instead of going through apply_resolved_scheme().
   const auto scheme = resolved_scheme();
-  apply_studio_scheme(scheme, preference_ == ColorSchemePreference::FollowSystem);
+  set_active_color_scheme(scheme);
   emit color_scheme_changed(scheme);
 }
 
@@ -283,7 +265,7 @@ void ThemeManager::load_saved_preference() {
   auto settings = app_settings();
   // Earlier Studio releases saved "system" during setup. Adopt the new
   // workspace once, then keep the scheme the user picks in Preferences.
-  if (!settings.contains("studio/workspaceTheme5")) {
+  if (!studio_preview_build() && !settings.contains("studio/workspaceTheme5")) {
     if (settings.value(color_scheme_key()).toString() == QStringLiteral("system"))
       settings.setValue(color_scheme_key(), QStringLiteral("dark"));
     settings.setValue("studio/workspaceTheme5", true);
@@ -295,8 +277,7 @@ void ThemeManager::load_saved_preference() {
           .toString();
   set_preference(color_scheme_preference_from_token(token), /*persist=*/false);
 
-  const auto custom_id = settings.value(custom_theme_id_key(),
-      settings.contains(color_scheme_key()) ? QString() : QStringLiteral("bundled:obsidian-gold.patchytheme")).toString();
+  const auto custom_id = settings.value(custom_theme_id_key(), QString()).toString();
   if (custom_id.isEmpty()) {
     return;
   }

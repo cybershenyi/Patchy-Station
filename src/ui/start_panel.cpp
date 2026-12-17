@@ -886,6 +886,19 @@ StartPanel::StartPanel(QWidget* parent) : QWidget(parent) {
   auto* new_button = new QPushButton(tr("New..."), buttons_);
   bind_translated_text(new_button, QT_TR_NOOP("New..."), "patchy::ui::StartPanel");
   new_button->setObjectName(QStringLiteral("startPanelNewButton"));
+  // Primary fills can stay dark even in a light theme. Neutral buttons
+  // still use the panel foreground, including the disabled state.
+  const auto refresh_new_ink = [new_button] {
+    const auto& colors = theme();
+    const auto ink = [](const QColor& fill) {
+      return qGray(fill.rgb()) < 128 ? QStringLiteral("#ffffff") : QStringLiteral("#161616");
+    };
+    new_button->setStyleSheet(QStringLiteral(
+        "QPushButton:enabled {color:%1;} QPushButton:enabled:hover {color:%2;}")
+        .arg(ink(colors.primary_bg), ink(colors.primary_hover_bg)));
+  };
+  connect(&ThemeManager::instance(), &ThemeManager::color_scheme_changed, new_button, refresh_new_ink);
+  refresh_new_ink();
   new_button->setCursor(Qt::PointingHandCursor);
   // Runs File > Open from Clipboard and follows its enabled state (GitHub issue 626);
   // MainWindow wires both through set_clipboard_available and open_clipboard_requested.
