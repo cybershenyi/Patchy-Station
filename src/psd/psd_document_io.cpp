@@ -2260,7 +2260,7 @@ Document read_document(std::span<const std::uint8_t> bytes, ReadOptions options)
       std::map<uint32_t, Layer*> types;
       const auto collect = [&](auto& self, std::vector<Layer>& layers) -> void {
         for (auto& layer : layers) {
-          if (auto id = photoshop_layer_id(layer); id && (layer_is_text(layer) || bitmap_filter_target(layer))) types[*id] = &layer;
+          if (auto id = photoshop_layer_id(layer); id && (layer_is_text(layer) || live_filter_target(layer))) types[*id] = &layer;
           if (!std::as_const(layer).children().empty()) self(self, layer.children());
         }
       };
@@ -2281,7 +2281,8 @@ Document read_document(std::span<const std::uint8_t> bytes, ReadOptions options)
         if (bytes > reader.remaining()) break;
         const auto raw = reader.read_span(bytes);
         const auto count = uint64_t(w) * h;
-        if (!types.contains(id) || bool(flags & 16) != bitmap_filter_target(*types.at(id)) || w > 300000 || h > 300000 ||
+        if (!types.contains(id) || bool(flags & 16) != bitmap_filter_target(*types.at(id)) ||
+            bool(flags & 32) != group_filter_target(*types.at(id)) || w > 300000 || h > 300000 ||
             std::abs(int64_t(x)) > 10000000 || std::abs(int64_t(y)) > 10000000 ||
             count > budget || (bytes && bytes != count)) continue;
         auto entries = decode_type_filters(encoded);

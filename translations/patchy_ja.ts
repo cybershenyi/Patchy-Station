@@ -30172,10 +30172,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>編集可能なスマートフィルターは現在、最大64メガピクセルのドキュメントに対応しています</translation>
     </message>
     <message>
-        <source>Smart Objects with Smart Filters cannot be wrapped in another Smart Object yet</source>
-        <translation>スマートフィルター付きスマートオブジェクトは、まだ別のスマートオブジェクト内にまとめられません</translation>
-    </message>
-    <message>
         <source>Load Smart Filter mask selection</source>
         <translation>スマートフィルターマスクの選択範囲を読み込み</translation>
     </message>

@@ -1776,21 +1776,47 @@ void MainWindow::install_bitmap_scale_hint(CanvasWidget* canvas) {
   });
 }
 
+// The document origin changes when wrapping or unpacking. Filter masks
+// live in document coordinates, while placed-layer caches belong to the
+// destination document. Never edit the source document on a failed transfer.
+static bool relocate_filter_tree(Document& destination, Layer& layer, int dx, int dy,
+                                 CanvasWidget::TransformInterpolation interpolation,
+                                 const QString& directory, Document* source = nullptr) {
+  if (const auto* filters = layer.smart_filter_stack()) {
+    auto stack = *filters;
+    if (!stack.mask.bounds.empty()) {
+      stack.mask.bounds.x += dx;
+      stack.mask.bounds.y += dy;
+    }
+    layer.set_smart_filter_stack(std::move(stack));
+    if (layer_is_smart_object(layer)) {
+      const auto placed = smart_object_placed_uuid(layer);
+      if (placed.empty()) return false;
+      if (layer.smart_filter_stack()->support == SmartFilterStackSupport::Supported) {
+        auto preview = render_smart_object_layer_preview(destination, layer, interpolation,
+                                                        layer.smart_filter_stack(), directory);
+        if (!preview || !install_smart_object_layer_preview(destination, layer, std::move(*preview), true))
+          return false;
+      } else if (source && !dx && !dy) {
+        const auto* record = source->metadata().smart_filter_effects.find_unique(placed);
+        if (!record || !destination.metadata().smart_filter_effects.adopt(*record, placed)) return false;
+      } else {
+        return false;
+      }
+      if (source && source->metadata().smart_filter_effects.find_unique(placed) &&
+          !source->metadata().smart_filter_effects.remove(placed)) return false;
+    }
+  }
+  for (auto& child : layer.children())
+    if (!relocate_filter_tree(destination, child, dx, dy, interpolation, directory, source)) return false;
+  return true;
+}
+
 bool MainWindow::convert_layers_to_smart_object(const std::vector<LayerId>& selected_ids, const QImage* original, bool expand_text_canvas) {
   auto& target_document = document();
   auto doc = target_document;
   if (selected_ids.empty()) {
     show_status_error(tr("Select layers to convert to a smart object"));
-    return false;
-  }
-  if (std::any_of(selected_ids.begin(), selected_ids.end(),
-                  [&doc](LayerId id) {
-                    const auto* layer = std::as_const(doc).find_layer(id);
-                    return layer != nullptr &&
-                           layer_tree_contains_smart_filters(*layer);
-                  })) {
-    show_status_error(
-        tr("Smart Objects with Smart Filters cannot be wrapped in another Smart Object yet"));
     return false;
   }
   // Re-order the selection by tree walk (the layers vector is bottom-to-top) so the
@@ -1803,6 +1829,7 @@ bool MainWindow::convert_layers_to_smart_object(const std::vector<LayerId>& sele
       if (selected_set.contains(layer.id())) {
         ids.push_back(layer.id());
         content = unite_rect(content, layer_render_bounds(layer));
+        continue;  // Descendants are already carried by this selected group.
       }
       if (!layer.children().empty()) {
         scan(layer.children());
@@ -1874,6 +1901,12 @@ bool MainWindow::convert_layers_to_smart_object(const std::vector<LayerId>& sele
       PatternResource adopted = nested_pattern;
       adopted.provenance = PatternProvenance::Authored;  // the child file has no raw block for it
       child.metadata().patterns.adopt(adopted);
+    }
+    if (layer_tree_contains_smart_filters(copy) &&
+        !relocate_filter_tree(child, copy, dx, dy, canvas_->transform_interpolation(),
+                              session().path.isEmpty() ? QString() : QFileInfo(session().path).absolutePath(), &doc)) {
+      show_status_error(tr("Could not rebuild the Smart Filter preview and cache"));
+      return false;
     }
     child.add_layer(std::move(copy));
   }
@@ -2109,8 +2142,7 @@ void MainWindow::convert_smart_object_to_layers() {
   const QPoint offset = translation_only ? QPoint(static_cast<int>(std::lround(mapping.dx())),
                                                   static_cast<int>(std::lround(mapping.dy())))
                                          : QPoint();
-  const bool contents_move = !translation_only || !offset.isNull();
-  if (contents_move && std::any_of(std::as_const(*contents).layers().begin(), std::as_const(*contents).layers().end(),
+  if (!translation_only && std::any_of(std::as_const(*contents).layers().begin(), std::as_const(*contents).layers().end(),
                                    [](const Layer& root) { return layer_tree_contains_smart_filters(root); })) {
     show_status_error(tr("The contents contain Smart Filters, which can't be moved out of the Smart Object yet"));
     return;
@@ -2121,7 +2153,12 @@ void MainWindow::convert_smart_object_to_layers() {
   auto staged = current;
   staged.set_active_layer(smart_object_id);  // the copies land directly above it
   CrossDocumentLayerPlacement unpack;
-  unpack.exact_offset = offset;
+  // Copy filtered contents in their original space first. The cross-document
+  // copier skips translation on placed layers with position-dependent filters.
+  const bool relocate = !offset.isNull() && std::any_of(
+      std::as_const(*contents).layers().begin(), std::as_const(*contents).layers().end(),
+      [](const Layer& root) { return layer_tree_contains_smart_filters(root); });
+  unpack.exact_offset = relocate ? QPoint() : offset;
   unpack.keep_names = true;
   QString error;
   const auto copied_ids = copy_layers_between_documents(std::as_const(*contents), session().path, root_ids,
@@ -2161,6 +2198,14 @@ void MainWindow::convert_smart_object_to_layers() {
   unpacked_top_to_bottom.reserve(copied_ids.size());
   for (const auto id : copied_ids) {
     if (auto taken = take_layer_from_tree(staged.layers(), id); taken.has_value()) {
+      if (relocate) {
+        offset_copied_layer_tree(*taken, offset.x(), offset.y(), staged.width(), staged.height());
+        if (!relocate_filter_tree(staged, *taken, offset.x(), offset.y(), canvas_->transform_interpolation(),
+                                  session().path.isEmpty() ? QString() : QFileInfo(session().path).absolutePath())) {
+          show_status_error(tr("Could not rebuild the Smart Filter preview and cache"));
+          return;
+        }
+      }
       unpacked_top_to_bottom.push_back(std::move(*taken));
     }
   }
@@ -2212,6 +2257,16 @@ void MainWindow::convert_smart_object_to_layers() {
         *target = std::move(text);
         transferred = true;
       }
+    }
+    // A stack on the outer object belongs to the combined children. Keep
+    // it above their individual stacks instead of distributing it to each layer.
+    if (!transferred && !children.empty() && stack->support == SmartFilterStackSupport::Supported &&
+        staged.color_state().bit_depth == BitDepth::UInt8 && staged.format().channels >= 3 &&
+        psd::encode_type_filters(stack->entries)) {
+      auto inherited = *stack;
+      inherited.layer_preview.reset();
+      staged.find_layer(folder_id)->set_smart_filter_stack(std::move(inherited));
+      transferred = true;
     }
     if (!transferred) {
       // Move the original instance, including its placed id and FEid record.

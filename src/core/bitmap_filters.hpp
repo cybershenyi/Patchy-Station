@@ -14,6 +14,14 @@ inline bool bitmap_filter_target(const Layer& layer) {
          !layer_is_smart_object(layer) && !layer_is_text(layer) && !layer_is_vector_shape(layer);
 }
 
+inline bool group_filter_target(const Layer& layer) {
+  return layer.kind() == LayerKind::Group && !layer.artboard();
+}
+
+inline bool live_filter_target(const Layer& layer) {
+  return bitmap_filter_target(layer) || group_filter_target(layer);
+}
+
 // Imported JPEGs can use three channels. Expand only the working copy.
 inline PixelBuffer bitmap_filter_input(const Layer& layer) {
   const auto& source = layer.pixels();

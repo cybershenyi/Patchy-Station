@@ -38699,10 +38699,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>حدد طبقات لتحويلها إلى كائن ذكي</translation>
     </message>
     <message>
-        <source>Smart Objects with Smart Filters cannot be wrapped in another Smart Object yet</source>
-        <translation>لا يمكن حتى الآن وضع الكائنات الذكية ذات المرشحات الذكية داخل كائن ذكي آخر</translation>
-    </message>
-    <message>
         <source>The selected layers have no pixels to convert</source>
         <translation>ليس في الطبقات المحددة بكسلات لتحويلها</translation>
     </message>

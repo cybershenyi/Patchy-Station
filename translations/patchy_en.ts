@@ -31225,10 +31225,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Smart Objects with Smart Filters cannot be wrapped in another Smart Object yet</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>The selected layers have no pixels to convert</source>
         <translation type="unfinished"></translation>
     </message>

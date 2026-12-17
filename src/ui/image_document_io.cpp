@@ -969,6 +969,7 @@ void composite_document_layer(QImageCompositeTarget& target, const Layer& layer,
     }
     if (render_detail::layer_has_rendered_blend_if(layer) ||
         render_detail::layer_rendered_channel_restriction(layer) != 0U ||
+        (layer.smart_filter_stack() && layer.smart_filter_stack()->enabled) ||
         layer.blend_mode() != BlendMode::PassThrough || layer.opacity() < 1.0F || layer.fill_opacity() < 1.0F ||
         (layer.mask().has_value() && !layer.mask()->disabled) || layer_has_enabled_vector_mask(layer) ||
         group_style_renders(layer) || layer.artboard().has_value()) {

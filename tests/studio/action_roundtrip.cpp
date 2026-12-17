@@ -7977,6 +7977,82 @@ public:
     reset->trigger();
     require(CanvasWidget::layer_frame_angle(*w.document().find_layer(text))==0,"reset angle");
   }
+  static void check_group_filters() {
+    MainWindow w;
+    Document doc(100, 80, PixelFormat::rgba8());
+    PixelBuffer pixels(56, 40, PixelFormat::rgba8());
+    pixels.clear(255);
+    for (int y = 0; y < 40; ++y)
+      for (int x = 0; x < 28; ++x) std::fill_n(pixels.pixel(x, y), 3, 0);
+    Layer group(doc.allocate_layer_id(), "Folder", LayerKind::Group);
+    const auto id = group.id();
+    group.set_blend_mode(BlendMode::PassThrough);
+    Layer child(doc.allocate_layer_id(), "Child", pixels);
+    const auto inner = child.id();
+    child.set_bounds({18, 9, 56, 40});
+    group.add_child(std::move(child));
+    doc.add_layer(std::move(group));
+    w.add_document_session(std::move(doc), "Group filters");
+    w.show();
+    w.select_layers_in_layer_list({id}, id);
+    auto render = [&] { return qimage_from_document(std::as_const(w).document(), true); };
+    const auto original = render();
+    SmartFilterEntry blur;
+    blur.kind = SmartFilterKind::GaussianBlur;
+    blur.parameters = GaussianBlurSmartFilter{2.5};
+    const auto open_blur = [&](bool accept) {
+      bool seen = false;
+      QTimer::singleShot(150, &w, [&] {
+        auto* dialog = w.findChild<QDialog*>("patchyFilterDialog");
+        if (!dialog || !dialog->isVisible()) return;
+        seen = true;
+        dialog->done(accept ? QDialog::Accepted : QDialog::Rejected);
+      });
+      w.apply_filter("patchy.filters.gaussian_blur");
+      require(seen, "group opens Gaussian Blur dialog");
+    };
+    open_blur(false);
+    require(!w.document().find_layer(id)->smart_filter_stack() && render() == original, "cancel group preview");
+    open_blur(true);
+    require(w.can_paste_smart_filters(id), "group paste eligibility");
+    require(w.document().find_layer(id)->smart_filter_stack(), "group has stack");
+    const auto filtered = render();
+    require(filtered != original, "group filter changes the composite");
+    require(w.set_smart_filter_enabled(id, 0, false) && render() == original, "group eye hides filter");
+    require(w.set_smart_filter_enabled(id, 0, true) && render() == filtered, "group eye restores filter");
+    auto roundtrip = [&] { return psd::DocumentIo::read(psd::DocumentIo::write_layered_rgb8(w.document())); };
+    auto saved = roundtrip();
+    const auto& folder = saved.layers().front();
+    require(folder.smart_filter_stack() && folder.children().size() == 1, "PSD group stack and child");
+    require(qimage_from_document(saved, true) == filtered, "PSD group composite");
+    w.select_layers_in_layer_list({inner}, inner);
+    require(w.convert_layers_to_smart_object({inner}), "create inner object");
+    w.paste_smart_filters(inner, std::span(&blur, 1));
+    require(w.document().find_layer(inner)->smart_filter_stack(), "inner filter");
+    auto before = render();
+    require(before != filtered, "child changes affect group");
+    require(w.convert_layers_to_smart_object({inner}), "wrap filtered smart object");
+    require(render() == before, "nested composite matches");
+    w.paste_smart_filters(inner, std::span(&blur, 1));
+    auto outer = render();
+    require(outer != before, "independent outer filter");
+    auto nested = roundtrip();
+    require(qimage_from_document(nested, true) == outer, "nested PSD appearance");
+    w.add_document_session(std::move(nested), "Reopened");
+    const auto wrapped = w.document().layers().front().children().front().id();
+    w.select_layers_in_layer_list({wrapped}, wrapped);
+    w.convert_smart_object_to_layers();
+    const auto& unpacked = std::as_const(w).document().layers().front().children().front();
+    require(unpacked.kind() == LayerKind::Group && !unpacked.children().empty(), "unpacked folder");
+    const auto placed = unpacked.children().front().id();
+    require(unpacked.smart_filter_stack(), "outer stack stays on the unpacked group");
+    require(render() == outer, "outer filter appearance after unpack");
+    require(w.set_smart_filter_enabled(unpacked.id(), 0, false), "hide outer filter independently");
+    require(render() == before && w.set_smart_filter_enabled(placed, 0, false) && render() == filtered,
+            "nested filter survives unpack and remains editable");
+    std::cout << "PASS group and nested Smart Filters" << std::endl;
+  }
+
   static void check_filter_initial_values() {
     MainWindow w;
     Document doc(80, 64, PixelFormat::rgba8());
@@ -8099,7 +8175,8 @@ public:
     interact("filterRadiusSpin", "10.00", {}, false, [&] { w.high_pass_smart_filter_dialog(smart); });
 
     w.select_layers_in_layer_list({pixel}, pixel);
-    interact("filterRadiusSpin", "2.5", {}, false, [&] { w.apply_filter("patchy.filters.gaussian_blur"); });
+    // Ordinary pixels now use the same two-decimal Smart Filter dialog.
+    interact("filterRadiusSpin", "2.50", {}, false, [&] { w.apply_filter("patchy.filters.gaussian_blur"); });
     std::cout << "PASS filter focus in light and dark, fractional radius, Cancel and existing filter values\n";
   }
 
@@ -11250,6 +11327,10 @@ int main(int argc, char **argv) {
     }
     if (argc == 2 && QByteArray(argv[1]) == "--check-oriented-frame") {
       patchy::ui::StudioActionTest::check_oriented_frame();
+      return 0;
+    }
+    if (argc == 2 && QByteArray(argv[1]) == "--check-group-filters") {
+      patchy::ui::StudioActionTest::check_group_filters();
       return 0;
     }
     if (argc == 2 && QByteArray(argv[1]) == "--check-filter-initial-values") {

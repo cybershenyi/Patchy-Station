@@ -32176,10 +32176,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>스마트 개체로 변환할 레이어를 선택하세요.</translation>
     </message>
     <message>
-        <source>Smart Objects with Smart Filters cannot be wrapped in another Smart Object yet</source>
-        <translation>스마트 필터가 포함된 스마트 개체는 아직 다른 스마트 개체에 래핑될 수 없습니다.</translation>
-    </message>
-    <message>
         <source>The selected layers have no pixels to convert</source>
         <translation>선택한 레이어에 변환할 픽셀이 없습니다.</translation>
     </message>

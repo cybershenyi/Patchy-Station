@@ -31251,10 +31251,6 @@ L&apos;impostazione propria di ogni elemento nel menu Visualizza resta valida.</
         <translation>Seleziona i livelli da convertire in oggetto avanzato</translation>
     </message>
     <message>
-        <source>Smart Objects with Smart Filters cannot be wrapped in another Smart Object yet</source>
-        <translation>Gli oggetti avanzati con filtri avanzati non possono ancora essere racchiusi in un altro oggetto avanzato</translation>
-    </message>
-    <message>
         <source>The selected layers have no pixels to convert</source>
         <translation>I livelli selezionati non hanno pixel da convertire</translation>
     </message>

@@ -31251,10 +31251,6 @@ Die eigene Ansicht-Einstellung jedes Elements gilt weiterhin.</translation>
         <translation>Wählen Sie Ebenen aus, die in ein Smartobjekt konvertiert werden sollen</translation>
     </message>
     <message>
-        <source>Smart Objects with Smart Filters cannot be wrapped in another Smart Object yet</source>
-        <translation>Smartobjekte mit Smartfiltern können noch nicht in ein weiteres Smartobjekt eingebettet werden</translation>
-    </message>
-    <message>
         <source>The selected layers have no pixels to convert</source>
         <translation>Die ausgewählten Ebenen haben keine Pixel zum Konvertieren</translation>
     </message>

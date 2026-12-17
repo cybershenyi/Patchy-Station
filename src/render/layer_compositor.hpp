@@ -298,6 +298,8 @@ inline const PixelBuffer& effect_matte_source_for_render(const Layer& layer, con
   return shape->effect_matte_cache;
 }
 
+PixelBuffer filter_live_pixels(const PixelBuffer& input, Rect bounds, const SmartFilterStack& stack);
+
 inline const PixelBuffer& layer_pixels_for_render(const Layer& layer,
                                                   const std::vector<LayerBoundsOverride>* overrides) {
   if (const auto* override = layer_override_for_render(layer, overrides);
@@ -314,28 +316,7 @@ inline const PixelBuffer& layer_pixels_for_render(const Layer& layer,
   thread_local CachedBitmap cached;
   if (cached.revision != layer.render_revision()) {
     const auto bounds = layer.bounds();
-    try {
-      auto result = render_smart_filter_stack(bitmap_filter_input(layer), bounds, *stack);
-      if (result.bounds.x == bounds.x && result.bounds.y == bounds.y &&
-          result.bounds.width == bounds.width && result.bounds.height == bounds.height) {
-        cached = {layer.render_revision(), std::move(result.pixels)};
-        return cached.pixels;
-      }
-      // Some kernels trim transparent margins. Restore the paintable extent.
-      const auto area = intersect_rect(bounds, result.bounds);
-      PixelBuffer pixels(bounds.width, bounds.height, PixelFormat::rgba8());
-      pixels.clear(0);
-      if (!area.empty()) {
-        for (int y = area.y; y < area.y + area.height; ++y) {
-          const auto row = std::as_const(result.pixels).row(y - result.bounds.y);
-          std::copy_n(row.data() + 4 * (area.x - result.bounds.x), 4 * area.width,
-                      pixels.row(y - bounds.y).data() + 4 * (area.x - bounds.x));
-        }
-      }
-      cached = {layer.render_revision(), std::move(pixels)};
-    } catch (const std::invalid_argument&) {
-      return layer.pixels();
-    }
+    cached = {layer.render_revision(), filter_live_pixels(bitmap_filter_input(layer), bounds, *stack)};
   }
   return cached.pixels;
 }
@@ -4335,7 +4316,14 @@ PixelBuffer group_silhouette_for_render(const Layer& layer, Rect bounds,
         result.group_pixels = std::make_shared<const PixelBuffer>(flatten(rect));
         return result;
       });
-  return *prepared.first->group_pixels;
+  // Keep the cached silhouette unfiltered. A child edit can affect the
+  // entire stack, even when only a small part of the source was redrawn.
+  const auto& pixels = *prepared.first->group_pixels;
+  if (const auto* stack = layer.smart_filter_stack(); stack && stack->enabled &&
+      stack->support == SmartFilterStackSupport::Supported && pixels.format() == PixelFormat::rgba8()) {
+    return filter_live_pixels(pixels, bounds, *stack);
+  }
+  return pixels;
 }
 
 // Normal children can be merged without changing their interaction with the
@@ -4409,7 +4397,10 @@ void composite_layer(Target& destination, const Layer& layer, Rect clip,
     // docs/ps-compat.md): the flattened children become the pipeline's source
     // buffer and the group plays the layer's role (blend mode, opacity, mask,
     // blend-if, and Fill on the content only).
-    const bool styled = group_style_renders(layer);
+    const auto* filters = layer.smart_filter_stack();
+    const bool filtered = filters && filters->enabled && filters->support == SmartFilterStackSupport::Supported &&
+        std::any_of(filters->entries.begin(), filters->entries.end(), [](const auto& entry) { return entry.enabled; });
+    const bool styled = group_style_renders(layer) || filtered;
     // Blend-if groups and every non-pass-through group isolate: children
     // composite against transparency and the merged result meets the backdrop
     // with the group's blend mode, opacity, and mask (Photoshop's isolated
@@ -4424,7 +4415,7 @@ void composite_layer(Target& destination, const Layer& layer, Rect clip,
     // color into the straight group pixels and composite their alpha once.
     if (knockout_mode != 0U || layer_has_rendered_blend_if(layer) || layer.blend_mode() != BlendMode::PassThrough ||
         group_fill_factor_for_render(layer) < 1.0F || layer.artboard().has_value() ||
-        (styled && can_fold_group_color_overlay(layer, overrides))) {
+        filtered || (styled && can_fold_group_color_overlay(layer, overrides))) {
       // Blend-if groups keep the calibrated full-clip buffer; the plain
       // isolated path bounds it by the children's render bounds instead,
       // override-aware since August 2026 (move/transform previews used to

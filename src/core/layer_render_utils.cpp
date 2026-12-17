@@ -1,3 +1,4 @@
+#include "core/group_filter_bounds.hpp"
 #include "core/layer_render_utils.hpp"
 
 #include "core/blend_math.hpp"
@@ -655,6 +656,7 @@ Rect layer_render_bounds(const Layer& layer) noexcept {
     }
     // The group's own effects (shadows/glows) extend past the children;
     // style-less groups keep their exact historical rects (padding 0).
+    bounds = group_filter_bounds(layer, bounds);
     const auto own_padding = layer_style_effect_padding(layer.layer_style());
     return bounds.empty() || own_padding <= 0 ? bounds : outset_rect(bounds, own_padding);
   }

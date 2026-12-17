@@ -31152,10 +31152,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>請選取要轉換為智慧型物件的圖層</translation>
     </message>
     <message>
-        <source>Smart Objects with Smart Filters cannot be wrapped in another Smart Object yet</source>
-        <translation>含有智慧型濾鏡的智慧型物件目前還無法包裝成另一個智慧型物件</translation>
-    </message>
-    <message>
         <source>The selected layers have no pixels to convert</source>
         <translation>選取的圖層沒有可轉換的像素</translation>
     </message>

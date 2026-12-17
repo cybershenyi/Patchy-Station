@@ -895,6 +895,20 @@ void CanvasWidget::document_changed_impl(QRegion document_region, bool includes_
     if (source && source->smart_filter_stack() && source->smart_filter_stack()->enabled &&
         bitmap_filter_target(*source)) document_region += to_qrect(source->bounds());
   }
+  if (brush_update) {
+    const auto expand_filtered_group = [&](const auto& self, const Layer& node) -> bool {
+      if (node.id() == *document_->active_layer_id()) return true;
+      for (const auto& child : node.children()) {
+        if (!self(self, child)) continue;
+        if (node.smart_filter_stack() && node.smart_filter_stack()->enabled)
+          document_region += to_qrect(layer_render_bounds(node));
+        return true;
+      }
+      return false;
+    };
+    for (const auto& root : std::as_const(*document_).layers())
+      if (expand_filtered_group(expand_filtered_group, root)) break;
+  }
   // The bases describe the state before this dab. They are taken out here and written
   // back only by the patch below, so every path that does not render that patch (a full
   // refresh, a hidden widget, a background preview) leaves none, and the next patch

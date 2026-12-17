@@ -1541,7 +1541,7 @@ bool MainWindow::commit_smart_filter_stack_edit(
   }
   auto& doc = target_session.document;
   auto* layer = doc.find_layer(layer_id);
-  if (layer == nullptr || (!layer_is_smart_object(*layer) && !layer_is_text(*layer) && !bitmap_filter_target(*layer))) {
+  if (layer == nullptr || (!layer_is_smart_object(*layer) && !layer_is_text(*layer) && !live_filter_target(*layer))) {
     return false;
   }
   const auto lock = smart_object_lock_reason(*layer);
@@ -1867,7 +1867,7 @@ void MainWindow::editable_smart_filter_dialog(
   auto* layer = doc.find_layer(layer_id);
   const auto lock = layer != nullptr ? smart_object_lock_reason(*layer)
                                      : std::string{};
-  if (layer == nullptr || (!layer_is_smart_object(*layer) && !layer_is_text(*layer) && !bitmap_filter_target(*layer)) ||
+  if (layer == nullptr || (!layer_is_smart_object(*layer) && !layer_is_text(*layer) && !live_filter_target(*layer)) ||
       (!lock.empty() && lock != "external")) {
     show_status_error(
         tr("This Smart Object can only preserve its imported filters"));
@@ -1980,10 +1980,10 @@ void MainWindow::editable_smart_filter_dialog(
       smart_filter_canvas_bounds(doc.width(), doc.height(), unfiltered_bounds);
   auto original_pixels =
       std::make_shared<const PixelBuffer>(std::as_const(*layer).pixels());
-  const auto bitmap_original = bitmap_filter_target(*layer) && layer->smart_filter_stack()
+  const auto bitmap_original = group_filter_target(*layer) || (bitmap_filter_target(*layer) && layer->smart_filter_stack())
       ? std::make_shared<const Layer>(*layer) : std::shared_ptr<const Layer>{};
   const auto original_bounds = layer->bounds();
-  auto last_preview_bounds = std::make_shared<Rect>(original_bounds);
+  auto last_preview_bounds = std::make_shared<Rect>(group_filter_target(*layer) ? unfiltered_bounds : original_bounds);
   auto preview_state =
       std::make_shared<AsyncPixelPreviewState<FilterPreviewSettings>>();
   preview_state->start =
@@ -2002,6 +2002,20 @@ void MainWindow::editable_smart_filter_dialog(
               settings.blending->blend_mode;
           candidate->entries[filter_index].opacity =
               std::clamp(settings.blending->opacity, 0.0, 1.0);
+        }
+        // A group has no writable preview raster. Preview the temporary recipe
+        // on its children, then restore the original stack before committing.
+        if (bitmap_original && group_filter_target(*bitmap_original)) {
+          if (auto* group = document().find_layer(layer_id)) {
+            *group = *bitmap_original;
+            if (candidate) {
+              candidate->support = smart_filter_stack_support(*candidate);
+              group->set_smart_filter_stack(std::move(*candidate));
+            }
+            canvas_->document_changed();
+          }
+          preview_state->in_flight = false;
+          return;
         }
         // Unchanged settings restore the stored raster instead of re-rendering:
         // the layer's current pixels may be Photoshop's own preview of this
@@ -2126,9 +2140,12 @@ void MainWindow::editable_smart_filter_dialog(
   if (layer == nullptr) {
     return;
   }
-  if (bitmap_original) *layer = *bitmap_original;
-  layer->set_pixels(*original_pixels);
-  layer->set_bounds(original_bounds);
+  if (bitmap_original) {
+    *layer = *bitmap_original;
+  } else {
+    layer->set_pixels(*original_pixels);
+    layer->set_bounds(original_bounds);
+  }
   canvas_->document_changed(to_qrect(*last_preview_bounds)
                                 .united(to_qrect(original_bounds)));
   preview_cleanup.dismiss();
@@ -2446,7 +2463,7 @@ bool MainWindow::can_paste_smart_filters(LayerId target) const {
   }
   const auto& doc = document();
   const auto* layer = doc.find_layer(target);
-  if (!layer || (!layer_is_smart_object(*layer) && !layer_is_text(*layer) && !bitmap_filter_target(*layer)) ||
+  if (!layer || (!layer_is_smart_object(*layer) && !layer_is_text(*layer) && !live_filter_target(*layer)) ||
       !smart_object_lock_allows_smart_filter_edits(smart_object_lock_reason(*layer)) ||
       (layer_effective_lock_flags(doc.layers(), target) & kLayerLockImagePixels) != kLayerLockNone) {
     return false;
@@ -2616,7 +2633,7 @@ bool MainWindow::replay_smart_filter_step(const QVariantMap& step, std::optional
   const auto& doc = std::as_const(document());
   const auto id = target ? target : doc.active_layer_id();
   const auto* layer = id ? doc.find_layer(*id) : nullptr;
-  if (layer == nullptr || (!layer_is_smart_object(*layer) && !layer_is_text(*layer) && !bitmap_filter_target(*layer))) {
+  if (layer == nullptr || (!layer_is_smart_object(*layer) && !layer_is_text(*layer) && !live_filter_target(*layer))) {
     show_status_error(tr("Select an editable Smart Object to replay this action"));
     return false;
   }
@@ -2848,6 +2865,19 @@ void MainWindow::apply_filter(const QString& identifier, const FilterInvocation*
     return;
   }
   auto* layer = doc.find_layer(*active);
+  if (layer && group_filter_target(*layer)) {
+    if (layer_id_locks_image_pixels(*active)) {
+      show_status_error(tr("Layer pixels are locked."));
+      return;
+    }
+    const auto native = native_smart_filter_kind_for(identifier.toStdString());
+    if (native && !std::as_const(*layer).children().empty() &&
+        doc.format().channels >= 3 && doc.color_state().bit_depth == BitDepth::UInt8 &&
+        canvas_->layer_edit_target() == CanvasWidget::LayerEditTarget::Content) {
+      editable_smart_filter_dialog(*active, *native);
+      return;
+    }
+  }
   if (layer == nullptr || layer->kind() != LayerKind::Pixel ||
       std::as_const(*layer).pixels().format().channels < 3) {
     show_status_error(tr("Select an editable RGB pixel layer"));
@@ -3458,7 +3488,7 @@ void MainWindow::liquify_smart_filter_dialog(LayerId layer_id,
 
   const auto& doc = std::as_const(document());
   const auto* layer = doc.find_layer(layer_id);
-  if (layer == nullptr || (!layer_is_smart_object(*layer) && !layer_is_text(*layer) && !bitmap_filter_target(*layer))) return;
+  if (layer == nullptr || (!layer_is_smart_object(*layer) && !layer_is_text(*layer) && !live_filter_target(*layer))) return;
   const auto lock = smart_object_lock_reason(*layer);
   if (!lock.empty() && lock != "external") {
     show_status_error(tr("This Smart Object can only preserve its imported filters"));
@@ -3557,6 +3587,10 @@ void MainWindow::liquify_dialog() {
   }
   const auto& read_only_doc = std::as_const(doc);
   const auto* source_layer = read_only_doc.find_layer(*active);
+  if (source_layer && group_filter_target(*source_layer)) {
+    liquify_smart_filter_dialog(*active);
+    return;
+  }
   const auto liquify_layer = [](const Layer* candidate) {
     return editable_rgb_layer_any_depth(candidate) &&
            std::as_const(*candidate).pixels().format().bit_depth != BitDepth::Float32;
@@ -3710,7 +3744,10 @@ void MainWindow::visual_filter_gallery_dialog(const FilterRecipe* repeat) {
   const auto* source_layer = source_document.find_layer(*active);
   // 16-bit layers run the Look at depth (docs/high-bit-depth.md); 32-bit documents
   // do not offer the gallery.
-  const auto gallery_layer = [](const Layer* candidate) {
+  const auto gallery_layer = [&source_document](const Layer* candidate) {
+    if (candidate && group_filter_target(*candidate))
+      return !candidate->children().empty() && source_document.format().channels >= 3 &&
+             source_document.color_state().bit_depth == BitDepth::UInt8;
     return editable_rgb_layer_any_depth(candidate) &&
            std::as_const(*candidate).pixels().format().bit_depth != BitDepth::Float32;
   };
@@ -3719,7 +3756,7 @@ void MainWindow::visual_filter_gallery_dialog(const FilterRecipe* repeat) {
     return;
   }
   // A text target takes the same editable recipe as a placed object.
-  if (!layer_is_text(*source_layer) && !prompt_rasterize_procedural_layer(
+  if (!group_filter_target(*source_layer) && !layer_is_text(*source_layer) && !prompt_rasterize_procedural_layer(
           *active, tr("Filter Gallery"),
           smart_filter_mask_document_editing_supported(source_document.width(),
                                                        source_document.height()))) {
@@ -3730,7 +3767,8 @@ void MainWindow::visual_filter_gallery_dialog(const FilterRecipe* repeat) {
     show_status_error(tr("Select an editable RGB pixel layer"));
     return;
   }
-  const bool smart_object_target = layer_is_smart_object(*source_layer) || layer_is_text(*source_layer);
+  const bool group_target = group_filter_target(*source_layer);
+  const bool smart_object_target = group_target || layer_is_smart_object(*source_layer) || layer_is_text(*source_layer);
   if (smart_object_target) {
     const auto lock = smart_object_lock_reason(*source_layer);
     const auto* stack = source_layer->smart_filter_stack();
@@ -3757,7 +3795,7 @@ void MainWindow::visual_filter_gallery_dialog(const FilterRecipe* repeat) {
 
   const auto session_id = target_session->session_id;
   const auto layer_id = *active;
-  const auto bounds = source_layer->bounds();
+  auto bounds = source_layer->bounds();
   auto original_pixels = std::make_shared<const PixelBuffer>(source_layer->pixels());
   const auto selection = filter_selection(*target_session->canvas);
   const auto foreground_color = target_session->canvas->primary_color();
@@ -3793,12 +3831,16 @@ void MainWindow::visual_filter_gallery_dialog(const FilterRecipe* repeat) {
     native_unfiltered_pixels =
         std::make_shared<const PixelBuffer>(unfiltered->pixels);
     native_unfiltered_bounds = unfiltered->bounds;
+    if (group_target) {
+      bounds = native_unfiltered_bounds;
+      original_pixels = native_unfiltered_pixels;
+    }
   }
   auto last_preview_bounds = std::make_shared<Rect>(bounds);
   auto preview_shows_original = std::make_shared<bool>(true);
   QPointer<CanvasWidget> target_canvas(target_session->canvas);
 
-  const auto restore_original = [this, session_id, layer_id, original_pixels, bounds, last_preview_bounds,
+  const auto restore_original = [this, group_target, native_base_stack, session_id, layer_id, original_pixels, bounds, last_preview_bounds,
                                  preview_shows_original, target_canvas] {
     if (*preview_shows_original) {
       *last_preview_bounds = bounds;
@@ -3813,7 +3855,12 @@ void MainWindow::visual_filter_gallery_dialog(const FilterRecipe* repeat) {
       return;
     }
     const auto dirty = to_qrect(*last_preview_bounds).united(to_qrect(bounds));
-    set_layer_pixels_preserving_origin(*live_layer, *original_pixels, bounds);
+    if (group_target) {
+      if (native_base_stack) live_layer->set_smart_filter_stack(*native_base_stack);
+      else live_layer->clear_smart_filter_stack();
+    } else {
+      set_layer_pixels_preserving_origin(*live_layer, *original_pixels, bounds);
+    }
     *last_preview_bounds = bounds;
     *preview_shows_original = true;
     if (target_canvas != nullptr) {
@@ -3914,13 +3961,28 @@ void MainWindow::visual_filter_gallery_dialog(const FilterRecipe* repeat) {
         };
 
     const auto preview_changed =
-        [preview_state, restore_original, preview_registry,
+        [this, session_id, layer_id, group_target, preview_shows_original, target_canvas,
+         preview_state, restore_original, preview_registry,
          smart_object_target, native_base_stack,
          native_new_stack_mask,
          can_embed_canvas](const VisualFilterGalleryPreview& preview) {
       if (!preview.canvas_enabled || !preview.recipe.has_value()) {
         cancel_latest_cancellable_pixel_preview(preview_state);
         restore_original();
+        return;
+      }
+      if (group_target) {
+        auto candidate = smart_filter_stack_with_recipe(native_base_stack, native_new_stack_mask,
+                                                       *preview.recipe, *preview_registry);
+        auto* live = session_with_id(session_id);
+        auto* group = live ? live->document.find_layer(layer_id) : nullptr;
+        if (!candidate || !group) {
+          restore_original();
+          return;
+        }
+        group->set_smart_filter_stack(std::move(*candidate));
+        *preview_shows_original = false;
+        if (target_canvas) target_canvas->document_changed();
         return;
       }
       if (smart_object_target &&
@@ -4002,7 +4064,8 @@ void MainWindow::visual_filter_gallery_dialog(const FilterRecipe* repeat) {
     exact_preview_ready =
         [this, session_id, layer_id, last_preview_bounds,
          preview_shows_original, target_canvas,
-         restore_original](const VisualFilterGalleryExactPreview& preview) {
+         group_target, restore_original](const VisualFilterGalleryExactPreview& preview) {
+      if (group_target) return;  // The group previews the recipe without replacing its children.
       if (!preview.canvas_enabled || preview.rendered == nullptr) {
         restore_original();
         return;
@@ -4108,6 +4171,10 @@ void MainWindow::visual_filter_gallery_dialog(const FilterRecipe* repeat) {
           native_base_stack, native_new_stack_mask, *result.recipe,
           filters_);
       if (!candidate.has_value()) {
+        if (group_target) {
+          show_status_error(tr("This Smart Filter descriptor cannot be edited safely"));
+          return;
+        }
         const auto answer = show_warning_message(
             this, tr("Rasterize Smart Object?"),
             tr("This Look includes effects without an editable Photoshop Smart Filter mapping. Rasterize the Smart Object and apply the complete Look destructively?"),

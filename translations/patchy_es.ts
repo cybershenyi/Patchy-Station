@@ -31251,10 +31251,6 @@ El ajuste propio de cada elemento en el menú Vista sigue aplicándose.</transla
         <translation>Seleccione las capas que desea convertir en un objeto inteligente</translation>
     </message>
     <message>
-        <source>Smart Objects with Smart Filters cannot be wrapped in another Smart Object yet</source>
-        <translation>Los objetos inteligentes con filtros inteligentes todavía no se pueden envolver en otro objeto inteligente</translation>
-    </message>
-    <message>
         <source>The selected layers have no pixels to convert</source>
         <translation>Las capas seleccionadas no tienen píxeles que convertir</translation>
     </message>

@@ -32394,10 +32394,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>Выберите слои для преобразования в смарт-объект</translation>
     </message>
     <message>
-        <source>Smart Objects with Smart Filters cannot be wrapped in another Smart Object yet</source>
-        <translation>Смарт-объекты со смарт-фильтрами пока не могут быть обернуты в другой смарт-объект.</translation>
-    </message>
-    <message>
         <source>The selected layers have no pixels to convert</source>
         <translation>В выбранных слоях нет пикселей для преобразования.</translation>
     </message>

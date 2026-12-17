@@ -31251,10 +31251,6 @@ Le réglage propre de chaque élément dans le menu Affichage s&apos;applique to
         <translation>Sélectionnez les calques à convertir en objet dynamique</translation>
     </message>
     <message>
-        <source>Smart Objects with Smart Filters cannot be wrapped in another Smart Object yet</source>
-        <translation>Les objets dynamiques comportant des filtres dynamiques ne peuvent pas encore être imbriqués dans un autre objet dynamique</translation>
-    </message>
-    <message>
         <source>The selected layers have no pixels to convert</source>
         <translation>Les calques sélectionnés n&apos;ont aucun pixel à convertir</translation>
     </message>

@@ -1068,7 +1068,7 @@ std::optional<Document> prepare_compound_vector_psd(const Document& document) {
           layer_has_continuous_drop_shadow(layer) ||
           recognized_text_group_value(layer).has_value() ||
           custom_layer_label_rgb(layer).has_value() ||
-          (bitmap_filter_target(layer) && layer.smart_filter_stack()) ||
+          (live_filter_target(layer) && layer.smart_filter_stack()) ||
           (layer_is_text(layer) && (layer.smart_filter_stack() || layer.metadata().contains("ptxt"))) ||
           layer.metadata().contains("pcmp") || layer.metadata().contains("pfrm") ||
           (layer_is_text(layer) && layer.metadata().contains(kLayerMetadataTextAntiAlias) &&
@@ -1849,7 +1849,7 @@ std::vector<std::uint8_t> image_resources_for_document(const Document& document,
             frames.write_u32(static_cast<uint32_t>(std::lround((angle + 360) * 1e6)));
           }
         }
-        if (layer_is_text(layer) || bitmap_filter_target(layer)) {
+        if (layer_is_text(layer) || live_filter_target(layer)) {
           if (const auto* fx = layer.smart_filter_stack()) {
             const auto encoded = encode_type_filters(fx->entries);
             if (!encoded) throw std::runtime_error("Cannot encode text filters");
@@ -1857,7 +1857,7 @@ std::vector<std::uint8_t> image_resources_for_document(const Document& document,
             type_fx.write_u32(static_cast<uint32_t>(encoded->size()));
             type_fx.write_bytes(*encoded);
             const auto& mask = fx->mask;
-            type_fx.write_u8(fx->enabled | (mask.enabled << 1) | (mask.linked << 2) | (mask.extend_with_white << 3) | (bitmap_filter_target(layer) << 4));
+            type_fx.write_u8(fx->enabled | (mask.enabled << 1) | (mask.linked << 2) | (mask.extend_with_white << 3) | (bitmap_filter_target(layer) << 4) | (group_filter_target(layer) << 5));
             type_fx.write_u8(mask.default_color);
             type_fx.write_u32(mask.bounds.x);
             type_fx.write_u32(mask.bounds.y);

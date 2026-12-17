@@ -1,3 +1,4 @@
+#include "core/group_filter_bounds.hpp"
 #include "render/layer_compositor.hpp"
 
 // The non-template half of the reference compositor: per-layer preparation and the
@@ -6,6 +7,29 @@
 // compositor canaries and the composite corpus digests, so keep it verbatim.
 
 namespace patchy::render_detail {
+
+PixelBuffer filter_live_pixels(const PixelBuffer& input, Rect bounds, const SmartFilterStack& stack) {
+  try {
+    auto result = render_smart_filter_stack(input, bounds, stack);
+    if (result.bounds.x == bounds.x && result.bounds.y == bounds.y &&
+        result.bounds.width == bounds.width && result.bounds.height == bounds.height) return std::move(result.pixels);
+    // Filters may trim transparent margins. Keep the source coordinate space.
+    const auto area = intersect_rect(bounds, result.bounds);
+    PixelBuffer pixels(bounds.width, bounds.height, PixelFormat::rgba8());
+    pixels.clear(0);
+    if (!area.empty()) {
+      for (int y = area.y; y < area.y + area.height; ++y) {
+        const auto row = std::as_const(result.pixels).row(y - result.bounds.y);
+        std::copy_n(row.data() + 4 * (area.x - result.bounds.x), 4 * area.width,
+                    pixels.row(y - bounds.y).data() + 4 * (area.x - bounds.x));
+      }
+    }
+    return pixels;
+  } catch (const std::invalid_argument&) {
+    return input;
+  }
+}
+
 
 Rect paint_bounds_for_render(const Layer& layer, const PixelBuffer& pixels, Rect bounds,
                              bool aligned, int effect_padding) {
@@ -39,6 +63,7 @@ Rect layer_render_bounds_for_render(const Layer& layer, const std::vector<LayerB
     for (const auto& child : layer.children()) {
       bounds = unite_rect(bounds, layer_render_bounds_for_render(child, overrides));
     }
+    bounds = group_filter_bounds(layer, bounds);
     const auto own_padding = layer_style_effect_padding(layer.layer_style());
     return bounds.empty() || own_padding <= 0 ? bounds : outset_rect(bounds, own_padding);
   }
@@ -66,7 +91,7 @@ Rect group_content_bounds_for_render(const Layer& group, const std::vector<Layer
       bounds = unite_rect(bounds, artboard->rect);
     }
   }
-  return bounds;
+  return group_filter_bounds(group, bounds);
 }
 
 // Photoshop's "Layer Mask Hides Effects" ('lmgm') and "Vector Mask Hides Effects"

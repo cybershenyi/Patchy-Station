@@ -38147,10 +38147,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>יש לבחור שכבות להמרה לאובייקט חכם</translation>
     </message>
     <message>
-        <source>Smart Objects with Smart Filters cannot be wrapped in another Smart Object yet</source>
-        <translation>עדיין לא ניתן לעטוף אובייקטים חכמים בעלי מסננים חכמים באובייקט חכם נוסף</translation>
-    </message>
-    <message>
         <source>The selected layers have no pixels to convert</source>
         <translation>בשכבות שנבחרו אין פיקסלים להמרה</translation>
     </message>

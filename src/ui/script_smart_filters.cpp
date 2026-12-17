@@ -116,7 +116,7 @@ QJSValue ScriptEngineHost::smart_filters_to_js(std::int64_t session_id, LayerId 
     throw_js_error(tr("The layer no longer exists."));
     return QJSValue();
   }
-  if (!layer_is_smart_object(*layer) && !layer_is_text(*layer) && !bitmap_filter_target(*layer)) {
+  if (!layer_is_smart_object(*layer) && !layer_is_text(*layer) && !live_filter_target(*layer)) {
     throw_js_error(tr("%1 needs a Smart Object layer.").arg(QStringLiteral("smartFilters")));
     return QJSValue();
   }
@@ -164,7 +164,7 @@ bool ScriptEngineHost::smart_filters_visible(std::int64_t session_id, LayerId la
     throw_js_error(tr("The layer no longer exists."));
     return false;
   }
-  if (!layer_is_smart_object(*layer) && !layer_is_text(*layer) && !bitmap_filter_target(*layer)) {
+  if (!layer_is_smart_object(*layer) && !layer_is_text(*layer) && !live_filter_target(*layer)) {
     throw_js_error(tr("%1 needs a Smart Object layer.").arg(QStringLiteral("smartFiltersVisible")));
     return false;
   }
@@ -187,7 +187,7 @@ SmartFilterTarget resolve_smart_filter_target(DocumentSession* session, LayerId 
     fail(ScriptEngineHost::tr("The layer no longer exists."));
     return {};
   }
-  if (!layer_is_smart_object(*layer) && !layer_is_text(*layer) && !bitmap_filter_target(*layer)) {
+  if (!layer_is_smart_object(*layer) && !layer_is_text(*layer) && !live_filter_target(*layer)) {
     fail(ScriptEngineHost::tr("%1 needs a Smart Object layer.").arg(QLatin1String(api)));
     return {};
   }

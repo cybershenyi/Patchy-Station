@@ -32285,10 +32285,6 @@ A configuração própria de cada item no menu Visualizar continua valendo.</tra
         <translation>Selecione camadas para converter em um objeto inteligente</translation>
     </message>
     <message>
-        <source>Smart Objects with Smart Filters cannot be wrapped in another Smart Object yet</source>
-        <translation>Objetos Inteligentes com Filtros Inteligentes ainda não podem ser agrupados em outro Objeto Inteligente</translation>
-    </message>
-    <message>
         <source>The selected layers have no pixels to convert</source>
         <translation>As camadas selecionadas não possuem pixels para converter</translation>
     </message>

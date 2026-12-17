@@ -32394,10 +32394,6 @@ Własne ustawienie każdego elementu w menu Widok nadal obowiązuje.</translatio
         <translation>Wybierz warstwy, które chcesz przekonwertować na obiekt inteligentny</translation>
     </message>
     <message>
-        <source>Smart Objects with Smart Filters cannot be wrapped in another Smart Object yet</source>
-        <translation>Obiektów inteligentnych z filtrami inteligentnymi nie można jeszcze opakować w inny obiekt inteligentny</translation>
-    </message>
-    <message>
         <source>The selected layers have no pixels to convert</source>
         <translation>Wybrane warstwy nie mają pikseli do przekonwertowania</translation>
     </message>
