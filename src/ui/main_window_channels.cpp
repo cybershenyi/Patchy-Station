@@ -213,11 +213,11 @@ enum class CutoutView { Source, Transparent, Mask };
   const auto* src = source_rgba.data().data();
   for (int y = std::max(0,-oy); y < std::min(h,viewport.height()-oy); ++y) {
     const int dy = oy + y;
-    const int sy = std::min(source_rgba.height() - 1, y * source_rgba.height() / h);
+    const int sy = std::min(source_rgba.height() - 1, static_cast<int>(static_cast<std::int64_t>(y) * source_rgba.height() / h));
     const auto* row = src + static_cast<std::size_t>(sy) * static_cast<std::size_t>(source_rgba.width()) * 4U;
     for (int x = std::max(0,-ox); x < std::min(w,viewport.width()-ox); ++x) {
       const int dx = ox + x;
-      const int sx = std::min(source_rgba.width() - 1, x * source_rgba.width() / w);
+      const int sx = std::min(source_rgba.width() - 1, static_cast<int>(static_cast<std::int64_t>(x) * source_rgba.width() / w));
       const std::size_t si = static_cast<std::size_t>(sy) * static_cast<std::size_t>(source_rgba.width()) +
                              static_cast<std::size_t>(sx);
       const auto* px = row + static_cast<std::size_t>(sx) * 4U;
@@ -1396,9 +1396,19 @@ void MainWindow::one_click_channel_cutout() {
   preview->setStyleSheet(QStringLiteral("background:#3a3a3a; border:1px solid #555;"));
   left->addWidget(preview, 1);
   auto* zoom_row = new QHBoxLayout();
-  zoom_row->addWidget(new QLabel(tr("Zoom"), &dialog));
+  auto* zoomTitle = new QLabel(tr("Zoom"), &dialog);
+  zoom_row->addWidget(zoomTitle);
   auto* zoom_slider = new QSlider(Qt::Horizontal, &dialog);
-  zoom_slider->setRange(10, 200);
+  // Fine control up to 200%, then one octave per 100 slider steps, up to canvas zoom.
+  zoom_slider->setObjectName("channelCutoutZoom");
+  zoom_slider->setRange(1, 800);
+  const auto percentAt = [](int step) {
+    return step <= 200 ? step : qRound(200.0 * std::exp2((step - 200) / 100.0));
+  };
+  const auto zoomStep = [](int percent) {
+    return percent <= 200 ? percent : 200 + qFloor(100.0 * std::log2(percent / 200.0));
+  };
+  const auto zoomPercent = [&] { return percentAt(zoom_slider->value()); };
   zoom_slider->setValue(100);
   auto* zoom_label = new QLabel(QStringLiteral("100%"), &dialog);
   zoom_row->addWidget(zoom_slider, 1);
@@ -1410,9 +1420,11 @@ void MainWindow::one_click_channel_cutout() {
 
   // ---- right: channel / levels / output ----
   auto* right = new QVBoxLayout();
-  right->addWidget(new QLabel(tr("01  Choose channel"), &dialog));
+  auto* channelsTitle = new QLabel(tr("01  Choose channel"), &dialog);
+  right->addWidget(channelsTitle);
   auto* channel_group = new QButtonGroup(&dialog);
   channel_group->setExclusive(true);
+  std::array<QLabel*,4> channelLabels{};
   auto* channel_row = new QHBoxLayout();
   for (int c = 0; c < 4; ++c) {
     auto* cell = new QVBoxLayout();
@@ -1430,19 +1442,21 @@ void MainWindow::one_click_channel_cutout() {
     name_label->setAlignment(Qt::AlignHCenter);
     name_label->setObjectName(c == recommended ? QStringLiteral("channelCutoutNameRecommended")
                                                : QStringLiteral("channelCutoutName"));
+    channelLabels[c] = name_label;
     cell->addWidget(name_label);
     channel_row->addLayout(cell);
   }
   right->addLayout(channel_row);
 
-  right->addWidget(new QLabel(tr("02  Adjust levels"), &dialog));
+  auto* levelsTitle = new QLabel(tr("02  Adjust levels"), &dialog);
+  right->addWidget(levelsTitle);
   auto* polarity_combo = new QComboBox(&dialog);
   polarity_combo->addItems({tr("Dark strokes"), tr("Light strokes")});
   right->addWidget(polarity_combo);
 
-  const auto make_slider = [&dialog, right](const QString& text, int value) {
+  const auto make_slider = [&dialog, right](QLabel* title, int value) {
     auto* row = new QHBoxLayout();
-    row->addWidget(new QLabel(text, &dialog));
+    row->addWidget(title);
     auto* slider = new QSlider(Qt::Horizontal, &dialog);
     slider->setRange(0, 120);
     slider->setValue(value);
@@ -1450,12 +1464,13 @@ void MainWindow::one_click_channel_cutout() {
     right->addLayout(row);
     return slider;
   };
-  auto* ink_slider = make_slider(tr("Deepen strokes"), 20);
-  auto* bg_slider = make_slider(tr("Remove paper background"), 30);
+  auto* inkTitle = new QLabel(tr("Deepen strokes"), &dialog);
+  auto* ink_slider = make_slider(inkTitle, 20);
+  auto* bgTitle = new QLabel(tr("Remove paper background"), &dialog);
+  auto* bg_slider = make_slider(bgTitle, 30);
 
   auto* advanced = new QGroupBox(tr("Advanced"), &dialog);
-  advanced->setCheckable(true);
-  advanced->setChecked(false);
+  advanced->setObjectName("channelCutoutAdvanced");
   auto* advanced_layout = new QVBoxLayout(advanced);
   auto* black_slider = new QSlider(Qt::Horizontal, &dialog);
   black_slider->setObjectName(QStringLiteral("channelCutoutAdvancedSlider"));
@@ -1467,18 +1482,22 @@ void MainWindow::one_click_channel_cutout() {
   gamma_slider->setObjectName(QStringLiteral("channelCutoutAdvancedSlider"));
   gamma_slider->setRange(20, 300);
   gamma_slider->setValue(100);
-  advanced_layout->addWidget(new QLabel(tr("Black point"), &dialog));
+  auto* blackTitle = new QLabel(tr("Black point"), &dialog);
+  advanced_layout->addWidget(blackTitle);
   advanced_layout->addWidget(black_slider);
-  advanced_layout->addWidget(new QLabel(tr("White point"), &dialog));
+  auto* whiteTitle = new QLabel(tr("White point"), &dialog);
+  advanced_layout->addWidget(whiteTitle);
   advanced_layout->addWidget(white_slider);
-  advanced_layout->addWidget(new QLabel(tr("Gamma"), &dialog));
+  auto* gammaTitle = new QLabel(tr("Gamma"), &dialog);
+  advanced_layout->addWidget(gammaTitle);
   advanced_layout->addWidget(gamma_slider);
   auto* auto_button = new QPushButton(tr("Restore automatic"), &dialog);
   advanced_layout->addWidget(auto_button);
   right->addWidget(advanced);
 
   right->addStretch();
-  right->addWidget(new QLabel(tr("03  Output"), &dialog));
+  auto* outputTitle = new QLabel(tr("03  Output"), &dialog);
+  right->addWidget(outputTitle);
   auto* output_combo = new QComboBox(&dialog);
   output_combo->setObjectName(QStringLiteral("channelCutoutOutput"));
   output_combo->addItem(tr("New layer (keep original)"), 0);
@@ -1514,27 +1533,21 @@ void MainWindow::one_click_channel_cutout() {
   auto* apply_button = buttons->addButton(tr("Cut out new layer"), QDialogButtonBox::AcceptRole);
   root->addWidget(buttons);
 
-  // Map the two friendly sliders (+ advanced overrides) into a Levels LUT.
-  const auto compute_levels = [&](const std::pair<int, int>& auto_bw) {
-    const bool dark = polarity_combo->currentIndex() == 0;
-    int black = std::clamp(auto_bw.first - ink_slider->value() / 2, 0, 254);
-    int white = std::clamp(auto_bw.second + bg_slider->value(), black + 1, 255);
-    if (advanced->isChecked()) {
-      black = black_slider->value();
-      white = std::max(black + 1, white_slider->value());
-    }
-    return CutoutLevels{black, white, gamma_slider->value() / 100.0, dark};
+  // The visible black and white points are the values used by both preview and output.
+  const auto compute_levels = [&] {
+    return CutoutLevels{black_slider->value(), white_slider->value(),
+                        gamma_slider->value() / 100.0, polarity_combo->currentIndex() == 0};
   };
-  const auto sync_advanced = [&] {
+  const auto sync_advanced = [&](bool black = true, bool white = true) {
     QSignalBlocker b1(black_slider), b2(white_slider);
     const auto bw = auto_levels(channel_group->checkedId());
-    black_slider->setValue(bw.first);
-    white_slider->setValue(bw.second);
+    if (black) black_slider->setValue(std::min(bw.first - ink_slider->value()/2,
+                                             white ? 254 : white_slider->value()-1));
+    if (white) white_slider->setValue(std::max(black_slider->value()+1, bw.second + bg_slider->value()));
   };
   // Store local repairs independently of the levels so changing channels never loses a stroke.
-  const bool chinese = LocalizationManager::instance().current_language().startsWith("zh");
   auto* tools = new QHBoxLayout;
-  auto* repair = new QCheckBox(chinese ? "修补" : "Repair", &dialog);
+  auto* repair = new QCheckBox(tr("Repair"), &dialog);
   repair->setObjectName("cutoutRepair");
   auto* picker = new BrushTipPicker(brush_tip_library(), &dialog);
   picker->set_current_tip_id(builtin_round_brush_tip_id());
@@ -1543,14 +1556,16 @@ void MainWindow::one_click_channel_cutout() {
   auto* hardness = new QSpinBox(&dialog);
   hardness->setRange(0,100); hardness->setValue(85); hardness->setSuffix("%");
   tools->addWidget(repair);tools->addWidget(picker);
-  tools->addWidget(new QLabel(chinese?"大小":"Size",&dialog));tools->addWidget(diameter);
-  tools->addWidget(new QLabel(chinese?"硬度":"Hardness",&dialog));tools->addWidget(hardness);
+  auto* sizeTitle = new QLabel(tr("Size"), &dialog);
+  tools->addWidget(sizeTitle);tools->addWidget(diameter);
+  auto* hardnessTitle = new QLabel(tr("Hardness"), &dialog);
+  tools->addWidget(hardnessTitle);tools->addWidget(hardness);
   left->addLayout(tools);
   auto* bottom = new QHBoxLayout;
   auto* mode = new QComboBox(&dialog);
-  mode->addItems(chinese?QStringList{"恢复原色","局部补色","擦除修补"}:QStringList{"Restore original","Paint color","Erase repair"});
+  mode->addItems({tr("Restore original"),tr("Paint color"),tr("Erase repair")});
   auto* paintColor = new QPushButton("#ffffff",&dialog);
-  auto* back = new QPushButton(chinese?"撤销笔画":"Undo stroke",&dialog);
+  auto* back = new QPushButton(tr("Undo stroke"),&dialog);
   back->setEnabled(false);
   bottom->addWidget(mode);bottom->addWidget(paintColor);bottom->addStretch();bottom->addWidget(back);
   left->addLayout(bottom);
@@ -1558,7 +1573,7 @@ void MainWindow::one_click_channel_cutout() {
   QList<QImage> history;
   QColor chosenInk(Qt::white);  // color-literal-ok: ink written to the extracted image
   connect(paintColor,&QPushButton::clicked,&dialog,[&]{
-    if(auto c=request_patchy_color(&dialog,chosenInk,chinese?"局部补色":"Paint color",[](QColor){})){
+    if(auto c=request_patchy_color(&dialog,chosenInk,tr("Paint color"),[](QColor){})){
       chosenInk=*c;paintColor->setText(c->name());mode->setCurrentIndex(1);
     }
   });
@@ -1598,7 +1613,7 @@ void MainWindow::one_click_channel_cutout() {
   std::optional<PixelBuffer> repaired;
   const auto renderPreview = [&] {
     if (previewAlpha.empty()) return;
-    const double zoom = zoom_slider->value() / 100.0;
+    const double zoom = zoomPercent() / 100.0;
     const auto view = static_cast<CutoutView>(view_combo->currentIndex());
     const QSize vp = preview->size() - QSize(4, 4);
     const std::optional<QColor> fill = fill_check->isChecked() ? std::optional<QColor>(fill_color) : std::nullopt;
@@ -1611,9 +1626,7 @@ void MainWindow::one_click_channel_cutout() {
   };
   const auto refresh = [&] {
     const int channel = channel_group->checkedId() < 0 ? recommended : channel_group->checkedId();
-    const auto bw = auto_levels(channel);
-    if (!advanced->isChecked()) sync_advanced();
-    const auto levels = compute_levels(bw);
+    const auto levels = compute_levels();
     const auto lut = cutout_levels_lut(levels);
     previewAlpha = cutout_alpha(choices[static_cast<std::size_t>(channel)].gray, lut, coverage);
     repaired.reset();
@@ -1629,7 +1642,7 @@ void MainWindow::one_click_channel_cutout() {
       }
     }
     renderPreview();
-    zoom_label->setText(QStringLiteral("%1%").arg(zoom_slider->value()));
+    zoom_label->setText(QStringLiteral("%1%").arg(zoomPercent()));
     apply_button->setText(output_combo->currentData().toInt() == 1 ? tr("Generate selection")
                                                                     : tr("Cut out new layer"));
   };
@@ -1637,42 +1650,34 @@ void MainWindow::one_click_channel_cutout() {
     fill_swatch->setStyleSheet(QStringLiteral("background:%1;").arg(fill_color.name(QColor::HexRgb)));
     fill_swatch->setToolTip(fill_color.name(QColor::HexRgb));
   };
-  // Advanced sliders: desaturated blue when Advanced is unchecked, normal accent when checked.
-  const auto update_advanced_saturation = [&] {
-    const QString style = advanced->isChecked()
-        ? QStringLiteral("")
-        : QStringLiteral("QSlider#channelCutoutAdvancedSlider::groove:horizontal{background:#4a4a4a;}"
-                         "QSlider#channelCutoutAdvancedSlider::sub-page:horizontal{background:#5b6b78;}"
-                         "QSlider#channelCutoutAdvancedSlider::add-page:horizontal{background:#4a4a4a;}"
-                         "QSlider#channelCutoutAdvancedSlider::handle:horizontal{background:#8a9299;}");
-    for (auto* slider : {black_slider, white_slider, gamma_slider}) slider->setStyleSheet(style);
-  };
   const auto on_channel = [&](int id) { Q_UNUSED(id); sync_advanced(); refresh(); };
   connect(channel_group, &QButtonGroup::idClicked, &dialog, on_channel);
   connect(polarity_combo, QOverload<int>::of(&QComboBox::currentIndexChanged), &dialog, [&] { refresh(); });
-  connect(ink_slider, &QSlider::valueChanged, &dialog, [&] { refresh(); });
-  connect(bg_slider, &QSlider::valueChanged, &dialog, [&] { refresh(); });
-  connect(advanced, &QGroupBox::toggled, &dialog, [&](bool) {
-    sync_advanced();
-    update_advanced_saturation();
+  connect(ink_slider, &QSlider::valueChanged, &dialog, [&] { sync_advanced(true,false); refresh(); });
+  connect(bg_slider, &QSlider::valueChanged, &dialog, [&] { sync_advanced(false,true); refresh(); });
+  connect(black_slider, &QSlider::valueChanged, &dialog, [&](int value) {
+    QSignalBlocker guard(white_slider);
+    if (white_slider->value() <= value) white_slider->setValue(value+1);
     refresh();
   });
-  connect(black_slider, &QSlider::valueChanged, &dialog, [&] { refresh(); });
-  connect(white_slider, &QSlider::valueChanged, &dialog, [&] { refresh(); });
+  connect(white_slider, &QSlider::valueChanged, &dialog, [&](int value) {
+    QSignalBlocker guard(black_slider);
+    if (black_slider->value() >= value) black_slider->setValue(value-1);
+    refresh();
+  });
   connect(gamma_slider, &QSlider::valueChanged, &dialog, [&] { refresh(); });
   connect(auto_button, &QPushButton::clicked, &dialog, [&] {
+    QSignalBlocker b1(gamma_slider), b2(ink_slider), b3(bg_slider);
     gamma_slider->setValue(100);
-    const auto bw = auto_levels(channel_group->checkedId() < 0 ? recommended : channel_group->checkedId());
-    QSignalBlocker b1(black_slider), b2(white_slider), b3(ink_slider), b4(bg_slider);
-    black_slider->setValue(bw.first);
-    white_slider->setValue(bw.second);
     ink_slider->setValue(20);
     bg_slider->setValue(30);
+    sync_advanced();
     refresh();
   });
   connect(view_combo, QOverload<int>::of(&QComboBox::currentIndexChanged), &dialog, [&] { refresh(); });
-  int previousZoom=zoom_slider->value();
-  connect(zoom_slider, &QSlider::valueChanged, &dialog, [&](int value) {
+  int previousZoom=zoomPercent();
+  connect(zoom_slider, &QSlider::valueChanged, &dialog, [&](int step) {
+    const int value=percentAt(step);
     offset=offset*(double(value)/previousZoom);
     previousZoom=value;
     renderPreview();
@@ -1682,7 +1687,7 @@ void MainWindow::one_click_channel_cutout() {
     offset={};
     const auto vp=preview->size()-QSize(4,4);
     int percent=qFloor(100.*std::min(double(vp.width())/src.width(),double(vp.height())/src.height()));
-    const int value=std::clamp(percent,zoom_slider->minimum(),zoom_slider->maximum());
+    const int value=std::clamp(zoomStep(percent),zoom_slider->minimum(),zoom_slider->maximum());
     if(value==zoom_slider->value())renderPreview();
     else zoom_slider->setValue(value);
   };
@@ -1724,8 +1729,7 @@ void MainWindow::one_click_channel_cutout() {
   connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
   connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
 
-  preview->setToolTip(chinese ? "按住中键拖动，或按住空格键并用左键拖动。滚轮缩放。"
-                              : "Pan with middle drag or Space + left drag. Scroll to zoom.");
+  preview->setToolTip(tr("Pan with middle drag or Space + left drag. Scroll to zoom."));
   connect(back,&QPushButton::clicked,&dialog,[&]{
     if(!history.isEmpty())strokes=history.takeLast();
     back->setEnabled(!history.isEmpty());refresh();
@@ -1736,9 +1740,46 @@ void MainWindow::one_click_channel_cutout() {
   bool space=false;
   Qt::MouseButton panButton=Qt::NoButton;
   QPoint dragOrigin;
+  const auto retranslate = [&] {
+    const auto items = [](QComboBox* box, const QStringList& labels) {
+      QSignalBlocker guard(box);
+      for (int i=0; i<labels.size(); ++i) box->setItemText(i,labels[i]);
+    };
+    dialog.setWindowTitle(tr("One-Click Channel Cutout"));
+    scope->setText(has_selection ? tr("Source: current layer · selection only") : tr("Source: current layer · whole image"));
+    items(view_combo,{tr("Original"),tr("Transparent result"),tr("Mask")});
+    zoomTitle->setText(tr("Zoom"));
+    fit_button->setText(tr("Fit window"));
+    channelsTitle->setText(tr("01  Choose channel"));
+    const std::array<QString,4> labels{tr("Original gray"),tr("Red"),tr("Green"),tr("Blue")};
+    for (int i=0;i<4;++i) channelLabels[i]->setText(labels[i]);
+    levelsTitle->setText(tr("02  Adjust levels"));
+    items(polarity_combo,{tr("Dark strokes"),tr("Light strokes")});
+    inkTitle->setText(tr("Deepen strokes"));
+    bgTitle->setText(tr("Remove paper background"));
+    advanced->setTitle(tr("Advanced"));
+    blackTitle->setText(tr("Black point"));
+    whiteTitle->setText(tr("White point"));
+    gammaTitle->setText(tr("Gamma"));
+    auto_button->setText(tr("Restore automatic"));
+    outputTitle->setText(tr("03  Output"));
+    items(output_combo,{tr("New layer (keep original)"),tr("Generate selection"),tr("Add layer mask (coming soon)")});
+    fill_check->setText(tr("Fill color"));
+    fill_pure_black->setText(tr("Pure black"));
+    fill_red->setText(tr("Red"));
+    fill_custom->setText(tr("Custom..."));
+    repair->setText(tr("Repair"));
+    sizeTitle->setText(tr("Size"));
+    hardnessTitle->setText(tr("Hardness"));
+    items(mode,{tr("Restore original"),tr("Paint color"),tr("Erase repair")});
+    back->setText(tr("Undo stroke"));
+    preview->setToolTip(tr("Pan with middle drag or Space + left drag. Scroll to zoom."));
+    apply_button->setText(output_combo->currentData().toInt()==1 ? tr("Generate selection") : tr("Cut out new layer"));
+  };
   CutoutInput input;
   input.handle=[&](QObject* target,QEvent* event){
     const auto type=event->type();
+    if(target==&dialog && type==QEvent::LanguageChange) retranslate();
     if(target==&dialog && type==QEvent::WindowDeactivate){
       space=drawing=false;
       panButton=Qt::NoButton;
@@ -1763,7 +1804,13 @@ void MainWindow::one_click_channel_cutout() {
     if(type==QEvent::Resize)renderPreview();
     if(type==QEvent::Wheel){
       const int delta=static_cast<QWheelEvent*>(event)->angleDelta().y();
-      if(delta && !panButton)zoom_slider->setValue(zoom_slider->value()+(delta>0?10:-10));
+      if(delta && !panButton) {
+        const auto anchor=static_cast<QWheelEvent*>(event)->position()-QRectF(preview->rect()).center();
+        const int step=std::clamp(zoom_slider->value()+(delta>0?10:-10),zoom_slider->minimum(),zoom_slider->maximum());
+        const double ratio=double(percentAt(step))/zoomPercent();
+        offset=(offset+anchor*(1.0/ratio-1.0)).toPoint();
+        zoom_slider->setValue(step);
+      }
       return true;
     }
     const bool begin=type==QEvent::MouseButtonPress || type==QEvent::MouseButtonDblClick;
@@ -1790,7 +1837,7 @@ void MainWindow::one_click_channel_cutout() {
     if(type==QEvent::MouseButtonRelease){drawing=false;return false;}
     if(!repair->isChecked() || (!begin && event->type()!=QEvent::MouseMove))return false;
     if(!(mouse->buttons()&Qt::LeftButton)||(!begin&&!drawing))return false;
-    const double zoom=zoom_slider->value()/100.;
+    const double zoom=zoomPercent()/100.;
     const int w=std::max(1,qRound(src.width()*zoom)),h=std::max(1,qRound(src.height()*zoom));
     const auto vp=preview->size()-QSize(4,4);
     const auto origin=QPoint(2+(vp.width()-w)/2,2+(vp.height()-h)/2)+offset;
@@ -1845,7 +1892,6 @@ void MainWindow::one_click_channel_cutout() {
 
   sync_advanced();
   update_fill_swatch();
-  update_advanced_saturation();
   dialog.resize(900, 620);
   refresh();
   // Requirement: fit the whole preview on first open. The layout is not final until the
@@ -1858,7 +1904,7 @@ void MainWindow::one_click_channel_cutout() {
     return;
   }
   const int channel = channel_group->checkedId() < 0 ? recommended : channel_group->checkedId();
-  const auto levels = compute_levels(auto_levels(channel));
+  const auto levels = compute_levels();
   const auto lut = cutout_levels_lut(levels);
   auto alpha = cutout_alpha(choices[static_cast<std::size_t>(channel)].gray, lut, coverage);
   const auto painted = compose(alpha);

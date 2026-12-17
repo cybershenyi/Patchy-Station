@@ -40493,6 +40493,34 @@ De qualquer forma, Patchy escreve uma cópia; o documento aberto mantém suas ca
         <source>Layer Style</source>
         <translation>Estilo de camada</translation>
     </message>
+    <message>
+        <source>Repair</source>
+        <translation>Retoque</translation>
+    </message>
+    <message>
+        <source>Hardness</source>
+        <translation>Dureza</translation>
+    </message>
+    <message>
+        <source>Restore original</source>
+        <translation>Restaurar original</translation>
+    </message>
+    <message>
+        <source>Paint color</source>
+        <translation>Pintar com cor</translation>
+    </message>
+    <message>
+        <source>Erase repair</source>
+        <translation>Apagar retoque</translation>
+    </message>
+    <message>
+        <source>Undo stroke</source>
+        <translation>Desfazer traço</translation>
+    </message>
+    <message>
+        <source>Pan with middle drag or Space + left drag. Scroll to zoom.</source>
+        <translation>Arraste com o botão do meio ou segure a barra de espaço e arraste com o botão esquerdo. Role para ajustar o zoom.</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

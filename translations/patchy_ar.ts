@@ -41089,6 +41089,34 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
         <source>Layer Style</source>
         <translation>نمط الطبقة</translation>
     </message>
+    <message>
+        <source>Repair</source>
+        <translation>ترميم</translation>
+    </message>
+    <message>
+        <source>Hardness</source>
+        <translation>الصلابة</translation>
+    </message>
+    <message>
+        <source>Restore original</source>
+        <translation>استعادة الأصل</translation>
+    </message>
+    <message>
+        <source>Paint color</source>
+        <translation>طلاء بلون</translation>
+    </message>
+    <message>
+        <source>Erase repair</source>
+        <translation>مسح الترميم</translation>
+    </message>
+    <message>
+        <source>Undo stroke</source>
+        <translation>التراجع عن ضربة الفرشاة</translation>
+    </message>
+    <message>
+        <source>Pan with middle drag or Space + left drag. Scroll to zoom.</source>
+        <translation>اسحب بالزر الأوسط أو اضغط على مفتاح المسافة واسحب بالزر الأيسر للتحريك. مرّر للتكبير والتصغير.</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

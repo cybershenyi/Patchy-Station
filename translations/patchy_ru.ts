@@ -40642,6 +40642,34 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
         <source>Layer Style</source>
         <translation>Стиль слоя</translation>
     </message>
+    <message>
+        <source>Repair</source>
+        <translation>Ретушь</translation>
+    </message>
+    <message>
+        <source>Hardness</source>
+        <translation>Жёсткость</translation>
+    </message>
+    <message>
+        <source>Restore original</source>
+        <translation>Восстановить оригинал</translation>
+    </message>
+    <message>
+        <source>Paint color</source>
+        <translation>Закрасить цветом</translation>
+    </message>
+    <message>
+        <source>Erase repair</source>
+        <translation>Стереть ретушь</translation>
+    </message>
+    <message>
+        <source>Undo stroke</source>
+        <translation>Отменить мазок</translation>
+    </message>
+    <message>
+        <source>Pan with middle drag or Space + left drag. Scroll to zoom.</source>
+        <translation>Для перемещения перетаскивайте средней кнопкой мыши или левой кнопкой с зажатым пробелом. Меняйте масштаб колёсиком.</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

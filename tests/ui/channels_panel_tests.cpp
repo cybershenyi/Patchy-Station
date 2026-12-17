@@ -1,4 +1,10 @@
 #include <QStatusBar>
+#include <QLabel>
+#include <QGroupBox>
+#include <QComboBox>
+#include <QSlider>
+#include <QPushButton>
+#include <QWheelEvent>
 
 #include "ui/canvas_widget.hpp"
 #include "ui/channel_panel.hpp"
@@ -1763,10 +1769,67 @@ void ui_channel_rows_become_new_layers() {
   QApplication::processEvents();
 }
 
+void ui_channel_cutout_live_controls() {
+  LanguageRestorer language;
+  ColorSchemeRestorer theme;
+  auto& manager = patchy::ui::LocalizationManager::instance();
+  CHECK(manager.set_language("zh_CN", false));
+  patchy::ui::MainWindow window;
+  show_window(window);
+  CHECK(window.windowTitle().startsWith("Patchy Super · "));
+  auto* button = window.findChild<QToolButton*>("toolbarChannelCutout");
+  CHECK(button && button->isEnabled());
+  bool seen = false;
+  when_dialog_visible("channelCutoutDialog", [&](QDialog& dialog) {
+    seen = true;
+    auto* group = dialog.findChild<QGroupBox*>("channelCutoutAdvanced");
+    auto* view = dialog.findChild<QComboBox*>("channelCutoutView");
+    auto* zoom = dialog.findChild<QSlider*>("channelCutoutZoom");
+    auto* preview = dialog.findChild<QLabel*>("channelCutoutPreview");
+    CHECK(group && view && zoom && preview);
+    CHECK(!group->isCheckable() && group->title() == QStringLiteral("进阶"));
+    CHECK(view->currentText() == QStringLiteral("透明结果"));
+    const auto levels = group->findChildren<QSlider*>();
+    CHECK(levels.size() == 3 && levels.first()->isEnabled());
+    const int initial = levels.first()->value();
+    levels.first()->setValue(66);
+    zoom->setValue(200);
+    const auto pos = preview->rect().center();
+    QWheelEvent wheel(pos,preview->mapToGlobal(pos),{},QPoint(0,120),Qt::NoButton,Qt::NoModifier,Qt::NoScrollPhase,false);
+    QApplication::sendEvent(preview,&wheel);
+    CHECK(zoom->value()>200);
+    zoom->setValue(zoom->maximum());
+    bool found = false;
+    for (auto* l : dialog.findChildren<QLabel*>()) found |= l->text()=="12800%";
+    CHECK(found);
+    for (const auto& lang : manager.languages()) {
+      CHECK(manager.set_language(lang.code, false));
+      QApplication::processEvents();
+      CHECK(view->currentText() == patchy::ui::MainWindow::tr("Transparent result"));
+      CHECK(group->title() == patchy::ui::MainWindow::tr("Advanced"));
+      CHECK(levels.first()->value()==66 && zoom->value()==zoom->maximum());
+    }
+    CHECK(manager.set_language("zh_CN",false));
+    QApplication::processEvents();
+    for (auto* b : dialog.findChildren<QPushButton*>()) {
+      if (b->text()==QStringLiteral("恢复自动") || b->text()==QStringLiteral("适应窗口")) b->click();
+    }
+    CHECK(zoom->value()<200 && levels.first()->value()==initial);
+    for (const bool light : {false,true}) {
+      ColorSchemeRestorer::apply(light ? patchy::ui::ColorSchemePreference::Light : patchy::ui::ColorSchemePreference::Dark);
+      save_widget_artifact(light ? "cutout-light" : "cutout-dark",dialog);
+    }
+    dialog.reject();
+  },30000);
+  button->click();
+  CHECK(seen);
+}
+
 }  // namespace
 
 std::vector<patchy::test::TestCase> channels_panel_tests() {
   return {
+      {"ui_channel_cutout_live_controls", ui_channel_cutout_live_controls},
       {"ui_duplicated_channel_is_solo", ui_duplicated_channel_is_solo},
       {"ui_channels_panel_targets_and_alpha_edits", ui_channels_panel_targets_and_alpha_edits},
       {"ui_channel_invert_preserves_native_coverage", ui_channel_invert_preserves_native_coverage},

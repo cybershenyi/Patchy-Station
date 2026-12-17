@@ -2523,7 +2523,7 @@ void MainWindow::refresh_document_window_title() {
   setWindowFilePath(active ? active->path : QString());
   setWindowModified(active && session_is_modified(*active));
 #endif
-  setWindowTitle(QStringLiteral("Patchy Super 2026 · " PATCHY_VERSION));
+  setWindowTitle(QStringLiteral("Patchy Super · " PATCHY_VERSION));
 }
 
 void MainWindow::set_session_saved(DocumentSession& target_session) {

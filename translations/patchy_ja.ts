@@ -40344,6 +40344,34 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
         <source>Layer Style</source>
         <translation>レイヤースタイル</translation>
     </message>
+    <message>
+        <source>Repair</source>
+        <translation>補修</translation>
+    </message>
+    <message>
+        <source>Hardness</source>
+        <translation>硬さ</translation>
+    </message>
+    <message>
+        <source>Restore original</source>
+        <translation>元の色に戻す</translation>
+    </message>
+    <message>
+        <source>Paint color</source>
+        <translation>色を塗る</translation>
+    </message>
+    <message>
+        <source>Erase repair</source>
+        <translation>補修を消す</translation>
+    </message>
+    <message>
+        <source>Undo stroke</source>
+        <translation>描画を取り消す</translation>
+    </message>
+    <message>
+        <source>Pan with middle drag or Space + left drag. Scroll to zoom.</source>
+        <translation>中ボタンでドラッグするか、スペースキーを押しながら左ボタンでドラッグして移動します。ホイールで拡大・縮小します。</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

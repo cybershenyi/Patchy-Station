@@ -40642,6 +40642,34 @@ Tak czy inaczej, Patchy pisze kopię; otwarty dokument zachowuje swoje warstwy i
         <source>Layer Style</source>
         <translation>Styl warstwy</translation>
     </message>
+    <message>
+        <source>Repair</source>
+        <translation>Retusz</translation>
+    </message>
+    <message>
+        <source>Hardness</source>
+        <translation>Twardość</translation>
+    </message>
+    <message>
+        <source>Restore original</source>
+        <translation>Przywróć oryginał</translation>
+    </message>
+    <message>
+        <source>Paint color</source>
+        <translation>Maluj kolorem</translation>
+    </message>
+    <message>
+        <source>Erase repair</source>
+        <translation>Wymaż retusz</translation>
+    </message>
+    <message>
+        <source>Undo stroke</source>
+        <translation>Cofnij pociągnięcie</translation>
+    </message>
+    <message>
+        <source>Pan with middle drag or Space + left drag. Scroll to zoom.</source>
+        <translation>Przeciągnij środkowym przyciskiem lub przytrzymaj spację i przeciągnij lewym przyciskiem. Przewiń, aby zmienić powiększenie.</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

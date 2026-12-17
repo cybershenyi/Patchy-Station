@@ -40493,6 +40493,34 @@ In beiden Fällen schreibt Patchy eine Kopie; das geöffnete Dokument behält se
         <source>Layer Style</source>
         <translation>Ebenenstil</translation>
     </message>
+    <message>
+        <source>Repair</source>
+        <translation>Retusche</translation>
+    </message>
+    <message>
+        <source>Hardness</source>
+        <translation>Härte</translation>
+    </message>
+    <message>
+        <source>Restore original</source>
+        <translation>Original wiederherstellen</translation>
+    </message>
+    <message>
+        <source>Paint color</source>
+        <translation>Farbe auftragen</translation>
+    </message>
+    <message>
+        <source>Erase repair</source>
+        <translation>Retusche löschen</translation>
+    </message>
+    <message>
+        <source>Undo stroke</source>
+        <translation>Strich rückgängig</translation>
+    </message>
+    <message>
+        <source>Pan with middle drag or Space + left drag. Scroll to zoom.</source>
+        <translation>Zum Verschieben mit der mittleren Maustaste oder bei gedrückter Leertaste mit der linken Maustaste ziehen. Zum Zoomen scrollen.</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

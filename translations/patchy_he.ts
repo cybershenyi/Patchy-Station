@@ -40493,6 +40493,34 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
         <source>Layer Style</source>
         <translation>סגנון שכבה</translation>
     </message>
+    <message>
+        <source>Repair</source>
+        <translation>תיקון</translation>
+    </message>
+    <message>
+        <source>Hardness</source>
+        <translation>קשיות</translation>
+    </message>
+    <message>
+        <source>Restore original</source>
+        <translation>שחזור המקור</translation>
+    </message>
+    <message>
+        <source>Paint color</source>
+        <translation>צביעה בצבע</translation>
+    </message>
+    <message>
+        <source>Erase repair</source>
+        <translation>מחיקת תיקון</translation>
+    </message>
+    <message>
+        <source>Undo stroke</source>
+        <translation>ביטול משיכת מכחול</translation>
+    </message>
+    <message>
+        <source>Pan with middle drag or Space + left drag. Scroll to zoom.</source>
+        <translation>להזזה יש לגרור בלחצן האמצעי או ללחוץ על מקש הרווח ולגרור בלחצן השמאלי. גלילה משנה את התצוגה.</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>
