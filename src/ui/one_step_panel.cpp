@@ -38,7 +38,7 @@ constexpr int kSmallSingleColumn = 2;
 constexpr int kLargeTwoColumns = 3;
 constexpr int kLargeSidebarWidth = 158;
 constexpr int kLargeCardMinimumWidth = 144;
-constexpr int kSmallSidebarWidth = 86;
+constexpr int kSmallSidebarWidth = 98;  // Title and full switch hit area beside the scrollbar.
 constexpr int kPairedChildRole = Qt::UserRole + 5;
 constexpr int kPreviewHeightRole = Qt::UserRole + 6;
 constexpr int kLandscapePreviewHeight = 88;
@@ -200,6 +200,8 @@ OneStepPanel::OneStepPanel(QTabWidget* tabs) : QListWidget(tabs), tabs_(tabs), s
   close_button_->setAutoRaise(true);
   close_button_->setFixedSize(28, 26);
   connect(close_button_, &QToolButton::clicked, this, [this]{ if (request_close) request_close(); });
+  connect(verticalScrollBar(), &QScrollBar::rangeChanged, this, &OneStepPanel::layoutSidebarControls,
+          Qt::QueuedConnection);
   layoutSidebarControls();
   setViewMode(QListView::ListMode);
   setItemDelegate(new ProjectCard(this));
@@ -326,7 +328,13 @@ void OneStepPanel::layoutSidebarControls() {
   constexpr int top = 6, bottom = 7;
   auto* cycle=findChild<QToolButton*>("oneStepCycleLayout",Qt::FindDirectChildrenOnly);
   if(!cycle)return;
-  cycle->move(this->width()-cycle->width()-4,(kHeaderHeight-cycle->height())/2);
+  // The scroll bar spans the header too. Reserve its full width even for overlay styles.
+  const auto* bar = verticalScrollBar();
+  const int gutter = bar->maximum() > bar->minimum() || verticalScrollBarPolicy() == Qt::ScrollBarAlwaysOn
+      ? std::max(bar->sizeHint().width(), scrollbar_reserve(*this)) : 0;
+  const int right = contentsRect().right() + 1 - (isRightToLeft() ? 0 : gutter);
+  const int left = side + (isRightToLeft() ? gutter : 0);
+  cycle->move(right-cycle->width()-4,(kHeaderHeight-cycle->height())/2);
   const int mode=property("thumbnailMode").toInt();
   const auto label=[zh](int layout) {
     if(layout==kLargeTwoColumns)return QObject::tr("Large two columns");
@@ -336,13 +344,13 @@ void OneStepPanel::layoutSidebarControls() {
   cycle->setToolTip(label(mode)+" → "+label(next_thumbnail_mode(mode)));
   cycle->setAccessibleName(cycle->toolTip());
   cycle->update();
-  const int width=std::max(1,cycle->x()-side-2);
+  const int width=std::max(1,cycle->x()-left-2);
   close_button_->setToolTip(zh ? QStringLiteral("收起侧栏") : QStringLiteral("Close sidebar"));
   close_button_->setAccessibleName(close_button_->toolTip());
   const int footer = top + close_button_->height() + bottom;
   close_button_->move((this->width() - close_button_->width()) / 2,
                       height() - footer + top);
-  title_->setGeometry(side, 0, width, kHeaderHeight);
+  title_->setGeometry(left, 0, width, kHeaderHeight);
   title_->setText(QObject::tr("OneStep"));
   auto title_font = font();
   title_font.setWeight(QFont::DemiBold);
@@ -370,7 +378,8 @@ void OneStepPanel::resizeEvent(QResizeEvent* e) {
 }
 void OneStepPanel::changeEvent(QEvent* e) {
   QListWidget::changeEvent(e);
-  if(e->type()==QEvent::LanguageChange || e->type()==QEvent::FontChange) layoutSidebarControls();
+  if(e->type()==QEvent::LanguageChange || e->type()==QEvent::FontChange ||
+     e->type()==QEvent::LayoutDirectionChange || e->type()==QEvent::StyleChange) layoutSidebarControls();
 }
 void OneStepPanel::sync() {
   const auto docs = projects();

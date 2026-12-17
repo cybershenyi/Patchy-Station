@@ -5307,6 +5307,19 @@ public:
         require(list && !list->findChild<QLabel*>("oneStepCredit"), "no sidebar attribution label");
         require(list->count()==2, "two projects for thumbnail layout switching");
         const int regularWidth=list->width();
+        for (int n=0; n<16; ++n) {
+          Document extra(32,32,PixelFormat::rgba8());
+          extra.add_pixel_layer("Base",PixelBuffer(32,32,PixelFormat::rgba8()));
+          w.add_document_session(std::move(extra),QString("Sidebar %1.psd").arg(n));
+        }
+        const auto check_switch=[&] {
+          auto* cycle=list->findChild<QToolButton*>("oneStepCycleLayout");
+          auto* bar=list->verticalScrollBar();
+          require(cycle && bar->isVisible() && bar->maximum()>0,"OneStep has a scrollable project list");
+          require(cycle->geometry().right() < bar->mapTo(list,QPoint()).x() &&
+                  list->childAt(cycle->geometry().topRight())==cycle,
+                  "OneStep view switch remains fully clickable beside scrollbar");
+        };
         const auto settle=[&] {
           QEventLoop wait;
           QTimer::singleShot(240,&wait,&QEventLoop::quit);
@@ -5331,6 +5344,7 @@ public:
                   app_settings().value("studio/oneStepThumbnailMode").toInt()==mode,
                   "thumbnail right-click selection and saved mode agree");
           settle();
+          check_switch();
           require((mode==2)==(list->width()<regularWidth), "small single column is narrow");
           require((mode!=3 || list->width()>regularWidth) && list->isWrapping()==(mode==3) &&
                   list->flow()==(mode==3 ? QListView::LeftToRight : QListView::TopToBottom),
@@ -5363,6 +5377,7 @@ public:
         for (const auto theme : {ColorSchemePreference::Light, ColorSchemePreference::Dark}) {
           ThemeManager::instance().set_preference(theme, false);
           QApplication::processEvents();
+          check_switch();
           for (const bool compact : {true, false, true}) {
             panelMenu->actions().front()->setChecked(compact);
             QApplication::processEvents();

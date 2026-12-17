@@ -4098,7 +4098,8 @@ std::optional<CanvasWidget::DragReadout> CanvasWidget::transform_drag_readout() 
                                    .arg(format_percent(transform_scale_x_sign_ * width / original_width * 100.0),
                                         format_percent(transform_scale_y_sign_ * height / original_height * 100.0));
       readout.lines << percentages;
-      readout.canvas_lines << percentages;
+      readout.canvas_lines << percentages
+                           << QStringLiteral("%1 × %2 px").arg(qRound64(std::abs(width))).arg(qRound64(std::abs(height)));
       return readout;
     }
   }

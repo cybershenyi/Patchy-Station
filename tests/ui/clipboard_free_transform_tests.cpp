@@ -1990,12 +1990,18 @@ void ui_transform_fields_accept_unit_tokens() {
   CHECK(!canvas->free_transform_active());
 }
 
+void select_probe_rect(patchy::ui::CanvasWidget& canvas, QPoint origin) {
+  canvas.set_tool(patchy::ui::CanvasTool::Marquee);
+  QImage alpha(60,45,QImage::Format_Grayscale8);
+  alpha.fill(255);
+  canvas.apply_selection_mask(QRect(origin,alpha.size()),alpha,
+                              patchy::ui::CanvasWidget::SelectionMode::Replace,QStringLiteral("Probe"));
+}
+
 // Shared setup for the handle-drag tests: a filled 60 x 45 rect at (90, 80) and an
 // active Free Transform session on it (Move tool selected).
 std::optional<QRect> begin_probe_transform_session(patchy::ui::MainWindow& window, patchy::ui::CanvasWidget& canvas) {
-  canvas.set_tool(patchy::ui::CanvasTool::Marquee);
-  drag(canvas, canvas.widget_position_for_document_point(QPoint(90, 80)),
-       canvas.widget_position_for_document_point(QPoint(150, 125)));
+  select_probe_rect(canvas, QPoint(90,80));
   const auto filled_rect = canvas.selected_document_rect();
   CHECK(filled_rect.has_value());
   canvas.set_primary_color(QColor(40, 130, 230));
@@ -2086,6 +2092,7 @@ void ui_transform_alt_drag_scales_about_reference_point() {
   patchy::ui::MainWindow window;
   show_window(window);
   auto* canvas = require_canvas(window);
+  canvas->set_transform_scale_linked(false);  // Exercise single-axis scaling.
   const auto filled_rect = begin_probe_transform_session(window, *canvas);
   CHECK(filled_rect.has_value());
   const auto right_handle = canvas->widget_position_for_document_point(
@@ -2135,6 +2142,7 @@ void ui_transform_handle_drag_on_rotated_box_uses_local_axes() {
   patchy::ui::MainWindow window;
   show_window(window);
   auto* canvas = require_canvas(window);
+  canvas->set_transform_scale_linked(false);  // Exercise single-axis scaling.
   const auto filled_rect = begin_probe_transform_session(window, *canvas);
   CHECK(filled_rect.has_value());
 
@@ -2163,12 +2171,22 @@ void ui_transform_handle_drag_on_rotated_box_uses_local_axes() {
   CHECK(!canvas->free_transform_active());
 }
 
+// Keep the probe rectangle on canvas with the OneStep sidebar and docked panels visible.
+void show_readout_window(patchy::ui::MainWindow& window) {
+  patchy::ui::MainWindowTestAccess::create_document(window, 640, 480);
+  show_window(window);
+  window.resize(1840, 1120);
+  QApplication::processEvents();
+  require_canvas(window)->set_zoom_centered(1.0);
+  QApplication::processEvents();
+}
+
 // The drag readout (Photoshop's transformation values) appears beside the
 // pointer while a handle is dragged, reports the geometry, mirrors to the status
 // bar, and leaves no stale pixels behind after release.
-void ui_transform_drag_readout_shows_values() {
+void check_transform_drag_readout(const std::string& artifact) {
   patchy::ui::MainWindow window;
-  show_window(window);
+  show_readout_window(window);
   auto* canvas = require_canvas(window);
   const auto filled_rect = begin_probe_transform_session(window, *canvas);
   CHECK(filled_rect.has_value());
@@ -2191,8 +2209,8 @@ void ui_transform_drag_readout_shows_values() {
   CHECK(readout->lines[0].contains(patchy::ui::format_pixels(width, 1)));
   CHECK(readout->lines[0].contains(patchy::ui::format_pixels(height, 1)));
   CHECK(readout->lines[1].contains(patchy::ui::format_percent(state.scale_x_percent)));
-  // The canvas panel carries only the change line; the status bar gets both.
-  CHECK(readout->canvas_lines.size() == 1);
+  CHECK(readout->canvas_lines.size() == 2);
+  CHECK(readout->canvas_lines[1] == QStringLiteral("%1 × %2 px").arg(qRound64(width)).arg(qRound64(height)));
   CHECK(readout->canvas_lines[0] == readout->lines[1]);
   const auto panel = canvas->drag_readout_widget_rect();
   CHECK(!panel.isEmpty());
@@ -2201,7 +2219,7 @@ void ui_transform_drag_readout_shows_values() {
   CHECK(panel.left() > corner.x() + 20);
   CHECK(panel.top() > corner.y() + 10);
   CHECK(window.statusBar()->currentMessage().contains(QStringLiteral("W:")));
-  save_widget_artifact("ui_transform_drag_readout", window);
+  save_widget_artifact(artifact, window);
 
   // The release repaint must cover the panel: it sits outside the transform's
   // bounded preview repaint, so record the real paint regions.
@@ -2241,6 +2259,13 @@ void ui_transform_drag_readout_shows_values() {
   CHECK(!canvas->free_transform_active());
 }
 
+void ui_transform_drag_readout_shows_values() {
+  ColorSchemeRestorer scheme(patchy::ui::ColorSchemePreference::Dark);
+  check_transform_drag_readout("ui_transform_drag_readout");
+  ColorSchemeRestorer::apply(patchy::ui::ColorSchemePreference::Light);
+  check_transform_drag_readout("ui_transform_drag_readout_light");
+}
+
 // Grabbing a Move-tool box handle starts Free Transform, and the full repaint of
 // that press drew the readout ("100.0% x 100.0%") without recording its rect. The
 // first drag step shortened the text, so the bounded repaint missed the old panel's
@@ -2254,12 +2279,10 @@ void ui_move_handle_drag_readout_leaves_no_trail() {
   settings.sync();
 
   patchy::ui::MainWindow window;
-  show_window(window);
+  show_readout_window(window);
   auto* canvas = require_canvas(window);
   CHECK(canvas->show_transform_controls());
-  canvas->set_tool(patchy::ui::CanvasTool::Marquee);
-  drag(*canvas, canvas->widget_position_for_document_point(QPoint(80, 70)),
-       canvas->widget_position_for_document_point(QPoint(140, 115)));
+  select_probe_rect(*canvas, QPoint(80,70));
   const auto filled_rect = canvas->selected_document_rect();
   CHECK(filled_rect.has_value());
   canvas->set_primary_color(QColor(60, 130, 230));
@@ -2298,7 +2321,7 @@ void ui_move_handle_drag_readout_leaves_no_trail() {
   CHECK(canvas->free_transform_active());
   const auto pressed = canvas->transform_drag_readout();
   CHECK(pressed.has_value());
-  CHECK(pressed.has_value() && pressed->canvas_lines.size() == 1 &&
+  CHECK(pressed.has_value() && pressed->canvas_lines.size() == 2 &&
         pressed->canvas_lines[0].startsWith(QStringLiteral("100.0")));
   const auto press_panel = canvas->drag_readout_widget_rect();
   CHECK(!press_panel.isEmpty());
@@ -2335,7 +2358,7 @@ void ui_move_handle_drag_readout_leaves_no_trail() {
 // here) after the drag plus the offset, and the bounded release repaint clears it.
 void ui_move_drag_readout_reports_reference_and_delta() {
   patchy::ui::MainWindow window;
-  show_window(window);
+  show_readout_window(window);
   auto* canvas = require_canvas(window);
   const auto filled_rect = begin_probe_transform_session(window, *canvas);
   CHECK(filled_rect.has_value());
@@ -2389,7 +2412,7 @@ void ui_transform_readout_preference_hides_hud() {
     settings.sync();
   }
   patchy::ui::MainWindow window;
-  show_window(window);
+  show_readout_window(window);
   auto* canvas = require_canvas(window);
   CHECK(!canvas->show_transform_drag_values());
   const auto filled_rect = begin_probe_transform_session(window, *canvas);
