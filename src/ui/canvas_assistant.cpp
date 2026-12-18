@@ -77,6 +77,15 @@ QString model_label(const Provider& account) {
 auto chatVault(int i,const QString& address){
   return openai::make_account_key_store(QUuid::createUuidV5(QUuid("{715e4f98-451c-435f-98a7-ea51a353bcec}"),QString::number(i)+address).toString());
 }
+// Session keys never enter QSettings. Keep them scoped to the account and endpoint.
+QHash<QString, QString> sessionChatKeys;
+QString chatKey(int index, const QString& url) {
+  const auto prefix = accountPrefix(index);
+  if (!app_settings().value(prefix+"remember", true).toBool())
+    return sessionChatKeys.value(prefix+url);
+  const auto vault = chatVault(index, url);
+  return vault ? vault->load().trimmed() : QString{};
+}
 QNetworkRequest assistant_chat_request(int account, const QString& address, const QString& key, int timeout) {
   QNetworkRequest request(QUrl(address + "/chat/completions"));
   request.setTransferTimeout(timeout);
@@ -640,13 +649,11 @@ public:
     int account=-1;
     for (int i : {routeIndex,app_settings().value("assistant/route/0",0).toInt(),0}) {
       if (i<0 || i>=list.size()) continue;
-      const auto vault=chatVault(i,list[i].url);
-      if (vault && !vault->load().isEmpty()) { account=i;break; }
+      if (!chatKey(i, list[i].url).isEmpty()) { account=i;break; }
     }
     if (account<0) {
       for (int i=0; i<list.size(); ++i) {
-        const auto vault=chatVault(i,list[i].url);
-        if (vault && !vault->load().isEmpty()) { account=i;break; }
+        if (!chatKey(i, list[i].url).isEmpty()) { account=i;break; }
       }
     }
     if (account<0) return;
@@ -747,9 +754,6 @@ private:
   }
   QString prefix(int i) const {return "assistant/account/"+QString::number(i)+"/";}
   QString base(int i) const{return app_settings().value(prefix(i)+"url",accounts()[i].url).toString();}
-  auto store(int i,const QString& url) const {
-    return chatVault(i,url);
-  }
   void invalidate(){
     photoNotes->hide();scoreCard->hide();
     photoPreview->setVisible(mode->currentIndex()==1 || mode->currentIndex()==2);
@@ -781,8 +785,7 @@ private:
     const auto list=accounts();
     if (i<0 || i>=list.size()) return;
     const auto address=base(i);
-    auto vault=store(i,address);
-    auto key=vault?vault->load():QString{};
+    auto key = chatKey(i, address);
     if(key.isEmpty()){
       if (!background) status->setText(assistant_text("请先配置 %1 的 API 密钥", "Configure an API key for %1 first.").arg(list[i].name));
       else background({},{});
@@ -1482,8 +1485,7 @@ std::optional<NoticeAccount> notice_account() {
     const QUrl url(provider.url, QUrl::StrictMode);
     if (!url.isValid() || url.host().isEmpty() || !url.userInfo().isEmpty() || url.hasQuery() ||
         url.hasFragment() || url.scheme() != "https" || provider.model.trimmed().isEmpty()) continue;
-    const auto vault = chatVault(index, provider.url);
-    const auto key = vault ? vault->load().trimmed() : QString{};
+    const auto key = chatKey(index, provider.url);
     if (!key.isEmpty()) return NoticeAccount{index, std::move(provider), key};
   }
   return std::nullopt;
@@ -2320,6 +2322,8 @@ QWidget* make_ai_settings_page(QWidget* parent, bool chatOnly){
   auto* name=new QLineEdit;auto* address=new QLineEdit;auto* model=new QLineEdit;auto* key=new QLineEdit;
   key->setEchoMode(QLineEdit::Password);key->setPlaceholderText(assistant_text("已保存的密钥可留空", "Leave blank to keep the saved key"));
   form->addRow(assistant_text("名称", "Name"),name);form->addRow(assistant_text("API 地址", "API address"),address);form->addRow(assistant_text("模型 ID", "Model ID"),model);form->addRow("API Key",key);
+  auto* remember = new QCheckBox(QCoreApplication::translate("patchy::ui::OpenAiImagesDialog", "Remember the key on this computer"));
+  form->addRow(QString{}, remember);
   auto* website = new QLabel(page);
   website->setOpenExternalLinks(true);
   form->addRow(QString{}, website);
@@ -2377,6 +2381,8 @@ QWidget* make_ai_settings_page(QWidget* parent, bool chatOnly){
     form->setRowVisible(preset, fresh && !image);
     preset->setCurrentIndex(0);
     const QString prefix=image?"imageAccounts/"+id+"/":accountPrefix(i);
+    form->setRowVisible(remember, !image);
+    remember->setChecked(!fresh && settings.value(prefix+"remember",true).toBool());
     const Provider initial=!image&&!fresh && i<list.size()?list[i]:Provider{};
     name->setText(settings.value(prefix+"name",initial.name).toString());
     address->setText(settings.value(prefix+"url",initial.url).toString());
@@ -2419,8 +2425,28 @@ QWidget* make_ai_settings_page(QWidget* parent, bool chatOnly){
     if(fresh)id=QUuid::createUuid().toString(QUuid::WithoutBraces);
     auto prefix=image?"imageAccounts/"+id+"/":accountPrefix(i);
     auto vault=image?openai::make_account_key_store(id):chatVault(i,url);
-    if(image&&!fresh && settings.value(prefix+"url").toString()!=url && key->text().isEmpty()){info->setText(assistant_text("更换接口地址时请重新填写密钥", "Enter a new key when changing the API address."));return;}
-    if(!key->text().isEmpty() && (!vault || !vault->save(key->text().trimmed()))){info->setText(assistant_text("密钥保存失败", "Could not save the key."));return;}
+    const auto oldUrl = settings.value(prefix+"url", !image && !fresh ? accounts().value(i).url : QString{}).toString();
+    auto secret = key->text().trimmed();
+    if (!fresh && oldUrl != url && secret.isEmpty()) {
+      info->setText(assistant_text("更换接口地址时请重新填写密钥", "Enter a new key when changing the API address."));
+      return;
+    }
+    if (!image && !fresh && secret.isEmpty()) secret = chatKey(i,url);
+    const bool persist = image || remember->isChecked();
+    if ((persist && !secret.isEmpty() && (!vault || !vault->save(secret))) ||
+        (!persist && vault && !vault->clear()) ||
+        (!image && !fresh && oldUrl != url && !oldUrl.isEmpty() && ![&]{
+          const auto previous = chatVault(i,oldUrl);
+          return !previous || previous->clear();
+        }())) {
+      info->setText(assistant_text("密钥保存失败", "Could not save the key."));
+      return;
+    }
+    if (!image) {
+      sessionChatKeys.remove(prefix+oldUrl);
+      if (!persist) sessionChatKeys.insert(prefix+url,secret);
+      settings.setValue(prefix+"remember", persist);
+    }
     settings.setValue(prefix+"name",name->text().trimmed());settings.setValue(prefix+"url",url);settings.setValue(prefix+"model",m);
     if(image){
       settings.setValue(prefix+"provider",protocol->currentIndex()==1?1:2);

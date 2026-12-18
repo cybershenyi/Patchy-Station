@@ -40096,14 +40096,6 @@ Le réglage propre de chaque élément dans le menu Affichage s&apos;applique to
         <translation>Sélection directe : cliquez sur des points ou encadrez-les, faites glisser les points ou les poignées. Shift ajoute, les flèches décalent, Delete supprime, %CTRL%+T transforme les points sélectionnés.</translation>
     </message>
     <message>
-        <source>Crop: drag the handles to crop or extend the canvas (%ALT% resizes about the center), drag inside to lay out a new box, drag outside it to rotate. Enter crops, Esc resets the box.</source>
-        <translation>Recadrage : faites glisser les poignées pour recadrer ou agrandir la zone de travail (%ALT% redimensionne autour du centre), glissez à l&apos;intérieur pour tracer un nouveau cadre, glissez à l&apos;extérieur pour pivoter. Entrée recadre, Échap réinitialise le cadre.</translation>
-    </message>
-    <message>
-        <source>Perspective Crop: drag a box or click four corners, then drag the corners or sides onto the edges of the area. Drag inside to move it, just outside a corner to rotate it (Shift snaps to 15 degrees). The arrow marks the top of the result. Enter crops and straightens, Esc clears the corners.</source>
-        <translation>Recadrage perspective : faites glisser un cadre ou cliquez quatre coins, puis faites glisser les coins ou les côtés sur les bords de la zone. Faites glisser à l&apos;intérieur pour le déplacer, juste à l&apos;extérieur d&apos;un coin pour le faire pivoter (Maj aligne sur 15 degrés). La flèche marque le haut du résultat. Entrée recadre et redresse, Échap efface les coins.</translation>
-    </message>
-    <message>
         <source>Ruler: drag to measure, Shift keeps 45 degrees. Drag an end or the line to adjust it, %ALT%+drag an end to add a second leg and measure the angle between them. Straighten levels the line.</source>
         <translation>Règle : faites glisser pour mesurer, Maj conserve 45 degrés. Faites glisser une extrémité ou la ligne pour l&apos;ajuster, %ALT%+glisser une extrémité ajoute une seconde branche et mesure l&apos;angle entre elles. Redresser met la ligne à l&apos;horizontale.</translation>
     </message>
@@ -41005,6 +40997,10 @@ Dans les deux cas, Patchy écrit une copie ; le document ouvert conserve ses cal
     <message>
         <source>Type the line: the new text layer uses %1. Read Text only helps find the font, so its text is not put into a layer. (Some limits to this feature are due to existing patents.)</source>
         <translation>Saisissez la ligne : le nouveau calque de texte utilise %1. Lire le texte sert seulement à trouver la police : son texte n’est donc pas placé dans un calque. (Certaines limites de cette fonction sont dues à des brevets existants.)</translation>
+    </message>
+    <message>
+        <source>&amp;Distribute</source>
+        <translation>&amp;Répartir</translation>
     </message>
 </context>
 <context>

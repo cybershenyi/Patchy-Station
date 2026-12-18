@@ -40096,14 +40096,6 @@ L&apos;impostazione propria di ogni elemento nel menu Visualizza resta valida.</
         <translation>Selezione diretta: fai clic sui punti o racchiudili in un rettangolo, trascina punti o maniglie. Shift aggiunge, i tasti freccia spostano di un passo, Delete rimuove, %CTRL%+T trasforma i punti selezionati.</translation>
     </message>
     <message>
-        <source>Crop: drag the handles to crop or extend the canvas (%ALT% resizes about the center), drag inside to lay out a new box, drag outside it to rotate. Enter crops, Esc resets the box.</source>
-        <translation>Ritaglia: trascina le maniglie per ritagliare o estendere la tela (%ALT% ridimensiona attorno al centro), trascina all&apos;interno per tracciare un nuovo riquadro, trascina all&apos;esterno per ruotare. Invio ritaglia, Esc ripristina il riquadro.</translation>
-    </message>
-    <message>
-        <source>Perspective Crop: drag a box or click four corners, then drag the corners or sides onto the edges of the area. Drag inside to move it, just outside a corner to rotate it (Shift snaps to 15 degrees). The arrow marks the top of the result. Enter crops and straightens, Esc clears the corners.</source>
-        <translation>Taglierina prospettica: trascina un riquadro o fai clic su quattro angoli, poi trascina gli angoli o i lati sui bordi dell&apos;area. Trascina all&apos;interno per spostarlo, appena fuori da un angolo per ruotarlo (Maiusc scatta di 15 gradi). La freccia indica l&apos;alto del risultato. Invio ritaglia e raddrizza, Esc rimuove gli angoli.</translation>
-    </message>
-    <message>
         <source>Ruler: drag to measure, Shift keeps 45 degrees. Drag an end or the line to adjust it, %ALT%+drag an end to add a second leg and measure the angle between them. Straighten levels the line.</source>
         <translation>Righello: trascina per misurare, Maiusc mantiene 45 gradi. Trascina un&apos;estremità o la linea per regolarla, %ALT%+trascina un&apos;estremità per aggiungere un secondo braccio e misurare l&apos;angolo tra di essi. Raddrizza rende la linea orizzontale.</translation>
     </message>
@@ -41005,6 +40997,10 @@ In entrambi i casi Patchy scrive una copia; il documento aperto conserva i livel
     <message>
         <source>Type the line: the new text layer uses %1. Read Text only helps find the font, so its text is not put into a layer. (Some limits to this feature are due to existing patents.)</source>
         <translation>Digita la riga: il nuovo livello di testo usa %1. Leggi testo serve solo a trovare il font, quindi il suo testo non viene inserito in un livello. (Alcuni limiti di questa funzione sono dovuti a brevetti esistenti.)</translation>
+    </message>
+    <message>
+        <source>&amp;Distribute</source>
+        <translation>&amp;Distribuisci</translation>
     </message>
 </context>
 <context>

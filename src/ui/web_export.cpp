@@ -791,7 +791,7 @@ WebExportJob web_export_size_job(const QString& extension, const ImageSaveOption
   // Every option one of these writers reads (equal signatures give equal bytes).
   job.signature =
       QStringLiteral("size|") + extension + QLatin1Char('|') +
-      geometry_signature(job.geometry, false) + QLatin1Char('|') + metadata_policy_key(options.metadata_policy) +
+      geometry_signature(job.geometry, false, job.wide_gamut) + QLatin1Char('|') + metadata_policy_key(options.metadata_policy) +
       QStringLiteral("|f%1%2k%3%4")
           .arg(options.export_fill_transparent ? 1 : 0)
           .arg(options.export_background_color.name(QColor::HexArgb))

@@ -40096,14 +40096,6 @@ A configuração própria de cada item no menu Visualizar continua valendo.</tra
         <translation>Seleção direta: clique ou marque pontos, arraste pontos ou alças. Shift adiciona, setas deslocam, Delete remove, %CTRL%+T transforma os pontos selecionados.</translation>
     </message>
     <message>
-        <source>Crop: drag the handles to crop or extend the canvas (%ALT% resizes about the center), drag inside to lay out a new box, drag outside it to rotate. Enter crops, Esc resets the box.</source>
-        <translation>Corte: arraste as alças para cortar ou ampliar a tela (%ALT% redimensiona a partir do centro), arraste dentro para traçar uma nova caixa, arraste fora para girar. Enter corta, Esc redefine a caixa.</translation>
-    </message>
-    <message>
-        <source>Perspective Crop: drag a box or click four corners, then drag the corners or sides onto the edges of the area. Drag inside to move it, just outside a corner to rotate it (Shift snaps to 15 degrees). The arrow marks the top of the result. Enter crops and straightens, Esc clears the corners.</source>
-        <translation>Corte em perspectiva: arraste uma caixa ou clique em quatro cantos e depois arraste os cantos ou os lados até as bordas da área. Arraste dentro para movê-la e logo fora de um canto para girá-la (Shift ajusta em passos de 15 graus). A seta marca o topo do resultado. Enter corta e endireita, Esc limpa os cantos.</translation>
-    </message>
-    <message>
         <source>Ruler: drag to measure, Shift keeps 45 degrees. Drag an end or the line to adjust it, %ALT%+drag an end to add a second leg and measure the angle between them. Straighten levels the line.</source>
         <translation>Régua: arraste para medir; Shift mantém 45 graus. Arraste uma ponta ou a linha para ajustá-la; %ALT%+arrastar uma ponta adiciona um segundo braço e mede o ângulo entre eles. Endireitar nivela a linha.</translation>
     </message>
@@ -41005,6 +40997,10 @@ De qualquer forma, Patchy escreve uma cópia; o documento aberto mantém suas ca
     <message>
         <source>Type the line: the new text layer uses %1. Read Text only helps find the font, so its text is not put into a layer. (Some limits to this feature are due to existing patents.)</source>
         <translation>Digite a linha: a nova camada de texto usa %1. Ler texto só ajuda a encontrar a fonte, por isso o texto dele não é colocado em uma camada. (Alguns limites deste recurso se devem a patentes existentes.)</translation>
+    </message>
+    <message>
+        <source>&amp;Distribute</source>
+        <translation>&amp;Distribuir</translation>
     </message>
 </context>
 <context>

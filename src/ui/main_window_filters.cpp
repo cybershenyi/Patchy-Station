@@ -1,4 +1,5 @@
 #include "core/bitmap_filters.hpp"
+#include "ui/editable_type_effects.hpp"
 #include "psd/psd_type_filters.hpp"
 #include "ui/app_settings.hpp"
 // MainWindow Filter-menu implementation, split out of main_window_adjustments.cpp:
@@ -1614,6 +1615,7 @@ bool MainWindow::commit_smart_filter_stack_edit(
     }
     if (layer_is_text(*layer)) {
       layer->set_pixels(std::move(result.pixels));
+      rebase_type_filter_frame(*layer, old, result.bounds);
       layer->set_bounds(result.bounds);
     }
     if (target_canvas == canvas_) {

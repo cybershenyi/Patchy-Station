@@ -1692,7 +1692,7 @@ void MainWindow::sync_layer_size_fields() {
         ? QStringLiteral("旋转  ") : QStringLiteral("Rotation  "));
     properties_rotation_spin_->setVisible(eligible);
     properties_rotation_spin_->setEnabled(eligible && canvas_ && !canvas_->has_selection() &&
-        !canvas_->free_transform_active() && !preview_dialog_edit_locked() && (editable || vector_shape_size_controls_live()));
+        !canvas_->free_transform_active() && !preview_dialog_edit_locked() && (editable || options_bar_size_controls_live()));
     properties_rotation_spin_->setValue(eligible ? CanvasWidget::layer_frame_angle(*target) : 0);
   }
   const auto show_value = [editable](UnitSpinBox* spin, double value) {
@@ -1707,7 +1707,7 @@ void MainWindow::sync_layer_size_fields() {
   show_value(properties_layer_height_spin_, shown ? frame.height() : 0.0);
   show_value(properties_layer_x_spin_, frame.left());
   show_value(properties_layer_y_spin_, frame.top());
-  if (design && design->isVisible() && !vector_shape_size_controls_live()) {
+  if (design && design->isVisible() && !options_bar_size_controls_live()) {
     const std::array<double,4> values{frame.x(), frame.y(), frame.width(), frame.height()};
     for (int n = 0; n < 4; ++n)
       show_value(design->findChild<UnitSpinBox*>(QStringLiteral("figmaAxis") + QString::number(n)), values[n]);
@@ -8448,28 +8448,20 @@ bool MainWindow::commit_crop_rect_impl(QRect rect, double angle_degrees, QColor 
     patchy::resize_canvas_to_frame(cropped_document, frame, extension_color, false, layer_from_background_name());
   }
   if (document_contains_smart_filters(cropped_document)) {
-    auto rebuild = [&](auto &&self, std::vector<Layer> &layers) -> bool {
+    auto rebuild = [&](auto &&self, std::vector<Layer> &layers) -> void {
       for (auto &layer : layers) {
-        if (layer.smart_filter_stack()) {
-          if (!refresh_smart_object_layer_preview(
-                  cropped_document, layer, TransformInterpolation::Bicubic,
-                  true, QFileInfo(session().path).absolutePath()))
-            return false;
+        // Only placed layers need a source preview. Keep the cropped raster
+        // and editable stack intact if a linked source is currently offline.
+        if (layer.smart_filter_stack() && layer_is_smart_object(layer)) {
+          auto candidate = layer;
+          if (refresh_smart_object_layer_preview(cropped_document, candidate, TransformInterpolation::Bicubic,
+                                                 true, QFileInfo(session().path).absolutePath()))
+            layer = std::move(candidate);
         }
-        if (!layer.children().empty() && !self(self, layer.children()))
-          return false;
+        self(self, layer.children());
       }
-      return true;
     };
-    if (!rebuild(rebuild, cropped_document.layers())) {
-      show_status_error(
-          LocalizationManager::instance().current_language() == "zh_CN"
-              ? QStringLiteral(
-                    "该智能滤镜或其源文件无法重新渲染。原文档已保留。")
-              : QStringLiteral("Cannot render this Smart Filter or its source. "
-                               "The document is unchanged."));
-      return false;
-    }
+    rebuild(rebuild, cropped_document.layers());
   }
   QRegion margin;
   if (extension_color.a) {

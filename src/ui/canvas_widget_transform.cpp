@@ -3047,7 +3047,8 @@ bool CanvasWidget::ensure_transform_multi_snapshot() {
 }
 
 static std::optional<TransformedImage> transformed_text_glyphs(const Layer& layer, const QTransform& delta) {
-  if (!layer_is_text(layer) || !delta.isAffine()) return std::nullopt;
+  // An affine-only glyph preview discards the existing projective frame.
+  if (!layer_is_text(layer) || !delta.isAffine() || type_perspective(layer)) return std::nullopt;
   const auto bounds = to_qrect(layer.bounds());
   const auto original = stored_text_transform_for_layer(layer).value_or(identity_text_transform_for_rect(bounds));
   Layer preview = layer;

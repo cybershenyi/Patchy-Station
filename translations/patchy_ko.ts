@@ -39947,14 +39947,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>직접 선택: 점을 클릭하거나 사각형으로 둘러 선택한 다음 점이나 핸들을 드래그합니다. Shift로 선택을 추가하고, 방향키로 미세 이동하며, Delete로 삭제합니다. %CTRL%+T로 선택한 점을 변형합니다.</translation>
     </message>
     <message>
-        <source>Crop: drag the handles to crop or extend the canvas (%ALT% resizes about the center), drag inside to lay out a new box, drag outside it to rotate. Enter crops, Esc resets the box.</source>
-        <translation>자르기: 핸들을 드래그하여 자르거나 캔버스를 확장합니다 (%ALT%는 중심 기준으로 크기 조절). 안쪽을 드래그하면 새 상자를 그리고, 바깥쪽을 드래그하면 회전합니다. Enter는 자르기, Esc는 상자를 재설정합니다.</translation>
-    </message>
-    <message>
-        <source>Perspective Crop: drag a box or click four corners, then drag the corners or sides onto the edges of the area. Drag inside to move it, just outside a corner to rotate it (Shift snaps to 15 degrees). The arrow marks the top of the result. Enter crops and straightens, Esc clears the corners.</source>
-        <translation>원근 자르기: 상자를 드래그하거나 모서리 네 개를 클릭한 다음 모서리나 변을 영역 가장자리에 맞춰 드래그하세요. 안쪽을 드래그하면 이동하고, 모서리 바로 바깥을 드래그하면 회전합니다(Shift 키는 15도 단위로 맞춤). 화살표는 결과의 위쪽을 표시합니다. Enter 키는 자르고 바로잡으며, Esc 키는 모서리를 지웁니다.</translation>
-    </message>
-    <message>
         <source>Ruler: drag to measure, Shift keeps 45 degrees. Drag an end or the line to adjust it, %ALT%+drag an end to add a second leg and measure the angle between them. Straighten levels the line.</source>
         <translation>자: 드래그하여 측정하고 Shift는 45도 단위로 고정합니다. 끝이나 선을 드래그해 조정하고, 끝을 %ALT%+드래그하면 두 번째 변을 추가해 사이 각도를 잽니다. 수평 맞추기는 선을 수평으로 만듭니다.</translation>
     </message>
@@ -40855,6 +40847,10 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
     <message>
         <source>Type the line: the new text layer uses %1. Read Text only helps find the font, so its text is not put into a layer. (Some limits to this feature are due to existing patents.)</source>
         <translation>줄을 입력하세요: 새 텍스트 레이어는 %1을(를) 사용합니다. 텍스트 읽기는 글꼴 찾기를 돕는 용도일 뿐이므로, 읽은 텍스트는 레이어에 들어가지 않습니다. (이 기능의 일부 제한은 기존 특허 때문입니다.)</translation>
+    </message>
+    <message>
+        <source>&amp;Distribute</source>
+        <translation>&amp;분포</translation>
     </message>
 </context>
 <context>

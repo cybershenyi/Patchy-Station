@@ -3734,7 +3734,7 @@ void MainWindow::create_docks() {
     axes->addWidget(field, n/2, n%2);
     const QList<UnitSpinBox*> shapeSources{properties_shape_x_spin_,properties_shape_y_spin_,properties_shape_width_spin_,properties_shape_height_spin_};
     connect(field, &QDoubleSpinBox::valueChanged, this, [this,source,shape=shapeSources[n]](double value) {
-      (vector_shape_size_controls_live() ? shape : source)->setValue(value);
+      (options_bar_size_controls_live() ? shape : source)->setValue(value);
     });
   }
   designPanel->installEventFilter(this);

@@ -5726,6 +5726,7 @@ bool render_type_effects(Layer& layer, int width, int height) {
       const auto bounds = layer.bounds();
       auto result = render_smart_filter_stack(pixels, bounds,
           smart_filter_canvas_bounds(width, height, bounds), *stack, nullptr, nullptr);
+      rebase_type_filter_frame(layer, bounds, result.bounds, false);
       layer.set_pixels(std::move(result.pixels));
       layer.set_bounds(result.bounds);
     } catch (const std::exception&) {

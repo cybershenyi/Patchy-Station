@@ -1888,6 +1888,17 @@ void OpenAiImagesDialog::build_ui() {
     add_account_check(i);
   }
 
+  // The original compatible slot predates UUID-backed accounts.
+  account_stores_[2] = openai::make_account_key_store(QStringLiteral("add43878-5370-40c9-b436-eedc756f77ae"));
+  if (const auto store = account_stores_.value(2)) {
+    const auto settings = app_settings();
+    const auto path = account_path(2);
+    const auto url = settings.value("imageServices/customUrl").toString();
+    if (settings.value(path+"remember", false).toBool() && !url.isEmpty() &&
+        settings.value(path+"keyEndpoint").toString() == url)
+      cache_account_key(2, store->load(), QUrl(url, QUrl::StrictMode));
+  }
+
   // Stable IDs keep per-provider credentials and existing customized profiles
   // separate across the image studio and the Dealer's default seats.
   const struct DefaultImageAccount {
@@ -2280,7 +2291,7 @@ void OpenAiImagesDialog::build_ui() {
                              QStringLiteral("openAiImagesKeyStorageMessage"));
   });
   connect(remember_check_, &QCheckBox::toggled, this, [this](bool remember) {
-    if (active_account_>=3) {
+    if (active_account_>=2) {
       auto store=account_stores_.value(active_account_);
       if (!store) return;
       if (!remember && !store->clear()) {
@@ -3489,8 +3500,8 @@ void OpenAiImagesDialog::build_ui() {
     if (active_account_>=3) {
       auto settings=app_settings();
       settings.setValue(account_path(active_account_)+"url",url.trimmed());
-      settings.remove(account_path(active_account_)+"keyEndpoint");
     } else app_settings().setValue("imageServices/customUrl", url.trimmed());
+    app_settings().remove(account_path(active_account_)+"keyEndpoint");
   });
   connect(service_model_, &QLineEdit::textEdited, this, [this](const QString& model) {
     app_settings().setValue(active_account_>=3 ? account_path(active_account_)+"model" : client_->provider()==openai::Provider::Seedream ? "imageServices/arkModel" : "imageServices/customModel", model.trimmed());
@@ -3563,12 +3574,12 @@ void OpenAiImagesDialog::build_ui() {
       QSignalBlocker guard(remember_check_);
       remember_check_->setChecked(original ? remember_openai_ : ark && ark_store_ && settings.value("imageServices/rememberArk",true).toBool());
     }
-    if (index>=3) {
+    if (index>=2) {
       const bool available=bool(account_stores_.value(index));
       QSignalBlocker guard(remember_check_);
       remember_check_->setChecked(available && settings.value(account_path(index)+"remember",false).toBool());
       remember_check_->setVisible(available);
-      storage_info->setVisible(available);
+      storage_info->hide();
     }
     refresh_key_state();
     auto* alt_note = config_page->findChild<QLabel*>("imageServiceKeyNote");
@@ -3578,7 +3589,7 @@ void OpenAiImagesDialog::build_ui() {
       alt_note->setWordWrap(true);
       config_layout->insertWidget(config_layout->indexOf(account_name)+1,alt_note);
     }
-    alt_note->setVisible(index>=3 ? !account_stores_.value(index) : !original && !(ark && ark_store_));
+    alt_note->setVisible(index>=2 ? !account_stores_.value(index) : !original && !(ark && ark_store_));
     for (int tab : {AnimateTab, DescribeTab}) {
       mode_tabs_->setTabEnabled(tab, original);
       if (auto* button=findChild<QToolButton*>(QStringLiteral("openAiOperation%1").arg(tab))) button->setEnabled(original);
@@ -4358,10 +4369,14 @@ QList<OpenAiImagesDialog::GenerationAccount> OpenAiImagesDialog::generation_acco
 void OpenAiImagesDialog::save_remembered_key() {
   if (!remember_check_->isChecked()) return;
   const auto provider = client_->provider();
-  auto* store = active_account_>=3 ? account_stores_.value(active_account_).get() : provider == openai::Provider::OpenAI ? key_store_.get()
+  auto* store = active_account_>=2 ? account_stores_.value(active_account_).get() : provider == openai::Provider::OpenAI ? key_store_.get()
               : provider == openai::Provider::Seedream ? ark_store_.get() : nullptr;
   const QString key = key_edit_->text().trimmed();
   if (!store || !store->available() || key.isEmpty()) return;
+  if (provider == openai::Provider::Compatible) {
+    const QUrl endpoint(endpoint_edit_->text().trimmed(), QUrl::StrictMode);
+    if (!endpoint.isValid() || endpoint.host().isEmpty() || !endpoint.userInfo().isEmpty()) return;
+  }
   if (provider == openai::Provider::OpenAI && client_->base_url().host() == QStringLiteral("api.openai.com") &&
       (key.contains(QLatin1Char('*')) || key.contains(QChar(0x2022)) || key.contains(QChar(0x2026)) ||
        (active_account_==0 && key.size() < 24 && !stored_key_.isEmpty() && stored_key_.size() > key.size()))) {
@@ -4373,7 +4388,7 @@ void OpenAiImagesDialog::save_remembered_key() {
     return;
   }
   if (active_account_==0) stored_key_ = key;
-  if (active_account_>=3 && provider==openai::Provider::Compatible)
+  if (active_account_>=2 && provider==openai::Provider::Compatible)
     app_settings().setValue(account_path(active_account_)+"keyEndpoint",endpoint_edit_->text().trimmed());
   cache_account_key(active_account_, key, QUrl(endpoint_edit_->text().trimmed(), QUrl::StrictMode));
   key_edit_->setModified(false);

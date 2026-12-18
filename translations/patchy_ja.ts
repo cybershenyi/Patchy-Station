@@ -26579,18 +26579,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>レイヤーをパレットにスナップ(&amp;L)</translation>
     </message>
     <message>
-        <source>Snap Image to &amp;Palette</source>
-        <translation>画像をパレットにスナップ(&amp;P)</translation>
-        </message>
-    <message>
-        <source>Warp...</source>
-        <translation>ワープ...</translation>
-    </message>
-    <message>
-        <source>Warp Text (Photoshop-style styles: arc, flag, fish, ...)</source>
-        <translation>ワープテキスト（円弧・旗・魚形などのスタイル）</translation>
-    </message>
-    <message>
         <source>Character...</source>
         <translation>文字...</translation>
     </message>
@@ -39959,14 +39947,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>ダイレクト選択: ポイントをクリックまたは囲んで選択し、ポイントやハンドルをドラッグ。Shiftで追加、矢印キーで微調整、Deleteで削除、%CTRL%+Tで選択したポイントを変形。</translation>
     </message>
     <message>
-        <source>Crop: drag the handles to crop or extend the canvas (%ALT% resizes about the center), drag inside to lay out a new box, drag outside it to rotate. Enter crops, Esc resets the box.</source>
-        <translation>切り抜き: ハンドルをドラッグして切り抜くかカンバスを広げます (%ALT% で中心基準)。内側をドラッグすると新しい枠、外側をドラッグすると回転します。Enter で切り抜き、Esc で枠をリセットします。</translation>
-    </message>
-    <message>
-        <source>Perspective Crop: drag a box or click four corners, then drag the corners or sides onto the edges of the area. Drag inside to move it, just outside a corner to rotate it (Shift snaps to 15 degrees). The arrow marks the top of the result. Enter crops and straightens, Esc clears the corners.</source>
-        <translation>遠近法の切り抜き: ボックスをドラッグするか 4 つの角をクリックし、角または辺を範囲の縁に合わせてドラッグします。内側をドラッグすると移動、角のすぐ外側をドラッグすると回転します (Shift で 15 度単位)。矢印は結果の上側を示します。Enter で切り抜いて補正、Esc で角を消去します。</translation>
-    </message>
-    <message>
         <source>Ruler: drag to measure, Shift keeps 45 degrees. Drag an end or the line to adjust it, %ALT%+drag an end to add a second leg and measure the angle between them. Straighten levels the line.</source>
         <translation>ものさし: ドラッグで計測、Shift で 45 度刻み。端または線をドラッグして調整、端を %ALT%+ドラッグで 2 本目の辺を追加して間の角度を計測します。水平に補正で線を水平にします。</translation>
     </message>
@@ -40867,6 +40847,10 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
     <message>
         <source>Type the line: the new text layer uses %1. Read Text only helps find the font, so its text is not put into a layer. (Some limits to this feature are due to existing patents.)</source>
         <translation>行を入力してください: 新しいテキストレイヤーは %1 を使用します。「文字を読み取る」はフォントを探すための補助なので、読み取ったテキストはレイヤーに入りません。（この機能の一部の制限は既存の特許によるものです。）</translation>
+    </message>
+    <message>
+        <source>&amp;Distribute</source>
+        <translation>&amp;分布</translation>
     </message>
 </context>
 <context>

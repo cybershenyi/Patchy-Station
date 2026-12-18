@@ -41598,6 +41598,10 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
         <source>Type the line: the new text layer uses %1. Read Text only helps find the font, so its text is not put into a layer. (Some limits to this feature are due to existing patents.)</source>
         <translation>اكتب السطر: طبقة النص الجديدة تستخدم %1. «قراءة النص» تساعد فقط في العثور على الخط، لذا لا يوضع نصها في طبقة. (بعض قيود هذه الميزة سببها براءات اختراع قائمة.)</translation>
     </message>
+    <message>
+        <source>&amp;Distribute</source>
+        <translation>&amp;توزيع</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

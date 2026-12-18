@@ -40245,14 +40245,6 @@ Własne ustawienie każdego elementu w menu Widok nadal obowiązuje.</translatio
         <translation>Zaznaczanie bezpośrednie: kliknij punkty lub zaznacz je prostokątem, przeciągaj punkty lub uchwyty. Shift dodaje do zaznaczenia, strzałki przesuwają, Delete usuwa, a %CTRL%+T przekształca zaznaczone punkty.</translation>
     </message>
     <message>
-        <source>Crop: drag the handles to crop or extend the canvas (%ALT% resizes about the center), drag inside to lay out a new box, drag outside it to rotate. Enter crops, Esc resets the box.</source>
-        <translation>Kadrowanie: przeciągaj uchwyty, aby przyciąć lub powiększyć obszar roboczy (%ALT% skaluje względem środka), przeciągnij wewnątrz, aby narysować nową ramkę, przeciągnij na zewnątrz, aby obrócić. Enter kadruje, Esc przywraca ramkę.</translation>
-    </message>
-    <message>
-        <source>Perspective Crop: drag a box or click four corners, then drag the corners or sides onto the edges of the area. Drag inside to move it, just outside a corner to rotate it (Shift snaps to 15 degrees). The arrow marks the top of the result. Enter crops and straightens, Esc clears the corners.</source>
-        <translation>Kadrowanie perspektywiczne: przeciągnij ramkę lub kliknij cztery narożniki, a potem przeciągnij narożniki lub boki na krawędzie obszaru. Przeciągnij wewnątrz, aby go przesunąć, tuż za narożnikiem, aby go obrócić (Shift przyciąga co 15 stopni). Strzałka wskazuje górę wyniku. Enter kadruje i prostuje, Esc usuwa narożniki.</translation>
-    </message>
-    <message>
         <source>Ruler: drag to measure, Shift keeps 45 degrees. Drag an end or the line to adjust it, %ALT%+drag an end to add a second leg and measure the angle between them. Straighten levels the line.</source>
         <translation>Linijka: przeciągnij, aby zmierzyć, Shift zachowuje 45 stopni. Przeciągnij koniec lub linię, aby ją dopasować, %ALT%+przeciągnij koniec, aby dodać drugie ramię i zmierzyć kąt między nimi. Wyprostuj poziomuje linię.</translation>
     </message>
@@ -41155,6 +41147,10 @@ Tak czy inaczej, Patchy pisze kopię; otwarty dokument zachowuje swoje warstwy i
     <message>
         <source>Type the line: the new text layer uses %1. Read Text only helps find the font, so its text is not put into a layer. (Some limits to this feature are due to existing patents.)</source>
         <translation>Wpisz wiersz: nowa warstwa tekstowa używa czcionki %1. Odczytaj tekst służy tylko do znalezienia czcionki, więc jego tekst nie trafia do warstwy. (Niektóre ograniczenia tej funkcji wynikają z istniejących patentów.)</translation>
+    </message>
+    <message>
+        <source>&amp;Distribute</source>
+        <translation>&amp;Rozmieść</translation>
     </message>
 </context>
 <context>

@@ -40245,14 +40245,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>Выделение узла: выделяйте точки щелчком или рамкой, перетаскивайте точки и направляющие. Shift добавляет, стрелки сдвигают, Delete удаляет, %CTRL%+T трансформирует выделенные точки.</translation>
     </message>
     <message>
-        <source>Crop: drag the handles to crop or extend the canvas (%ALT% resizes about the center), drag inside to lay out a new box, drag outside it to rotate. Enter crops, Esc resets the box.</source>
-        <translation>Кадрирование: тяните маркеры, чтобы обрезать или расширить холст (%ALT% масштабирует от центра), тяните внутри, чтобы задать новую рамку, тяните снаружи, чтобы повернуть. Enter кадрирует, Esc сбрасывает рамку.</translation>
-    </message>
-    <message>
-        <source>Perspective Crop: drag a box or click four corners, then drag the corners or sides onto the edges of the area. Drag inside to move it, just outside a corner to rotate it (Shift snaps to 15 degrees). The arrow marks the top of the result. Enter crops and straightens, Esc clears the corners.</source>
-        <translation>Кадрирование перспективы: растяните рамку или щёлкните четыре угла, затем перетащите углы или стороны на края области. Перетаскивание внутри перемещает её, сразу за углом поворачивает (Shift шагами по 15 градусов). Стрелка показывает верх результата. Enter кадрирует и выпрямляет, Esc убирает углы.</translation>
-    </message>
-    <message>
         <source>Ruler: drag to measure, Shift keeps 45 degrees. Drag an end or the line to adjust it, %ALT%+drag an end to add a second leg and measure the angle between them. Straighten levels the line.</source>
         <translation>Линейка: перетащите, чтобы измерить, Shift удерживает шаг 45 градусов. Перетащите конец или линию, чтобы изменить её, %ALT%+перетаскивание конца добавляет вторую сторону и измеряет угол между ними. Выровнять делает линию горизонтальной.</translation>
     </message>
@@ -41155,6 +41147,10 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
     <message>
         <source>Type the line: the new text layer uses %1. Read Text only helps find the font, so its text is not put into a layer. (Some limits to this feature are due to existing patents.)</source>
         <translation>Введите строку: новый текстовый слой использует шрифт %1. «Прочитать текст» только помогает найти шрифт, поэтому полученный текст не помещается в слой. (Некоторые ограничения этой функции связаны с действующими патентами.)</translation>
+    </message>
+    <message>
+        <source>&amp;Distribute</source>
+        <translation>&amp;Распределить</translation>
     </message>
 </context>
 <context>

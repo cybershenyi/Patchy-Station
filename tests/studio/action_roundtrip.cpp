@@ -3464,6 +3464,39 @@ public:
     std::cout << "PASS faux bold survives IME, keyboard and clipboard replacement" << std::endl;
   }
 
+  static void check_custom_key(const QString& dir) {
+    openai::isolate_key_stores_for_testing(dir);
+    MainWindow window;
+    for (int pass = 0; pass < 4; ++pass) {
+      OpenAiImagesDialog panel(&window, &window, true);
+      auto* providers = panel.findChild<QComboBox*>("imageServiceProvider");
+      providers->setCurrentIndex(2);
+      auto* address = panel.findChild<QLineEdit*>("imageServiceBaseUrl");
+      auto* key = panel.findChild<QLineEdit*>("openAiImagesKeyEdit");
+      auto* remember = panel.findChild<QCheckBox*>("openAiImagesRememberCheck");
+      require(address && key && remember && remember->isEnabled(), "custom key controls");
+      if (pass == 0) {
+        address->setText("https://first.example/v1");
+        key->setText("mock-first");
+        remember->setChecked(true);
+        providers->setCurrentIndex(3);
+        require(key->text().isEmpty(), "account isolation");
+      } else if (pass == 1) {
+        require(key->text()=="mock-first" && remember->isChecked(), "custom key restored");
+        address->setText("https://second.example/v1");
+        require(key->text().isEmpty(), "endpoint isolation");
+        key->setText("mock-second");
+        key->setModified(true);
+        providers->setCurrentIndex(0);
+      } else if (pass == 2) {
+        require(key->text()=="mock-second", "updated custom key restored");
+        remember->setChecked(false);
+      } else {
+        require(key->text().isEmpty() && !remember->isChecked(), "custom key forgotten");
+      }
+    }
+  }
+
   static void check_hiapi() {
     class Reply final : public QNetworkReply {
      public:
@@ -8164,6 +8197,12 @@ public:
     require(w.set_smart_filter_enabled(unpacked.id(), 0, false), "hide outer filter independently");
     require(render() == before && w.set_smart_filter_enabled(placed, 0, false) && render() == filtered,
             "nested filter survives unpack and remains editable");
+    const auto width = w.document().width();
+    const auto height = w.document().height();
+    require(w.commit_crop_rect_impl(QRect(1, 1, width - 2, height - 2), 0, Qt::transparent, false, false),
+            "crop with group and placed filters");
+    require(w.document().width() == width - 2 && w.document().find_layer(placed)->smart_filter_stack() &&
+            w.document().layers().front().smart_filter_stack(), "crop retains both filter stacks");
     std::cout << "PASS group and nested Smart Filters" << std::endl;
   }
 
@@ -11452,6 +11491,7 @@ int main(int argc, char **argv) {
     if(argc==2 && QByteArray(argv[1])=="--check-picker-and-pin"){patchy::ui::StudioActionTest::check_picker_and_pin();return 0;}
     if(argc==2 && QByteArray(argv[1])=="--check-pin-crop"){patchy::ui::StudioActionTest::check_local_workspace(tmp.path(),true);return 0;}
     if (argc == 2 && QByteArray(argv[1]) == "--check-faux-bold-replacement") { patchy::ui::StudioActionTest::check_faux_bold_replacement(); return 0; }
+    if(argc==2 && QByteArray(argv[1])=="--check-custom-key"){patchy::ui::StudioActionTest::check_custom_key(tmp.path());return 0;}
     if(argc==2 && QByteArray(argv[1])=="--check-hiapi"){patchy::ui::StudioActionTest::check_hiapi();return 0;}
     if(argc==2 && QByteArray(argv[1])=="--check-image-studio"){patchy::ui::StudioActionTest::check_image_studio();return 0;}
     if(argc==2 && QByteArray(argv[1])=="--check-image-intent"){patchy::ui::StudioActionTest::check_image_intent();return 0;}

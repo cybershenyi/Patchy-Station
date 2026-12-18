@@ -39947,14 +39947,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>直接選取:按一下或以選取框圈選錨點,拖曳錨點或方向控制點。Shift 可加選,方向鍵可微調,Delete 可刪除,%CTRL%+T 可變形選取的錨點。</translation>
     </message>
     <message>
-        <source>Crop: drag the handles to crop or extend the canvas (%ALT% resizes about the center), drag inside to lay out a new box, drag outside it to rotate. Enter crops, Esc resets the box.</source>
-        <translation>裁切：拖曳控制點以裁切或擴展畫布（%ALT% 以中心縮放），在內部拖曳可繪製新裁切框，在外部拖曳可旋轉。Enter 裁切，Esc 重設裁切框。</translation>
-    </message>
-    <message>
-        <source>Perspective Crop: drag a box or click four corners, then drag the corners or sides onto the edges of the area. Drag inside to move it, just outside a corner to rotate it (Shift snaps to 15 degrees). The arrow marks the top of the result. Enter crops and straightens, Esc clears the corners.</source>
-        <translation>透視裁切: 拖出一個框或按一下四個角, 然後把各個角或邊拖到區域的邊緣上。在內部拖曳可移動它, 在角的外側拖曳可旋轉它 (按住 Shift 以 15 度為間隔)。箭頭標示結果的頂部。按 Enter 裁切並拉正, 按 Esc 清除四個角。</translation>
-    </message>
-    <message>
         <source>Ruler: drag to measure, Shift keeps 45 degrees. Drag an end or the line to adjust it, %ALT%+drag an end to add a second leg and measure the angle between them. Straighten levels the line.</source>
         <translation>尺標工具：拖曳以測量，Shift 保持 45 度。拖曳端點或線條可調整，%ALT%+拖曳端點可新增第二條邊並測量兩邊之間的角度。拉直會使線條水平。</translation>
     </message>
@@ -40855,6 +40847,10 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
     <message>
         <source>Type the line: the new text layer uses %1. Read Text only helps find the font, so its text is not put into a layer. (Some limits to this feature are due to existing patents.)</source>
         <translation>請輸入該行：新的文字圖層使用 %1。「讀取文字」只用於協助尋找字型，因此它得到的文字不會放入圖層。（此功能的部分限制源於現有專利。）</translation>
+    </message>
+    <message>
+        <source>&amp;Distribute</source>
+        <translation>&amp;分佈</translation>
     </message>
 </context>
 <context>

@@ -2,11 +2,13 @@
 
 <img src="packaging/branding/patchy-pro.png" alt="Patchy Super" width="112" align="right">
 
-[中文](README.md) · [Downloads](https://github.com/cybershenyi/Patchy-Super/releases) · [1.55.93 release notes](docs/releases/studio-v1.55.93-en.md)
+[中文](README.md) · [Downloads](https://github.com/cybershenyi/Patchy-Super/releases) · [1.55.95 release notes](docs/releases/studio-v1.55.95-en.md)
 
 **Patchy Super is an open-source PSD editor for macOS and Windows. I maintain it independently as a fork of Seth A. Robinson’s Patchy.**
 
 The Mac build requires Apple silicon and macOS 12 or later. Local AI segmentation requires macOS 14 or later.
+
+**Smart Filters on groups** apply to the group as you edit its layers in an 8-bit RGB document. Hold Option or Alt and drag a filter or an entire stack to copy it to a group. Reopen the PSD in Patchy Super to keep editing the filters.
 
 **Smart Filters on pixel layers** let you paint directly on an 8-bit RGB layer while the effects update. Toggle individual filters, edit their settings and reopen the PSD in Patchy Super to continue editing.
 
@@ -15,7 +17,7 @@ I've made **dozens of improvements** to the original. Some fix things that used 
 - 📐 **Auto layout** — Select layers, groups or smart objects and press **Shift+A** to create a row or column. Drag to reorder, use the arrow keys or change the layer order. For a responsive button, select a point text label and its rounded rectangle together. Change “Save” to “Save to device” and watch the button grow as you type, keeping its padding.
 - 🃏 **Poker Dealer** — Bring your own API keys, make one selection, and write one prompt. Deal it to several AI models at once and compare their images side by side. Zoom in on a favorite, then use Deep Blend to work it back into the original, or open it as a new document.
 - 💥 **Big Bang** — Pick text right off the canvas. Click a word to copy it, turn it into an editable text layer, or save a phrase you know you'll need again.
-- 👣 **OneStep**: Open several PSDs, then drag a layer onto the target document’s thumbnail in the sidebar.
+- 👣 **OneStep**: Open several PSDs, then drag a layer onto the target document’s thumbnail in the sidebar. Right-click a thumbnail to switch to a single row along the bottom.
 - 🎨 **Color, type, and properties** — I borrowed a few interactions I love from Figma. Sample several colors in a row, hover over a font to see it on the canvas, or stack fills and strokes on a single shape.
 - ⚡ **Quick Export** — Hit F10 to file the layered PSD under today's date, then F12 to export. A thumbnail pops up in the corner. Click it for a closer look or drag it straight into a chat.
 

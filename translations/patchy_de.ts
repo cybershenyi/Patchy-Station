@@ -40096,14 +40096,6 @@ Die eigene Ansicht-Einstellung jedes Elements gilt weiterhin.</translation>
         <translation>Direktauswahl: Klicken Sie auf Punkte oder ziehen Sie ein Auswahlrechteck um sie, ziehen Sie Punkte oder Griffe. Shift fügt hinzu, Pfeiltasten verschieben schrittweise, Delete entfernt, %CTRL%+T transformiert die ausgewählten Punkte.</translation>
     </message>
     <message>
-        <source>Crop: drag the handles to crop or extend the canvas (%ALT% resizes about the center), drag inside to lay out a new box, drag outside it to rotate. Enter crops, Esc resets the box.</source>
-        <translation>Freistellen: Griffe ziehen, um zuzuschneiden oder die Arbeitsfläche zu erweitern (%ALT% skaliert um die Mitte), innen ziehen für einen neuen Rahmen, außerhalb ziehen zum Drehen. Eingabe schneidet zu, Esc setzt den Rahmen zurück.</translation>
-    </message>
-    <message>
-        <source>Perspective Crop: drag a box or click four corners, then drag the corners or sides onto the edges of the area. Drag inside to move it, just outside a corner to rotate it (Shift snaps to 15 degrees). The arrow marks the top of the result. Enter crops and straightens, Esc clears the corners.</source>
-        <translation>Perspektivisches Freistellen: Rahmen aufziehen oder vier Ecken klicken, dann die Ecken oder Seiten auf die Kanten des Bereichs ziehen. Innen ziehen verschiebt ihn, knapp außerhalb einer Ecke ziehen dreht ihn (Umschalt rastet in 15-Grad-Schritten ein). Der Pfeil zeigt die Oberkante des Ergebnisses. Enter stellt frei und richtet aus, Esc entfernt die Ecken.</translation>
-    </message>
-    <message>
         <source>Ruler: drag to measure, Shift keeps 45 degrees. Drag an end or the line to adjust it, %ALT%+drag an end to add a second leg and measure the angle between them. Straighten levels the line.</source>
         <translation>Lineal: zum Messen ziehen, Umschalt hält 45 Grad. Ein Ende oder die Linie ziehen, um sie anzupassen, %ALT%+Ziehen an einem Ende fügt einen zweiten Schenkel hinzu und misst den Winkel dazwischen. Gerade ausrichten macht die Linie waagerecht.</translation>
     </message>
@@ -41005,6 +40997,10 @@ In beiden Fällen schreibt Patchy eine Kopie; das geöffnete Dokument behält se
     <message>
         <source>Type the line: the new text layer uses %1. Read Text only helps find the font, so its text is not put into a layer. (Some limits to this feature are due to existing patents.)</source>
         <translation>Tippen Sie die Zeile ein: Die neue Textebene verwendet %1. „Text lesen“ hilft nur beim Finden der Schrift, daher wird sein Text nicht in eine Ebene gesetzt. (Einige Einschränkungen dieser Funktion gehen auf bestehende Patente zurück.)</translation>
+    </message>
+    <message>
+        <source>&amp;Distribute</source>
+        <translation>&amp;Verteilen</translation>
     </message>
 </context>
 <context>

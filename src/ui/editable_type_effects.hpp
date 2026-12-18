@@ -39,6 +39,28 @@ inline void store_type_perspective(Layer& layer, const TypePerspective& p) {
   layer.metadata()["ptxt"] = parts.join(' ').toStdString();
 }
 
+// A filter may pad or trim its raster without moving the underlying type.
+inline void rebase_type_filter_frame(Layer& layer, Rect before, Rect after, bool custom = true) {
+  const QPointF delta(double(after.x) - before.x, double(after.y) - before.y);
+  if (delta.isNull()) return;
+  if (auto p = type_perspective(layer)) {
+    p->offset += delta;
+    store_type_perspective(layer, *p);
+  }
+  if (!custom) return;
+  const auto it = layer.metadata().find("pfrm");
+  if (it == layer.metadata().end()) return;
+  auto parts = QString::fromStdString(it->second).split(' ');
+  if (parts.size() != 8) return;
+  for (int i = 0; i < 8; ++i) {
+    bool ok;
+    const double v = parts[i].toDouble(&ok);
+    if (!ok || !std::isfinite(v)) return;
+    parts[i] = QString::number(v - (i % 2 ? delta.y() : delta.x()), 'g', 17);
+  }
+  it->second = parts.join(' ').toStdString();
+}
+
 inline void transform_type_perspective(Layer& layer, Rect old, const QTransform& delta) {
   auto p = type_perspective(layer).value_or(TypePerspective{QTransform(), QSizeF(old.width, old.height), {}});
   const auto origin = QPointF(old.x, old.y) - p.offset;

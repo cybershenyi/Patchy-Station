@@ -324,6 +324,9 @@ void ui_free_transform_distort_preserves_type_layer() {
   send_key(*canvas, Qt::Key_Return);
   QApplication::processEvents();
   CHECK(canvas->active_layer_document_rect() != before);
+  CHECK(run_script(window, QStringLiteral(
+      "app.activeDocument.activeLayer.addSmartFilter('patchy.filters.motion_blur', {angle:30,distance:21});")));
+  QApplication::processEvents();
   require_action(window, "editFreeTransformAction")->trigger();
   QApplication::processEvents();
   CHECK(canvas->free_transform_active());

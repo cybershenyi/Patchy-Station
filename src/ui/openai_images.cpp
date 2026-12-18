@@ -65,11 +65,13 @@ constexpr wchar_t kCredentialTarget[] = L"com.rtsoft.patchy.openai";
 constexpr wchar_t kCredentialUser[] = L"api-key";
 
 class WindowsKeyStore final : public KeyStore {
+  std::wstring target_;
  public:
+  explicit WindowsKeyStore(std::wstring target = kCredentialTarget) : target_(std::move(target)) {}
   [[nodiscard]] bool available() const override { return true; }
   [[nodiscard]] QString load() const override {
     PCREDENTIALW credential = nullptr;
-    if (CredReadW(kCredentialTarget, CRED_TYPE_GENERIC, 0, &credential) == FALSE || credential == nullptr) {
+    if (CredReadW(target_.c_str(), CRED_TYPE_GENERIC, 0, &credential) == FALSE || credential == nullptr) {
       return {};
     }
     const auto key = QString::fromUtf8(reinterpret_cast<const char*>(credential->CredentialBlob),
@@ -81,7 +83,7 @@ class WindowsKeyStore final : public KeyStore {
     QByteArray blob = key.trimmed().toUtf8();
     CREDENTIALW credential{};
     credential.Type = CRED_TYPE_GENERIC;
-    credential.TargetName = const_cast<LPWSTR>(kCredentialTarget);
+    credential.TargetName = target_.data();
     credential.UserName = const_cast<LPWSTR>(kCredentialUser);
     credential.CredentialBlobSize = static_cast<DWORD>(blob.size());
     credential.CredentialBlob = reinterpret_cast<LPBYTE>(blob.data());
@@ -91,7 +93,7 @@ class WindowsKeyStore final : public KeyStore {
     return saved;
   }
   bool clear() override {
-    return CredDeleteW(kCredentialTarget, CRED_TYPE_GENERIC, 0) != FALSE || GetLastError() == ERROR_NOT_FOUND;
+    return CredDeleteW(target_.c_str(), CRED_TYPE_GENERIC, 0) != FALSE || GetLastError() == ERROR_NOT_FOUND;
   }
 };
 #elif defined(Q_OS_MACOS)
@@ -1416,6 +1418,8 @@ std::unique_ptr<KeyStore> make_seedream_key_store() {
   if (!fixture_key_directory.isEmpty()) return make_file_key_store(QDir(fixture_key_directory).filePath("seedream"));
 #if defined(Q_OS_MACOS)
   if (!key_store_factory()) return std::make_unique<MacKeyStore>(CFSTR("com.rtsoft.patchy.seedream"));
+#elif defined(Q_OS_WIN)
+  if (!key_store_factory()) return std::make_unique<WindowsKeyStore>(L"com.rtsoft.patchy.seedream");
 #endif
   return {};
 }
@@ -1431,6 +1435,8 @@ std::unique_ptr<KeyStore> make_account_key_store(const QString& id) {
   auto store=std::make_unique<MacKeyStore>(service);
   CFRelease(service);
   return store;
+#elif defined(Q_OS_WIN)
+  return std::make_unique<WindowsKeyStore>(name.toStdWString());
 #else
   return {};
 #endif
