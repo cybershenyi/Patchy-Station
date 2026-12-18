@@ -43,6 +43,7 @@
 #include "ui/image_reference_drop.hpp"
 #include "ui/model_portraits.hpp"
 #include "ui/font_picker.hpp"
+#include "ui/font_family_filters.hpp"
 #include <QApplication>
 // Plugins > OpenAI Image Tools (docs/openai-images.md): the window side of the dialog. Results are
 // plain pixel layers; nothing about the request is kept on them for regeneration
@@ -857,9 +858,13 @@ void MainWindow::install_openai_selection_bar(CanvasWidget* canvas) {
   row->addStretch();
   static_cast<QHBoxLayout*>(bar->layout())->insertWidget(1,tools);
   tools->hide();
-  connect(family, &QComboBox::activated, this, [this, canvas, family](int index) {
-    const auto name = family->itemData(index).toString();
-    if (canvas_ == canvas && text_font_combo_ && !name.isEmpty()) text_font_combo_->setCurrentFont(QFont(name));
+  connect_character_font_choice(family, this, [this, canvas](const QString& name, const QString& style) {
+    if (canvas_ != canvas || !text_font_combo_) return;
+    record_recent_font_family(name);
+    select_character_font_face(name, style);
+    QTimer::singleShot(0, canvas, [this, canvas] {
+      if (canvas_ == canvas) return_keyboard_to_text_editor();
+    });
   });
   connect(size,&QSpinBox::valueChanged,this,[this,canvas](int px){
     if (canvas_==canvas && text_size_spin_) text_size_spin_->setValue(text_pixels_to_points(px,document()));

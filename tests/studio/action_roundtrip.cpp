@@ -9969,6 +9969,75 @@ public:
     require(file.open(QIODevice::ReadOnly) && file.readAll() == QByteArray(reinterpret_cast<const char*>(bytes.data()), bytes.size()), "template bytes stay intact");
     std::cout << "PASS F10 archives template copy and exports before close; original untouched" << std::endl;
   }
+  static void check_partial_font() {
+    MainWindow w;
+    Document doc(640, 240, PixelFormat::rgba8());
+    doc.add_pixel_layer("Base", PixelBuffer(640, 240, PixelFormat::rgba8()));
+    w.add_document_session(std::move(doc), "Partial");
+    w.show();
+    w.open_text_character_dialog();
+    QApplication::processEvents();
+    w.canvas_->set_tool(CanvasTool::Text);
+    ThemeManager::instance().set_preference(qEnvironmentVariableIsSet("PATCHY_TEST_LIGHT") ?
+        ColorSchemePreference::Light : ColorSchemePreference::Dark, false);
+    auto* picker = w.canvas_->findChild<QComboBox*>("floatingTextFamily");
+    auto* dock = w.findChild<QComboBox*>("dockCharacterFamily");
+    require(picker && dock, "both font pickers");
+    QString family = qEnvironmentVariable("PATCHY_TEST_FONT_FAMILY", "mod的苹方+text");
+    const auto row = dock->findData(family);
+    require(row >= 0, "installed test family");
+    dock->setCurrentIndex(row);
+    emit dock->activated(row);
+    QApplication::processEvents();
+    require(w.text_style_combo_->count() >= QFontDatabase::styles(family).size(), "complete face list");
+    {
+      const QSignalBlocker block(w.text_style_combo_);
+      while (w.text_style_combo_->count()>1) w.text_style_combo_->removeItem(1);
+    }
+    emit dock->activated(dock->findData(family));
+    require(w.text_style_combo_->count() >= QFontDatabase::styles(family).size(), "refresh on same family");
+    for (const auto& style : QFontDatabase::styles(family)) {
+      if (style!="Regular") require(w.text_style_combo_->findData(style)>=0, "missing a font weight");
+    }
+    QApplication::processEvents();
+    require(!w.grab().isNull(), "character panel renders");
+    w.add_text_at({100,70});
+    auto* editor = w.canvas_->findChild<QTextEdit*>("inlineTextEditor");
+    require(editor, "inline text");
+    editor->insertPlainText("A-B");
+    require(!editor->property("patchy.textEditorFinished").toBool(), "live text selection");
+    auto cursor = editor->textCursor();
+    cursor.setPosition(1);
+    cursor.setPosition(2, QTextCursor::KeepAnchor);
+    editor->setTextCursor(cursor);
+    const auto read = [editor](int pos) {
+      QTextCursor c(editor->document());
+      c.setPosition(pos+1);
+      return text_display_family_from_format(c.charFormat(), {});
+    };
+    const auto left = read(0), right = read(2);
+    require(left == family && right == family, "initial family");
+    require(w.is_text_option_widget(picker->lineEdit()) &&
+            w.is_text_option_widget(picker->completer()->popup()), "floating focus retains selection");
+    const QString other = "Arial";
+    picker->lineEdit()->setText(other);
+    emit picker->lineEdit()->textEdited(other);
+    auto* model = picker->completer()->model();
+    QModelIndex hit;
+    for (int i=0; i<model->rowCount(); ++i) {
+      auto idx=model->index(i,0);
+      if (idx.data(Qt::UserRole).toString()==other && idx.data(Qt::UserRole+2).toString()=="Bold") hit=idx;
+    }
+    require(hit.isValid(), "bold suggestion");
+    emit picker->completer()->activated(hit);
+    QApplication::processEvents();
+    require(w.canvas_->findChild<QTextEdit*>("inlineTextEditor")==editor, "keep editing");
+    require(read(0)==left && read(2)==right && read(1)==other, "floating font changes selected character only");
+    require(editor->textCursor().selectedText()=="-", "selection preserved");
+    require(editor->textCursor().charFormat().font().bold(), "selected face applied");
+    w.commit_active_text_editor();
+    std::cout << "PASS partial font" << std::endl;
+  }
   static void check_font_hover() {
     MainWindow w;
     Document doc(640, 240, PixelFormat::rgba8());
@@ -11415,6 +11484,7 @@ int main(int argc, char **argv) {
 #endif
     if(argc==2 && QByteArray(argv[1])=="--check-paragraph-insets"){patchy::ui::StudioActionTest::check_paragraph_insets();return 0;}
     if(argc==2 && QByteArray(argv[1])=="--check-template-archive"){patchy::ui::StudioActionTest::check_template_archive(tmp.path());return 0;}
+    if(argc==2 && QByteArray(argv[1])=="--check-partial-font"){patchy::ui::StudioActionTest::check_partial_font();return 0;}
     if(argc==2 && QByteArray(argv[1])=="--check-font-hover"){patchy::ui::StudioActionTest::check_font_hover();return 0;}
     if(argc==2 && QByteArray(argv[1])=="--check-latest-controls"){patchy::ui::StudioActionTest::check_latest_controls();return 0;}
     if(argc==2 && QByteArray(argv[1])=="--check-fill-separate-selections"){patchy::ui::StudioActionTest::check_fill_separate_selections();return 0;}

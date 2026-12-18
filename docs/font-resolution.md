@@ -10,6 +10,8 @@ Related documents:
 
 ## Lookup and naming rules
 
+Character, Inspector and floating text pickers use `connect_character_font_choice`. Search results carry a family and optional face in their own model. Never use a search row number to index the installed families. Refresh faces even on same-family selection. Keep focus in the text session while interacting with the picker and its completion popup. The studio test `--check-partial-font` uses an installed multi-face family (override with `PATCHY_TEST_FONT_FAMILY`) and Arial Bold.
+
 Font lookup, style matching, fallback coverage and system-font registration live in `ui/text_font_service.{hpp,cpp}`. Its API has no MainWindow dependency; the PSD resolver, font picker and text document builder share it.
 
 - **Family names never carry Qt's foundry suffix.** When two foundries install one family,

@@ -11476,6 +11476,7 @@ public:
     search->setFilterMode(Qt::MatchContains);
     constexpr int maxVisibleFontRows = 40;
     search->setMaxVisibleItems(maxVisibleFontRows);
+    search->popup()->setObjectName(QStringLiteral("characterFontSuggestions"));
     search->popup()->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
     use_scrolling_list_popup(*this,maxVisibleFontRows);
     setCompleter(search);
@@ -11656,6 +11657,8 @@ QComboBox* make_character_font_combo(QWidget* parent) {
 void connect_character_font_choice(QComboBox* combo, QObject* receiver,
                                    std::function<void(const QString&, const QString&)> choice) {
   QObject::connect(combo, &QComboBox::activated, receiver, [combo, choice](int index) {
+    // Search results have their own row numbers. The completer supplies the actual family and face.
+    if (combo->completer()->model() != combo->model()) return;
     const auto family = combo->itemData(index).toString();
     if (!family.isEmpty()) choice(family, {});
   });
@@ -11663,7 +11666,7 @@ void connect_character_font_choice(QComboBox* combo, QObject* receiver,
                    receiver, [combo, choice](const QModelIndex& index) {
     const auto style = index.data(Qt::UserRole + 2).toString();
     const auto family = index.data(Qt::UserRole).toString();
-    if (style.isEmpty() || family.isEmpty()) return;
+    if (family.isEmpty() || combo->completer()->model() == combo->model()) return;
     const auto label = font_display_names().display_name(family);
     combo->setCurrentIndex(combo->findData(family));
     combo->setEditText(label);
@@ -11804,19 +11807,18 @@ void MainWindow::bind_canvas_font_preview(QComboBox* combo) {
 }
 
 void MainWindow::select_character_font_face(const QString& family, const QString& style) {
-  if (style.isEmpty()) {
-    text_font_combo_->setCurrentFont(QFont(family));
-    return;
-  }
+  // Re-selecting the same family does not emit currentFontChanged. Always refresh the
+  // faces and apply the explicit choice to the live selection, including mixed text.
+  const auto preferred = style.isEmpty() ? current_text_style_name() : style;
   {
     const QSignalBlocker blocker(text_font_combo_);
     text_font_combo_->setCurrentFont(QFont(family));
   }
-  const auto flags = text_style_flags_for_style(family, style);
-  refresh_text_style_combo(family, style, flags.bold, flags.italic);
+  const auto flags = text_style_flags_for_style(family, preferred);
+  refresh_text_style_combo(family, preferred, flags.bold, flags.italic);
   apply_text_character_edit([this, &family, &style](QTextEdit& editor) {
     apply_text_family_to_editor(editor, family);
-    apply_text_style_to_editor(editor, style);
+    if (!style.isEmpty()) apply_text_style_to_editor(editor, style);
     relayout_text_editor(&editor, true);
     return true;
   });
@@ -11906,8 +11908,11 @@ void MainWindow::open_text_character_dialog() {
     QTimer::singleShot(0, this, [this] {
       if (!canvas_) return;
       canvas_->window()->activateWindow();
-      canvas_->setFocus(Qt::OtherFocusReason);
-      return_keyboard_to_text_editor();
+      // Focusing the canvas first commits the editor and discards its selection.
+      if (canvas_->findChild<QTextEdit*>(QStringLiteral("inlineTextEditor")))
+        return_keyboard_to_text_editor();
+      else
+        canvas_->setFocus(Qt::OtherFocusReason);
     });
   });
   connect(size,&QDoubleSpinBox::valueChanged,text_size_spin_,&QDoubleSpinBox::setValue);
@@ -18111,6 +18116,9 @@ bool MainWindow::is_text_option_widget(QWidget* widget) const {
          owns(color_dock_panel_) || owns(palette_panel_) ||
          // The Character and Paragraph panels edit the LIVE session; focus moving into them
          // must not commit.
+         in_named_ancestor(QStringLiteral("floatingTypography")) ||
+         in_named_ancestor(QStringLiteral("characterFontSuggestions")) ||
+         in_named_ancestor(QStringLiteral("studioInspectorFont")) ||
          in_named_ancestor(QStringLiteral("textCharacterDialog")) ||
          in_named_ancestor(QStringLiteral("textParagraphDialog")) ||
          in_named_ancestor(QStringLiteral("studioAutoLeading")) ||
