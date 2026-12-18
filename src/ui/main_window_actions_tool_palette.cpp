@@ -300,12 +300,14 @@ const char* tool_tooltip_detail_source(CanvasTool tool) {
              "arrows nudge, Delete removes, %CTRL%+T transforms the selected points.");
     case CanvasTool::Crop:
       return QT_TRANSLATE_NOOP("patchy::ui::MainWindow", "Crop: drag the handles to crop or extend the canvas (%ALT% resizes about the "
-             "center), drag inside to lay out a new box, drag outside it to rotate. Enter crops, Esc "
+             "center), drag inside to lay out a new box, drag outside it to rotate. Enter or a "
+             "double-click inside the box crops, Esc "
              "resets the box.");
     case CanvasTool::PerspectiveCrop:
       return QT_TRANSLATE_NOOP("patchy::ui::MainWindow", "Perspective Crop: drag a box or click four corners, then drag the corners "
              "or sides onto the edges of the area. Drag inside to move it, just outside a corner to rotate it "
-             "(Shift snaps to 15 degrees). The arrow marks the top of the result. Enter crops and straightens, Esc "
+             "(Shift snaps to 15 degrees). The arrow marks the top of the result. Enter or a double-click "
+             "inside crops and straightens, Esc "
              "clears the corners.");
     case CanvasTool::Ruler:
       return QT_TRANSLATE_NOOP("patchy::ui::MainWindow", "Ruler: drag to measure, Shift keeps 45 degrees. Drag an end or the line to "
@@ -2245,6 +2247,7 @@ void MainWindow::build_tool_palette(ActionBuildContext& ctx) {
     const bool tool_changed = current_tool_ != selected;
     if (tool_changed) setProperty("patchy.guardNextTypePress", false);
     current_tool_ = selected;
+    find_matching_font_waits_ = false;  // the command sets it after switching here itself
     if (canvas_ != nullptr) {
       canvas_->set_tool(selected);
       // A tool picked, even the same one again, starts a new Shift+click line (GitHub #662).
@@ -2510,6 +2513,7 @@ void MainWindow::build_tool_palette(ActionBuildContext& ctx) {
   auto* find_matching_font_action = add_type_action(type_menu, QT_TR_NOOP("Find Matching Font..."),
                                                     "typeFindMatchingFontAction", "type.find_matching_font");
   connect(find_matching_font_action, &QAction::triggered, this, [this] { find_matching_font(); });
+  find_matching_font_action_ = find_matching_font_action;
 
   // The color well and Quick Mask live in a footer pinned to the bar's bottom,
   // outside the toolbar layout, so they never fold into the extension and stay

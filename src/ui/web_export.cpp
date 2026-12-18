@@ -249,11 +249,11 @@ void convert_export_profile(Document& document,bool srgb,WebExportGamut gamut) {
   return static_cast<int>(std::clamp<long long>(std::llround(source * percent / 100.0), 1, kMaxOutputPixels));
 }
 
-[[nodiscard]] QString data_size_text(std::size_t bytes) {
-  return QLocale().formattedDataSize(static_cast<qint64>(bytes), 1, QLocale::DataSizeSIFormat);
-}
-
 }  // namespace
+
+QString web_export_data_size_text(std::size_t bytes) {
+  return QLocale().formattedDataSize(static_cast<qint64>(bytes), 1, QLocale::DataSizeTraditionalFormat);
+}
 
 // The encoded file read back for display: Qt's readers for JPEG, WebP, PNG and GIF, Patchy's
 // own for AVIF and JPEG XL (Qt has no plug-in for them). The first frame of an animation.
@@ -765,6 +765,71 @@ WebExportJob web_export_job(const WebExportSettings& settings, WebExportFormat f
   return job;
 }
 
+WebExportJob web_export_size_job(const QString& extension, const ImageSaveOptions& options) {
+  WebExportJob job;
+  job.extension = extension;
+  for (const auto format : {WebExportFormat::Jpeg, WebExportFormat::Webp, WebExportFormat::Png, WebExportFormat::Gif,
+                            WebExportFormat::Avif, WebExportFormat::Jxl}) {
+    if (extension == web_export_extension(format)) {
+      job.format = format;
+    }
+  }
+  job.as_saved = extension != QStringLiteral("jpg") && extension != QStringLiteral("webp") &&
+                 extension != QStringLiteral("gif");
+  job.geometry.export_scale = options.export_scale;
+  job.geometry.export_trim_transparent = options.export_trim_transparent;
+  job.geometry.export_width = options.export_width;
+  job.geometry.export_height = options.export_height;
+  job.options = options;
+  // A save writes the document's own profile; only Export for Web converts to sRGB.
+  job.convert_to_srgb = false;
+  job.animate = (job.format == WebExportFormat::Webp && options.webp_animate) ||
+                (job.format == WebExportFormat::Gif && options.gif_animate) ||
+                (job.format == WebExportFormat::Jxl && options.jxl_animate) ||
+                (job.format == WebExportFormat::Png && options.apng_animate);
+  job.size_only = true;
+  // Every option one of these writers reads (equal signatures give equal bytes).
+  job.signature =
+      QStringLiteral("size|") + extension + QLatin1Char('|') +
+      geometry_signature(job.geometry, false) + QLatin1Char('|') + metadata_policy_key(options.metadata_policy) +
+      QStringLiteral("|f%1%2k%3%4")
+          .arg(options.export_fill_transparent ? 1 : 0)
+          .arg(options.export_background_color.name(QColor::HexArgb))
+          .arg(options.export_cmyk ? 1 : 0)
+          .arg(options.export_black_ink_only ? 1 : 0) +
+      QStringLiteral("|j%1p%2o%3t%4.%5")
+          .arg(options.jpeg_quality)
+          .arg(options.jpeg_progressive ? 1 : 0)
+          .arg(options.jpeg_optimize ? 1 : 0)
+          .arg(options.jpeg_exif_thumbnail ? 1 : 0)
+          .arg(options.jpeg_exif_thumbnail_without_metadata ? 1 : 0) +
+      QStringLiteral("|w%1l%2|c%3d%4a%5")
+          .arg(options.webp_quality)
+          .arg(options.webp_lossless ? 1 : 0)
+          .arg(options.palette_colors)
+          .arg(options.palette_dither ? 1 : 0)
+          .arg(options.palette_dither_amount) +
+      QStringLiteral("|2k%1l%2|av%3s%4l%5|xl%6e%7l%8|pp%9")
+          .arg(options.jp2_quality)
+          .arg(options.jp2_lossless ? 1 : 0)
+          .arg(options.avif_quality)
+          .arg(options.avif_speed)
+          .arg(options.avif_lossless ? 1 : 0)
+          .arg(options.jxl_quality)
+          .arg(options.jxl_effort)
+          .arg(options.jxl_lossless ? 1 : 0)
+          .arg(options.png_palette ? 1 : 0) +
+      QStringLiteral("|n%1d%2.%3l%4.%5.%6k%7")
+          .arg(job.animate ? 1 : 0)
+          .arg(options.animation_frame_delay_ms)
+          .arg(options.gif_frame_delay_cs)
+          .arg(options.webp_loop_count)
+          .arg(options.jxl_loop_count)
+          .arg(options.apng_loop_count)
+          .arg(options.animation_keep_earlier_frames ? 1 : 0);
+  return job;
+}
+
 std::optional<WebExportSettings> web_export_reduced_settings(const WebExportSettings& settings,
                                                              WebExportFormat format, int percent) {
   const auto scaled = [percent](int value, int minimum) {
@@ -1210,10 +1275,17 @@ void start_next_web_export_job(const std::shared_ptr<WebExportPreviewEngine::Sta
       WebExportResult encoded;
       PreparedSources sources;
       try {
-        sources = prepared_sources(*state, job);
-        encoded = WebExportPreviewEngine::encode(*sources.narrowed, job, sources.prepared);
-        encoded.original = encoded.original_frames.empty() ? sources.prepared_image : encoded.original_frames.front();
-        encoded.notices.insert(encoded.notices.begin(), sources.notices.begin(), sources.notices.end());
+        if (job.as_saved) {
+          // The save's own call on the source, at its own depth: nothing to narrow or prepare.
+          encoded.bytes = std::make_shared<const std::vector<std::uint8_t>>(
+              encode_flat_image_bytes(*state->source, job.extension, job.options, &encoded.notices));
+        } else {
+          sources = prepared_sources(*state, job);
+          encoded = WebExportPreviewEngine::encode(*sources.narrowed, job, sources.prepared);
+          encoded.original =
+              encoded.original_frames.empty() ? sources.prepared_image : encoded.original_frames.front();
+          encoded.notices.insert(encoded.notices.begin(), sources.notices.begin(), sources.notices.end());
+        }
       } catch (const std::exception& error) {
         encoded.error = QString::fromUtf8(error.what());
         encoded.original = sources.prepared_image;
@@ -1316,7 +1388,7 @@ std::shared_ptr<const Document> WebExportPreviewEngine::prepare(const Document& 
 WebExportResult WebExportPreviewEngine::encode(const Document& narrowed_source, const WebExportJob& job,
                                                const std::shared_ptr<const Document>& prepared) {
   WebExportResult result;
-  const auto extension = web_export_extension(job.format);
+  const auto extension = job.extension.isEmpty() ? web_export_extension(job.format) : job.extension;
   std::vector<std::uint8_t> bytes;
   const auto encode_with_proof = [&](const Document& source, const ImageSaveOptions& options) {
     if (!job.proof.enabled && !job.metadata_edit) return encode_flat_image_bytes(source, extension, options, &result.notices);
@@ -1348,6 +1420,11 @@ WebExportResult WebExportPreviewEngine::encode(const Document& narrowed_source, 
     options.export_fill_transparent = job.options.export_fill_transparent;
     options.export_background_color = job.options.export_background_color;
     bytes = encode_with_proof(source, options);
+  }
+  if (job.size_only) {
+    // The File size of the save options dialogs needs only the bytes.
+    result.bytes = std::make_shared<const std::vector<std::uint8_t>>(std::move(bytes));
+    return result;
   }
   if (job.animate) {
     const Document* frame_source=converted_animation ? &*converted_animation : &narrowed_source;
@@ -1748,43 +1825,14 @@ private:
   std::vector<QRgb> colors_;
 };
 
-// Colors, Dither (None or Diffusion with an amount) and the swatches of one palette format.
-struct PaletteRows {
-  QSpinBox* colors{nullptr};
-  QComboBox* dither{nullptr};
-  QSpinBox* amount{nullptr};
+// The shared Colors and Dither rows plus the swatches of one palette format.
+struct PaletteRows : PaletteColorRows {
   PaletteSwatches* swatches{nullptr};
 };
 
 PaletteRows add_palette_rows(QFormLayout* form, QWidget* parent, const QString& prefix, int colors, bool dither,
                              int amount) {
-  PaletteRows rows;
-  rows.colors = add_dialog_slider_spin_row(form, parent, QObject::tr("Colors:"), prefix + QStringLiteral("ColorsSlider"),
-                                           prefix + QStringLiteral("ColorsSpin"), 2, 256, colors);
-  rows.colors->parentWidget()->setToolTip(
-      QObject::tr("The most colors the palette may hold. An image with fewer colors keeps them exactly."));
-  auto* dither_row = new QWidget(parent);
-  auto* dither_layout = new QHBoxLayout(dither_row);
-  dither_layout->setContentsMargins(0, 0, 0, 0);
-  dither_layout->setSpacing(8);
-  rows.dither = new QComboBox(dither_row);
-  rows.dither->setObjectName(prefix + QStringLiteral("DitherCombo"));
-  rows.dither->addItem(QObject::tr("None"), QStringLiteral("none"));
-  rows.dither->addItem(QObject::tr("Diffusion"), QStringLiteral("diffusion"));
-  rows.dither->setCurrentIndex(dither ? 1 : 0);
-  rows.dither->setToolTip(QObject::tr("Diffusion mixes neighboring palette colors so gradients band less. "
-                                      "It usually makes the file larger."));
-  dither_layout->addWidget(rows.dither, 1);
-  auto* amount_label = new QLabel(QObject::tr("Amount:"), dither_row);
-  dither_layout->addWidget(amount_label);
-  auto* amount_spin = new UnitIntSpinBox(SpinUnit::Percent, dither_row);
-  amount_spin->setObjectName(prefix + QStringLiteral("DitherAmountSpin"));
-  amount_spin->setRange(0, 100);
-  amount_spin->setValue(amount);
-  configure_dialog_spinbox(amount_spin, 76);
-  rows.amount = amount_spin;
-  dither_layout->addWidget(amount_spin);
-  form->addRow(QObject::tr("Dither:"), dither_row);
+  PaletteRows rows{add_palette_color_rows(form, parent, prefix, colors, dither, amount)};
   rows.swatches = new PaletteSwatches(parent);
   rows.swatches->setObjectName(prefix + QStringLiteral("PaletteSwatches"));
   rows.swatches->setToolTip(QObject::tr("The colors the file uses"));
@@ -2041,13 +2089,12 @@ std::optional<WebExportDialogResult> request_web_export(QWidget* parent, std::sh
                                                   QStringLiteral("webExportAvifQualitySpin"), 0, 100,
                                                   settings.avif_quality, QString(), kQualitySpinWidth);
   add_quality_presets(avif_quality, "webExportAvifQualityPresets");
-  auto* avif_speed = new QSpinBox(avif_group);
-  avif_speed->setObjectName(QStringLiteral("webExportAvifSpeedSpin"));
-  avif_speed->setRange(0, 10);
-  avif_speed->setValue(settings.avif_speed);
+  // Speed on a slider like Quality's, as AVIF Options has it (GitHub issue 856).
+  auto* avif_speed = add_dialog_slider_spin_row(avif_form, avif_group, QObject::tr("Speed:"),
+                                                QStringLiteral("webExportAvifSpeedSlider"),
+                                                QStringLiteral("webExportAvifSpeedSpin"), 0, 10, settings.avif_speed,
+                                                QString(), kQualitySpinWidth);
   avif_speed->setToolTip(QObject::tr("Lower speed makes smaller files and takes longer to save."));
-  configure_dialog_spinbox(avif_speed, 76);
-  avif_form->addRow(QObject::tr("Speed:"), avif_speed);
   auto* avif_lossless = new QCheckBox(QObject::tr("Lossless (larger file)"), avif_group);
   avif_lossless->setObjectName(QStringLiteral("webExportAvifLosslessCheck"));
   avif_form->addRow(QString(), avif_lossless);
@@ -2057,18 +2104,28 @@ std::optional<WebExportDialogResult> request_web_export(QWidget* parent, std::sh
 
   auto* jxl_group = make_group(&dialog, QObject::tr("JPEG XL settings"), "webExportJxlGroup");
   auto* jxl_form = make_form(jxl_group);
+  // Compression, Quality and Effort, as JPEG XL Options has them (GitHub issue 854): Lossy or
+  // Lossless as one row, the patch and dot note behind the info mark by its label, and Effort
+  // on a slider like Quality's.
+  auto* jxl_compression = make_lossless_compression_combo(jxl_group, QStringLiteral("webExportJxlCompressionCombo"),
+                                                          settings.jxl_lossless);
+  jxl_form->addRow(make_info_marked_form_label(jxl_group, QObject::tr("Compression:"),
+                                               QStringLiteral("webExportJxlCompressionLabel"),
+                                               QStringLiteral("webExportJxlNoteInfoButton"),
+                                               QObject::tr("Patchy does not use JPEG XL's patch and dot coding tools, "
+                                                           "so images with repeated text or small dots can be "
+                                                           "somewhat larger than with other encoders.")),
+                   jxl_compression);
   auto* jxl_quality = add_dialog_slider_spin_row(jxl_form, jxl_group, QObject::tr("Quality:"),
                                                  QStringLiteral("webExportJxlQualitySlider"),
                                                  QStringLiteral("webExportJxlQualitySpin"), 1, 100,
                                                  settings.jxl_quality, QString(), kQualitySpinWidth);
   add_quality_presets(jxl_quality, "webExportJxlQualityPresets");
-  auto* jxl_effort = new QSpinBox(jxl_group);
-  jxl_effort->setObjectName(QStringLiteral("webExportJxlEffortSpin"));
-  jxl_effort->setRange(1, 9);
-  jxl_effort->setValue(settings.jxl_effort);
+  auto* jxl_effort = add_dialog_slider_spin_row(jxl_form, jxl_group, QObject::tr("Effort:"),
+                                                QStringLiteral("webExportJxlEffortSlider"),
+                                                QStringLiteral("webExportJxlEffortSpin"), 1, 9, settings.jxl_effort,
+                                                QString(), kQualitySpinWidth);
   jxl_effort->setToolTip(QObject::tr("Higher effort makes smaller files and takes longer to save."));
-  configure_dialog_spinbox(jxl_effort, 76);
-  jxl_form->addRow(QObject::tr("Effort:"), jxl_effort);
   auto* jxl_lossless = new QCheckBox(QObject::tr("Lossless (larger file)"), jxl_group);
   jxl_lossless->setObjectName(QStringLiteral("webExportJxlLosslessCheck"));
   jxl_form->addRow(QString(), jxl_lossless);
@@ -2079,12 +2136,7 @@ std::optional<WebExportDialogResult> request_web_export(QWidget* parent, std::sh
   // PNG settings.
   auto* png_group = make_group(&dialog, QObject::tr("PNG settings"), "webExportPngGroup");
   auto* png_form = make_form(png_group);
-  auto* png_colors_combo = new QComboBox(png_group);
-  png_colors_combo->setObjectName(QStringLiteral("webExportPngColorsCombo"));
-  png_colors_combo->addItem(QObject::tr("Full color"), QStringLiteral("full"));
-  png_colors_combo->addItem(QObject::tr("Palette"), QStringLiteral("palette"));
-  png_colors_combo->setToolTip(
-      QObject::tr("Palette writes up to 256 colors, much smaller for flat graphics, logos and screenshots."));
+  auto* png_colors_combo = make_png_type_combo(png_group, QStringLiteral("webExportPngColorsCombo"), false);
   png_colors_combo->setMaximumWidth(ui_text_length(300));
   png_colors_combo->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
   png_colors_combo->setMinimumContentsLength(10);
@@ -2617,7 +2669,7 @@ std::optional<WebExportDialogResult> request_web_export(QWidget* parent, std::sh
     read.avif_lossless = avif_lossless->isChecked();
     read.jxl_quality = jxl_quality->value();
     read.jxl_effort = jxl_effort->value();
-    read.jxl_lossless = jxl_lossless->isChecked();
+    read.jxl_lossless = jxl_compression->currentData().toBool();
     read.jxl_animate = offer_animation && jxl_animate->isChecked();
     read.png_palette = png_colors_combo->currentData().toString() == QStringLiteral("palette");
     read.png_animate = offer_animation && png_animate->isChecked();
@@ -2687,7 +2739,7 @@ std::optional<WebExportDialogResult> request_web_export(QWidget* parent, std::sh
       const bool waiting = !cached.has_value() && !errors.contains(job.signature) && !unvisited_slow;
       QString text;
       if (cached.has_value() && cached->bytes != nullptr) {
-        text = data_size_text(cached->bytes->size());
+        text = web_export_data_size_text(cached->bytes->size());
         last_sizes[format] = text;
       } else if (errors.contains(job.signature)) {
         text = QObject::tr("failed");
@@ -2717,7 +2769,7 @@ std::optional<WebExportDialogResult> request_web_export(QWidget* parent, std::sh
     avif_group->setVisible(format == WebExportFormat::Avif);
     jxl_group->setVisible(format == WebExportFormat::Jxl);
     avif_quality->parentWidget()->setEnabled(!avif_lossless->isChecked());
-    jxl_quality->parentWidget()->setEnabled(!jxl_lossless->isChecked());
+    jxl_quality->parentWidget()->setEnabled(!jxl_compression->currentData().toBool());
     // One Animation group: the selected format's checkbox and timing rows.
     bool animation_format = false;
     for (const auto& row : animation_rows) {
@@ -2745,9 +2797,6 @@ std::optional<WebExportDialogResult> request_web_export(QWidget* parent, std::sh
     cut_note->setVisible(format == WebExportFormat::Gif ||
                          (format == WebExportFormat::Png && png_palette && !png_animated));
     cut_note->setEnabled(!transparency.fill->isChecked());
-    for (const auto* rows : {&png_rows, &gif_rows}) {
-      rows->amount->setEnabled(rows->dither->currentData().toString() == QStringLiteral("diffusion"));
-    }
     thumbnail_check->setVisible(format == WebExportFormat::Jpeg);
     webp_quality->parentWidget()->setEnabled(!webp_lossless->isChecked());
   };
@@ -2947,7 +2996,7 @@ std::optional<WebExportDialogResult> request_web_export(QWidget* parent, std::sh
           pane->setProperty("webExportFrameIndex", QVariant());
           pane->set_images(cached->original, cached->decoded);
         }
-        pane->set_labels({}, QObject::tr("%1: %2").arg(label, data_size_text(cached->bytes->size())));
+        pane->set_labels({}, QObject::tr("%1: %2").arg(label, web_export_data_size_text(cached->bytes->size())));
       } else {
         pane->set_labels({}, QObject::tr("%1: encoding...").arg(label));
       }
@@ -3005,7 +3054,7 @@ std::optional<WebExportDialogResult> request_web_export(QWidget* parent, std::sh
         main_pane->set_images(cached->original, cached->decoded);
         original_pane->set_images(cached->original, {});
       }
-      const auto size_text = data_size_text(cached->bytes->size());
+      const auto size_text = web_export_data_size_text(cached->bytes->size());
       // In 2 x 2 the result's tag names its quality, like the tiles below it.
       const auto quality_label = web_export_quality_label(current, format);
       const auto result_label = compare_mode() == WebExportCompare::Quad && !quality_label.isEmpty()
@@ -3026,7 +3075,7 @@ std::optional<WebExportDialogResult> request_web_export(QWidget* parent, std::sh
                       .arg(height)
                       .arg(format_label, size_text)
                       .arg(percent)
-                      .arg(data_size_text(raw));
+                      .arg(web_export_data_size_text(raw));
       if (cached->frames.size() > 1) {
         long long total_ms = 0;
         for (int index = 0; index < static_cast<int>(cached->frame_delays_ms.size()); ++index) {
@@ -3175,7 +3224,7 @@ std::optional<WebExportDialogResult> request_web_export(QWidget* parent, std::sh
     avif_lossless->setChecked(values.avif_lossless);
     jxl_quality->setValue(values.jxl_quality);
     jxl_effort->setValue(values.jxl_effort);
-    jxl_lossless->setChecked(values.jxl_lossless);
+    jxl_compression->setCurrentIndex(values.jxl_lossless ? 1 : 0);
     jxl_animate->setChecked(values.jxl_animate);
     png_colors_combo->setCurrentIndex(values.png_palette ? 1 : 0);
     png_animate->setChecked(values.png_animate);
@@ -3433,7 +3482,7 @@ std::optional<WebExportDialogResult> request_web_export(QWidget* parent, std::sh
                      jxl_quality, jxl_effort}) {
     QObject::connect(spin, &QSpinBox::valueChanged, &dialog, [&](int) { on_changed(); });
   }
-  for (auto* combo : {png_colors_combo, png_rows.dither, gif_rows.dither}) {
+  for (auto* combo : {png_colors_combo, png_rows.dither, gif_rows.dither, jxl_compression}) {
     QObject::connect(combo, &QComboBox::currentIndexChanged, &dialog, [&](int) { on_changed(); });
   }
   // The default frame delay is one value: a change in one format's row shows in the others.
@@ -3477,7 +3526,7 @@ std::optional<WebExportDialogResult> request_web_export(QWidget* parent, std::sh
   }
   transparency_changed = [&] { on_changed(); };
   for (auto* check : {jpeg_progressive, jpeg_optimize, webp_lossless, webp_animate, gif_animate, avif_lossless,
-                      jxl_lossless, jxl_animate, png_animate, thumbnail_check,
+                      jxl_animate, png_animate, thumbnail_check,
                       trim_check}) {
     QObject::connect(check, &QCheckBox::toggled, &dialog, [&](bool) { on_changed(); });
   }
@@ -3605,8 +3654,7 @@ std::optional<WebExportDialogResult> request_web_export(QWidget* parent, std::sh
   }
   dialog.resize(size);
   // Widths that need the polished style sheet, measured once the dialog shows (its children
-  // are polished by then): Speed and Effort one width, and the settings column as wide as its
-  // widest section needs (fields with their - and + buttons), from 328 (GitHub issue 571's
+  // are polished by then): the settings column as wide as its widest section needs (fields with their - and + buttons), from 328 (GitHub issue 571's
   // narrower column) up to the first design's 410. A first open then shrinks to the new minimum.
   const bool first_open = !app_settings().contains(QLatin1String(kDialogSizeKey));
   const auto measure_footer = [=] { equalize_button_widths({reset_button, save_button, cancel_button}); };
@@ -3618,9 +3666,6 @@ std::optional<WebExportDialogResult> request_web_export(QWidget* parent, std::sh
     for (auto* layout : controls_widget->findChildren<QLayout*>()) {
       layout->invalidate();
     }
-    const auto step_width = std::max(avif_speed->sizeHint().width(), jxl_effort->sizeHint().width());
-    avif_speed->setMinimumWidth(step_width);
-    jxl_effort->setMinimumWidth(step_width);
     int needed = preset_row->sizeHint().width();
     for (auto* group : controls_widget->findChildren<QGroupBox*>(Qt::FindDirectChildrenOnly)) {
       needed = std::max(needed, group->sizeHint().width());

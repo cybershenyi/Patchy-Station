@@ -6778,26 +6778,6 @@ Download only artwork you have permission to use. Continuing downloads, validate
         <translation>누락된 글꼴</translation>
     </message>
     <message>
-        <source>Patchy can&apos;t locate these fonts: %1. These fonts have no glyphs for their text: %2. Editing this PSD raster preview will substitute other fonts. Continue?</source>
-        <translation>Patchy는 %1 글꼴을 찾을 수 없습니다. 다음 글꼴에는 텍스트에 대한 문자 모양이 없습니다: %2. 이 PSD 래스터 미리 보기를 편집하면 다른 글꼴로 대체됩니다. 계속하시겠습니까?</translation>
-    </message>
-    <message>
-        <source>The font &quot;%1&quot; has no glyphs for this text. Editing this PSD raster preview will substitute another font. Continue?</source>
-        <translation>&quot;%1&quot; 글꼴에는 이 텍스트에 대한 문자 모양이 없습니다. 이 PSD 래스터 미리 보기를 편집하면 다른 글꼴로 대체됩니다. 계속하시겠습니까?</translation>
-    </message>
-    <message>
-        <source>These fonts have no glyphs for their text: %1. Editing this PSD raster preview will substitute other fonts. Continue?</source>
-        <translation>다음 글꼴에는 텍스트에 대한 문자 모양이 없습니다: %1. 이 PSD 래스터 미리 보기를 편집하면 다른 글꼴로 대체됩니다. 계속하시겠습니까?</translation>
-    </message>
-    <message>
-        <source>Patchy can&apos;t locate the font &quot;%1&quot;. Editing this PSD raster preview will substitute another font. Continue?</source>
-        <translation>Patchy가 &quot;%1&quot; 글꼴을 찾을 수 없습니다. 이 PSD 래스터 미리 보기를 편집하면 다른 글꼴로 대체됩니다. 계속하시겠습니까?</translation>
-    </message>
-    <message>
-        <source>Patchy can&apos;t locate these fonts: %1. Editing this PSD raster preview will substitute other fonts. Continue?</source>
-        <translation>Patchy는 %1 글꼴을 찾을 수 없습니다. 이 PSD 래스터 미리 보기를 편집하면 다른 글꼴로 대체됩니다. 계속하시겠습니까?</translation>
-    </message>
-    <message>
         <source>Continue</source>
         <translation>계속</translation>
     </message>
@@ -7721,12 +7701,6 @@ Download only artwork you have permission to use. Continuing downloads, validate
     <message>
         <source>Keep layers as editable objects</source>
         <translation>레이어를 편집 가능한 개체로 유지</translation>
-    </message>
-    <message numerus="yes">
-        <source>%n page(s) will be written.</source>
-        <translation>
-            <numerusform>%n페이지가 기록됩니다.</numerusform>
-        </translation>
     </message>
     <message>
         <source>Clipboard</source>
@@ -16583,6 +16557,7 @@ Download only artwork you have permission to use. Continuing downloads, validate
     </message>
     <message>
         <source>Download</source>
+        <extracomment>Tag beside a font in Find Matching Font&apos;s results: it is not on this computer and can be downloaded.</extracomment>
         <translation>다운로드</translation>
     </message>
     <message>
@@ -17664,10 +17639,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>PDF는 AES-256으로 암호화됩니다. Patchy는 암호를 어디에도 저장하지 않으며, 암호가 없으면 아무도 파일을 열 수 없으니 안전한 곳에 보관하세요.</translation>
     </message>
     <message>
-        <source>Available for one page of the whole canvas.</source>
-        <translation>전체 캔버스의 한 페이지에서 사용할 수 있습니다.</translation>
-    </message>
-    <message>
         <source>Enter the password to open the PDF with.</source>
         <translation>PDF를 열 때 사용할 암호를 입력하세요.</translation>
     </message>
@@ -17767,10 +17738,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>텍스트 읽기</translation>
     </message>
     <message>
-        <source>Fill in the text with text recognition</source>
-        <translation>텍스트 인식으로 텍스트 채우기</translation>
-    </message>
-    <message>
         <source>Text:</source>
         <translation>텍스트:</translation>
     </message>
@@ -17859,6 +17826,450 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Bottom row, small thumbnails</source>
         <translation>하단 한 줄, 작은 썸네일</translation>
+        </message>
+    <message>
+        <source>Frame delay presets</source>
+        <translation>프레임 지연 사전 설정</translation>
+    </message>
+    <message>
+        <source>Lossy (smaller file)</source>
+        <translation>손실(더 작은 파일)</translation>
+    </message>
+    <message>
+        <source>File size: %1</source>
+        <translation>파일 크기: %1</translation>
+    </message>
+    <message>
+        <source>Estimated size of the saved file at these settings.</source>
+        <translation>이 설정으로 저장한 파일의 예상 크기입니다.</translation>
+    </message>
+    <message>
+        <source>Options</source>
+        <translation>옵션</translation>
+    </message>
+    <message numerus="yes">
+        <source>The selected documents use %n missing font(s).</source>
+        <translation>
+            <numerusform>선택한 문서에서 누락된 글꼴 %n개를 사용합니다.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Used in this document</source>
+        <extracomment>Download Fonts window, under a font&apos;s name: it is the missing font itself.</extracomment>
+        <translation>이 문서에서 사용됨</translation>
+    </message>
+    <message>
+        <source>Stands in for %1 (same character widths)</source>
+        <translation>%1 대신 사용 (문자 너비 동일)</translation>
+    </message>
+    <message>
+        <source>Stands in for %1 (similar design)</source>
+        <translation>%1 대신 사용 (비슷한 디자인)</translation>
+    </message>
+    <message>
+        <source>Download Fonts...</source>
+        <translation>글꼴 다운로드...</translation>
+    </message>
+    <message>
+        <source>No connection. Check your internet connection.</source>
+        <extracomment>Download Fonts window, beside a font that could not be downloaded.</extracomment>
+        <translation>연결되지 않았습니다. 인터넷 연결을 확인하세요.</translation>
+    </message>
+    <message>
+        <source>The font is not at its address right now.</source>
+        <extracomment>Download Fonts window, beside a font that could not be downloaded: the server does not have the file.</extracomment>
+        <translation>지금은 해당 주소에서 글꼴을 찾을 수 없습니다.</translation>
+    </message>
+    <message>
+        <source>The download was damaged and was not kept.</source>
+        <extracomment>Download Fonts window, beside a font that could not be downloaded: the bytes that arrived are wrong.</extracomment>
+        <translation>다운로드한 파일이 손상되어 보관하지 않았습니다.</translation>
+    </message>
+    <message>
+        <source>The font could not be saved. Check the free disk space.</source>
+        <extracomment>Download Fonts window, beside a font that could not be downloaded.</extracomment>
+        <translation>글꼴을 저장하지 못했습니다. 디스크의 여유 공간을 확인하세요.</translation>
+    </message>
+    <message>
+        <source>This computer could not load the font.</source>
+        <extracomment>Download Fonts window, beside a font that was downloaded but could not be used.</extracomment>
+        <translation>이 컴퓨터에서 글꼴을 불러오지 못했습니다.</translation>
+    </message>
+    <message>
+        <source>Download Fonts</source>
+        <extracomment>Button of the Download Fonts window: downloads the fonts that failed once more.</extracomment>
+        <translation>글꼴 다운로드</translation>
+    </message>
+    <message>
+        <source>These free fonts come from Google Fonts. They are added to Patchy only, not to your other programs.</source>
+        <translation>이 무료 글꼴은 Google Fonts에서 제공합니다. Patchy에만 추가되며 다른 프로그램에는 추가되지 않습니다.</translation>
+    </message>
+    <message>
+        <source>%1. Click to read it.</source>
+        <extracomment>Tooltip of a font&apos;s license tag. %1 is the license&apos;s name, for example SIL Open Font License 1.1.</extracomment>
+        <translation>%1. 클릭하면 읽을 수 있습니다.</translation>
+    </message>
+    <message>
+        <source>Install for All Apps...</source>
+        <extracomment>Button beside a font that was added to Patchy only: opens the system&apos;s own font installer, so other programs can use the font too.</extracomment>
+        <translation>모든 앱에 설치...</translation>
+    </message>
+    <message>
+        <source>Opens the font in your system&apos;s font installer.</source>
+        <translation>시스템의 글꼴 설치 프로그램에서 글꼴을 엽니다.</translation>
+    </message>
+    <message>
+        <source>Waiting</source>
+        <extracomment>Download Fonts window, beside a font whose download has not started yet.</extracomment>
+        <translation>대기 중</translation>
+    </message>
+    <message>
+        <source>Downloading: %1%</source>
+        <extracomment>Download Fonts window, beside a font being downloaded. %1 is a number from 0 to 100.</extracomment>
+        <translation>다운로드 중: %1%</translation>
+    </message>
+    <message>
+        <source>Added to Patchy</source>
+        <extracomment>Download Fonts window, beside a font that was downloaded and can be used now.</extracomment>
+        <translation>Patchy에 추가됨</translation>
+    </message>
+    <message>
+        <source>Cancelled</source>
+        <extracomment>Download Fonts window, beside a font whose download the user stopped.</extracomment>
+        <translation>취소됨</translation>
+    </message>
+    <message>
+        <source>Download size: %1, from %2</source>
+        <extracomment>Download Fonts window, before the download. %1 is a size such as 2.6 MB, %2 a web host.</extracomment>
+        <translation>다운로드 크기: %1, 출처: %2</translation>
+    </message>
+    <message>
+        <source>Try Again</source>
+        <translation>다시 시도</translation>
+    </message>
+    <message>
+        <source>%1 and %2 more</source>
+        <comment>font names</comment>
+        <extracomment>%1 is a list of font names, %2 how many more there are.</extracomment>
+        <translation>%1 외 %2개</translation>
+    </message>
+    <message>
+        <source>Free to download from Google Fonts: %1</source>
+        <extracomment>Missing Fonts dialog, beside the Download Fonts button. %1 lists font names: the missing fonts themselves, or free fonts that can stand in for them.</extracomment>
+        <translation>Google Fonts에서 무료로 다운로드 가능: %1</translation>
+    </message>
+    <message>
+        <source>Fonts added to Patchy: %1.</source>
+        <extracomment>Download Fonts window, after the download. %1 is a number.</extracomment>
+        <translation>Patchy에 추가된 글꼴: %1.</translation>
+    </message>
+    <message>
+        <source>Not downloaded: %1.</source>
+        <extracomment>Download Fonts window, after the download. %1 is how many fonts could not be downloaded.</extracomment>
+        <translation>다운로드하지 못함: %1.</translation>
+    </message>
+    <message>
+        <source>Downloading the Google Fonts list... %1 of %2 MB</source>
+        <translation>Google Fonts 목록 다운로드 중... %1/%2MB</translation>
+    </message>
+    <message>
+        <source>Google Fonts List</source>
+        <translation>Google Fonts 목록</translation>
+    </message>
+    <message>
+        <source>Also search Google Fonts</source>
+        <translation>Google Fonts도 검색</translation>
+    </message>
+    <message>
+        <source>Delete List</source>
+        <extracomment>Buttons of Find Matching Font: the list is the one-time download that lets it search fonts that are not installed.</extracomment>
+        <translation>목록 삭제</translation>
+    </message>
+    <message>
+        <source>Searches a list on this computer. Your picture and text are not sent anywhere.</source>
+        <translation>이 컴퓨터에 있는 목록을 검색합니다. 이미지와 텍스트는 어디에도 전송되지 않습니다.</translation>
+    </message>
+    <message>
+        <source>Licenses</source>
+        <extracomment>A link that opens the licenses of the Google Fonts list.</extracomment>
+        <translation>라이선스</translation>
+    </message>
+    <message>
+        <source>Finds fonts you do not have. The list is downloaded once, from %1. Your picture and text are not sent anywhere.</source>
+        <translation>가지고 있지 않은 글꼴을 찾습니다. 목록은 %1에서 한 번만 다운로드합니다. 이미지와 텍스트는 어디에도 전송되지 않습니다.</translation>
+    </message>
+    <message>
+        <source>The Google Fonts list is damaged. Delete it and download it again.</source>
+        <translation>Google Fonts 목록이 손상되었습니다. 삭제한 후 다시 다운로드하세요.</translation>
+    </message>
+    <message>
+        <source>The Google Fonts list could not be deleted.</source>
+        <translation>Google Fonts 목록을 삭제할 수 없습니다.</translation>
+    </message>
+    <message>
+        <source>Press Find Fonts to search Google Fonts too.</source>
+        <translation>글꼴 찾기를 누르면 Google Fonts도 검색합니다.</translation>
+    </message>
+    <message>
+        <source>The list is not at its address right now.</source>
+        <extracomment>Find Matching Font: the list of Google Fonts could not be downloaded, the server does not have the file.</extracomment>
+        <translation>지금은 해당 주소에서 목록을 찾을 수 없습니다.</translation>
+    </message>
+    <message>
+        <source>The list could not be saved. Check the free disk space.</source>
+        <extracomment>Find Matching Font: the list of Google Fonts could not be downloaded.</extracomment>
+        <translation>목록을 저장할 수 없습니다. 디스크 여유 공간을 확인하세요.</translation>
+    </message>
+    <message>
+        <source>Stopped. Google Fonts were not searched.</source>
+        <translation>중지했습니다. Google Fonts는 검색하지 않았습니다.</translation>
+    </message>
+    <message>
+        <source>Only installed fonts were compared: the Google Fonts list has no pictures of some of these characters.</source>
+        <translation>설치된 글꼴만 비교했습니다. Google Fonts 목록에 이 문자 중 일부의 이미지가 없습니다.</translation>
+    </message>
+    <message>
+        <source>This computer could not open %1.</source>
+        <extracomment>The system has no program for a license text, a font or a folder. %1 is its path or web address.</extracomment>
+        <translation>이 컴퓨터에서 %1을(를) 열 수 없습니다.</translation>
+    </message>
+    <message>
+        <source>Opens the folder with this font&apos;s files. Select the font files (.ttf or .otf), then install them with your system&apos;s own command.</source>
+        <translation>이 글꼴의 파일이 있는 폴더를 엽니다. 글꼴 파일(.ttf 또는 .otf)을 선택한 다음 시스템의 명령으로 설치하세요.</translation>
+    </message>
+    <message>
+        <source>Fonts added to Patchy: %1 of %2.</source>
+        <extracomment>Download Fonts window, during the download. %1 is how many fonts were added so far, %2 how many are downloaded in all.</extracomment>
+        <translation>Patchy에 추가한 글꼴: %1/%2</translation>
+    </message>
+    <message>
+        <source>Installed</source>
+        <translation>설치됨</translation>
+    </message>
+    <message>
+        <source>Also Search Google Fonts (%1 MB Download)</source>
+        <translation>Google Fonts도 검색(%1MB 다운로드)</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n installed fonts compared. Google Fonts were not searched.</source>
+        <translation>
+            <numerusform>설치된 글꼴 %n개를 비교했습니다. Google Fonts는 검색하지 않았습니다.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>From Google Fonts, not on this computer. Using it downloads it first.</source>
+        <translation>Google Fonts 글꼴이며 이 컴퓨터에 없습니다. 사용하면 먼저 다운로드합니다.</translation>
+    </message>
+    <message>
+        <source>Download and Use Font...</source>
+        <translation>다운로드 후 글꼴 사용...</translation>
+    </message>
+    <message>
+        <source>The font &quot;%1&quot; is not on this computer.</source>
+        <translation>글꼴 &quot;%1&quot;이(가) 이 컴퓨터에 없습니다.</translation>
+    </message>
+    <message>
+        <source>These fonts are not on this computer: %1.</source>
+        <translation>이 컴퓨터에 없는 글꼴: %1.</translation>
+    </message>
+    <message>
+        <source>The font &quot;%1&quot; has no glyphs for this text.</source>
+        <translation>글꼴 &quot;%1&quot;에 이 텍스트의 글리프가 없습니다.</translation>
+    </message>
+    <message>
+        <source>These fonts have no glyphs for their text: %1.</source>
+        <translation>해당 텍스트의 글리프가 없는 글꼴: %1.</translation>
+    </message>
+    <message>
+        <source>Choose the font to edit this text with.</source>
+        <extracomment>Question before editing text whose font is missing; a font list follows below.</extracomment>
+        <translation>이 텍스트를 편집할 때 사용할 글꼴을 선택하세요.</translation>
+    </message>
+    <message>
+        <source>No close match: these are only the nearest fonts. Check the text and the selection.</source>
+        <translation>가깝게 일치하는 글꼴이 없습니다. 가장 비슷한 글꼴일 뿐입니다. 텍스트와 선택 영역을 확인하세요.</translation>
+    </message>
+    <message>
+        <source>PNG Options</source>
+        <translation>PNG 옵션</translation>
+    </message>
+    <message>
+        <source>Uses the document&apos;s own palette. Colors: %1.</source>
+        <translation>문서 자체의 팔레트를 사용합니다. 색상 수: %1.</translation>
+    </message>
+    <message>
+        <source>The artboard &quot;%1&quot; is hidden, so this layer does not show.</source>
+        <translation>&quot;%1&quot; 대지가 숨겨져 있어 이 레이어는 표시되지 않습니다.</translation>
+    </message>
+    <message>
+        <source>The folder &quot;%1&quot; is hidden, so this layer does not show.</source>
+        <translation>&quot;%1&quot; 폴더가 숨겨져 있어 이 레이어는 표시되지 않습니다.</translation>
+    </message>
+    <message>
+        <source>Read Text Settings...</source>
+        <translation>텍스트 읽기 설정...</translation>
+    </message>
+    <message>
+        <source>Choose the text recognition engine and language Read Text uses, or download PP-OCR</source>
+        <translation>[텍스트 읽기]에서 사용할 텍스트 인식 엔진과 언어를 선택하거나 PP-OCR을 다운로드합니다</translation>
+    </message>
+    <message>
+        <source>The selection holds more than one line of text. One line gives the closest match: check the text, or select a single line.</source>
+        <translation>선택 영역에 텍스트가 두 줄 이상 있습니다. 한 줄일 때 가장 가까운 결과가 나옵니다. 텍스트를 확인하거나 한 줄만 선택하세요.</translation>
+    </message>
+    <message>
+        <source>Pick One Line...</source>
+        <translation>한 줄 고르기...</translation>
+    </message>
+    <message>
+        <source>For a selection that holds several lines of text: drag a box around the one line to compare</source>
+        <translation>여러 줄의 텍스트가 있는 선택 영역의 경우: 비교할 한 줄 둘레에 상자를 드래그합니다</translation>
+    </message>
+    <message>
+        <source>Whole Selection</source>
+        <translation>전체 선택 영역</translation>
+    </message>
+    <message>
+        <source>Compare everything that is selected again</source>
+        <translation>선택한 전체를 다시 비교합니다</translation>
+    </message>
+    <message>
+        <source>The selection holds several lines of text, and a match needs one. Press Pick One Line and drag a box around a line, or select a single line.</source>
+        <translation>선택 영역에 여러 줄의 텍스트가 있으며, 일치 검색에는 한 줄이 필요합니다. [한 줄 고르기]를 누르고 한 줄 둘레에 상자를 드래그하거나 한 줄만 선택하세요.</translation>
+    </message>
+    <message>
+        <source>Type the text of the line you marked, or press Read Text.</source>
+        <translation>표시한 줄의 텍스트를 입력하거나 [텍스트 읽기]를 누르세요.</translation>
+    </message>
+    <message>
+        <source>Type the text of the line you marked.</source>
+        <translation>표시한 줄의 텍스트를 입력하세요.</translation>
+    </message>
+    <message>
+        <source>Pick One Line</source>
+        <translation>한 줄 고르기</translation>
+    </message>
+    <message>
+        <source>Drag a box around one line of text. Only that line is compared with the fonts.</source>
+        <translation>텍스트 한 줄 둘레에 상자를 드래그하세요. 그 줄만 글꼴과 비교됩니다.</translation>
+    </message>
+    <message>
+        <source>Use This Line</source>
+        <translation>이 줄 사용</translation>
+    </message>
+    <message>
+        <source>These free fonts come from Google Fonts. They are added to Patchy and installed for your other programs too.</source>
+        <extracomment>Download Fonts window, first line, while &quot;Also install for all apps&quot; is ticked.</extracomment>
+        <translation>이 무료 글꼴은 Google Fonts에서 제공합니다. Patchy에 추가되고 다른 프로그램에서도 쓸 수 있게 설치됩니다.</translation>
+    </message>
+    <message>
+        <source>Added to Patchy and installed for all apps</source>
+        <extracomment>Download Fonts window, beside a font that was downloaded and also installed for the user&apos;s other programs.</extracomment>
+        <translation>Patchy에 추가되고 모든 앱에 설치됨</translation>
+    </message>
+    <message>
+        <source>Added to Patchy. It was already installed for all apps.</source>
+        <extracomment>Download Fonts window, beside a downloaded font that the user&apos;s other programs had already.</extracomment>
+        <translation>Patchy에 추가됨. 모든 앱에는 이미 설치되어 있었습니다.</translation>
+    </message>
+    <message>
+        <source>Added to Patchy only. A different font file with the same name is already installed.</source>
+        <extracomment>Download Fonts window, beside a downloaded font that was not installed for other programs: the user&apos;s fonts folder holds another font under the same file name, which is left alone.</extracomment>
+        <translation>Patchy에만 추가됨. 같은 이름의 다른 글꼴 파일이 이미 설치되어 있습니다.</translation>
+    </message>
+    <message>
+        <source>Added to Patchy only. Your system did not accept the font.</source>
+        <extracomment>Download Fonts window, beside a downloaded font that was not installed for other programs.</extracomment>
+        <translation>Patchy에만 추가됨. 시스템에서 이 글꼴을 받아들이지 않았습니다.</translation>
+    </message>
+    <message>
+        <source>Added to Patchy only. The font could not be copied to your fonts folder.</source>
+        <extracomment>Download Fonts window, beside a downloaded font that was not installed for other programs.</extracomment>
+        <translation>Patchy에만 추가됨. 글꼴을 글꼴 폴더에 복사하지 못했습니다.</translation>
+    </message>
+    <message>
+        <source>Also install for all apps</source>
+        <extracomment>Tick box of the Download Fonts window, above its Download Fonts button.</extracomment>
+        <translation>모든 앱에도 설치</translation>
+    </message>
+    <message>
+        <source>Also copies each downloaded font into your own fonts folder, so your other programs can use it. No administrator rights are needed.</source>
+        <translation>다운로드한 각 글꼴을 내 글꼴 폴더에도 복사하여 다른 프로그램에서 쓸 수 있게 합니다. 관리자 권한은 필요하지 않습니다.</translation>
+    </message>
+    <message>
+        <source>Installed for all apps: %1.</source>
+        <extracomment>Download Fonts window, after the download. %1 is how many of the added fonts the user&apos;s other programs can use too.</extracomment>
+        <translation>모든 앱에 설치됨: %1.</translation>
+    </message>
+    <message>
+        <source>Not installed for all apps: %1.</source>
+        <extracomment>Download Fonts window, after the download. %1 is how many of the added fonts could not be installed for the user&apos;s other programs.</extracomment>
+        <translation>모든 앱에 설치하지 못함: %1.</translation>
+    </message>
+    <message>
+        <source>Create Text Layer</source>
+        <translation>텍스트 레이어 만들기</translation>
+    </message>
+    <message>
+        <source>Starts a text layer over the selected line in the picked font, size and color</source>
+        <translation>선택한 줄 위에 고른 글꼴, 크기, 색상으로 텍스트 레이어를 시작합니다</translation>
+    </message>
+    <message>
+        <source>Download and Create Text Layer...</source>
+        <translation>다운로드 후 텍스트 레이어 만들기...</translation>
+    </message>
+    <message>
+        <source>Create Text Layer starts an empty text layer over the selected line in the picked font, size and color, ready for you to type.</source>
+        <translation>텍스트 레이어 만들기는 선택한 줄 위에 고른 글꼴, 크기, 색상으로 빈 텍스트 레이어를 시작하며, 바로 입력할 수 있습니다.</translation>
+    </message>
+    <message>
+        <source>Create Text Layer makes a text layer with the text you typed over the selected line, in the picked font, size and color.</source>
+        <translation>텍스트 레이어 만들기는 선택한 줄 위에 직접 입력한 텍스트로 텍스트 레이어를 고른 글꼴, 크기, 색상으로 만듭니다.</translation>
+    </message>
+    <message>
+        <source>Fill in the text with text recognition to help find the font. The text it reads is never put into a layer.</source>
+        <translation>텍스트 인식으로 텍스트를 채워 글꼴 찾기를 돕습니다. 읽은 텍스트는 레이어에 들어가지 않습니다.</translation>
+    </message>
+    <message>
+        <source>No text layer was made: the font %1 is not available.</source>
+        <translation>텍스트 레이어를 만들지 않았습니다: %1 글꼴을 사용할 수 없습니다.</translation>
+    </message>
+    <message>
+        <source>Read Text only helps find the font, so its text is never put into a layer. Create Text Layer starts an empty text layer over the selected line in the picked font, size and color, ready for you to type the line. To have the layer filled in, clear the Text field and type the line yourself. (Some limits to this feature are due to existing patents.)</source>
+        <translation>텍스트 읽기는 글꼴 찾기를 돕는 용도일 뿐이므로, 읽은 텍스트는 레이어에 들어가지 않습니다. 텍스트 레이어 만들기는 선택한 줄 위에 고른 글꼴, 크기, 색상으로 빈 텍스트 레이어를 시작하며, 바로 줄을 입력할 수 있습니다. 레이어를 채워서 만들려면 텍스트 입력란을 비우고 줄을 직접 입력하세요. (이 기능의 일부 제한은 기존 특허 때문입니다.)</translation>
+    </message>
+    <message>
+        <source>%1 looks closest, free to download</source>
+        <extracomment>Missing font rows, after &quot;FontMatch:&quot; (Patchy&apos;s list of font names and the free fonts that look like them). %1 is a free font.</extracomment>
+        <translation>%1이(가) 가장 비슷함, 무료 다운로드 가능</translation>
+    </message>
+    <message>
+        <source>Knows this font, but no free font looks close</source>
+        <extracomment>Missing font rows, after &quot;FontMatch:&quot; (Patchy&apos;s list of font names and the free fonts that look like them): the list has this font, but no free font in it looks close.</extracomment>
+        <translation>아는 글꼴이지만 비슷한 무료 글꼴이 없음</translation>
+    </message>
+    <message>
+        <source>Does not know this font</source>
+        <extracomment>Missing font rows, after &quot;FontMatch:&quot; (Patchy&apos;s list of font names and the free fonts that look like them): this font&apos;s name is not in the list.</extracomment>
+        <translation>모르는 글꼴</translation>
+    </message>
+    <message>
+        <source>Starting on %1, the default font</source>
+        <translation>기본 글꼴 %1(으)로 시작</translation>
+    </message>
+    <message>
+        <source>Starting on %1 (%2)</source>
+        <translation>%1(으)로 시작 (%2)</translation>
+    </message>
+    <message>
+        <source>FontMatch:</source>
+        <extracomment>Missing Fonts dialog, under &quot;Replace with:&quot;: FontMatch, Patchy&apos;s list of font names and the free fonts that look like them, names the font under the font list.</extracomment>
+        <translation>FontMatch:</translation>
+    </message>
+    <message>
+        <source>Download and Use</source>
+        <extracomment>Button of the question before editing text in a missing font: downloads the free fonts offered above and edits the text in them.</extracomment>
+        <translation>다운로드 후 사용</translation>
     </message>
 </context>
 <context>
@@ -24958,6 +25369,11 @@ Each item&apos;s own View setting still applies.</source>
         <source>Font is missing on this computer: %1</source>
         <translation>이 컴퓨터에 없는 글꼴: %1</translation>
     </message>
+    <message>
+        <source>Only in Patchy: your other programs do not have this font</source>
+        <extracomment>Tooltip of a font marked with a small P in the font list: the font was added to Patchy and is not installed on the computer.</extracomment>
+        <translation>Patchy 전용: 다른 프로그램에는 이 글꼴이 없습니다</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::GmicFilterLibraryDialog</name>
@@ -25879,14 +26295,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>닫기(&amp;C)</translation>
     </message>
     <message>
-        <source>Close &amp;All</source>
-        <translation>모두 닫기(&amp;A)</translation>
-    </message>
-    <message>
-        <source>&amp;Preferences...</source>
-        <translation>환경설정(&amp;P)...</translation>
-    </message>
-    <message>
         <source>&amp;Quit</source>
         <translation>종료(&amp;Q)</translation>
     </message>
@@ -25913,10 +26321,6 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>&amp;Paste</source>
         <translation>붙여넣기(&amp;P)</translation>
-    </message>
-    <message>
-        <source>Free &amp;Transform...</source>
-        <translation>자유 변형(&amp;T)...</translation>
     </message>
     <message>
         <source>Select &amp;All</source>
@@ -26011,10 +26415,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>정렬(&amp;A)</translation>
     </message>
     <message>
-        <source>&amp;Distribute</source>
-        <translation>분포(&amp;D)</translation>
-    </message>
-    <message>
         <source>Layer Via &amp;Copy</source>
         <translation>복사한 레이어(&amp;C)</translation>
     </message>
@@ -26041,14 +26441,6 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>&amp;Delete Layer Mask</source>
         <translation>레이어 마스크 삭제(&amp;D)</translation>
-    </message>
-    <message>
-        <source>Link Layer &amp;Mask</source>
-        <translation>레이어 마스크 연결(&amp;M)</translation>
-    </message>
-    <message>
-        <source>&amp;Disable Layer Mask</source>
-        <translation>레이어 마스크 비활성화(&amp;D)</translation>
     </message>
     <message>
         <source>&amp;Invert Layer Mask</source>
@@ -26135,20 +26527,12 @@ Each item&apos;s own View setting still applies.</source>
         <translation>색조/채도(&amp;H)...</translation>
     </message>
     <message>
-        <source>Color &amp;Balance...</source>
-        <translation>색상 균형(&amp;B)...</translation>
-    </message>
-    <message>
         <source>&amp;Image Size...</source>
         <translation>이미지 크기(&amp;I)...</translation>
     </message>
     <message>
         <source>&amp;Canvas Size...</source>
         <translation>캔버스 크기(&amp;C)...</translation>
-    </message>
-    <message>
-        <source>&amp;Crop to Selection</source>
-        <translation>선택 영역으로 자르기(&amp;C)</translation>
     </message>
     <message>
         <source>Crop to Selection (Advance&amp;d)...</source>
@@ -26213,10 +26597,6 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>&amp;Grid</source>
         <translation>격자(&amp;G)</translation>
-    </message>
-    <message>
-        <source>&amp;Guides</source>
-        <translation>안내선(&amp;G)</translation>
     </message>
     <message>
         <source>&amp;Snap</source>
@@ -26401,10 +26781,6 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>&amp;Select</source>
         <translation>선택(&amp;S)</translation>
-    </message>
-    <message>
-        <source>&amp;Filter</source>
-        <translation>필터(&amp;F)</translation>
     </message>
     <message>
         <source>&amp;Plugins</source>
@@ -26747,10 +27123,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>레이어를 팔레트에 스냅(&amp;L)</translation>
     </message>
     <message>
-        <source>Snap Image to &amp;Palette</source>
-        <translation>이미지를 팔레트에 스냅(&amp;P)</translation>
-    </message>
-    <message>
         <source>&amp;Invert</source>
         <translation>반전(&amp;I)</translation>
     </message>
@@ -26761,10 +27133,6 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>&amp;Auto Tone</source>
         <translation>자동 톤(&amp;A)</translation>
-    </message>
-    <message>
-        <source>Auto &amp;Contrast</source>
-        <translation>자동 대비(&amp;C)</translation>
     </message>
     <message>
         <source>Auto Colo&amp;r</source>
@@ -32908,14 +33276,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>%1: 보존된 혼합 데이터는 계속 보호됩니다.</translation>
     </message>
     <message>
-        <source>Open from &amp;Clipboard</source>
-        <translation>클립보드에서 열기(&amp;C)</translation>
-    </message>
-    <message>
-        <source>&amp;Exposure...</source>
-        <translation>노출(&amp;E)...</translation>
-    </message>
-    <message>
         <source>Exposure</source>
         <translation>노출</translation>
     </message>
@@ -33923,10 +34283,6 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Turn the selected artboard into a plain group, keeping its layers</source>
         <translation>선택한 대지를 레이어는 유지한 채 일반 그룹으로 바꿉니다</translation>
-    </message>
-    <message>
-        <source>Fit Canvas to A&amp;rtboards</source>
-        <translation>캔버스를 대지에 맞추기(&amp;R)</translation>
     </message>
     <message>
         <source>Shrink or grow the canvas to just hold the artboards and the layers beside them</source>
@@ -35386,10 +35742,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>%1에서 %2(으)로 변환했습니다</translation>
     </message>
     <message>
-        <source>Convert to Color Pro&amp;file...</source>
-        <translation>색상 프로파일로 변환(&amp;F)...</translation>
-    </message>
-    <message>
         <source>Convert to Color Profile</source>
         <translation>색상 프로파일로 변환</translation>
     </message>
@@ -36361,10 +36713,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>인터페이스 배율 사전 설정</translation>
     </message>
     <message>
-        <source>%1 will be replaced with %2.</source>
-        <translation>%1 글꼴이 %2(으)로 대체됩니다.</translation>
-    </message>
-    <message>
         <source>Bring to &amp;Front</source>
         <translation>맨 앞으로 가져오기(&amp;F)</translation>
     </message>
@@ -37300,10 +37648,6 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Re&amp;vert</source>
         <translation>되돌리기(&amp;V)</translation>
-    </message>
-    <message>
-        <source>&amp;Hide Panels</source>
-        <translation>패널 숨기기(&amp;H)</translation>
     </message>
     <message>
         <source>Scroll to Top-Left Corner</source>
@@ -40225,10 +40569,6 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
         <translation>레이어 스타일 삭제</translation>
     </message>
     <message>
-        <source>Artboard from &amp;Layers...</source>
-        <translation>레이어에서 대지(&amp;L)...</translation>
-    </message>
-    <message>
         <source>Copy Shape Attributes</source>
         <translation>모양 속성 복사</translation>
     </message>
@@ -40321,14 +40661,6 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
         <translation>일치하는 글꼴 찾기</translation>
     </message>
     <message>
-        <source>Select one line of text in the image first, then choose Find Matching Font.</source>
-        <translation>먼저 이미지에서 텍스트 한 줄을 선택한 다음 [일치하는 글꼴 찾기]를 선택하세요.</translation>
-    </message>
-    <message>
-        <source>Type tool font: %1</source>
-        <translation>문자 도구 글꼴: %1</translation>
-    </message>
-    <message>
         <source>Proof</source>
         <translation>교정</translation>
     </message>
@@ -40375,6 +40707,154 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
     <message>
         <source>Pan with middle drag or Space + left drag. Scroll to zoom.</source>
         <translation>가운데 버튼으로 드래그하거나 스페이스바를 누른 채 왼쪽 버튼으로 드래그하여 이동합니다. 스크롤하여 확대하거나 축소합니다.</translation>
+        </message>
+    <message>
+        <source>Prefere&amp;nces...</source>
+        <translation>환경설정(&amp;N)...</translation>
+    </message>
+    <message>
+        <source>Fr&amp;ee Transform...</source>
+        <translation>자유 변형(&amp;E)...</translation>
+    </message>
+    <message>
+        <source>D&amp;istribute</source>
+        <translation>분포(&amp;I)</translation>
+    </message>
+    <message>
+        <source>&amp;Link Layer Mask</source>
+        <translation>레이어 마스크 연결(&amp;L)</translation>
+    </message>
+    <message>
+        <source>Di&amp;sable Layer Mask</source>
+        <translation>레이어 마스크 비활성화(&amp;S)</translation>
+    </message>
+    <message>
+        <source>Color Balanc&amp;e...</source>
+        <translation>색상 균형(&amp;E)...</translation>
+    </message>
+    <message>
+        <source>Cro&amp;p to Selection</source>
+        <translation>선택 영역으로 자르기(&amp;P)</translation>
+    </message>
+    <message>
+        <source>G&amp;uides</source>
+        <translation>안내선(&amp;U)</translation>
+    </message>
+    <message>
+        <source>Filte&amp;r</source>
+        <translation>필터(&amp;R)</translation>
+    </message>
+    <message>
+        <source>Open from Clip&amp;board</source>
+        <translation>클립보드에서 열기(&amp;B)</translation>
+    </message>
+    <message>
+        <source>Con&amp;vert to Color Profile...</source>
+        <translation>색상 프로파일로 변환(&amp;V)...</translation>
+    </message>
+    <message>
+        <source>Artboard from Layer&amp;s...</source>
+        <translation>레이어에서 대지(&amp;S)...</translation>
+    </message>
+    <message>
+        <source>Snap Image to Pal&amp;ette</source>
+        <translation>이미지를 팔레트에 스냅(&amp;E)</translation>
+    </message>
+    <message>
+        <source>E&amp;xposure...</source>
+        <translation>노출(&amp;X)...</translation>
+    </message>
+    <message>
+        <source>Auto Co&amp;ntrast</source>
+        <translation>자동 대비(&amp;N)</translation>
+    </message>
+    <message>
+        <source>Fit Canvas to Art&amp;boards</source>
+        <translation>캔버스를 대지에 맞추기(&amp;B)</translation>
+    </message>
+    <message>
+        <source>Hide &amp;Panels</source>
+        <translation>패널 숨기기(&amp;P)</translation>
+    </message>
+    <message>
+        <source>All fonts of this document are available now</source>
+        <translation>이제 이 문서의 모든 글꼴을 사용할 수 있습니다</translation>
+    </message>
+    <message>
+        <source>Crop: drag the handles to crop or extend the canvas (%ALT% resizes about the center), drag inside to lay out a new box, drag outside it to rotate. Enter or a double-click inside the box crops, Esc resets the box.</source>
+        <translation>자르기: 핸들을 드래그하여 자르거나 캔버스를 확장합니다 (%ALT%는 중심 기준으로 크기 조절). 안쪽을 드래그하면 새 상자를 그리고, 바깥쪽을 드래그하면 회전합니다. Enter 또는 상자 안쪽 두 번 클릭은 자르기, Esc는 상자를 재설정합니다.</translation>
+    </message>
+    <message>
+        <source>Perspective Crop: drag a box or click four corners, then drag the corners or sides onto the edges of the area. Drag inside to move it, just outside a corner to rotate it (Shift snaps to 15 degrees). The arrow marks the top of the result. Enter or a double-click inside crops and straightens, Esc clears the corners.</source>
+        <translation>원근 자르기: 상자를 드래그하거나 모서리 네 개를 클릭한 다음 모서리나 변을 영역 가장자리에 맞춰 드래그하세요. 안쪽을 드래그하면 이동하고, 모서리 바로 바깥을 드래그하면 회전합니다(Shift 키는 15도 단위로 맞춤). 화살표는 결과의 위쪽을 표시합니다. Enter 키를 누르거나 안쪽을 두 번 클릭하면 자르고 바로잡으며, Esc 키는 모서리를 지웁니다.</translation>
+    </message>
+    <message>
+        <source>Type tool font: %1. It is under Recent in the font lists.</source>
+        <translation>문자 도구 글꼴: %1. 글꼴 목록의 최근 항목에 있습니다.</translation>
+    </message>
+    <message>
+        <source>Downloads the list that lets Find Matching Font search Google Fonts for fonts this computer does not have.</source>
+        <translation>일치하는 글꼴 찾기에서 이 컴퓨터에 없는 글꼴을 Google Fonts에서 검색하는 데 필요한 목록을 다운로드합니다.</translation>
+    </message>
+    <message>
+        <source>Deletes the downloaded Google Fonts list. Fonts you added stay.</source>
+        <translation>다운로드한 Google Fonts 목록을 삭제합니다. 추가한 글꼴은 유지됩니다.</translation>
+    </message>
+    <message>
+        <source>Google Fonts list: downloaded (%1 MB)</source>
+        <translation>Google Fonts 목록: 다운로드됨(%1MB)</translation>
+    </message>
+    <message>
+        <source>Google Fonts list: not downloaded (%1)</source>
+        <translation>Google Fonts 목록: 다운로드되지 않음(%1)</translation>
+    </message>
+    <message>
+        <source>Downloaded the Google Fonts list</source>
+        <translation>Google Fonts 목록을 다운로드했습니다</translation>
+    </message>
+    <message>
+        <source>Drag a box around one line of text in the image.</source>
+        <translation>이미지에서 텍스트 한 줄을 상자로 드래그하여 둘러싸세요.</translation>
+    </message>
+    <message>
+        <source>Artboard &quot;%1&quot; is hidden. Show it to see this layer.</source>
+        <translation>&quot;%1&quot; 대지가 숨겨져 있습니다. 이 레이어를 보려면 대지를 표시하세요.</translation>
+    </message>
+    <message>
+        <source>Folder &quot;%1&quot; is hidden. Show it to see this layer.</source>
+        <translation>&quot;%1&quot; 폴더가 숨겨져 있습니다. 이 레이어를 보려면 폴더를 표시하세요.</translation>
+    </message>
+    <message>
+        <source>Read Text fills in the text of the selection with this engine and language.</source>
+        <translation>[텍스트 읽기]는 이 엔진과 언어로 선택 영역의 텍스트를 채웁니다.</translation>
+    </message>
+    <message>
+        <source>Read Text uses %1.</source>
+        <translation>[텍스트 읽기]에서 사용: %1.</translation>
+    </message>
+    <message>
+        <source>The text layer could not be started.</source>
+        <translation>텍스트 레이어를 시작할 수 없습니다.</translation>
+    </message>
+    <message>
+        <source>Type the line: the new text layer uses %1.</source>
+        <translation>줄을 입력하세요: 새 텍스트 레이어는 %1을(를) 사용합니다.</translation>
+    </message>
+    <message>
+        <source>No text layer was made: %1 draws none of this text.</source>
+        <translation>텍스트 레이어를 만들지 않았습니다: %1(으)로는 이 텍스트가 전혀 그려지지 않습니다.</translation>
+    </message>
+    <message>
+        <source>Create Text Layer</source>
+        <translation>텍스트 레이어 만들기</translation>
+    </message>
+    <message>
+        <source>Text layer made in %1. Click it with the Type tool to edit it.</source>
+        <translation>%1(으)로 텍스트 레이어를 만들었습니다. 편집하려면 문자 도구로 클릭하세요.</translation>
+    </message>
+    <message>
+        <source>Type the line: the new text layer uses %1. Read Text only helps find the font, so its text is not put into a layer. (Some limits to this feature are due to existing patents.)</source>
+        <translation>줄을 입력하세요: 새 텍스트 레이어는 %1을(를) 사용합니다. 텍스트 읽기는 글꼴 찾기를 돕는 용도일 뿐이므로, 읽은 텍스트는 레이어에 들어가지 않습니다. (이 기능의 일부 제한은 기존 특허 때문입니다.)</translation>
     </message>
 </context>
 <context>
@@ -44356,6 +44836,10 @@ Dashed · reference</source>
     <message>
         <source>Invalid findMatchingFonts option: %1.</source>
         <translation>잘못된 findMatchingFonts 옵션: %1.</translation>
+    </message>
+    <message>
+        <source>The Google Fonts list is not on this computer. Get it in Type &gt; Find Matching Font.</source>
+        <translation>Google Fonts 목록이 이 컴퓨터에 없습니다. 문자 &gt; 일치하는 글꼴 찾기에서 받으세요.</translation>
     </message>
 </context>
 <context>

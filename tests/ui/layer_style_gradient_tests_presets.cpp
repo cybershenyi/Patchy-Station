@@ -1,5 +1,6 @@
 #include <QLayout>
 #include <QToolButton>
+#include <QScopeGuard>
 #include <QStatusBar>
 
 #include "core/contour_presets.hpp"
@@ -102,6 +103,10 @@
 #include <utility>
 #include <vector>
 #include "ui/find_matching_font_dialog.hpp"
+#include "ui/font_match_line_picker.hpp"
+#include "ui/missing_fonts_dialog.hpp"
+#include "ui/open_font_download_dialog.hpp"
+#include "ui/open_font_install.hpp"
 #include "ui_test_access.hpp"
 #include "ui_test_groups.hpp"
 #include "ui_test_support.hpp"
@@ -2496,13 +2501,47 @@ void ui_offscreen_dialog_sweep_is_themed_in_both_schemes() {
       (void)patchy::ui::request_ocr_choice(nullptr, viewer_ocr);
     }
     // Find Matching Font before a search: the selection, the text row, Find Fonts.
+    grab_dialog(QStringLiteral("openFontDownloadDialog"), "open_font_download");
+    {
+      const auto* lato = patchy::ui::open_fonts::find_family(QStringLiteral("Lato"));
+      const auto* tinos = patchy::ui::open_fonts::find_family(QStringLiteral("Tinos"));
+      CHECK(lato != nullptr && tinos != nullptr);
+      // With a place to install into, the window shows its "Also install for all apps" box.
+      patchy::ui::open_fonts::FontInstallTarget shown_only;
+      shown_only.folder = QDir::tempPath() + QStringLiteral("/patchy-sweep-fonts-never-written");
+      patchy::ui::open_fonts::set_font_install_target_for_testing(shown_only);
+      const auto no_target =
+          qScopeGuard([] { patchy::ui::open_fonts::set_font_install_target_for_testing(std::nullopt); });
+      (void)patchy::ui::run_open_font_download_dialog(
+          nullptr, {{*lato, QStringLiteral("Used in this document")},
+                    {*tinos, QStringLiteral("Stands in for Times New Roman (same character widths)")}});
+    }
+    grab_dialog(QStringLiteral("missingTextFontDialog"), "missing_text_font");
+    {
+      patchy::ui::MissingFontEntry first{QStringLiteral("Helvetica"), false, 1, QStringLiteral("Arial")};
+      first.suggestion = patchy::ui::MissingFontSuggestion::metric;
+      patchy::ui::MissingFontEntry second{QStringLiteral("Testa Sans"), false, 1, QStringLiteral("Arial")};
+      second.chosen_before = true;
+      patchy::ui::MissingFontsDialogResult answer;
+      (void)patchy::ui::run_missing_font_edit_prompt(nullptr, {first, second}, QStringLiteral("Text"),
+                                                        {QStringLiteral("Free to download from Google Fonts: Arimo\nStands in for Helvetica (same character widths)")}, answer);
+    }
     grab_dialog(QStringLiteral("findMatchingFontDialog"), "find_matching_font");
     {
       patchy::ui::FindMatchingFontContext font_match;
       font_match.all_layers = QImage(220, 40, QImage::Format_RGBA8888);
       font_match.all_layers.fill(Qt::white);
-      font_match.read_text_unavailable = QStringLiteral("No text recognition engine is available.");
+      // No engine: Read Text is off with its reason, Read Text Settings stays on.
+      font_match.read_text = [](const QImage&, QString*) { return QString(); };
+      font_match.read_text_problem = [] { return QStringLiteral("No text recognition engine is available."); };
+      font_match.read_text_settings = [](QWidget*) { return QString(); };
       (void)patchy::ui::request_find_matching_font(nullptr, font_match);
+    }
+    grab_dialog(QStringLiteral("findMatchingFontLineDialog"), "find_matching_font_line");
+    {
+      QImage lines(220, 120, QImage::Format_RGBA8888);
+      lines.fill(Qt::white);
+      (void)patchy::ui::request_font_match_line(nullptr, lines, QRect(20, 30, 160, 30));
     }
     // The color picker is a top-level widget, not a dialog.
     patchy::ui::PatchyColorPicker picker(QColor(120, 60, 30));
@@ -2541,7 +2580,7 @@ void ui_offscreen_dialog_sweep_is_themed_in_both_schemes() {
     find_replace.close();
     QApplication::processEvents();
   }
-  CHECK(captured == 74);
+  CHECK(captured == 80);
 }
 
 void ui_style_manager_lists_renames_and_uses_styles() {

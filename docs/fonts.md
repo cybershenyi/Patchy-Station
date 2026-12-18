@@ -210,13 +210,17 @@ window registers them for immediate use and persists them:
   (listed, removable, restored on a machine without it) and nothing is registered. Different
   bytes under the same names, a face Qt does not list, and the offscreen platform (which lists
   no system font it has not registered) keep the plain registration. Pinned by
-  `ui_user_font_copy_of_installed_face_keeps_family_styles` (a copy of Arial Bold).
+  `ui_user_font_copy_of_installed_face_keeps_family_styles` (a copy of Arial Bold). A downloaded
+  family the user also installed for other programs ([open-fonts.md](open-fonts.md#install-for-all-apps))
+  is such a copy from the next launch on.
 - The wasm restore and store glue (`src/ui/user_fonts_wasm.cpp`) follows the
   pinned poll pattern: page-side JS only writes plain state or the database,
   and a QTimer drains it (see the platform findings in [wasm.md](wasm.md)).
   The IndexedDB put copies bytes out of the wasm heap first; on the
   multithreaded build the heap is a SharedArrayBuffer, whose views IndexedDB
   refuses to store.
+- Fonts downloaded from Google Fonts live in their own folders of the store, and the font picker marks every
+  font only Patchy has: [open-fonts.md](open-fonts.md).
 - Removal: the "Remove Added Fonts..." button in Preferences empties the
   store. Registered fonts stay usable until restart (desktop) or page reload
   (wasm) because `QFontDatabase::removeApplicationFont` is never called (it
@@ -231,9 +235,13 @@ window registers them for immediate use and persists them:
   a new size. Windows keeps the font data in memory. Adding a removed font again before the restart takes it off
   the list. A file that cannot be deleted stays listed. Tests that register
   fonts from the store must not delete it afterwards for the same reason.
-- The font picker needs no manual refresh: `QFontComboBox` repopulates on
+- The font picker needs no manual refresh: `FontPickerCombo` refills its rows on
   `QGuiApplication::fontDatabaseChanged`, which `addApplicationFont` emits
-  (pinned by `ui_user_fonts_add_persist_and_clear`).
+  (pinned by `ui_user_fonts_add_persist_and_clear`). It replaces `QFontComboBox`'s own refill,
+  which reports the row it lands on as a new current font: with a layer in a missing font
+  selected, the options bar applied that family to the layer
+  (`ui_adding_a_font_never_edits_the_selected_layer`). After adding fonts call
+  `MainWindow::refresh_after_fonts_added`, which clears the missing-font marks.
 
 Tests: `tests/core/font_zip_tests.cpp` (extractor) and the `ui_user_fonts_*` and
 `ui_font_drop_*` cases in `tests/ui/text_editor_font_picker_tests.cpp`

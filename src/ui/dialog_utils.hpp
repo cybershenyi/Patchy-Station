@@ -8,6 +8,7 @@
 #include <QColor>
 #include <QPoint>
 #include <QFont>
+#include <QRect>
 #include <QString>
 #include <QStringList>
 #include <QMessageBox>
@@ -214,6 +215,16 @@ struct SpinPreset {
 [[nodiscard]] QToolButton* make_spin_presets_button(QSpinBox* spin, QWidget* parent, const QString& button_object_name,
                                                     const QString& menu_object_name, const QString& tooltip,
                                                     const std::vector<SpinPreset>& presets);
+// The same drop-down against a decimal field (the animation timing rows' frame delay, GitHub
+// issue 854). A preset is ticked when it equals the field's value at the field's decimals.
+struct DoubleSpinPreset {
+  QString text;
+  double value{0.0};
+};
+[[nodiscard]] QToolButton* make_spin_presets_button(QDoubleSpinBox* spin, QWidget* parent,
+                                                    const QString& button_object_name,
+                                                    const QString& menu_object_name, const QString& tooltip,
+                                                    const std::vector<DoubleSpinPreset>& presets);
 // The field-faced chevron button as tall as the spin box beside it (QToolButton[spinPresetsButton]).
 [[nodiscard]] ThemedQss spin_presets_button_style();
 // The chain toggle that ties fields together (Shape Appearance's Width / Height and Radius
@@ -403,6 +414,12 @@ private:
 // a dialog or the main window from whatever sits behind it (a check of the Linux
 // chrome on October 17, 2026: 1 px dialogs blended into the window behind them).
 [[nodiscard]] int frameless_window_edge_width();
+// Logical pixels of the screen's height to leave free for a desktop panel the window system does
+// not report: Wayland has no protocol for one, and an X11 window under KWin's Xwayland, or on one
+// of several X11 screens, is told the whole screen is available (GitHub issue 832). Zero on other
+// platforms and wherever the available area is already smaller than the screen.
+[[nodiscard]] int unreported_panel_allowance(const QScreen& screen);
+[[nodiscard]] int unreported_panel_allowance(const QString& platform, const QRect& screen, const QRect& available);
 // Closes every open popup (menus, combo lists), innermost first. A window move or resize
 // the OS runs from a caption or frame-edge press is a non-client press Qt never sees, so
 // an open menu would otherwise stay behind at its old screen position.
@@ -663,6 +680,11 @@ void reserve_menu_icon_column(QMenu* menu);
 // submenus, context menus, tool flyouts) stays open, the way a click on a
 // disabled item already does. Safe to call more than once.
 void install_menu_separator_click_guard();
+// Hotkeys are application-wide shortcuts, so with a menu open a letter ran its hotkey (P
+// picked the Pen tool) and never reached the menu's underlined letters (GitHub issue 857).
+// This installs one application event filter that gives an open menu, and the menu bar while
+// the keyboard is in it, the characters Qt matches against them. Safe to call more than once.
+void install_menu_letter_key_guard();
 // A translated sentence on a QAction saying why it is disabled right now
 // ("Select an editable pixel layer first"); empty or unset when it is not.
 inline constexpr char kActionDisabledReasonProperty[] = "patchy.disabledReason";

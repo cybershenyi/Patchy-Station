@@ -70,6 +70,7 @@
 #include <QProgressDialog>
 #include <QPushButton>
 #include <QRect>
+#include <QScopeGuard>
 #include <QSignalBlocker>
 #include <QSize>
 #include <QSpinBox>
@@ -128,7 +129,11 @@ void MainWindow::add_document_session(Document document, QString title, QString 
   const bool background = activation == SessionActivation::Background && canvas_ != nullptr;
   if (!background) {
     // The thumbnail cache is scoped to the active document; layer ids restart
-    // per document, so entries must never leak across tabs.
+    // per document, so entries must never leak across tabs. The outgoing document's
+    // tiles are parked for its return (GitHub issue 853).
+    if (const auto* outgoing = active_session(); outgoing != nullptr) {
+      park_layer_thumbnail_cache(outgoing->session_id);
+    }
     layer_thumbnail_cache_.clear();
     channel_thumbnail_cache_.clear();
   }
@@ -539,6 +544,13 @@ void MainWindow::activate_document_canvas(CanvasWidget* canvas, const std::funct
     if (zoom_status_bar_ != nullptr) {
       zoom_status_bar_->clearMessage();
     }
+    // An import note shows once (GitHub issue 853): the outgoing tab's note, once it has
+    // been in front of the user, does not come back when the tab is selected again.
+    if (auto* outgoing = canvas_ != nullptr ? session_for_canvas(canvas_) : nullptr;
+        outgoing != nullptr && outgoing->import_status_note_shown) {
+      outgoing->import_status_note.clear();
+      outgoing->import_status_note_shown = false;
+    }
     // Animation-preview playback belongs to the outgoing document: stop it and restore
     // the captured visibility while that document is still the active one.
     if (animation_preview_window_ != nullptr && has_active_document()) {
@@ -554,8 +566,16 @@ void MainWindow::activate_document_canvas(CanvasWidget* canvas, const std::funct
     stash_active_brush_settings();
     stash_active_colors();
     // Layer ids restart per document, so the active-document thumbnail cache
-    // cannot survive a document switch.
-    layer_thumbnail_cache_.clear();
+    // cannot survive a document switch: it is parked with its own session and the
+    // incoming session's tiles come back (GitHub issue 853).
+    if (const auto* outgoing = canvas_ != nullptr ? session_for_canvas(canvas_) : nullptr; outgoing != nullptr) {
+      park_layer_thumbnail_cache(outgoing->session_id);
+    }
+    if (const auto* incoming = canvas != nullptr ? session_for_canvas(canvas) : nullptr; incoming != nullptr) {
+      restore_layer_thumbnail_cache(incoming->session_id);
+    } else {
+      layer_thumbnail_cache_.clear();
+    }
     channel_thumbnail_cache_.clear();
     path_thumbnail_cache_.clear();
     layer_path_thumbnail_cache_ = {};
@@ -716,7 +736,15 @@ void MainWindow::activate_document_canvas(CanvasWidget* canvas, const std::funct
       PaintHold(const PaintHold&) = delete;
       PaintHold& operator=(const PaintHold&) = delete;
     } paint_hold(canvas_, progress != nullptr);
+    // A return to a document builds the widgets of the rows out of view after it shows
+    // (issue 853). A document's first showing builds them all, as every other rebuild does.
+    auto* incoming = session_for_canvas(canvas_);
+    defer_offscreen_layer_rows_ = canvas_changed && incoming != nullptr && incoming->layer_rows_shown;
+    const auto deferral = qScopeGuard([this] { defer_offscreen_layer_rows_ = false; });
     refresh_layer_list(false, progress);
+    if (incoming != nullptr) {
+      incoming->layer_rows_shown = true;
+    }
   }
   refresh_layer_controls();
   refresh_channel_panel();
@@ -946,6 +974,7 @@ bool MainWindow::close_document_session(DocumentSession& target_session, CloseCo
   // Re-resolve after the teardown events above: they run arbitrary handlers. The
   // removed entry dies at the end of this statement, as the erase did.
   cancel_open_watermark_check(target_id);
+  parked_layer_thumbnail_caches_.erase(target_id);
   (void)sessions_.remove(*live_session);
   if (sessions_.size() == 1) {
     auto& last = **sessions_.begin();
@@ -2459,7 +2488,9 @@ void MainWindow::rebuild_window_document_entries(QMenu* window_menu) {
       continue;
     }
     ++number;
-    auto* action = new QAction(QStringLiteral("&%1 %2").arg(number).arg(session_display_title(*target_session)),
+    // One digit each: a tenth document's "&10" would answer to 1 beside the first one's.
+    const auto label = number < 10 ? QStringLiteral("&%1 %2") : QStringLiteral("%1 %2");
+    auto* action = new QAction(label.arg(number).arg(escape_qaction_ampersands(session_display_title(*target_session))),
                                window_menu);
     action->setObjectName(QStringLiteral("windowDocument%1Action").arg(number));
     action->setProperty(kCommandSearchDataEntryProperty, true);

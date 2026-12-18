@@ -1918,16 +1918,18 @@ void ui_multipage_pdf_dialog_lists_documents_and_groups() {
     CHECK(!groups->isEnabled());
     CHECK(!ungrouped->isEnabled());
     CHECK(export_button->isEnabled());
-    CHECK(summary->text().contains(QString::number(list->count())));
+    // No page count line: the line under the body appears only while Export is off.
+    CHECK(!summary->isVisibleTo(dialog));
     // Every document starts selected; deselecting them all disables Export.
     CHECK(list->selectedItems().size() == list->count());
     list->clearSelection();
     QApplication::processEvents();
     CHECK(!export_button->isEnabled());
+    CHECK(summary->isVisibleTo(dialog) && summary->text().contains(QStringLiteral("Select at least one document")));
     list->item(0)->setSelected(true);
     QApplication::processEvents();
     CHECK(export_button->isEnabled());
-    CHECK(summary->text().contains(QStringLiteral("1")));
+    CHECK(!summary->isVisibleTo(dialog));
     *seen = 1;
     dialog->reject();
   });
@@ -1935,7 +1937,7 @@ void ui_multipage_pdf_dialog_lists_documents_and_groups() {
   CHECK(*seen == 1);
 
   // Back on the document with the group: the group source is offered and gates the
-  // list off and the ungrouped checkbox on.
+  // list away and the ungrouped checkbox on.
   patchy::ui::MainWindowTestAccess::activate_session(window, 0);
   QApplication::processEvents();
   CHECK(&patchy::ui::MainWindowTestAccess::document(window) ==
@@ -1958,16 +1960,16 @@ void ui_multipage_pdf_dialog_lists_documents_and_groups() {
     CHECK(groups->isEnabled());
     groups->setChecked(true);
     QApplication::processEvents();
-    CHECK(!list->isEnabled());
-    // The whole order control (Move Up/Down, Auto Sort, Reverse) grays out with it.
+    CHECK(!list->isVisibleTo(dialog));
+    // The whole order control (Move Up/Down, Auto Sort, Reverse) hides with it.
     for (const auto* button_name : {"multiPagePdfMoveUpButton", "multiPagePdfMoveDownButton",
                                     "multiPagePdfAutoSortButton", "multiPagePdfReverseButton"}) {
       auto* button = dialog->findChild<QPushButton*>(QLatin1String(button_name));
-      CHECK(button != nullptr);
-      CHECK(button != nullptr && !button->isEnabled());
+      CHECK(button != nullptr && !button->isVisibleTo(dialog));
     }
     CHECK(ungrouped->isEnabled());
-    CHECK(summary->text().contains(QStringLiteral("1")));
+    CHECK(groups->text().contains(QStringLiteral("1")));
+    CHECK(!summary->isVisibleTo(dialog));
     *seen = 2;
     dialog->reject();
   });

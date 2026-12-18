@@ -227,6 +227,9 @@
 #if defined(PATCHY_HAVE_QT_PDF)
 #include "ui/pdf_viewer_window.hpp"
 #endif
+#if PATCHY_HAVE_QT_DBUS
+#include "ui/file_manager_reveal.hpp"
+#endif
 #include "ui/update_available_dialog.hpp"
 #include "ui/update_checker.hpp"
 #include "ui/update_installer.hpp"
@@ -1357,8 +1360,9 @@ struct OpenDocumentResult {
   // interactive open offers to allow them and reload (docs/kra.md, "File layers").
   QStringList blocked_link_servers{};
   // The notes in import_notices that only restate an answer the user gave in an open-time
-  // question (a multi-page TIFF's page choice): the status bar shows them, the Import Notes
-  // box leaves them out (#551, #625). Empty when nobody was asked (scripts, CLI, headless).
+  // question (a multi-page TIFF's page choice) or in the Import PDF dialog: the status bar shows
+  // them, the Import Notes box leaves them out (#551, #625, #849). Empty when nobody was asked
+  // (scripts, CLI, headless).
   QStringList answered_notices{};
   // How a multi-page TIFF actually opened (Layers or Documents when its pages opened, FirstPage
   // when only page 1 did); nullopt for every other file.
@@ -2625,8 +2629,21 @@ bool show_import_notices_popup(QWidget* parent, const QString& file_name, const 
   if (forced) {
     (void)show_warning_message(parent, QObject::tr("Import Notes"), text, QMessageBox::Ok, QMessageBox::Ok,
                                object_name);
-  } else {
-    show_information_message(parent, QObject::tr("Import Notes"), text, object_name);
+    return true;
+  }
+  QMessageBox box(QMessageBox::Information, QObject::tr("Import Notes"), text, QMessageBox::Ok, parent);
+  box.setObjectName(object_name);
+  // The compatibility report's own check, same text and setting (#559, #849): the box is the
+  // preference's, so it is the place to turn it off. A data-loss warning above has none.
+  auto* dont_show = new QCheckBox(QObject::tr("Don't show this again"), &box);
+  dont_show->setObjectName(QStringLiteral("importNoticesDontShowCheck"));
+  dont_show->setToolTip(QObject::tr("Import warnings and notes go to the status bar from now on. Turn the popup "
+                                    "back on in Preferences > Application."));
+  box.setCheckBox(dont_show);
+  exec_dialog(box);
+  if (dont_show->isChecked()) {
+    // Persisted settings key shared with Preferences (never rename).
+    app_settings().setValue(QStringLiteral("imports/showPsdWarningsAndInfo"), false);
   }
   return true;
 }
@@ -2790,6 +2807,13 @@ std::optional<OpenDocumentResult> load_document_interactive_once(QWidget* parent
       // and pass through unchanged.
       notices.push_back(translated_file_message(notice));
     }
+    // The lines that only restate a choice made in Import PDF: the status bar keeps them, the
+    // Import Notes box leaves them out (#849, as #551 does for a question's answer).
+    QStringList answered;
+    answered.reserve(static_cast<qsizetype>(outcome->answered_notices.size()));
+    for (const auto& notice : outcome->answered_notices) {
+      answered.push_back(translated_file_message(notice));
+    }
     if (!outcome->images.empty()) {
       // The Images choice: no page was imported, so none of the page settings below apply.
       OpenDocumentResult loaded{Document(), info.fileName(), extension, std::move(notices), {}, {}, {}};
@@ -2809,6 +2833,7 @@ std::optional<OpenDocumentResult> load_document_interactive_once(QWidget* parent
     loaded.pdf_white_background = outcome->white_background;
     loaded.pdf_import_ms = outcome->import_ms;
     loaded.pdf_ocr = outcome->ocr;
+    loaded.answered_notices = std::move(answered);
     // CMYK is the session's CMYK Proof, the same state a CMYK JPEG opens in.
     loaded.cmyk_source = outcome->color_mode == PdfImportColorMode::Cmyk;
     if (const auto default_layer_id = default_non_group_layer_id(loaded.document.layers());
@@ -4082,7 +4107,19 @@ void MainWindow::handle_web_file_drop(const QString& path) {
   open_document_path(path);
 }
 
+void MainWindow::refresh_after_fonts_added() {
+  if (canvas_ == nullptr || !has_active_document()) {
+    return;
+  }
+  refresh_layer_list();
+  text_options_layer_sync_key_.clear();
+  sync_text_options_from_active_layer();
+}
+
 void MainWindow::show_user_font_drop_result(const user_fonts::AddFontsResult& result) {
+  if (!result.added_families.isEmpty()) {
+    refresh_after_fonts_added();
+  }
   // One status line: failures are the actionable outcome, so they win over a
   // partial success (the new families still show up in the font picker).
   if (!result.invalid_names.isEmpty()) {
@@ -4449,7 +4486,7 @@ void MainWindow::open_document_path(QString path, OpenExisting existing, PdfOpen
     render_imported_pdf_pages(loaded->document, loaded->extra_documents, loaded->pdf_merge);
     if (loaded->pdf_ocr.has_value()) {
       recognize_imported_pdf_pages(loaded->document, loaded->extra_documents, *loaded->pdf_ocr,
-                                   loaded->import_notices);
+                                   loaded->import_notices, &loaded->answered_notices);
     }
     if (loaded->pdf_merge != PdfPagesMerge::None) {
       const UiProfileScope profile_scope("pdf_merge.total");
@@ -4587,6 +4624,7 @@ void MainWindow::open_document_path(QString path, OpenExisting existing, PdfOpen
         if (auto* session = target(); session != nullptr && session->revision == revision) {
           convert_af_image_layers(session->document);
           layer_thumbnail_cache_.clear();
+          parked_layer_thumbnail_caches_.erase(session->session_id);
           session->advance_revision();
           session->saved_revision = session->revision;
           if (session->canvas != nullptr) {
@@ -5387,6 +5425,7 @@ void MainWindow::reopen_document_session(DocumentSession& target_session) {
     // inline text edit still targets the outgoing document, so settle it first.
     finish_active_text_editor();
     layer_thumbnail_cache_.clear();
+    parked_layer_thumbnail_caches_.erase(target_session.session_id);
     channel_thumbnail_cache_.clear();
     target_session.document = std::move(loaded->document);
     (void)adopt_library_patterns(target_session.document);  // as add_document_session does
@@ -7127,10 +7166,13 @@ bool MainWindow::save_document_as() {
       auto defaults = image_save_defaults_for_document();
       defaults.offer_animation = true;
       defaults.has_visible_frames = has_visible_top_level_layer(std::as_const(document()));
+      // The document lets the dialog show the File size it would write (GitHub issue 855).
       auto gif_options = extension != QStringLiteral("gif")
-          ? prompt_image_save_options(this, extension, defaults)
+          ? prompt_image_save_options(this, extension, defaults, /*for_export*/ false, QSize(),
+                                      &std::as_const(document()))
           : prompt_gif_save_options(this, defaults, /*offer_flatten_choice*/ true,
-                                    /*for_export*/ false, defaults.has_visible_frames);
+                                    /*for_export*/ false, defaults.has_visible_frames, QSize(),
+                                    &std::as_const(document()));
       if (!gif_options.has_value()) {
         return false;
       }
@@ -7420,6 +7462,9 @@ std::optional<MultiPagePdfExportChoice> MainWindow::prompt_pdf_options(bool expo
   context.resolve_missing_fonts = [this] {
     show_resolve_missing_fonts_dialog(false);
     return active_document_missing_font_count();
+  };
+  context.document_missing_fonts = [this](std::int64_t session_id) {
+    return session_missing_font_keys(session_id);
   };
   return run_pdf_options_dialog(this, context);
 }
@@ -7788,7 +7833,7 @@ void MainWindow::export_flat_image() {
         image_options = prompt_gif_save_options(this, defaults, /*offer_flatten_choice*/ true,
                                                 /*for_export*/ true,
                                                 has_visible_top_level_layer(std::as_const(document())),
-                                                document_size);
+                                                document_size, &std::as_const(document()));
       } else {
         image_options = prompt_image_save_options(this, extension, defaults, /*for_export*/ true, document_size,
                                                   &std::as_const(document()));
@@ -10328,7 +10373,16 @@ void MainWindow::reveal_path_in_file_explorer(const QString& path, bool is_file)
     // open -R reveals the file selected in Finder (a plain folder open loses the selection).
     QProcess::startDetached(QStringLiteral("open"), {QStringLiteral("-R"), info.absoluteFilePath()});
 #else
-    QDesktopServices::openUrl(QUrl::fromLocalFile(info.absolutePath()));
+    const auto open_folder = [folder = info.absolutePath()] {
+      QDesktopServices::openUrl(QUrl::fromLocalFile(folder));
+    };
+#if PATCHY_HAVE_QT_DBUS
+    // Opening the folder selects nothing; the file manager or the portal does (GitHub issue 861).
+    reveal_file_in_file_manager(this, QDBusConnection::sessionBus(), file_reveal_method(), info.absoluteFilePath(),
+                                open_folder);
+#else
+    open_folder();
+#endif
 #endif
     return;
   }

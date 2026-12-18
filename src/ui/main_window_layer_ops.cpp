@@ -5608,7 +5608,7 @@ void MainWindow::show_layer_context_menu(QPoint position) {
   // Shape Attributes (#839). Combine Shapes is in the Merge submenu below, which keeps two selected
   // shapes inside the row bound (#461).
   if (layer_copy_shape_attributes_action_ != nullptr && layer_paste_shape_attributes_action_ != nullptr &&
-      (shape_attributes_source() != nullptr || !options_bar_shape_layer_ids().empty())) {
+      (shape_attributes_source() != nullptr || !selected_path_shape_layer_ids().empty())) {
     auto* shape_menu = menu.addMenu(tr("Shape Attributes"));
     shape_menu->setObjectName(QStringLiteral("layerContextShapeAttributesMenu"));
     shape_menu->addAction(layer_copy_shape_attributes_action_);
@@ -6148,7 +6148,7 @@ void MainWindow::set_layer_thumbnail_size(LayerThumbnailSize size) {
   }
   // The tile size is a shape input the revision-keyed cache does not track (the
   // zoom-to-content preference precedent): drop the pixmaps and rebuild the rows.
-  layer_thumbnail_cache_.clear();
+  clear_all_layer_thumbnail_caches();
   if (has_active_document()) {
     refresh_layer_list();
   }
@@ -6216,7 +6216,7 @@ void MainWindow::set_zoom_layer_thumbnails_to_content(bool zoom) {
   }
   // The mode is a shape input the revision-keyed cache does not track; drop the pixmaps and
   // rebuild (the color-scheme precedent).
-  layer_thumbnail_cache_.clear();
+  clear_all_layer_thumbnail_caches();
   if (has_active_document()) {
     refresh_layer_list();
   }

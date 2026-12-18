@@ -6800,26 +6800,6 @@ Pobieraj tylko obrazy, których możesz używać. Kontynuowanie pobiera, sprawdz
         <translation>Brakująca czcionka</translation>
     </message>
     <message>
-        <source>Patchy can&apos;t locate these fonts: %1. These fonts have no glyphs for their text: %2. Editing this PSD raster preview will substitute other fonts. Continue?</source>
-        <translation>Patchy nie może odnaleźć czcionek: %1. Następujące czcionki nie mają glifów dla swojego tekstu: %2. Edycja tego podglądu rastrowego PSD spowoduje użycie czcionek zastępczych. Kontynuować?</translation>
-    </message>
-    <message>
-        <source>The font &quot;%1&quot; has no glyphs for this text. Editing this PSD raster preview will substitute another font. Continue?</source>
-        <translation>Czcionka „%1” nie zawiera glifów dla tego tekstu. Edycja tego podglądu rastrowego PSD spowoduje użycie czcionki zastępczej. Kontynuować?</translation>
-    </message>
-    <message>
-        <source>These fonts have no glyphs for their text: %1. Editing this PSD raster preview will substitute other fonts. Continue?</source>
-        <translation>Następujące czcionki nie zawierają glifów dla swojego tekstu: %1. Edycja tego podglądu rastrowego PSD spowoduje użycie czcionek zastępczych. Kontynuować?</translation>
-    </message>
-    <message>
-        <source>Patchy can&apos;t locate the font &quot;%1&quot;. Editing this PSD raster preview will substitute another font. Continue?</source>
-        <translation>Patchy nie może odnaleźć czcionki „%1”. Edycja tego podglądu rastrowego PSD spowoduje użycie czcionki zastępczej. Kontynuować?</translation>
-    </message>
-    <message>
-        <source>Patchy can&apos;t locate these fonts: %1. Editing this PSD raster preview will substitute other fonts. Continue?</source>
-        <translation>Patchy nie może odnaleźć czcionek: %1. Edycja tego podglądu rastrowego PSD spowoduje użycie czcionek zastępczych. Kontynuować?</translation>
-    </message>
-    <message>
         <source>Continue</source>
         <translation>Kontynuuj</translation>
     </message>
@@ -7747,14 +7727,6 @@ Pobieraj tylko obrazy, których możesz używać. Kontynuowanie pobiera, sprawdz
     <message>
         <source>Keep layers as editable objects</source>
         <translation>Zachowaj warstwy jako obiekty edytowalne</translation>
-    </message>
-    <message numerus="yes">
-        <source>%n page(s) will be written.</source>
-        <translation>
-            <numerusform>Zostanie zapisana %n strona.</numerusform>
-            <numerusform>Zostaną zapisane %n strony.</numerusform>
-            <numerusform>Zostanie zapisanych %n stron.</numerusform>
-        </translation>
     </message>
     <message>
         <source>Clipboard</source>
@@ -16695,6 +16667,7 @@ Pobieraj tylko obrazy, których możesz używać. Kontynuowanie pobiera, sprawdz
     </message>
     <message>
         <source>Download</source>
+        <extracomment>Tag beside a font in Find Matching Font&apos;s results: it is not on this computer and can be downloaded.</extracomment>
         <translation>Pobierz</translation>
     </message>
     <message>
@@ -17784,10 +17757,6 @@ Własne ustawienie każdego elementu w menu Widok nadal obowiązuje.</translatio
         <translation>Plik PDF jest szyfrowany algorytmem AES-256. Patchy nigdzie nie przechowuje hasła, a bez niego nikt nie otworzy pliku, więc zapisz je w bezpiecznym miejscu.</translation>
     </message>
     <message>
-        <source>Available for one page of the whole canvas.</source>
-        <translation>Dostępne dla jednej strony całego obszaru roboczego.</translation>
-    </message>
-    <message>
         <source>Enter the password to open the PDF with.</source>
         <translation>Wpisz hasło, którym będzie otwierany plik PDF.</translation>
     </message>
@@ -17889,10 +17858,6 @@ Własne ustawienie każdego elementu w menu Widok nadal obowiązuje.</translatio
         <translation>Odczytaj tekst</translation>
     </message>
     <message>
-        <source>Fill in the text with text recognition</source>
-        <translation>Wypełnij tekst za pomocą rozpoznawania tekstu</translation>
-    </message>
-    <message>
         <source>Text:</source>
         <translation>Tekst:</translation>
     </message>
@@ -17983,6 +17948,454 @@ Własne ustawienie każdego elementu w menu Widok nadal obowiązuje.</translatio
     <message>
         <source>Bottom row, small thumbnails</source>
         <translation>Dolny rząd, małe miniatury</translation>
+        </message>
+    <message>
+        <source>Frame delay presets</source>
+        <translation>Ustawienia czasu klatki</translation>
+    </message>
+    <message>
+        <source>Lossy (smaller file)</source>
+        <translation>Stratny (mniejszy plik)</translation>
+    </message>
+    <message>
+        <source>File size: %1</source>
+        <translation>Rozmiar pliku: %1</translation>
+    </message>
+    <message>
+        <source>Estimated size of the saved file at these settings.</source>
+        <translation>Szacowany rozmiar zapisanego pliku przy tych ustawieniach.</translation>
+    </message>
+    <message>
+        <source>Options</source>
+        <translation>Opcje</translation>
+    </message>
+    <message numerus="yes">
+        <source>The selected documents use %n missing font(s).</source>
+        <translation>
+            <numerusform>Wybrane dokumenty używają %n brakującej czcionki.</numerusform>
+            <numerusform>Wybrane dokumenty używają %n brakujących czcionek.</numerusform>
+            <numerusform>Wybrane dokumenty używają %n brakujących czcionek.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Used in this document</source>
+        <extracomment>Download Fonts window, under a font&apos;s name: it is the missing font itself.</extracomment>
+        <translation>Używana w tym dokumencie</translation>
+    </message>
+    <message>
+        <source>Stands in for %1 (same character widths)</source>
+        <translation>Zastępuje %1 (te same szerokości znaków)</translation>
+    </message>
+    <message>
+        <source>Stands in for %1 (similar design)</source>
+        <translation>Zastępuje %1 (podobny wygląd)</translation>
+    </message>
+    <message>
+        <source>Download Fonts...</source>
+        <translation>Pobierz czcionki...</translation>
+    </message>
+    <message>
+        <source>No connection. Check your internet connection.</source>
+        <extracomment>Download Fonts window, beside a font that could not be downloaded.</extracomment>
+        <translation>Brak połączenia. Sprawdź połączenie z internetem.</translation>
+    </message>
+    <message>
+        <source>The font is not at its address right now.</source>
+        <extracomment>Download Fonts window, beside a font that could not be downloaded: the server does not have the file.</extracomment>
+        <translation>Czcionka nie jest teraz dostępna pod swoim adresem.</translation>
+    </message>
+    <message>
+        <source>The download was damaged and was not kept.</source>
+        <extracomment>Download Fonts window, beside a font that could not be downloaded: the bytes that arrived are wrong.</extracomment>
+        <translation>Pobrany plik był uszkodzony i nie został zachowany.</translation>
+    </message>
+    <message>
+        <source>The font could not be saved. Check the free disk space.</source>
+        <extracomment>Download Fonts window, beside a font that could not be downloaded.</extracomment>
+        <translation>Nie udało się zapisać czcionki. Sprawdź wolne miejsce na dysku.</translation>
+    </message>
+    <message>
+        <source>This computer could not load the font.</source>
+        <extracomment>Download Fonts window, beside a font that was downloaded but could not be used.</extracomment>
+        <translation>Ten komputer nie mógł wczytać czcionki.</translation>
+    </message>
+    <message>
+        <source>Download Fonts</source>
+        <extracomment>Button of the Download Fonts window: downloads the fonts that failed once more.</extracomment>
+        <translation>Pobierz czcionki</translation>
+    </message>
+    <message>
+        <source>These free fonts come from Google Fonts. They are added to Patchy only, not to your other programs.</source>
+        <translation>Te bezpłatne czcionki pochodzą z Google Fonts. Są dodawane tylko do Patchy, a nie do innych programów.</translation>
+    </message>
+    <message>
+        <source>%1. Click to read it.</source>
+        <extracomment>Tooltip of a font&apos;s license tag. %1 is the license&apos;s name, for example SIL Open Font License 1.1.</extracomment>
+        <translation>%1. Kliknij, aby przeczytać.</translation>
+    </message>
+    <message>
+        <source>Install for All Apps...</source>
+        <extracomment>Button beside a font that was added to Patchy only: opens the system&apos;s own font installer, so other programs can use the font too.</extracomment>
+        <translation>Zainstaluj dla wszystkich aplikacji...</translation>
+    </message>
+    <message>
+        <source>Opens the font in your system&apos;s font installer.</source>
+        <translation>Otwiera czcionkę w systemowym instalatorze czcionek.</translation>
+    </message>
+    <message>
+        <source>Waiting</source>
+        <extracomment>Download Fonts window, beside a font whose download has not started yet.</extracomment>
+        <translation>Oczekuje</translation>
+    </message>
+    <message>
+        <source>Downloading: %1%</source>
+        <extracomment>Download Fonts window, beside a font being downloaded. %1 is a number from 0 to 100.</extracomment>
+        <translation>Pobieranie: %1%</translation>
+    </message>
+    <message>
+        <source>Added to Patchy</source>
+        <extracomment>Download Fonts window, beside a font that was downloaded and can be used now.</extracomment>
+        <translation>Dodano do Patchy</translation>
+    </message>
+    <message>
+        <source>Cancelled</source>
+        <extracomment>Download Fonts window, beside a font whose download the user stopped.</extracomment>
+        <translation>Anulowano</translation>
+    </message>
+    <message>
+        <source>Download size: %1, from %2</source>
+        <extracomment>Download Fonts window, before the download. %1 is a size such as 2.6 MB, %2 a web host.</extracomment>
+        <translation>Rozmiar pobierania: %1, z %2</translation>
+    </message>
+    <message>
+        <source>Try Again</source>
+        <translation>Spróbuj ponownie</translation>
+    </message>
+    <message>
+        <source>%1 and %2 more</source>
+        <comment>font names</comment>
+        <extracomment>%1 is a list of font names, %2 how many more there are.</extracomment>
+        <translation>%1 i jeszcze %2</translation>
+    </message>
+    <message>
+        <source>Free to download from Google Fonts: %1</source>
+        <extracomment>Missing Fonts dialog, beside the Download Fonts button. %1 lists font names: the missing fonts themselves, or free fonts that can stand in for them.</extracomment>
+        <translation>Do pobrania za darmo z Google Fonts: %1</translation>
+    </message>
+    <message>
+        <source>Fonts added to Patchy: %1.</source>
+        <extracomment>Download Fonts window, after the download. %1 is a number.</extracomment>
+        <translation>Czcionki dodane do Patchy: %1.</translation>
+    </message>
+    <message>
+        <source>Not downloaded: %1.</source>
+        <extracomment>Download Fonts window, after the download. %1 is how many fonts could not be downloaded.</extracomment>
+        <translation>Niepobrane: %1.</translation>
+    </message>
+    <message>
+        <source>Downloading the Google Fonts list... %1 of %2 MB</source>
+        <translation>Pobieranie listy Google Fonts... %1 z %2 MB</translation>
+    </message>
+    <message>
+        <source>Google Fonts List</source>
+        <translation>Lista Google Fonts</translation>
+    </message>
+    <message>
+        <source>Also search Google Fonts</source>
+        <translation>Szukaj także w Google Fonts</translation>
+    </message>
+    <message>
+        <source>Delete List</source>
+        <extracomment>Buttons of Find Matching Font: the list is the one-time download that lets it search fonts that are not installed.</extracomment>
+        <translation>Usuń listę</translation>
+    </message>
+    <message>
+        <source>Searches a list on this computer. Your picture and text are not sent anywhere.</source>
+        <translation>Przeszukuje listę zapisaną na tym komputerze. Obraz i tekst nie są nigdzie wysyłane.</translation>
+    </message>
+    <message>
+        <source>Licenses</source>
+        <extracomment>A link that opens the licenses of the Google Fonts list.</extracomment>
+        <translation>Licencje</translation>
+    </message>
+    <message>
+        <source>Finds fonts you do not have. The list is downloaded once, from %1. Your picture and text are not sent anywhere.</source>
+        <translation>Znajduje czcionki, których nie masz. Lista jest pobierana raz, z %1. Obraz i tekst nie są nigdzie wysyłane.</translation>
+    </message>
+    <message>
+        <source>The Google Fonts list is damaged. Delete it and download it again.</source>
+        <translation>Lista Google Fonts jest uszkodzona. Usuń ją i pobierz ponownie.</translation>
+    </message>
+    <message>
+        <source>The Google Fonts list could not be deleted.</source>
+        <translation>Nie udało się usunąć listy Google Fonts.</translation>
+    </message>
+    <message>
+        <source>Press Find Fonts to search Google Fonts too.</source>
+        <translation>Naciśnij Znajdź czcionki, aby szukać także w Google Fonts.</translation>
+    </message>
+    <message>
+        <source>The list is not at its address right now.</source>
+        <extracomment>Find Matching Font: the list of Google Fonts could not be downloaded, the server does not have the file.</extracomment>
+        <translation>Lista nie jest teraz dostępna pod swoim adresem.</translation>
+    </message>
+    <message>
+        <source>The list could not be saved. Check the free disk space.</source>
+        <extracomment>Find Matching Font: the list of Google Fonts could not be downloaded.</extracomment>
+        <translation>Nie udało się zapisać listy. Sprawdź ilość wolnego miejsca na dysku.</translation>
+    </message>
+    <message>
+        <source>Stopped. Google Fonts were not searched.</source>
+        <translation>Zatrzymano. Google Fonts nie przeszukano.</translation>
+    </message>
+    <message>
+        <source>Only installed fonts were compared: the Google Fonts list has no pictures of some of these characters.</source>
+        <translation>Porównano tylko zainstalowane czcionki: lista Google Fonts nie ma obrazów niektórych z tych znaków.</translation>
+    </message>
+    <message>
+        <source>This computer could not open %1.</source>
+        <extracomment>The system has no program for a license text, a font or a folder. %1 is its path or web address.</extracomment>
+        <translation>Ten komputer nie mógł otworzyć: %1.</translation>
+    </message>
+    <message>
+        <source>Opens the folder with this font&apos;s files. Select the font files (.ttf or .otf), then install them with your system&apos;s own command.</source>
+        <translation>Otwiera folder z plikami tej czcionki. Zaznacz pliki czcionek (.ttf lub .otf), a następnie zainstaluj je poleceniem systemu.</translation>
+    </message>
+    <message>
+        <source>Fonts added to Patchy: %1 of %2.</source>
+        <extracomment>Download Fonts window, during the download. %1 is how many fonts were added so far, %2 how many are downloaded in all.</extracomment>
+        <translation>Czcionki dodane do Patchy: %1 z %2.</translation>
+    </message>
+    <message>
+        <source>Installed</source>
+        <translation>Zainstalowana</translation>
+    </message>
+    <message>
+        <source>Also Search Google Fonts (%1 MB Download)</source>
+        <translation>Szukaj także w Google Fonts (pobieranie %1 MB)</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n installed fonts compared. Google Fonts were not searched.</source>
+        <translation>
+            <numerusform>Porównano %n zainstalowaną czcionkę. Google Fonts nie przeszukano.</numerusform>
+            <numerusform>Porównano %n zainstalowane czcionki. Google Fonts nie przeszukano.</numerusform>
+            <numerusform>Porównano %n zainstalowanych czcionek. Google Fonts nie przeszukano.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>From Google Fonts, not on this computer. Using it downloads it first.</source>
+        <translation>Z Google Fonts, nie ma jej na tym komputerze. Przed użyciem zostanie pobrana.</translation>
+    </message>
+    <message>
+        <source>Download and Use Font...</source>
+        <translation>Pobierz i użyj czcionki...</translation>
+    </message>
+    <message>
+        <source>The font &quot;%1&quot; is not on this computer.</source>
+        <translation>Czcionki „%1” nie ma na tym komputerze.</translation>
+    </message>
+    <message>
+        <source>These fonts are not on this computer: %1.</source>
+        <translation>Tych czcionek nie ma na tym komputerze: %1.</translation>
+    </message>
+    <message>
+        <source>The font &quot;%1&quot; has no glyphs for this text.</source>
+        <translation>Czcionka „%1” nie ma glifów dla tego tekstu.</translation>
+    </message>
+    <message>
+        <source>These fonts have no glyphs for their text: %1.</source>
+        <translation>Te czcionki nie mają glifów dla swojego tekstu: %1.</translation>
+    </message>
+    <message>
+        <source>Choose the font to edit this text with.</source>
+        <extracomment>Question before editing text whose font is missing; a font list follows below.</extracomment>
+        <translation>Wybierz czcionkę, w której chcesz edytować ten tekst.</translation>
+    </message>
+    <message>
+        <source>No close match: these are only the nearest fonts. Check the text and the selection.</source>
+        <translation>Brak dobrego dopasowania: to tylko najbliższe czcionki. Sprawdź tekst i zaznaczenie.</translation>
+    </message>
+    <message>
+        <source>PNG Options</source>
+        <translation>Opcje PNG</translation>
+    </message>
+    <message>
+        <source>Uses the document&apos;s own palette. Colors: %1.</source>
+        <translation>Używa własnej palety dokumentu. Kolory: %1.</translation>
+    </message>
+    <message>
+        <source>The artboard &quot;%1&quot; is hidden, so this layer does not show.</source>
+        <translation>Obszar roboczy „%1” jest ukryty, więc ta warstwa nie jest widoczna.</translation>
+    </message>
+    <message>
+        <source>The folder &quot;%1&quot; is hidden, so this layer does not show.</source>
+        <translation>Folder „%1” jest ukryty, więc ta warstwa nie jest widoczna.</translation>
+    </message>
+    <message>
+        <source>Read Text Settings...</source>
+        <translation>Ustawienia odczytu tekstu...</translation>
+    </message>
+    <message>
+        <source>Choose the text recognition engine and language Read Text uses, or download PP-OCR</source>
+        <translation>Wybierz silnik rozpoznawania tekstu i język używane przez Odczytaj tekst albo pobierz PP-OCR</translation>
+    </message>
+    <message>
+        <source>The selection holds more than one line of text. One line gives the closest match: check the text, or select a single line.</source>
+        <translation>Zaznaczenie zawiera więcej niż jeden wiersz tekstu. Jeden wiersz daje najbliższe dopasowanie: sprawdź tekst albo zaznacz pojedynczy wiersz.</translation>
+    </message>
+    <message>
+        <source>Pick One Line...</source>
+        <translation>Wybierz jeden wiersz...</translation>
+    </message>
+    <message>
+        <source>For a selection that holds several lines of text: drag a box around the one line to compare</source>
+        <translation>Dla zaznaczenia z kilkoma wierszami tekstu: przeciągnij ramkę wokół jednego wiersza do porównania</translation>
+    </message>
+    <message>
+        <source>Whole Selection</source>
+        <translation>Całe zaznaczenie</translation>
+    </message>
+    <message>
+        <source>Compare everything that is selected again</source>
+        <translation>Ponownie porównuj wszystko, co jest zaznaczone</translation>
+    </message>
+    <message>
+        <source>The selection holds several lines of text, and a match needs one. Press Pick One Line and drag a box around a line, or select a single line.</source>
+        <translation>Zaznaczenie zawiera kilka wierszy tekstu, a dopasowanie wymaga jednego. Naciśnij Wybierz jeden wiersz i przeciągnij ramkę wokół wiersza albo zaznacz pojedynczy wiersz.</translation>
+    </message>
+    <message>
+        <source>Type the text of the line you marked, or press Read Text.</source>
+        <translation>Wpisz tekst zaznaczonego wiersza albo naciśnij Odczytaj tekst.</translation>
+    </message>
+    <message>
+        <source>Type the text of the line you marked.</source>
+        <translation>Wpisz tekst zaznaczonego wiersza.</translation>
+    </message>
+    <message>
+        <source>Pick One Line</source>
+        <translation>Wybierz jeden wiersz</translation>
+    </message>
+    <message>
+        <source>Drag a box around one line of text. Only that line is compared with the fonts.</source>
+        <translation>Przeciągnij ramkę wokół jednego wiersza tekstu. Tylko ten wiersz jest porównywany z czcionkami.</translation>
+    </message>
+    <message>
+        <source>Use This Line</source>
+        <translation>Użyj tego wiersza</translation>
+    </message>
+    <message>
+        <source>These free fonts come from Google Fonts. They are added to Patchy and installed for your other programs too.</source>
+        <extracomment>Download Fonts window, first line, while &quot;Also install for all apps&quot; is ticked.</extracomment>
+        <translation>Te bezpłatne czcionki pochodzą z Google Fonts. Są dodawane do Patchy i instalowane także dla innych programów.</translation>
+    </message>
+    <message>
+        <source>Added to Patchy and installed for all apps</source>
+        <extracomment>Download Fonts window, beside a font that was downloaded and also installed for the user&apos;s other programs.</extracomment>
+        <translation>Dodano do Patchy i zainstalowano dla wszystkich aplikacji</translation>
+    </message>
+    <message>
+        <source>Added to Patchy. It was already installed for all apps.</source>
+        <extracomment>Download Fonts window, beside a downloaded font that the user&apos;s other programs had already.</extracomment>
+        <translation>Dodano do Patchy. Była już zainstalowana dla wszystkich aplikacji.</translation>
+    </message>
+    <message>
+        <source>Added to Patchy only. A different font file with the same name is already installed.</source>
+        <extracomment>Download Fonts window, beside a downloaded font that was not installed for other programs: the user&apos;s fonts folder holds another font under the same file name, which is left alone.</extracomment>
+        <translation>Dodano tylko do Patchy. Inny plik czcionki o tej samej nazwie jest już zainstalowany.</translation>
+    </message>
+    <message>
+        <source>Added to Patchy only. Your system did not accept the font.</source>
+        <extracomment>Download Fonts window, beside a downloaded font that was not installed for other programs.</extracomment>
+        <translation>Dodano tylko do Patchy. System nie przyjął czcionki.</translation>
+    </message>
+    <message>
+        <source>Added to Patchy only. The font could not be copied to your fonts folder.</source>
+        <extracomment>Download Fonts window, beside a downloaded font that was not installed for other programs.</extracomment>
+        <translation>Dodano tylko do Patchy. Nie udało się skopiować czcionki do folderu czcionek.</translation>
+    </message>
+    <message>
+        <source>Also install for all apps</source>
+        <extracomment>Tick box of the Download Fonts window, above its Download Fonts button.</extracomment>
+        <translation>Zainstaluj także dla wszystkich aplikacji</translation>
+    </message>
+    <message>
+        <source>Also copies each downloaded font into your own fonts folder, so your other programs can use it. No administrator rights are needed.</source>
+        <translation>Kopiuje także każdą pobraną czcionkę do Twojego folderu czcionek, aby inne programy mogły jej używać. Uprawnienia administratora nie są potrzebne.</translation>
+    </message>
+    <message>
+        <source>Installed for all apps: %1.</source>
+        <extracomment>Download Fonts window, after the download. %1 is how many of the added fonts the user&apos;s other programs can use too.</extracomment>
+        <translation>Zainstalowane dla wszystkich aplikacji: %1.</translation>
+    </message>
+    <message>
+        <source>Not installed for all apps: %1.</source>
+        <extracomment>Download Fonts window, after the download. %1 is how many of the added fonts could not be installed for the user&apos;s other programs.</extracomment>
+        <translation>Niezainstalowane dla wszystkich aplikacji: %1.</translation>
+    </message>
+    <message>
+        <source>Create Text Layer</source>
+        <translation>Utwórz warstwę tekstową</translation>
+    </message>
+    <message>
+        <source>Starts a text layer over the selected line in the picked font, size and color</source>
+        <translation>Rozpoczyna warstwę tekstową nad zaznaczonym wierszem, w wybranej czcionce, rozmiarze i kolorze</translation>
+    </message>
+    <message>
+        <source>Download and Create Text Layer...</source>
+        <translation>Pobierz i utwórz warstwę tekstową...</translation>
+    </message>
+    <message>
+        <source>Create Text Layer starts an empty text layer over the selected line in the picked font, size and color, ready for you to type.</source>
+        <translation>Utwórz warstwę tekstową rozpoczyna pustą warstwę tekstową nad zaznaczonym wierszem, w wybranej czcionce, rozmiarze i kolorze, gotową do pisania.</translation>
+    </message>
+    <message>
+        <source>Create Text Layer makes a text layer with the text you typed over the selected line, in the picked font, size and color.</source>
+        <translation>Utwórz warstwę tekstową tworzy nad zaznaczonym wierszem warstwę tekstową z wpisanym przez Ciebie tekstem, w wybranej czcionce, rozmiarze i kolorze.</translation>
+    </message>
+    <message>
+        <source>Fill in the text with text recognition to help find the font. The text it reads is never put into a layer.</source>
+        <translation>Wypełnij tekst za pomocą rozpoznawania tekstu, aby pomóc znaleźć czcionkę. Odczytany tekst nigdy nie trafia do warstwy.</translation>
+    </message>
+    <message>
+        <source>No text layer was made: the font %1 is not available.</source>
+        <translation>Nie utworzono warstwy tekstowej: czcionka %1 jest niedostępna.</translation>
+    </message>
+    <message>
+        <source>Read Text only helps find the font, so its text is never put into a layer. Create Text Layer starts an empty text layer over the selected line in the picked font, size and color, ready for you to type the line. To have the layer filled in, clear the Text field and type the line yourself. (Some limits to this feature are due to existing patents.)</source>
+        <translation>Odczytaj tekst służy tylko do znalezienia czcionki, więc jego tekst nigdy nie trafia do warstwy. Utwórz warstwę tekstową rozpoczyna pustą warstwę tekstową nad zaznaczonym wierszem, w wybranej czcionce, rozmiarze i kolorze, gotową do wpisania wiersza. Aby warstwa była wypełniona, wyczyść pole Tekst i wpisz wiersz samodzielnie. (Niektóre ograniczenia tej funkcji wynikają z istniejących patentów.)</translation>
+    </message>
+    <message>
+        <source>%1 looks closest, free to download</source>
+        <extracomment>Missing font rows, after &quot;FontMatch:&quot; (Patchy&apos;s list of font names and the free fonts that look like them). %1 is a free font.</extracomment>
+        <translation>%1 jest najbardziej podobna, do bezpłatnego pobrania</translation>
+    </message>
+    <message>
+        <source>Knows this font, but no free font looks close</source>
+        <extracomment>Missing font rows, after &quot;FontMatch:&quot; (Patchy&apos;s list of font names and the free fonts that look like them): the list has this font, but no free font in it looks close.</extracomment>
+        <translation>Zna tę czcionkę, ale żadna bezpłatna czcionka nie jest do niej podobna</translation>
+    </message>
+    <message>
+        <source>Does not know this font</source>
+        <extracomment>Missing font rows, after &quot;FontMatch:&quot; (Patchy&apos;s list of font names and the free fonts that look like them): this font&apos;s name is not in the list.</extracomment>
+        <translation>Nie zna tej czcionki</translation>
+    </message>
+    <message>
+        <source>Starting on %1, the default font</source>
+        <translation>Na początek %1, czcionka domyślna</translation>
+    </message>
+    <message>
+        <source>Starting on %1 (%2)</source>
+        <translation>Na początek %1 (%2)</translation>
+    </message>
+    <message>
+        <source>FontMatch:</source>
+        <extracomment>Missing Fonts dialog, under &quot;Replace with:&quot;: FontMatch, Patchy&apos;s list of font names and the free fonts that look like them, names the font under the font list.</extracomment>
+        <translation>FontMatch:</translation>
+    </message>
+    <message>
+        <source>Download and Use</source>
+        <extracomment>Button of the question before editing text in a missing font: downloads the free fonts offered above and edits the text in them.</extracomment>
+        <translation>Pobierz i użyj</translation>
     </message>
 </context>
 <context>
@@ -25130,6 +25543,11 @@ Własne ustawienie każdego elementu w menu Widok nadal obowiązuje.</translatio
         <source>Font is missing on this computer: %1</source>
         <translation>Brak czcionki na tym komputerze: %1</translation>
     </message>
+    <message>
+        <source>Only in Patchy: your other programs do not have this font</source>
+        <extracomment>Tooltip of a font marked with a small P in the font list: the font was added to Patchy and is not installed on the computer.</extracomment>
+        <translation>Tylko w Patchy: inne programy nie mają tej czcionki</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::GmicFilterLibraryDialog</name>
@@ -26022,7 +26440,7 @@ Własne ustawienie każdego elementu w menu Widok nadal obowiązuje.</translatio
     </message>
     <message>
         <source>Open &amp;Recent File</source>
-        <translation>Otwórz &amp;ostatni plik</translation>
+        <translation>Otwórz ostatni &amp;plik</translation>
     </message>
     <message>
         <source>Open Recent &amp;Folder</source>
@@ -26030,7 +26448,7 @@ Własne ustawienie każdego elementu w menu Widok nadal obowiązuje.</translatio
     </message>
     <message>
         <source>&amp;Save</source>
-        <translation>&amp;Zapisz</translation>
+        <translation>Z&amp;apisz</translation>
     </message>
     <message>
         <source>Save &amp;As...</source>
@@ -26051,14 +26469,6 @@ Własne ustawienie każdego elementu w menu Widok nadal obowiązuje.</translatio
     <message>
         <source>&amp;Close</source>
         <translation>&amp;Zamknij</translation>
-    </message>
-    <message>
-        <source>Close &amp;All</source>
-        <translation>Zamknij &amp;wszystko</translation>
-    </message>
-    <message>
-        <source>&amp;Preferences...</source>
-        <translation>&amp;Preferencje...</translation>
     </message>
     <message>
         <source>&amp;Quit</source>
@@ -26089,16 +26499,12 @@ Własne ustawienie każdego elementu w menu Widok nadal obowiązuje.</translatio
         <translation>Wk&amp;lej</translation>
     </message>
     <message>
-        <source>Free &amp;Transform...</source>
-        <translation>Przeksz&amp;tałcanie swobodne...</translation>
-    </message>
-    <message>
         <source>Select &amp;All</source>
         <translation>Zaznacz &amp;wszystko</translation>
     </message>
     <message>
         <source>&amp;Clear Selection</source>
-        <translation>&amp;Wyczyść zaznaczenie</translation>
+        <translation>Wy&amp;czyść zaznaczenie</translation>
     </message>
     <message>
         <source>&amp;Reselect</source>
@@ -26114,7 +26520,7 @@ Własne ustawienie każdego elementu w menu Widok nadal obowiązuje.</translatio
     </message>
     <message>
         <source>&amp;Grow</source>
-        <translation>&amp;Podobne sąsiadujące</translation>
+        <translation>Podob&amp;ne sąsiadujące</translation>
     </message>
     <message>
         <source>Simi&amp;lar</source>
@@ -26138,11 +26544,11 @@ Własne ustawienie każdego elementu w menu Widok nadal obowiązuje.</translatio
     </message>
     <message>
         <source>&amp;Stroke Selection...</source>
-        <translation>&amp;Obrysuj zaznaczenie...</translation>
+        <translation>O&amp;brysuj zaznaczenie...</translation>
     </message>
     <message>
         <source>Remove &amp;Object...</source>
-        <translation>Usuń &amp;obiekt...</translation>
+        <translation>&amp;Usuń obiekt...</translation>
     </message>
     <message>
         <source>Define Brush Tip from Selection</source>
@@ -26185,10 +26591,6 @@ Własne ustawienie każdego elementu w menu Widok nadal obowiązuje.</translatio
         <translation>&amp;Wyrównaj</translation>
     </message>
     <message>
-        <source>&amp;Distribute</source>
-        <translation>&amp;Rozmieść</translation>
-    </message>
-    <message>
         <source>Layer Via &amp;Copy</source>
         <translation>Warstwa przez &amp;kopiowanie</translation>
     </message>
@@ -26217,14 +26619,6 @@ Własne ustawienie każdego elementu w menu Widok nadal obowiązuje.</translatio
         <translation>&amp;Usuń maskę warstwy</translation>
     </message>
     <message>
-        <source>Link Layer &amp;Mask</source>
-        <translation>Połącz &amp;maskę z warstwą</translation>
-    </message>
-    <message>
-        <source>&amp;Disable Layer Mask</source>
-        <translation>&amp;Wyłącz maskę warstwy</translation>
-    </message>
-    <message>
         <source>&amp;Invert Layer Mask</source>
         <translation>&amp;Odwróć maskę warstwy</translation>
     </message>
@@ -26246,7 +26640,7 @@ Własne ustawienie każdego elementu w menu Widok nadal obowiązuje.</translatio
     </message>
     <message>
         <source>&amp;Duplicate Layer</source>
-        <translation>&amp;Powiel warstwę</translation>
+        <translation>P&amp;owiel warstwę</translation>
     </message>
     <message>
         <source>Duplicate Layer to Document...</source>
@@ -26274,7 +26668,7 @@ Własne ustawienie każdego elementu w menu Widok nadal obowiązuje.</translatio
     </message>
     <message>
         <source>&amp;Clear Layer / Selection</source>
-        <translation>&amp;Wyczyść warstwę/zaznaczenie</translation>
+        <translation>Wyczyść warstwę/&amp;zaznaczenie</translation>
     </message>
     <message>
         <source>Flip Layer &amp;Horizontal</source>
@@ -26298,7 +26692,7 @@ Własne ustawienie każdego elementu w menu Widok nadal obowiązuje.</translatio
     </message>
     <message>
         <source>&amp;Levels...</source>
-        <translation>&amp;Poziomy...</translation>
+        <translation>Poz&amp;iomy...</translation>
     </message>
     <message>
         <source>&amp;Curves...</source>
@@ -26309,20 +26703,12 @@ Własne ustawienie każdego elementu w menu Widok nadal obowiązuje.</translatio
         <translation>&amp;Barwa/Nasycenie...</translation>
     </message>
     <message>
-        <source>Color &amp;Balance...</source>
-        <translation>&amp;Balans kolorów...</translation>
-    </message>
-    <message>
         <source>&amp;Image Size...</source>
-        <translation>&amp;Rozmiar obrazu...</translation>
+        <translation>Roz&amp;miar obrazu...</translation>
     </message>
     <message>
         <source>&amp;Canvas Size...</source>
         <translation>&amp;Rozmiar płótna...</translation>
-    </message>
-    <message>
-        <source>&amp;Crop to Selection</source>
-        <translation>&amp;Przytnij do zaznaczenia</translation>
     </message>
     <message>
         <source>Crop to Selection (Advance&amp;d)...</source>
@@ -26330,7 +26716,7 @@ Własne ustawienie każdego elementu w menu Widok nadal obowiązuje.</translatio
     </message>
     <message>
         <source>Rotate &amp;Right</source>
-        <translation>Obróć &amp;w prawo</translation>
+        <translation>&amp;Obróć w prawo</translation>
     </message>
     <message>
         <source>Rotate &amp;Left</source>
@@ -26358,7 +26744,7 @@ Własne ustawienie każdego elementu w menu Widok nadal obowiązuje.</translatio
     </message>
     <message>
         <source>&amp;Fit on Screen</source>
-        <translation>&amp;Dopasuj do ekranu</translation>
+        <translation>Dop&amp;asuj do ekranu</translation>
     </message>
     <message>
         <source>Fi&amp;ll Screen</source>
@@ -26389,10 +26775,6 @@ Własne ustawienie każdego elementu w menu Widok nadal obowiązuje.</translatio
         <translation>&amp;Siatka</translation>
     </message>
     <message>
-        <source>&amp;Guides</source>
-        <translation>&amp;Prowadnice</translation>
-    </message>
-    <message>
         <source>&amp;Snap</source>
         <translation>&amp;Przyciągaj</translation>
     </message>
@@ -26402,7 +26784,7 @@ Własne ustawienie każdego elementu w menu Widok nadal obowiązuje.</translatio
     </message>
     <message>
         <source>Snap &amp;To</source>
-        <translation>Przyciągaj &amp;do</translation>
+        <translation>Pr&amp;zyciągaj do</translation>
     </message>
     <message>
         <source>Guides</source>
@@ -26566,7 +26948,7 @@ Własne ustawienie każdego elementu w menu Widok nadal obowiązuje.</translatio
     </message>
     <message>
         <source>&amp;Layer</source>
-        <translation>&amp;Warstwa</translation>
+        <translation>W&amp;arstwa</translation>
     </message>
     <message>
         <source>&amp;Type</source>
@@ -26577,28 +26959,24 @@ Własne ustawienie każdego elementu w menu Widok nadal obowiązuje.</translatio
         <translation>&amp;Zaznaczenie</translation>
     </message>
     <message>
-        <source>&amp;Filter</source>
-        <translation>&amp;Filtr</translation>
-    </message>
-    <message>
         <source>&amp;Plugins</source>
         <translation>&amp;Wtyczki</translation>
     </message>
     <message>
         <source>&amp;View</source>
-        <translation>&amp;Widok</translation>
+        <translation>Wi&amp;dok</translation>
     </message>
     <message>
         <source>&amp;Window</source>
-        <translation>&amp;Okno</translation>
+        <translation>O&amp;kno</translation>
     </message>
     <message>
         <source>&amp;Help</source>
-        <translation>&amp;Pomoc</translation>
+        <translation>Po&amp;moc</translation>
     </message>
     <message>
         <source>Open Fol&amp;der...</source>
-        <translation>Otwórz fol&amp;der...</translation>
+        <translation>O&amp;twórz folder...</translation>
     </message>
     <message>
         <source>I&amp;mport</source>
@@ -26606,19 +26984,19 @@ Własne ustawienie każdego elementu w menu Widok nadal obowiązuje.</translatio
     </message>
     <message>
         <source>From &amp;Scanner...</source>
-        <translation>Z &amp;skanera...</translation>
+        <translation>&amp;Z skanera...</translation>
     </message>
     <message>
         <source>From &amp;Scanner or Camera...</source>
-        <translation>Z &amp;skanera lub aparatu...</translation>
+        <translation>&amp;Z skanera lub aparatu...</translation>
     </message>
     <message>
         <source>&amp;Photocopy (Scanner to Printer)...</source>
-        <translation>&amp;Kserokopia (skaner do drukarki)...</translation>
+        <translation>Kserokopi&amp;a (skaner do drukarki)...</translation>
     </message>
     <message>
         <source>&amp;Photocopy (Scanner or Camera to Printer)...</source>
-        <translation>&amp;Kserokopia (skaner lub aparat do drukarki)...</translation>
+        <translation>Kserokopia (skaner lub &amp;aparat do drukarki)...</translation>
     </message>
     <message>
         <source>Scan and &amp;Divide Photos...</source>
@@ -26646,7 +27024,7 @@ Własne ustawienie każdego elementu w menu Widok nadal obowiązuje.</translatio
     </message>
     <message>
         <source>E&amp;xport</source>
-        <translation>E&amp;ksport</translation>
+        <translation>Ekspo&amp;rt</translation>
     </message>
     <message>
         <source>&amp;Multi-Page PDF...</source>
@@ -26670,7 +27048,7 @@ Własne ustawienie każdego elementu w menu Widok nadal obowiązuje.</translatio
     </message>
     <message>
         <source>Scrip&amp;ts</source>
-        <translation>&amp;Skrypty</translation>
+        <translation>Skr&amp;ypty</translation>
     </message>
     <message>
         <source>Script &amp;Manager...</source>
@@ -26698,7 +27076,7 @@ Własne ustawienie każdego elementu w menu Widok nadal obowiązuje.</translatio
     </message>
     <message>
         <source>Deselect La&amp;yers</source>
-        <translation>Usuń zaznaczenie &amp;warstw</translation>
+        <translation>Usuń z&amp;aznaczenie warstw</translation>
     </message>
     <message>
         <source>Define Custom Shape from Path</source>
@@ -26838,11 +27216,11 @@ Własne ustawienie każdego elementu w menu Widok nadal obowiązuje.</translatio
     </message>
     <message>
         <source>Align &amp;Horizontal Centers</source>
-        <translation>Wyrównaj środki w &amp;poziomie</translation>
+        <translation>&amp;Wyrównaj środki w poziomie</translation>
     </message>
     <message>
         <source>Align &amp;Right Edges</source>
-        <translation>Wyrównaj &amp;prawe krawędzie</translation>
+        <translation>Wyrównaj prawe &amp;krawędzie</translation>
     </message>
     <message>
         <source>Align &amp;Top Edges</source>
@@ -26862,7 +27240,7 @@ Własne ustawienie każdego elementu w menu Widok nadal obowiązuje.</translatio
     </message>
     <message>
         <source>Align To: &amp;Canvas</source>
-        <translation>Wyrównaj do: &amp;Płótno</translation>
+        <translation>Wy&amp;równaj do: Płótno</translation>
     </message>
     <message>
         <source>Distribute &amp;Left Edges</source>
@@ -26874,7 +27252,7 @@ Własne ustawienie każdego elementu w menu Widok nadal obowiązuje.</translatio
     </message>
     <message>
         <source>Distribute &amp;Right Edges</source>
-        <translation>Rozłóż &amp;prawe krawędzie</translation>
+        <translation>&amp;Rozłóż prawe krawędzie</translation>
     </message>
     <message>
         <source>Distribute &amp;Top Edges</source>
@@ -26890,11 +27268,11 @@ Własne ustawienie każdego elementu w menu Widok nadal obowiązuje.</translatio
     </message>
     <message>
         <source>Distribute Horizontal &amp;Spacing</source>
-        <translation>Wyrównaj odstępy w &amp;poziomie</translation>
+        <translation>Wyrównaj &amp;odstępy w poziomie</translation>
     </message>
     <message>
         <source>Distribute Vertical S&amp;pacing</source>
-        <translation>Wyrównaj odstępy w p&amp;ionie</translation>
+        <translation>&amp;Wyrównaj odstępy w pionie</translation>
     </message>
     <message>
         <source>Replace the smart object with a folder holding the layers of its contents</source>
@@ -26921,10 +27299,6 @@ Własne ustawienie każdego elementu w menu Widok nadal obowiązuje.</translatio
         <translation>Dopasuj &amp;warstwę do palety</translation>
     </message>
     <message>
-        <source>Snap Image to &amp;Palette</source>
-        <translation>Dopasuj obraz do &amp;palety</translation>
-    </message>
-    <message>
         <source>&amp;Invert</source>
         <translation>&amp;Odwróć</translation>
     </message>
@@ -26934,11 +27308,7 @@ Własne ustawienie każdego elementu w menu Widok nadal obowiązuje.</translatio
     </message>
     <message>
         <source>&amp;Auto Tone</source>
-        <translation>&amp;Automatyczny ton</translation>
-    </message>
-    <message>
-        <source>Auto &amp;Contrast</source>
-        <translation>Automatyczny &amp;kontrast</translation>
+        <translation>Automatyczny &amp;ton</translation>
     </message>
     <message>
         <source>Auto Colo&amp;r</source>
@@ -26950,7 +27320,7 @@ Własne ustawienie każdego elementu w menu Widok nadal obowiązuje.</translatio
     </message>
     <message>
         <source>&amp;Brightness/Contrast...</source>
-        <translation>&amp;Jasność/Kontrast...</translation>
+        <translation>Jas&amp;ność/Kontrast...</translation>
     </message>
     <message>
         <source>&amp;Threshold</source>
@@ -26958,7 +27328,7 @@ Własne ustawienie każdego elementu w menu Widok nadal obowiązuje.</translatio
     </message>
     <message>
         <source>&amp;Posterize</source>
-        <translation>&amp;Posteryzuj</translation>
+        <translation>Poster&amp;yzuj</translation>
     </message>
     <message>
         <source>Open Canvas Size prefilled with the selection so the crop can be adjusted before it is applied</source>
@@ -27050,11 +27420,11 @@ Własne ustawienie każdego elementu w menu Widok nadal obowiązuje.</translatio
     </message>
     <message>
         <source>Float A&amp;ll in Windows</source>
-        <translation>Wszystkie w o&amp;sobnych oknach</translation>
+        <translation>&amp;Wszystkie w osobnych oknach</translation>
     </message>
     <message>
         <source>&amp;Consolidate All to Tabs</source>
-        <translation>&amp;Zbierz wszystkie na kartach</translation>
+        <translation>Zbierz wszystkie &amp;na kartach</translation>
     </message>
     <message>
         <source>&amp;Tile</source>
@@ -27062,7 +27432,7 @@ Własne ustawienie każdego elementu w menu Widok nadal obowiązuje.</translatio
     </message>
     <message>
         <source>Ca&amp;scade</source>
-        <translation>Ka&amp;skadowo</translation>
+        <translation>&amp;Kaskadowo</translation>
     </message>
     <message>
         <source>1280 x 720 (HD)</source>
@@ -28186,7 +28556,7 @@ Własne ustawienie każdego elementu w menu Widok nadal obowiązuje.</translatio
     </message>
     <message>
         <source>&amp;Threshold...</source>
-        <translation>&amp;Próg...</translation>
+        <translation>P&amp;róg...</translation>
     </message>
     <message>
         <source>Levels</source>
@@ -32907,7 +33277,7 @@ Własne ustawienie każdego elementu w menu Widok nadal obowiązuje.</translatio
     </message>
     <message>
         <source>&amp;Delete Vector Mask</source>
-        <translation>&amp;Usuń maskę wektorową</translation>
+        <translation>Usuń &amp;maskę wektorową</translation>
     </message>
     <message>
         <source>D&amp;isable Vector Mask</source>
@@ -33103,7 +33473,7 @@ Własne ustawienie każdego elementu w menu Widok nadal obowiązuje.</translatio
     </message>
     <message>
         <source>Layers as Animated &amp;WebP...</source>
-        <translation>Warstwy jako animowany &amp;WebP...</translation>
+        <translation>Warstwy &amp;jako animowany WebP...</translation>
     </message>
     <message>
         <source>Export Animated WebP</source>
@@ -33132,14 +33502,6 @@ Własne ustawienie każdego elementu w menu Widok nadal obowiązuje.</translatio
     <message>
         <source>%1: preserved blending data remains protected.</source>
         <translation>%1: zachowane dane mieszania pozostają chronione.</translation>
-    </message>
-    <message>
-        <source>Open from &amp;Clipboard</source>
-        <translation>Otwórz ze &amp;schowka</translation>
-    </message>
-    <message>
-        <source>&amp;Exposure...</source>
-        <translation>&amp;Ekspozycja...</translation>
     </message>
     <message>
         <source>Exposure</source>
@@ -34132,7 +34494,7 @@ Własne ustawienie każdego elementu w menu Widok nadal obowiązuje.</translatio
     </message>
     <message>
         <source>&amp;Artboards to Files...</source>
-        <translation>&amp;Obszary robocze do plików...</translation>
+        <translation>Obszary &amp;robocze do plików...</translation>
     </message>
     <message>
         <source>&amp;Artboard...</source>
@@ -34161,10 +34523,6 @@ Własne ustawienie każdego elementu w menu Widok nadal obowiązuje.</translatio
     <message>
         <source>Turn the selected artboard into a plain group, keeping its layers</source>
         <translation>Zamień wybrany obszar roboczy w zwykłą grupę, zachowując jego warstwy</translation>
-    </message>
-    <message>
-        <source>Fit Canvas to A&amp;rtboards</source>
-        <translation>Dopasuj płótno do obszarów &amp;roboczych</translation>
     </message>
     <message>
         <source>Shrink or grow the canvas to just hold the artboards and the layers beside them</source>
@@ -35188,7 +35546,7 @@ Własne ustawienie każdego elementu w menu Widok nadal obowiązuje.</translatio
     </message>
     <message>
         <source>T&amp;rim...</source>
-        <translation>P&amp;rzytnij...</translation>
+        <translation>Prz&amp;ytnij...</translation>
     </message>
     <message>
         <source>Crop away the transparent or single-color edges of the image</source>
@@ -35329,7 +35687,7 @@ Własne ustawienie każdego elementu w menu Widok nadal obowiązuje.</translatio
     </message>
     <message>
         <source>Add In&amp;visible Watermark...</source>
-        <translation>Dodaj nie&amp;widoczny znak wodny...</translation>
+        <translation>Dodaj ni&amp;ewidoczny znak wodny...</translation>
     </message>
     <message>
         <source>Hide a short message that anyone can read in the active layer&apos;s pixels with Adobe TrustMark</source>
@@ -35632,10 +35990,6 @@ Własne ustawienie każdego elementu w menu Widok nadal obowiązuje.</translatio
         <translation>Przekonwertowano z %1 na %2</translation>
     </message>
     <message>
-        <source>Convert to Color Pro&amp;file...</source>
-        <translation>Konwertuj na pro&amp;fil kolorów...</translation>
-    </message>
-    <message>
         <source>Convert to Color Profile</source>
         <translation>Konwertuj na profil kolorów</translation>
     </message>
@@ -35909,7 +36263,7 @@ Własne ustawienie każdego elementu w menu Widok nadal obowiązuje.</translatio
     </message>
     <message>
         <source>&amp;Selection Edges</source>
-        <translation>&amp;Krawędzie zaznaczenia</translation>
+        <translation>Krawędzie &amp;zaznaczenia</translation>
     </message>
     <message>
         <source>Show &amp;Extras Options...</source>
@@ -36037,7 +36391,7 @@ Własne ustawienie każdego elementu w menu Widok nadal obowiązuje.</translatio
     </message>
     <message>
         <source>&amp;Target Path</source>
-        <translation>Ścieżka &amp;docelowa</translation>
+        <translation>Ś&amp;cieżka docelowa</translation>
     </message>
     <message>
         <source>%ALT%-click to hide the layer or the selection</source>
@@ -36065,7 +36419,7 @@ Własne ustawienie każdego elementu w menu Widok nadal obowiązuje.</translatio
     </message>
     <message>
         <source>Screen &amp;Mode</source>
-        <translation>Tryb &amp;ekranu</translation>
+        <translation>&amp;Tryb ekranu</translation>
     </message>
     <message>
         <source>&amp;Standard</source>
@@ -36611,12 +36965,8 @@ Własne ustawienie każdego elementu w menu Widok nadal obowiązuje.</translatio
         <translation>Ustawienia skali interfejsu</translation>
     </message>
     <message>
-        <source>%1 will be replaced with %2.</source>
-        <translation>%1 zostanie zastąpiona przez %2.</translation>
-    </message>
-    <message>
         <source>Bring to &amp;Front</source>
-        <translation>Przenieś na &amp;wierzch</translation>
+        <translation>Przenieś &amp;na wierzch</translation>
     </message>
     <message>
         <source>Move the selected layers to the top of their folder</source>
@@ -36965,7 +37315,7 @@ Własne ustawienie każdego elementu w menu Widok nadal obowiązuje.</translatio
     </message>
     <message>
         <source>A&amp;nimation Preview</source>
-        <translation>Podgląd a&amp;nimacji</translation>
+        <translation>Podgląd anima&amp;cji</translation>
     </message>
     <message>
         <source>Preview the layers as animation frames</source>
@@ -37552,10 +37902,6 @@ Własne ustawienie każdego elementu w menu Widok nadal obowiązuje.</translatio
         <translation>&amp;Przywróć</translation>
     </message>
     <message>
-        <source>&amp;Hide Panels</source>
-        <translation>&amp;Ukryj panele</translation>
-    </message>
-    <message>
         <source>Scroll to Top-Left Corner</source>
         <translation>Przewiń do lewego górnego rogu</translation>
     </message>
@@ -37925,7 +38271,7 @@ Własne ustawienie każdego elementu w menu Widok nadal obowiązuje.</translatio
     </message>
     <message>
         <source>&amp;Hide &amp;&amp; Lock</source>
-        <translation>&amp;Ukryj i zablokuj</translation>
+        <translation>Ukryj &amp;i zablokuj</translation>
     </message>
     <message>
         <source>Blending Options...</source>
@@ -38165,7 +38511,7 @@ Własne ustawienie każdego elementu w menu Widok nadal obowiązuje.</translatio
     </message>
     <message>
         <source>U&amp;nlink Layers</source>
-        <translation>&amp;Rozłącz warstwy</translation>
+        <translation>Ro&amp;złącz warstwy</translation>
     </message>
     <message>
         <source>Select Lin&amp;ked Layers</source>
@@ -40432,7 +40778,7 @@ Y: %2
     </message>
     <message>
         <source>Quick Mask O&amp;ptions...</source>
-        <translation>O&amp;pcje szybkiej maski...</translation>
+        <translation>Opcj&amp;e szybkiej maski...</translation>
     </message>
     <message>
         <source>Choose which areas Quick Mask tints, and the tint&apos;s color and opacity</source>
@@ -40523,10 +40869,6 @@ Tak czy inaczej, Patchy pisze kopię; otwarty dokument zachowuje swoje warstwy i
         <translation>Usuń style warstwy</translation>
     </message>
     <message>
-        <source>Artboard from &amp;Layers...</source>
-        <translation>Obszar roboczy z &amp;warstw...</translation>
-    </message>
-    <message>
         <source>Copy Shape Attributes</source>
         <translation>Skopiuj atrybuty kształtu</translation>
     </message>
@@ -40544,7 +40886,7 @@ Tak czy inaczej, Patchy pisze kopię; otwarty dokument zachowuje swoje warstwy i
     </message>
     <message>
         <source>Layer &amp;Styles</source>
-        <translation>&amp;Style warstwy</translation>
+        <translation>S&amp;tyle warstwy</translation>
     </message>
     <message>
         <source>Artboard from Layers</source>
@@ -40619,14 +40961,6 @@ Tak czy inaczej, Patchy pisze kopię; otwarty dokument zachowuje swoje warstwy i
         <translation>Znajdź pasującą czcionkę</translation>
     </message>
     <message>
-        <source>Select one line of text in the image first, then choose Find Matching Font.</source>
-        <translation>Najpierw zaznacz jeden wiersz tekstu na obrazie, a potem wybierz Znajdź pasującą czcionkę.</translation>
-    </message>
-    <message>
-        <source>Type tool font: %1</source>
-        <translation>Czcionka narzędzia Tekst: %1</translation>
-    </message>
-    <message>
         <source>Proof</source>
         <translation>Próba</translation>
     </message>
@@ -40673,6 +41007,154 @@ Tak czy inaczej, Patchy pisze kopię; otwarty dokument zachowuje swoje warstwy i
     <message>
         <source>Pan with middle drag or Space + left drag. Scroll to zoom.</source>
         <translation>Przeciągnij środkowym przyciskiem lub przytrzymaj spację i przeciągnij lewym przyciskiem. Przewiń, aby zmienić powiększenie.</translation>
+        </message>
+    <message>
+        <source>Prefere&amp;nces...</source>
+        <translation>P&amp;referencje...</translation>
+    </message>
+    <message>
+        <source>Fr&amp;ee Transform...</source>
+        <translation>Przekształcanie &amp;swobodne...</translation>
+    </message>
+    <message>
+        <source>D&amp;istribute</source>
+        <translation>&amp;Rozmieść</translation>
+    </message>
+    <message>
+        <source>&amp;Link Layer Mask</source>
+        <translation>&amp;Połącz maskę z warstwą</translation>
+    </message>
+    <message>
+        <source>Di&amp;sable Layer Mask</source>
+        <translation>&amp;Wyłącz maskę warstwy</translation>
+    </message>
+    <message>
+        <source>Color Balanc&amp;e...</source>
+        <translation>Ba&amp;lans kolorów...</translation>
+    </message>
+    <message>
+        <source>Cro&amp;p to Selection</source>
+        <translation>&amp;Przytnij do zaznaczenia</translation>
+    </message>
+    <message>
+        <source>G&amp;uides</source>
+        <translation>&amp;Prowadnice</translation>
+    </message>
+    <message>
+        <source>Filte&amp;r</source>
+        <translation>&amp;Filtr</translation>
+    </message>
+    <message>
+        <source>Open from Clip&amp;board</source>
+        <translation>Otwórz ze s&amp;chowka</translation>
+    </message>
+    <message>
+        <source>Con&amp;vert to Color Profile...</source>
+        <translation>Konwertuj na pro&amp;fil kolorów...</translation>
+    </message>
+    <message>
+        <source>Artboard from Layer&amp;s...</source>
+        <translation>Obszar &amp;roboczy z warstw...</translation>
+    </message>
+    <message>
+        <source>Snap Image to Pal&amp;ette</source>
+        <translation>Dopa&amp;suj obraz do palety</translation>
+    </message>
+    <message>
+        <source>E&amp;xposure...</source>
+        <translation>&amp;Ekspozycja...</translation>
+    </message>
+    <message>
+        <source>Auto Co&amp;ntrast</source>
+        <translation>A&amp;utomatyczny kontrast</translation>
+    </message>
+    <message>
+        <source>Fit Canvas to Art&amp;boards</source>
+        <translation>Dopasuj płótno do &amp;obszarów roboczych</translation>
+    </message>
+    <message>
+        <source>Hide &amp;Panels</source>
+        <translation>&amp;Ukryj panele</translation>
+    </message>
+    <message>
+        <source>All fonts of this document are available now</source>
+        <translation>Wszystkie czcionki tego dokumentu są już dostępne</translation>
+    </message>
+    <message>
+        <source>Crop: drag the handles to crop or extend the canvas (%ALT% resizes about the center), drag inside to lay out a new box, drag outside it to rotate. Enter or a double-click inside the box crops, Esc resets the box.</source>
+        <translation>Kadrowanie: przeciągaj uchwyty, aby przyciąć lub powiększyć obszar roboczy (%ALT% skaluje względem środka), przeciągnij wewnątrz, aby narysować nową ramkę, przeciągnij na zewnątrz, aby obrócić. Enter lub dwukrotne kliknięcie wewnątrz ramki kadruje, Esc przywraca ramkę.</translation>
+    </message>
+    <message>
+        <source>Perspective Crop: drag a box or click four corners, then drag the corners or sides onto the edges of the area. Drag inside to move it, just outside a corner to rotate it (Shift snaps to 15 degrees). The arrow marks the top of the result. Enter or a double-click inside crops and straightens, Esc clears the corners.</source>
+        <translation>Kadrowanie perspektywiczne: przeciągnij ramkę lub kliknij cztery narożniki, a potem przeciągnij narożniki lub boki na krawędzie obszaru. Przeciągnij wewnątrz, aby go przesunąć, tuż za narożnikiem, aby go obrócić (Shift przyciąga co 15 stopni). Strzałka wskazuje górę wyniku. Enter lub dwukrotne kliknięcie wewnątrz kadruje i prostuje, Esc usuwa narożniki.</translation>
+    </message>
+    <message>
+        <source>Type tool font: %1. It is under Recent in the font lists.</source>
+        <translation>Czcionka narzędzia Tekst: %1. Znajdziesz ją w sekcji Ostatnie na listach czcionek.</translation>
+    </message>
+    <message>
+        <source>Downloads the list that lets Find Matching Font search Google Fonts for fonts this computer does not have.</source>
+        <translation>Pobiera listę, dzięki której polecenie Znajdź pasującą czcionkę szuka w Google Fonts czcionek, których nie ma na tym komputerze.</translation>
+    </message>
+    <message>
+        <source>Deletes the downloaded Google Fonts list. Fonts you added stay.</source>
+        <translation>Usuwa pobraną listę Google Fonts. Dodane czcionki pozostają.</translation>
+    </message>
+    <message>
+        <source>Google Fonts list: downloaded (%1 MB)</source>
+        <translation>Lista Google Fonts: pobrana (%1 MB)</translation>
+    </message>
+    <message>
+        <source>Google Fonts list: not downloaded (%1)</source>
+        <translation>Lista Google Fonts: niepobrana (%1)</translation>
+    </message>
+    <message>
+        <source>Downloaded the Google Fonts list</source>
+        <translation>Pobrano listę Google Fonts</translation>
+    </message>
+    <message>
+        <source>Drag a box around one line of text in the image.</source>
+        <translation>Przeciągnij ramkę wokół jednego wiersza tekstu na obrazie.</translation>
+    </message>
+    <message>
+        <source>Artboard &quot;%1&quot; is hidden. Show it to see this layer.</source>
+        <translation>Obszar roboczy „%1” jest ukryty. Pokaż go, aby zobaczyć tę warstwę.</translation>
+    </message>
+    <message>
+        <source>Folder &quot;%1&quot; is hidden. Show it to see this layer.</source>
+        <translation>Folder „%1” jest ukryty. Pokaż go, aby zobaczyć tę warstwę.</translation>
+    </message>
+    <message>
+        <source>Read Text fills in the text of the selection with this engine and language.</source>
+        <translation>Odczytaj tekst wypełnia tekst zaznaczenia za pomocą tego silnika i języka.</translation>
+    </message>
+    <message>
+        <source>Read Text uses %1.</source>
+        <translation>Odczytaj tekst używa: %1.</translation>
+    </message>
+    <message>
+        <source>The text layer could not be started.</source>
+        <translation>Nie udało się rozpocząć warstwy tekstowej.</translation>
+    </message>
+    <message>
+        <source>Type the line: the new text layer uses %1.</source>
+        <translation>Wpisz wiersz: nowa warstwa tekstowa używa czcionki %1.</translation>
+    </message>
+    <message>
+        <source>No text layer was made: %1 draws none of this text.</source>
+        <translation>Nie utworzono warstwy tekstowej: czcionka %1 nie rysuje niczego z tego tekstu.</translation>
+    </message>
+    <message>
+        <source>Create Text Layer</source>
+        <translation>Utwórz warstwę tekstową</translation>
+    </message>
+    <message>
+        <source>Text layer made in %1. Click it with the Type tool to edit it.</source>
+        <translation>Utworzono warstwę tekstową czcionką %1. Kliknij ją narzędziem Tekst, aby ją edytować.</translation>
+    </message>
+    <message>
+        <source>Type the line: the new text layer uses %1. Read Text only helps find the font, so its text is not put into a layer. (Some limits to this feature are due to existing patents.)</source>
+        <translation>Wpisz wiersz: nowa warstwa tekstowa używa czcionki %1. Odczytaj tekst służy tylko do znalezienia czcionki, więc jego tekst nie trafia do warstwy. (Niektóre ograniczenia tej funkcji wynikają z istniejących patentów.)</translation>
     </message>
 </context>
 <context>
@@ -44664,6 +45146,10 @@ Kreski · odniesienie</translation>
     <message>
         <source>Invalid findMatchingFonts option: %1.</source>
         <translation>Nieprawidłowa opcja findMatchingFonts: %1.</translation>
+    </message>
+    <message>
+        <source>The Google Fonts list is not on this computer. Get it in Type &gt; Find Matching Font.</source>
+        <translation>Listy Google Fonts nie ma na tym komputerze. Pobierz ją w menu Tekst &gt; Znajdź pasującą czcionkę.</translation>
     </message>
 </context>
 <context>

@@ -7065,6 +7065,7 @@ void MainWindow::build_options_bar(ActionBuildContext& ctx) {
   connect(text_paragraph_button_, &QPushButton::clicked, this, [this] { open_text_paragraph_dialog(); });
   const auto applyFamily = [this](const QFont& chosen) {
     refresh_text_style_combo(chosen.family(), current_text_style_name());
+    text_family_changed_ = true;
     apply_text_family_to_active_editor();
   };
   connect(text_font_combo_, &QFontComboBox::currentFontChanged, this, [this, applyFamily](const QFont& chosen) {
@@ -7080,6 +7081,13 @@ void MainWindow::build_options_bar(ActionBuildContext& ctx) {
     if (!text_font_combo_->property("fontDraftPending").toBool()) return;
     text_font_combo_->setProperty("fontDraftPending", false);
     applyFamily(text_font_combo_->currentFont());
+  });
+  // The row the list is on already changes nothing above, and the selected layer can have another
+  // font all the same: after Find Matching Font's Use Font, or a cancelled edit.
+  connect(text_font_combo_, &QComboBox::activated, this, [this](int) {
+    if (!std::exchange(text_family_changed_, false)) {
+      reapply_text_family_to_layers();
+    }
   });
   connect(text_style_combo_, QOverload<int>::of(&QComboBox::currentIndexChanged), this,
           [this](int) { apply_text_style_to_active_editor(); });

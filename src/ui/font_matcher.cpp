@@ -38,8 +38,9 @@ std::vector<FontMatchFace> font_match_faces() {
   ensure_headless_system_fonts_loaded();
   std::vector<FontMatchFace> faces;
   for (const auto& family : font_families_without_foundries(QFontDatabase::families())) {
-    if (QFontDatabase::isPrivateFamily(family)) {
-      continue;
+    if (QFontDatabase::isPrivateFamily(family) ||
+        patchy::font_match_family_draws_no_letters(family.toUtf8().toStdString())) {
+      continue;  // the second: placeholder, barcode and symbol faces (docs/font-matching.md, "Fonts left out")
     }
     // Outline faces only: a bitmap font (Windows .fon) draws at its few fixed sizes.
     const auto styles = QFontDatabase::styles(family);
@@ -154,6 +155,43 @@ std::optional<patchy::FontMatchInk> render_font_match_text(const FontMatchFace& 
   return std::move(inks->front());
 }
 
+QString font_match_row_text(const QString& text, const std::function<bool(const QString&)>& fits) {
+  if (!fits || fits(text)) {
+    return text;
+  }
+  const auto words = text.split(QLatin1Char(' '), Qt::SkipEmptyParts);
+  const auto start = [&words](qsizetype count) { return words.mid(0, count).join(QLatin1Char(' ')); };
+  // More words never fit better, so the longest start that fits is found by halving.
+  qsizetype best = 1;
+  qsizetype low = 2;
+  qsizetype high = words.size() - 1;
+  while (low <= high) {
+    const qsizetype middle = low + (high - low) / 2;
+    if (fits(start(middle))) {
+      best = middle;
+      low = middle + 1;
+    } else {
+      high = middle - 1;
+    }
+  }
+  return words.size() <= 1 ? text : start(best);
+}
+
+std::optional<patchy::FontMatchTarget> prepare_font_match_target(const FontMatchRequest& request, QString& error) {
+  const QImage pixels = request.selection.convertToFormat(QImage::Format_RGBA8888);
+  if (pixels.isNull()) {
+    error = QObject::tr("There is nothing in the selection to compare.");
+    return std::nullopt;
+  }
+  const auto ink = patchy::font_match_ink_from_rgba(pixels.constBits(), pixels.width(), pixels.height(),
+                                                    static_cast<std::size_t>(pixels.bytesPerLine()));
+  auto target = patchy::font_match_prepare_target(ink, request.settings);
+  if (!target.has_value()) {
+    error = QObject::tr("The selection holds no text to compare: select one line of text.");
+  }
+  return target;
+}
+
 FontMatchOutcome run_font_match(const FontMatchRequest& request, const std::atomic<bool>& cancel,
                                 const std::function<void(int, int)>& progress, const std::function<void()>& pump) {
   FontMatchOutcome outcome;
@@ -162,16 +200,8 @@ FontMatchOutcome run_font_match(const FontMatchRequest& request, const std::atom
     outcome.error = QObject::tr("Type the text the selection shows.");
     return outcome;
   }
-  const QImage pixels = request.selection.convertToFormat(QImage::Format_RGBA8888);
-  if (pixels.isNull()) {
-    outcome.error = QObject::tr("There is nothing in the selection to compare.");
-    return outcome;
-  }
-  const auto ink = patchy::font_match_ink_from_rgba(pixels.constBits(), pixels.width(), pixels.height(),
-                                                    static_cast<std::size_t>(pixels.bytesPerLine()));
-  const auto target = patchy::font_match_prepare_target(ink, request.settings);
+  const auto target = prepare_font_match_target(request, outcome.error);
   if (!target.has_value()) {
-    outcome.error = QObject::tr("The selection holds no text to compare: select one line of text.");
     return outcome;
   }
 
@@ -335,7 +365,7 @@ FontMatchOutcome run_font_match(const FontMatchRequest& request, const std::atom
       continue;
     }
     previous = &result;
-    outcome.candidates.push_back({face.family, face.style, result.cost, result.pixel_size, result.tracking});
+    outcome.candidates.push_back({face.family, face.style, result.cost, result.pixel_size, result.tracking, -1});
   }
   return outcome;
 }

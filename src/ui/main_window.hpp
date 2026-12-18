@@ -64,6 +64,7 @@ class QTreeWidget;
 #include <QMainWindow>
 #include <QPageLayout>
 #include <QPixmap>
+#include <QPersistentModelIndex>
 #include <QPoint>
 #include <QPointer>
 #include <QRect>
@@ -145,6 +146,7 @@ struct OcrRecognitionOutcome;
 struct OcrRecognitionRequest;
 struct OcrSourceImage;
 struct RecognizeTextChoice;         // recognize_text_dialog.hpp
+struct FindMatchingFontChoice;      // find_matching_font_dialog.hpp
 struct RecognizeTextDialogContext;
 enum class OcrLayerMode;
 }  // namespace patchy::ui
@@ -1529,8 +1531,10 @@ private:
   // Recognized Text group, after the pending passes and before a merge. Reports through the
   // open's progress, whose Cancel keeps the pages already done. What happened lands in
   // `notices`. Defined in main_window_ocr.cpp.
+  // `answered`, when given, also gets the lines that only say recognition ran as asked (#849).
   void recognize_imported_pdf_pages(Document& first, std::vector<PdfImportedDocument>& extras,
-                                    const RecognizeTextChoice& choice, QStringList& notices);
+                                    const RecognizeTextChoice& choice, QStringList& notices,
+                                    QStringList* answered = nullptr);
   // Reopened Patchy PSDs: layout metrics for the kept text rasters
   // (docs/text-render-calibration-patchy-authored.md).
   void record_text_layout_metrics_for_reopened_text(Document& target);
@@ -1635,6 +1639,9 @@ private:
   void handle_web_file_drop(const QString& path);
   // Status-bar summary for a font/zip drop (both the desktop and wasm paths).
   void show_user_font_drop_result(const user_fonts::AddFontsResult& result);
+  // Fonts were registered: layers that missed one lose their mark, and the options bar reads the
+  // selected layer's font again.
+  void refresh_after_fonts_added();
   bool save_document();
   bool save_document_impl(bool record_smart_object_save);
   bool save_document_as();
@@ -2501,7 +2508,8 @@ private:
   // (VectorShapeContent::library_shape_id); extending a layer clears its id.
   void create_or_extend_shape_layer(std::vector<patchy::PathSubpath> subpaths,
                                     std::optional<patchy::LiveShapeParams> origination,
-                                    const QString& name_pattern, std::string library_shape_id = {});
+                                    const QString& name_pattern, std::string library_shape_id = {},
+                                    patchy::LiveShapeKind drawn_kind = patchy::LiveShapeKind::None);
   void handle_vector_path_committed(patchy::VectorPath path, bool closed, VectorPathSource source);
   // `live` (GitHub #521) keeps a Rectangle, Ellipse or Polygon component's parameters on the
   // path, so the Properties panel can still change them afterwards.
@@ -2605,10 +2613,18 @@ private:
   void pick_vector_pattern(bool for_stroke);
   [[nodiscard]] patchy::Layer* editable_active_vector_shape_layer();
   [[nodiscard]] std::vector<patchy::LayerId> editable_selected_shape_layer_ids() const;
-  // The selected shape layers the options bar shows and edits: those with a path. A Color,
-  // Gradient or Pattern fill layer is left out (GitHub #583, #754), so the bar's Fill and
-  // Stroke keep the next shape's values while one is selected.
+  // The editable selected shape layers that have a path: a Color, Gradient or Pattern fill
+  // layer is left out. What Paste Shape Attributes writes to, with any tool.
+  [[nodiscard]] std::vector<patchy::LayerId> selected_path_shape_layer_ids() const;
+  // Of those, the ones the active tool's options bar shows and edits: the shapes the tool
+  // draws (options_bar_edits_shape). With only a fill layer (GitHub #583, #754) or a shape
+  // of another kind (#858) selected there are none, and the bar keeps the next shape's
+  // values. Every edit made in the bar goes through this list.
   [[nodiscard]] std::vector<patchy::LayerId> options_bar_shape_layer_ids() const;
+  // Rectangle, Ellipse, Polygon, Line and Custom Shape edit a layer that holds a shape of
+  // their kind (shape_component_kinds), the Pen one that holds a plain path or several
+  // kinds. Path Select and Direct Select, whose bar is the selected shape's, edit every one.
+  [[nodiscard]] bool options_bar_edits_shape(const patchy::VectorShapeContent& content) const;
   [[nodiscard]] bool vector_appearance_controls_live() const;
   // Resolves a pattern id to renderable tiles: document store first, then the
   // library, then the bundled presets (the rasterizer's own fallback order).
@@ -2680,7 +2696,11 @@ private:
   // its top-left corner (live shapes stay live under an axis-aligned scale).
   void sync_vector_shape_size_spins();
   void handle_vector_shape_size_value_changed(bool width_changed, double value);
-  [[nodiscard]] bool vector_shape_size_controls_live();
+  // The size the fields hold: the bar's, or the Properties panel's while the bar's are off.
+  [[nodiscard]] QSizeF shape_size_field_values() const;
+  // True when the options bar's size fields act on the selected shape or path: not on a
+  // shape layer another tool draws (the Properties panel's fields do).
+  [[nodiscard]] bool options_bar_size_controls_live();
   // Applies the fields' size now, as a finished gesture of its own.
   bool apply_options_bar_size_to_active_shape();
   // What the size fields and the Properties panel's live-shape rows act on (GitHub #521): the
@@ -3215,7 +3235,13 @@ private:
   void show_select_layer_first(const QString& command);
   void zoom_canvas_to_layer_content(LayerId id);
   void set_layer_visibility_from_item(QListWidgetItem* item);
-  void set_layer_visibility(LayerId id, bool visible);
+  // `gesture` is the eye press-drag the change belongs to (LayerListWidget's visibility sweep),
+  // 0 outside one. Showing a layer inside a hidden folder says so in the status bar, naming
+  // the folder, and the rest of that gesture leaves the message up (local-085).
+  void set_layer_visibility(LayerId id, bool visible, std::uint64_t gesture = 0);
+  // The innermost hidden folder (or artboard) that holds the layer, or null when every one of
+  // its folders shows.
+  [[nodiscard]] const Layer* nearest_hidden_ancestor_folder(LayerId id) const;
   void isolate_layer_visibility(LayerId id);
   // Show All Layers / Hide All Layers from the eye menu (#407): every layer at every depth,
   // outside history like an eye click.
@@ -3553,10 +3579,35 @@ private:
     bool row_clipped{false};
     bool background_row{false};
   };
+  // A row whose widget waits for the event loop (GitHub issue 853): a document switch builds
+  // the widgets of the rows in and near the view at once and the rest a few at a time, the
+  // rows in view first, so a return to a document with many layers shows at once. Every
+  // other rebuild builds all its rows; any rebuild drops the rows still waiting.
+  struct DeferredLayerRow {
+    QPersistentModelIndex index;
+    LayerId layer_id{0};
+    int depth{0};
+    bool ancestors_visible{true};
+    bool group_expanded{true};
+    LayerLockFlags ancestor_lock_flags{kLayerLockNone};
+    bool row_clipped{false};
+    bool background_row{false};
+  };
+  // Builds waiting row widgets: those in or near the view, or (all_rows) every one; with
+  // rows left, schedules the next pass for the next event-loop turn.
+  void build_deferred_layer_rows(bool all_rows);
   [[nodiscard]] QString layer_list_item_tooltip(const LayerListRowSpec& row) const;
   QListWidgetItem* make_layer_list_item(const LayerListRowSpec& row, std::optional<LayerId> active);
   QWidget* make_layer_list_row_widget(const LayerListRowSpec& row, std::optional<LayerId> active,
                                       LayerEditTarget edit_target, std::optional<LayerId> session_layer);
+  // One spec per row the panel shows for the active document, in list order, the items still
+  // null. `included` holds the layers an active filter lists; null means no filter.
+  [[nodiscard]] std::vector<LayerListRowSpec> layer_list_row_specs(const std::set<LayerId>* included);
+  // Brings the rows in line with session().collapsed_layer_groups after folders opened or
+  // closed: removes and adds only those folders' child rows and turns their arrows, so every
+  // other row keeps its widget. False, changing nothing, when the rows no longer match the
+  // layer tree or a filter is on (a full refresh_layer_list is due).
+  bool update_layer_rows_for_folder_toggle();
   // Adds the rows for freshly duplicated layers without rebuilding the panel; false when
   // the copies need a full refresh_layer_list instead (GitHub issue 402).
   bool insert_duplicated_layer_rows(const std::vector<LayerId>& copy_ids_top_to_bottom);
@@ -3610,6 +3661,15 @@ private:
                                                        int document_height);
   [[nodiscard]] QPixmap cached_layer_mask_thumbnail(const Layer& layer, int document_width,
                                                     int document_height);
+  // The layer thumbnail cache follows the active document (GitHub issue 853): a document
+  // switch parks the outgoing session's tiles and takes back the incoming one's, so a return
+  // to a document draws its rows from tiles it already made. Layer ids restart per document,
+  // so tiles never cross sessions. An empty cache never replaces a parked one.
+  void park_layer_thumbnail_cache(std::int64_t session_id);
+  void restore_layer_thumbnail_cache(std::int64_t session_id);
+  // Drops every session's tiles: a shape input the revision keys do not track changed
+  // (theme colors, tile size, zoom to content).
+  void clear_all_layer_thumbnail_caches();
   // Crop for the zoom-thumbnails-to-content preference; nullopt (document
   // mapping) while the preference is off.
   [[nodiscard]] std::optional<Rect> layer_thumbnail_crop(const Layer& layer) const;
@@ -3680,7 +3740,8 @@ private:
   // The note belongs to the active session (set_session_import_status_note).
   void show_import_notes_status(const QStringList& notices);
   // Stores a session's status bar note (GitHub issue 781: the note follows its tab) and
-  // shows it when that session is the active one; empty notices drop the note.
+  // shows it when that session is the active one; empty notices drop the note. It shows
+  // once: leaving its tab after it has been seen drops it (issue 853).
   void set_session_import_status_note(DocumentSession& target_session, const QStringList& notices);
   // The status bar shows the active session's import note, and loses a note that belongs
   // to another one. Other messages are left alone.
@@ -3829,14 +3890,34 @@ private:
   // step. `text_character_target_layer` is the first of them (the panel reads it back).
   [[nodiscard]] std::vector<LayerId> text_character_target_layer_ids() const;
   [[nodiscard]] const Layer* text_character_target_layer() const;
-  void apply_text_character_edit(const std::function<bool(QTextEdit&)>& edit);
+  // `chosen_family`: the edit sets this family, so layers in a missing font open in it, unasked.
+  void apply_text_character_edit(const std::function<bool(QTextEdit&)>& edit, const QString& chosen_family = {});
   // Type > Resolve Missing Fonts (GitHub issue 169), also shown after an interactive open
   // when imports/showMissingFontsDialog allows (`on_open`). Lists every family the active
   // document's text layers name but cannot draw, and replaces each one the user maps to an
   // installed family in every text layer that uses it, as one undo step.
   void show_resolve_missing_fonts_dialog(bool on_open = false);
+  // The question before an edit of imported text whose fonts cannot draw it (issues 177, 463 and
+  // 844): which font to edit it with. `chosen` gets a family for each font listed that is still
+  // missing, by text_font_replacement_key. False when the user cancelled.
+  [[nodiscard]] bool confirm_missing_font_text_edit(const QStringList& missing_fonts,
+                                                    const QStringList& glyphless_fonts, const QString& text,
+                                                    QHash<QString, QString>& chosen);
+  // Never a question for automation: the CLI, --headless, the MCP connector and any running script
+  // but an artist's manual-edit pause substitute without asking.
+  [[nodiscard]] bool missing_font_questions_allowed() const;
+  // The same question once for an edit of several layers, before its first session. The answer holds
+  // until drop_text_pass_fonts. False when the user cancelled.
+  [[nodiscard]] bool choose_fonts_for_text_pass(const std::vector<LayerId>& targets);
+  void set_text_pass_fonts(QHash<QString, QString> fonts);
+  void drop_text_pass_fonts();
+  // The bar's font picked again while the selected text layers have another one.
+  void reapply_text_family_to_layers();
   // How many families the dialog above would list for the active document (0 without one).
   [[nodiscard]] int active_document_missing_font_count() const;
+  // One open document's missing families as text_font_replacement_key writes them, so families
+  // of several documents compare; empty for a session that is not open.
+  [[nodiscard]] QStringList session_missing_font_keys(std::int64_t session_id) const;
   // The replacement pass behind the dialog: keys are text_font_replacement_key(missing),
   // values the installed family. Returns the number of layers changed; locked layers are
   // skipped and counted in `skipped_locked`.
@@ -3903,6 +3984,17 @@ private:
   void copy_text_from_image();
   // Type > Find Matching Font... (main_window_ocr.cpp, docs/font-matching.md).
   void find_matching_font();
+  // Find Matching Font's Create Text Layer (docs/font-matching.md, "Create Text Layer"), after
+  // the pick became the Type tool's font: a point text layer in that face over the selected
+  // line, whose selection starts at `selection_origin`. With the text the user typed it is made
+  // whole, as one undo step. Without text (Read Text filled the field: that text never leaves
+  // the dialog) an empty text session opens there for the user to type. Lives in
+  // main_window.cpp with the text metadata writers it needs.
+  void create_matched_font_text_layer(QPoint selection_origin, const FindMatchingFontChoice& picked);
+  // Chosen with nothing selected, the command waits for one box with the marquee, then opens.
+  // Another tool, document or a Deselect ends the wait.
+  bool find_matching_font_waits_{false};
+  QAction* find_matching_font_action_{nullptr};
   [[nodiscard]] RecognizeTextDialogContext recognize_text_context();
   void run_recognize_text_choice(const RecognizeTextChoice& choice);
   // Sets a box session's frame height to its laid-out text, centered on document row
@@ -4317,6 +4409,9 @@ private:
   // once a document floats in its own window.
   CanvasWidget* canvas_{nullptr};
   std::unordered_map<LayerId, LayerThumbnailCacheEntry> layer_thumbnail_cache_;
+  // The other sessions' layer thumbnail caches, by session id (park_layer_thumbnail_cache).
+  std::unordered_map<std::int64_t, std::unordered_map<LayerId, LayerThumbnailCacheEntry>>
+      parked_layer_thumbnail_caches_;
   // Canvas extent the layer rows' thumbnails were last stamped for. A resize
   // reshapes every tile without moving any layer revision, so the per-widget
   // revision stamps alone would leave the old shapes on screen.
@@ -4838,6 +4933,11 @@ private:
   // Set only while resolve_missing_fonts runs its hidden sessions: add_text_at skips the
   // missing-font prompt and swaps exactly these families instead of substituting.
   std::optional<QHash<QString, QString>> text_font_replacements_;
+  // The replacements answer for every font of the edit: whatever they leave out, or cannot draw, is
+  // substituted as always. Resolve Missing Fonts leaves fonts it was not told about alone.
+  bool text_font_replacements_cover_all_{false};
+  bool text_edit_declined_{false};  // the last question was cancelled (a search stops on it)
+  bool text_family_changed_{false};  // the font list applied a new family; its `activated` follows
   // Those hidden sessions rewrite the options-bar widgets from each layer they open (and
   // the commits refresh the bar); the widget slots must not start a nested layer edit from
   // those writes.
@@ -4854,6 +4954,14 @@ private:
   bool deferred_options_bar_refresh_{false};
   // How many Layers panel rebuilds ran; tests pin that a batch pass rebuilds once.
   std::uint64_t layer_list_rebuild_count_{0};
+  // The eye gesture whose hidden-folder message is in the status bar (set_layer_visibility).
+  std::uint64_t hidden_folder_hint_gesture_{0};
+  // Set by activate_document_canvas around its rebuild on a return to a document whose rows
+  // the panel has shown before: rows out of view wait (issue 853).
+  bool defer_offscreen_layer_rows_{false};
+  std::vector<DeferredLayerRow> deferred_layer_rows_;
+  // layer_list_rebuild_count_ of the rebuild that left deferred_layer_rows_.
+  std::uint64_t deferred_layer_rows_generation_{0};
   std::uint64_t layer_row_replace_count_{0};
   // Skips the layer-to-widgets sync when nothing it shows has changed (it runs from every
   // layer-controls refresh).

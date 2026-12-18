@@ -18,9 +18,18 @@
 #include <cstddef>
 #include <cstdint>
 #include <optional>
+#include <string_view>
 #include <vector>
 
 namespace patchy {
+
+// True for a family that is never a candidate because it draws no letters (docs/font-matching.md,
+// "Fonts left out"): placeholder faces that draw every character as a bar or a scribble, bar and
+// wave faces for barcodes and charts, and symbol sets. Decided by the family's name alone (UTF-8,
+// ASCII case ignored): the name itself, or the name followed by a space and more ("Wingdings 2",
+// "Redacted Script", a style a system lists as a family of its own). Nothing is measured: the
+// comparison stays one of whole lines.
+[[nodiscard]] bool font_match_family_draws_no_letters(std::string_view family);
 
 // Ink coverage, row-major, each value 0..1.
 struct FontMatchInk {
@@ -88,6 +97,12 @@ struct FontMatchScore {
 [[nodiscard]] std::optional<FontMatchScore> font_match_score(const FontMatchTarget& target,
                                                              const FontMatchInk& candidate,
                                                              const FontMatchSettings& settings);
+
+// The cost of a candidate line already laid out on the target's grid (grid_width x grid_height
+// values, without the margin), whose ink box has this width / height: the same blur, correlation
+// and ratio penalty as font_match_score. Empty when the line has no ink.
+[[nodiscard]] std::optional<double> font_match_grid_cost(const FontMatchTarget& target, const std::vector<double>& inner,
+                                                         double ratio, const FontMatchSettings& settings);
 
 // Area resampling of the box `box` of `ink` to `out_width` x `out_height` (exposed for tests).
 [[nodiscard]] std::vector<double> font_match_resample(const FontMatchInk& ink, const FontMatchBox& box,

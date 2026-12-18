@@ -11032,26 +11032,6 @@ Download only artwork you have permission to use. Continuing downloads, validate
         <translation>גופן חסר</translation>
     </message>
     <message>
-        <source>Patchy can&apos;t locate these fonts: %1. These fonts have no glyphs for their text: %2. Editing this PSD raster preview will substitute other fonts. Continue?</source>
-        <translation>Patchy אינו מצליח לאתר את הגופנים האלה: %1. בגופנים האלה אין גליפים לטקסט שלהם: %2. עריכת התצוגה המקדימה הרסטרית של PSD זה תחליף אותם בגופנים אחרים. להמשיך?</translation>
-    </message>
-    <message>
-        <source>The font &quot;%1&quot; has no glyphs for this text. Editing this PSD raster preview will substitute another font. Continue?</source>
-        <translation>בגופן &quot;%1&quot; אין גליפים לטקסט זה. עריכת התצוגה המקדימה הרסטרית של PSD זה תחליף אותו בגופן אחר. להמשיך?</translation>
-    </message>
-    <message>
-        <source>These fonts have no glyphs for their text: %1. Editing this PSD raster preview will substitute other fonts. Continue?</source>
-        <translation>בגופנים האלה אין גליפים לטקסט שלהם: %1. עריכת התצוגה המקדימה הרסטרית של PSD זה תחליף אותם בגופנים אחרים. להמשיך?</translation>
-    </message>
-    <message>
-        <source>Patchy can&apos;t locate the font &quot;%1&quot;. Editing this PSD raster preview will substitute another font. Continue?</source>
-        <translation>Patchy אינו מצליח לאתר את הגופן &quot;%1&quot;. עריכת התצוגה המקדימה הרסטרית של PSD זה תחליף אותו בגופן אחר. להמשיך?</translation>
-    </message>
-    <message>
-        <source>Patchy can&apos;t locate these fonts: %1. Editing this PSD raster preview will substitute other fonts. Continue?</source>
-        <translation>Patchy אינו מצליח לאתר את הגופנים האלה: %1. עריכת התצוגה המקדימה הרסטרית של PSD זה תחליף אותם בגופנים אחרים. להמשיך?</translation>
-    </message>
-    <message>
         <source>Continue</source>
         <translation>המשך</translation>
     </message>
@@ -12794,13 +12774,6 @@ Download only artwork you have permission to use. Continuing downloads, validate
         <source>Keep layers as editable objects</source>
         <translation>השארת השכבות כאובייקטים ניתנים לעריכה</translation>
     </message>
-    <message numerus="yes">
-        <source>%n page(s) will be written.</source>
-        <translation>
-            <numerusform>ייכתב עמוד אחד.</numerusform>
-            <numerusform>ייכתבו %n עמודים.</numerusform>
-        </translation>
-    </message>
     <message>
         <source>Screen</source>
         <comment>new document template group</comment>
@@ -13335,6 +13308,7 @@ Download only artwork you have permission to use. Continuing downloads, validate
     </message>
     <message>
         <source>Download</source>
+        <extracomment>Tag beside a font in Find Matching Font&apos;s results: it is not on this computer and can be downloaded.</extracomment>
         <translation>הורדה</translation>
     </message>
     <message>
@@ -17724,10 +17698,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>ה-PDF מוצפן ב-AES-256. Patchy אינו שומר את הסיסמה בשום מקום, ובלעדיה איש אינו יכול לפתוח את הקובץ, לכן שמרו אותה במקום בטוח.</translation>
     </message>
     <message>
-        <source>Available for one page of the whole canvas.</source>
-        <translation>זמין לעמוד אחד של כל משטח הציור.</translation>
-    </message>
-    <message>
         <source>Enter the password to open the PDF with.</source>
         <translation>הזינו את הסיסמה שבה ייפתח ה-PDF.</translation>
     </message>
@@ -17828,10 +17798,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>קריאת טקסט</translation>
     </message>
     <message>
-        <source>Fill in the text with text recognition</source>
-        <translation>מילוי הטקסט באמצעות זיהוי טקסט</translation>
-    </message>
-    <message>
         <source>Text:</source>
         <translation>טקסט:</translation>
     </message>
@@ -17921,6 +17887,452 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Bottom row, small thumbnails</source>
         <translation>שורה תחתונה, תמונות ממוזערות קטנות</translation>
+        </message>
+    <message>
+        <source>Frame delay presets</source>
+        <translation>ערכות השהיית מסגרת</translation>
+    </message>
+    <message>
+        <source>Lossy (smaller file)</source>
+        <translation>עם אובדן (קובץ קטן יותר)</translation>
+    </message>
+    <message>
+        <source>File size: %1</source>
+        <translation>גודל הקובץ: %1</translation>
+    </message>
+    <message>
+        <source>Estimated size of the saved file at these settings.</source>
+        <translation>הגודל המשוער של הקובץ השמור בהגדרות אלה.</translation>
+    </message>
+    <message>
+        <source>Options</source>
+        <translation>אפשרויות</translation>
+    </message>
+    <message numerus="yes">
+        <source>The selected documents use %n missing font(s).</source>
+        <translation>
+            <numerusform>המסמכים שנבחרו משתמשים בגופן חסר אחד (%n).</numerusform>
+            <numerusform>המסמכים שנבחרו משתמשים ב-%n גופנים חסרים.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Used in this document</source>
+        <extracomment>Download Fonts window, under a font&apos;s name: it is the missing font itself.</extracomment>
+        <translation>בשימוש במסמך הזה</translation>
+    </message>
+    <message>
+        <source>Stands in for %1 (same character widths)</source>
+        <translation>תחליף ל-%1 (אותם רוחבי תווים)</translation>
+    </message>
+    <message>
+        <source>Stands in for %1 (similar design)</source>
+        <translation>תחליף ל-%1 (עיצוב דומה)</translation>
+    </message>
+    <message>
+        <source>Download Fonts...</source>
+        <translation>הורדת גופנים...</translation>
+    </message>
+    <message>
+        <source>No connection. Check your internet connection.</source>
+        <extracomment>Download Fonts window, beside a font that could not be downloaded.</extracomment>
+        <translation>אין חיבור. כדאי לבדוק את החיבור לאינטרנט.</translation>
+    </message>
+    <message>
+        <source>The font is not at its address right now.</source>
+        <extracomment>Download Fonts window, beside a font that could not be downloaded: the server does not have the file.</extracomment>
+        <translation>הגופן אינו זמין כרגע בכתובת שלו.</translation>
+    </message>
+    <message>
+        <source>The download was damaged and was not kept.</source>
+        <extracomment>Download Fonts window, beside a font that could not be downloaded: the bytes that arrived are wrong.</extracomment>
+        <translation>הקובץ שהורד היה פגום ולא נשמר.</translation>
+    </message>
+    <message>
+        <source>The font could not be saved. Check the free disk space.</source>
+        <extracomment>Download Fonts window, beside a font that could not be downloaded.</extracomment>
+        <translation>לא ניתן היה לשמור את הגופן. כדאי לבדוק את השטח הפנוי בדיסק.</translation>
+    </message>
+    <message>
+        <source>This computer could not load the font.</source>
+        <extracomment>Download Fonts window, beside a font that was downloaded but could not be used.</extracomment>
+        <translation>המחשב הזה לא הצליח לטעון את הגופן.</translation>
+    </message>
+    <message>
+        <source>Download Fonts</source>
+        <extracomment>Button of the Download Fonts window: downloads the fonts that failed once more.</extracomment>
+        <translation>הורדת גופנים</translation>
+    </message>
+    <message>
+        <source>These free fonts come from Google Fonts. They are added to Patchy only, not to your other programs.</source>
+        <translation>הגופנים החינמיים האלה מגיעים מ-Google Fonts. הם נוספים ל-Patchy בלבד, ולא לתוכנות האחרות שלך.</translation>
+    </message>
+    <message>
+        <source>%1. Click to read it.</source>
+        <extracomment>Tooltip of a font&apos;s license tag. %1 is the license&apos;s name, for example SIL Open Font License 1.1.</extracomment>
+        <translation>%1. לחיצה פותחת אותו לקריאה.</translation>
+    </message>
+    <message>
+        <source>Install for All Apps...</source>
+        <extracomment>Button beside a font that was added to Patchy only: opens the system&apos;s own font installer, so other programs can use the font too.</extracomment>
+        <translation>התקנה לכל היישומים...</translation>
+    </message>
+    <message>
+        <source>Opens the font in your system&apos;s font installer.</source>
+        <translation>פותח את הגופן במתקין הגופנים של המערכת.</translation>
+    </message>
+    <message>
+        <source>Waiting</source>
+        <extracomment>Download Fonts window, beside a font whose download has not started yet.</extracomment>
+        <translation>בהמתנה</translation>
+    </message>
+    <message>
+        <source>Downloading: %1%</source>
+        <extracomment>Download Fonts window, beside a font being downloaded. %1 is a number from 0 to 100.</extracomment>
+        <translation>בהורדה: %1%</translation>
+    </message>
+    <message>
+        <source>Added to Patchy</source>
+        <extracomment>Download Fonts window, beside a font that was downloaded and can be used now.</extracomment>
+        <translation>נוסף ל-Patchy</translation>
+    </message>
+    <message>
+        <source>Cancelled</source>
+        <extracomment>Download Fonts window, beside a font whose download the user stopped.</extracomment>
+        <translation>בוטל</translation>
+    </message>
+    <message>
+        <source>Download size: %1, from %2</source>
+        <extracomment>Download Fonts window, before the download. %1 is a size such as 2.6 MB, %2 a web host.</extracomment>
+        <translation>גודל ההורדה: %1, מ-%2</translation>
+    </message>
+    <message>
+        <source>Try Again</source>
+        <translation>ניסיון נוסף</translation>
+    </message>
+    <message>
+        <source>%1 and %2 more</source>
+        <comment>font names</comment>
+        <extracomment>%1 is a list of font names, %2 how many more there are.</extracomment>
+        <translation>%1 ועוד %2</translation>
+    </message>
+    <message>
+        <source>Free to download from Google Fonts: %1</source>
+        <extracomment>Missing Fonts dialog, beside the Download Fonts button. %1 lists font names: the missing fonts themselves, or free fonts that can stand in for them.</extracomment>
+        <translation>להורדה בחינם מ-Google Fonts: %1</translation>
+    </message>
+    <message>
+        <source>Fonts added to Patchy: %1.</source>
+        <extracomment>Download Fonts window, after the download. %1 is a number.</extracomment>
+        <translation>גופנים שנוספו ל-Patchy: %1.</translation>
+    </message>
+    <message>
+        <source>Not downloaded: %1.</source>
+        <extracomment>Download Fonts window, after the download. %1 is how many fonts could not be downloaded.</extracomment>
+        <translation>לא הורדו: %1.</translation>
+    </message>
+    <message>
+        <source>Downloading the Google Fonts list... %1 of %2 MB</source>
+        <translation>רשימת Google Fonts יורדת... %1 מתוך %2 MB</translation>
+    </message>
+    <message>
+        <source>Google Fonts List</source>
+        <translation>רשימת Google Fonts</translation>
+    </message>
+    <message>
+        <source>Also search Google Fonts</source>
+        <translation>לחפש גם ב-Google Fonts</translation>
+    </message>
+    <message>
+        <source>Delete List</source>
+        <extracomment>Buttons of Find Matching Font: the list is the one-time download that lets it search fonts that are not installed.</extracomment>
+        <translation>מחיקת הרשימה</translation>
+    </message>
+    <message>
+        <source>Searches a list on this computer. Your picture and text are not sent anywhere.</source>
+        <translation>החיפוש נעשה ברשימה שנמצאת במחשב הזה. התמונה והטקסט לא נשלחים לשום מקום.</translation>
+    </message>
+    <message>
+        <source>Licenses</source>
+        <extracomment>A link that opens the licenses of the Google Fonts list.</extracomment>
+        <translation>רישיונות</translation>
+    </message>
+    <message>
+        <source>Finds fonts you do not have. The list is downloaded once, from %1. Your picture and text are not sent anywhere.</source>
+        <translation>מוצא גופנים שאין לך. הרשימה יורדת פעם אחת, מ-%1. התמונה והטקסט לא נשלחים לשום מקום.</translation>
+    </message>
+    <message>
+        <source>The Google Fonts list is damaged. Delete it and download it again.</source>
+        <translation>רשימת Google Fonts פגומה. יש למחוק אותה ולהוריד אותה שוב.</translation>
+    </message>
+    <message>
+        <source>The Google Fonts list could not be deleted.</source>
+        <translation>לא ניתן היה למחוק את רשימת Google Fonts.</translation>
+    </message>
+    <message>
+        <source>Press Find Fonts to search Google Fonts too.</source>
+        <translation>לחיצה על חיפוש גופנים תחפש גם ב-Google Fonts.</translation>
+    </message>
+    <message>
+        <source>The list is not at its address right now.</source>
+        <extracomment>Find Matching Font: the list of Google Fonts could not be downloaded, the server does not have the file.</extracomment>
+        <translation>הרשימה אינה זמינה כרגע בכתובת שלה.</translation>
+    </message>
+    <message>
+        <source>The list could not be saved. Check the free disk space.</source>
+        <extracomment>Find Matching Font: the list of Google Fonts could not be downloaded.</extracomment>
+        <translation>לא ניתן היה לשמור את הרשימה. כדאי לבדוק את המקום הפנוי בדיסק.</translation>
+    </message>
+    <message>
+        <source>Stopped. Google Fonts were not searched.</source>
+        <translation>נעצר. לא בוצע חיפוש ב-Google Fonts.</translation>
+    </message>
+    <message>
+        <source>Only installed fonts were compared: the Google Fonts list has no pictures of some of these characters.</source>
+        <translation>הושוו רק גופנים מותקנים: ברשימת Google Fonts אין תמונות של חלק מהתווים האלה.</translation>
+    </message>
+    <message>
+        <source>This computer could not open %1.</source>
+        <extracomment>The system has no program for a license text, a font or a folder. %1 is its path or web address.</extracomment>
+        <translation>המחשב הזה לא הצליח לפתוח את %1.</translation>
+    </message>
+    <message>
+        <source>Opens the folder with this font&apos;s files. Select the font files (.ttf or .otf), then install them with your system&apos;s own command.</source>
+        <translation>פותח את התיקייה עם הקבצים של הגופן הזה. יש לבחור את קובצי הגופן (.ttf או .otf) ולהתקין אותם בעזרת הפקודה של המערכת.</translation>
+    </message>
+    <message>
+        <source>Fonts added to Patchy: %1 of %2.</source>
+        <extracomment>Download Fonts window, during the download. %1 is how many fonts were added so far, %2 how many are downloaded in all.</extracomment>
+        <translation>גופנים שנוספו ל-Patchy: %1 מתוך %2.</translation>
+    </message>
+    <message>
+        <source>Installed</source>
+        <translation>מותקן</translation>
+    </message>
+    <message>
+        <source>Also Search Google Fonts (%1 MB Download)</source>
+        <translation>לחפש גם ב-Google Fonts (הורדה של %1 MB)</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n installed fonts compared. Google Fonts were not searched.</source>
+        <translation>
+            <numerusform>הושווה גופן מותקן אחד (%n). לא בוצע חיפוש ב-Google Fonts.</numerusform>
+            <numerusform>הושוו %n גופנים מותקנים. לא בוצע חיפוש ב-Google Fonts.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>From Google Fonts, not on this computer. Using it downloads it first.</source>
+        <translation>מ-Google Fonts, אינו במחשב הזה. שימוש בו יוריד אותו קודם.</translation>
+    </message>
+    <message>
+        <source>Download and Use Font...</source>
+        <translation>להוריד ולהשתמש בגופן...</translation>
+    </message>
+    <message>
+        <source>The font &quot;%1&quot; is not on this computer.</source>
+        <translation>הגופן &quot;%1&quot; אינו במחשב הזה.</translation>
+    </message>
+    <message>
+        <source>These fonts are not on this computer: %1.</source>
+        <translation>הגופנים האלה אינם במחשב הזה: %1.</translation>
+    </message>
+    <message>
+        <source>The font &quot;%1&quot; has no glyphs for this text.</source>
+        <translation>לגופן &quot;%1&quot; אין גליפים לטקסט הזה.</translation>
+    </message>
+    <message>
+        <source>These fonts have no glyphs for their text: %1.</source>
+        <translation>לגופנים האלה אין גליפים לטקסט שלהם: %1.</translation>
+    </message>
+    <message>
+        <source>Choose the font to edit this text with.</source>
+        <extracomment>Question before editing text whose font is missing; a font list follows below.</extracomment>
+        <translation>יש לבחור את הגופן שבו הטקסט הזה ייערך.</translation>
+    </message>
+    <message>
+        <source>No close match: these are only the nearest fonts. Check the text and the selection.</source>
+        <translation>אין התאמה קרובה: אלה רק הגופנים הדומים ביותר. כדאי לבדוק את הטקסט ואת הבחירה.</translation>
+    </message>
+    <message>
+        <source>PNG Options</source>
+        <translation>אפשרויות PNG</translation>
+    </message>
+    <message>
+        <source>Uses the document&apos;s own palette. Colors: %1.</source>
+        <translation>נעשה שימוש בלוח הצבעים של המסמך עצמו. צבעים: %1.</translation>
+    </message>
+    <message>
+        <source>The artboard &quot;%1&quot; is hidden, so this layer does not show.</source>
+        <translation>משטח היצירה &quot;%1&quot; מוסתר, ולכן השכבה הזו אינה מוצגת.</translation>
+    </message>
+    <message>
+        <source>The folder &quot;%1&quot; is hidden, so this layer does not show.</source>
+        <translation>התיקייה &quot;%1&quot; מוסתרת, ולכן השכבה הזו אינה מוצגת.</translation>
+    </message>
+    <message>
+        <source>Read Text Settings...</source>
+        <translation>הגדרות קריאת טקסט...</translation>
+    </message>
+    <message>
+        <source>Choose the text recognition engine and language Read Text uses, or download PP-OCR</source>
+        <translation>בחרו את מנוע זיהוי הטקסט והשפה שבהם משתמשת קריאת טקסט, או הורידו את PP-OCR</translation>
+    </message>
+    <message>
+        <source>The selection holds more than one line of text. One line gives the closest match: check the text, or select a single line.</source>
+        <translation>הבחירה מכילה יותר משורת טקסט אחת. שורה אחת נותנת את ההתאמה הקרובה ביותר: בדקו את הטקסט או בחרו שורה אחת בלבד.</translation>
+    </message>
+    <message>
+        <source>Pick One Line...</source>
+        <translation>בחירת שורה אחת...</translation>
+    </message>
+    <message>
+        <source>For a selection that holds several lines of text: drag a box around the one line to compare</source>
+        <translation>לבחירה שמכילה כמה שורות טקסט: גררו מסגרת סביב השורה האחת להשוואה</translation>
+    </message>
+    <message>
+        <source>Whole Selection</source>
+        <translation>כל הבחירה</translation>
+    </message>
+    <message>
+        <source>Compare everything that is selected again</source>
+        <translation>השוואה מחדש של כל מה שנבחר</translation>
+    </message>
+    <message>
+        <source>The selection holds several lines of text, and a match needs one. Press Pick One Line and drag a box around a line, or select a single line.</source>
+        <translation>הבחירה מכילה כמה שורות טקסט, והתאמה צריכה שורה אחת. לחצו על בחירת שורה אחת וגררו מסגרת סביב שורה, או בחרו שורה אחת.</translation>
+    </message>
+    <message>
+        <source>Type the text of the line you marked, or press Read Text.</source>
+        <translation>הקלידו את הטקסט של השורה שסימנתם, או לחצו על קריאת טקסט.</translation>
+    </message>
+    <message>
+        <source>Type the text of the line you marked.</source>
+        <translation>הקלידו את הטקסט של השורה שסימנתם.</translation>
+    </message>
+    <message>
+        <source>Pick One Line</source>
+        <translation>בחירת שורה אחת</translation>
+    </message>
+    <message>
+        <source>Drag a box around one line of text. Only that line is compared with the fonts.</source>
+        <translation>גררו מסגרת סביב שורת טקסט אחת. רק השורה הזאת מושווית לגופנים.</translation>
+    </message>
+    <message>
+        <source>Use This Line</source>
+        <translation>שימוש בשורה הזאת</translation>
+    </message>
+    <message>
+        <source>These free fonts come from Google Fonts. They are added to Patchy and installed for your other programs too.</source>
+        <extracomment>Download Fonts window, first line, while &quot;Also install for all apps&quot; is ticked.</extracomment>
+        <translation>הגופנים החינמיים האלה מגיעים מ-Google Fonts. הם נוספים ל-Patchy ומותקנים גם לתוכנות האחרות שלך.</translation>
+    </message>
+    <message>
+        <source>Added to Patchy and installed for all apps</source>
+        <extracomment>Download Fonts window, beside a font that was downloaded and also installed for the user&apos;s other programs.</extracomment>
+        <translation>נוסף ל-Patchy והותקן לכל היישומים</translation>
+    </message>
+    <message>
+        <source>Added to Patchy. It was already installed for all apps.</source>
+        <extracomment>Download Fonts window, beside a downloaded font that the user&apos;s other programs had already.</extracomment>
+        <translation>נוסף ל-Patchy. הוא כבר היה מותקן לכל היישומים.</translation>
+    </message>
+    <message>
+        <source>Added to Patchy only. A different font file with the same name is already installed.</source>
+        <extracomment>Download Fonts window, beside a downloaded font that was not installed for other programs: the user&apos;s fonts folder holds another font under the same file name, which is left alone.</extracomment>
+        <translation>נוסף ל-Patchy בלבד. קובץ גופן אחר באותו שם כבר מותקן.</translation>
+    </message>
+    <message>
+        <source>Added to Patchy only. Your system did not accept the font.</source>
+        <extracomment>Download Fonts window, beside a downloaded font that was not installed for other programs.</extracomment>
+        <translation>נוסף ל-Patchy בלבד. המערכת שלך לא קיבלה את הגופן.</translation>
+    </message>
+    <message>
+        <source>Added to Patchy only. The font could not be copied to your fonts folder.</source>
+        <extracomment>Download Fonts window, beside a downloaded font that was not installed for other programs.</extracomment>
+        <translation>נוסף ל-Patchy בלבד. לא ניתן היה להעתיק את הגופן לתיקיית הגופנים שלך.</translation>
+    </message>
+    <message>
+        <source>Also install for all apps</source>
+        <extracomment>Tick box of the Download Fonts window, above its Download Fonts button.</extracomment>
+        <translation>להתקין גם לכל היישומים</translation>
+    </message>
+    <message>
+        <source>Also copies each downloaded font into your own fonts folder, so your other programs can use it. No administrator rights are needed.</source>
+        <translation>מעתיק גם כל גופן שהורד לתיקיית הגופנים שלך, כדי שהתוכנות האחרות שלך יוכלו להשתמש בו. אין צורך בהרשאות מנהל.</translation>
+    </message>
+    <message>
+        <source>Installed for all apps: %1.</source>
+        <extracomment>Download Fonts window, after the download. %1 is how many of the added fonts the user&apos;s other programs can use too.</extracomment>
+        <translation>הותקנו לכל היישומים: %1.</translation>
+    </message>
+    <message>
+        <source>Not installed for all apps: %1.</source>
+        <extracomment>Download Fonts window, after the download. %1 is how many of the added fonts could not be installed for the user&apos;s other programs.</extracomment>
+        <translation>לא הותקנו לכל היישומים: %1.</translation>
+    </message>
+    <message>
+        <source>Create Text Layer</source>
+        <translation>יצירת שכבת טקסט</translation>
+    </message>
+    <message>
+        <source>Starts a text layer over the selected line in the picked font, size and color</source>
+        <translation>מתחיל שכבת טקסט מעל השורה שנבחרה, בגופן, בגודל ובצבע שנבחרו</translation>
+    </message>
+    <message>
+        <source>Download and Create Text Layer...</source>
+        <translation>להוריד וליצור שכבת טקסט...</translation>
+    </message>
+    <message>
+        <source>Create Text Layer starts an empty text layer over the selected line in the picked font, size and color, ready for you to type.</source>
+        <translation>״יצירת שכבת טקסט״ מתחילה שכבת טקסט ריקה מעל השורה שנבחרה, בגופן, בגודל ובצבע שנבחרו, מוכנה להקלדה.</translation>
+    </message>
+    <message>
+        <source>Create Text Layer makes a text layer with the text you typed over the selected line, in the picked font, size and color.</source>
+        <translation>״יצירת שכבת טקסט״ יוצרת מעל השורה שנבחרה שכבת טקסט עם הטקסט שהקלדתם, בגופן, בגודל ובצבע שנבחרו.</translation>
+    </message>
+    <message>
+        <source>Fill in the text with text recognition to help find the font. The text it reads is never put into a layer.</source>
+        <translation>מילוי הטקסט באמצעות זיהוי טקסט כדי לעזור במציאת הגופן. הטקסט שנקרא לעולם אינו מוכנס לשכבה.</translation>
+    </message>
+    <message>
+        <source>No text layer was made: the font %1 is not available.</source>
+        <translation>לא נוצרה שכבת טקסט: הגופן %1 אינו זמין.</translation>
+    </message>
+    <message>
+        <source>Read Text only helps find the font, so its text is never put into a layer. Create Text Layer starts an empty text layer over the selected line in the picked font, size and color, ready for you to type the line. To have the layer filled in, clear the Text field and type the line yourself. (Some limits to this feature are due to existing patents.)</source>
+        <translation>״קריאת טקסט״ רק עוזרת למצוא את הגופן, ולכן הטקסט שלה לעולם אינו מוכנס לשכבה. ״יצירת שכבת טקסט״ מתחילה שכבת טקסט ריקה מעל השורה שנבחרה, בגופן, בגודל ובצבע שנבחרו, מוכנה להקלדת השורה. כדי שהשכבה תמולא, נקו את שדה הטקסט והקלידו את השורה בעצמכם. (חלק מהמגבלות של תכונה זו נובעות מפטנטים קיימים.)</translation>
+    </message>
+    <message>
+        <source>%1 looks closest, free to download</source>
+        <extracomment>Missing font rows, after &quot;FontMatch:&quot; (Patchy&apos;s list of font names and the free fonts that look like them). %1 is a free font.</extracomment>
+        <translation>%1 הכי קרוב, להורדה בחינם</translation>
+    </message>
+    <message>
+        <source>Knows this font, but no free font looks close</source>
+        <extracomment>Missing font rows, after &quot;FontMatch:&quot; (Patchy&apos;s list of font names and the free fonts that look like them): the list has this font, but no free font in it looks close.</extracomment>
+        <translation>מכיר את הגופן הזה, אבל אין גופן חינמי שדומה לו</translation>
+    </message>
+    <message>
+        <source>Does not know this font</source>
+        <extracomment>Missing font rows, after &quot;FontMatch:&quot; (Patchy&apos;s list of font names and the free fonts that look like them): this font&apos;s name is not in the list.</extracomment>
+        <translation>לא מכיר את הגופן הזה</translation>
+    </message>
+    <message>
+        <source>Starting on %1, the default font</source>
+        <translation>מתחיל ב־%1, גופן ברירת המחדל</translation>
+    </message>
+    <message>
+        <source>Starting on %1 (%2)</source>
+        <translation>מתחיל ב־%1 (%2)</translation>
+    </message>
+    <message>
+        <source>FontMatch:</source>
+        <extracomment>Missing Fonts dialog, under &quot;Replace with:&quot;: FontMatch, Patchy&apos;s list of font names and the free fonts that look like them, names the font under the font list.</extracomment>
+        <translation>FontMatch:</translation>
+    </message>
+    <message>
+        <source>Download and Use</source>
+        <extracomment>Button of the question before editing text in a missing font: downloads the free fonts offered above and edits the text in them.</extracomment>
+        <translation>הורדה ושימוש</translation>
     </message>
 </context>
 <context>
@@ -25044,6 +25456,11 @@ Each item&apos;s own View setting still applies.</source>
         <source>Set Style and Language to All</source>
         <translation>הגדרת הסגנון והשפה ל&quot;הכול&quot;</translation>
     </message>
+    <message>
+        <source>Only in Patchy: your other programs do not have this font</source>
+        <extracomment>Tooltip of a font marked with a small P in the font list: the font was added to Patchy and is not installed on the computer.</extracomment>
+        <translation>רק ב-Patchy: הגופן הזה לא קיים בתוכנות האחרות שלך</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::GmicFilterLibraryDialog</name>
@@ -25773,10 +26190,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>פיקסלי השכבה נעולים.</translation>
     </message>
     <message>
-        <source>%1 will be replaced with %2.</source>
-        <translation>%1 יוחלף ב-%2.</translation>
-    </message>
-    <message>
         <source>Canceled text edit</source>
         <translation>עריכת הטקסט בוטלה</translation>
     </message>
@@ -26309,14 +26722,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>סגירה (&amp;C)</translation>
     </message>
     <message>
-        <source>Close &amp;All</source>
-        <translation>סגירת הכול (&amp;A)</translation>
-    </message>
-    <message>
-        <source>&amp;Preferences...</source>
-        <translation>העדפות (&amp;P)...</translation>
-    </message>
-    <message>
         <source>&amp;Quit</source>
         <translation>יציאה (&amp;Q)</translation>
     </message>
@@ -26343,10 +26748,6 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>&amp;Paste</source>
         <translation>הדבקה (&amp;P)</translation>
-    </message>
-    <message>
-        <source>Free &amp;Transform...</source>
-        <translation>שינוי צורה חופשי (&amp;T)...</translation>
     </message>
     <message>
         <source>Select &amp;All</source>
@@ -26441,10 +26842,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>יישור (&amp;A)</translation>
     </message>
     <message>
-        <source>&amp;Distribute</source>
-        <translation>פיזור (&amp;D)</translation>
-    </message>
-    <message>
         <source>Layer Via &amp;Copy</source>
         <translation>שכבה באמצעות העתקה (&amp;C)</translation>
     </message>
@@ -26471,14 +26868,6 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>&amp;Delete Layer Mask</source>
         <translation>מחיקת מסכת שכבה (&amp;D)</translation>
-    </message>
-    <message>
-        <source>Link Layer &amp;Mask</source>
-        <translation>קישור מסכת שכבה (&amp;M)</translation>
-    </message>
-    <message>
-        <source>&amp;Disable Layer Mask</source>
-        <translation>השבתת מסכת שכבה (&amp;D)</translation>
     </message>
     <message>
         <source>&amp;Invert Layer Mask</source>
@@ -26573,20 +26962,12 @@ Each item&apos;s own View setting still applies.</source>
         <translation>גוון/רוויה (&amp;H)...</translation>
     </message>
     <message>
-        <source>Color &amp;Balance...</source>
-        <translation>איזון צבע (&amp;B)...</translation>
-    </message>
-    <message>
         <source>&amp;Image Size...</source>
         <translation>גודל תמונה (&amp;I)...</translation>
     </message>
     <message>
         <source>&amp;Canvas Size...</source>
         <translation>גודל קנבס (&amp;C)...</translation>
-    </message>
-    <message>
-        <source>&amp;Crop to Selection</source>
-        <translation>חיתוך לפי הבחירה (&amp;C)</translation>
     </message>
     <message>
         <source>Crop to Selection (Advance&amp;d)...</source>
@@ -26687,10 +27068,6 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Pi&amp;xel Grid</source>
         <translation>רשת פיקסלים (&amp;X)</translation>
-    </message>
-    <message>
-        <source>&amp;Guides</source>
-        <translation>קווי עזר (&amp;G)</translation>
     </message>
     <message>
         <source>&amp;Snap</source>
@@ -26913,10 +27290,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>בחירה (&amp;S)</translation>
     </message>
     <message>
-        <source>&amp;Filter</source>
-        <translation>מסנן (&amp;F)</translation>
-    </message>
-    <message>
         <source>&amp;Plugins</source>
         <translation>תוספים (&amp;P)</translation>
     </message>
@@ -26931,10 +27304,6 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>&amp;Help</source>
         <translation>עזרה (&amp;H)</translation>
-    </message>
-    <message>
-        <source>Open from &amp;Clipboard</source>
-        <translation>פתיחה מהלוח (&amp;C)</translation>
     </message>
     <message>
         <source>New document</source>
@@ -27195,10 +27564,6 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Presets</source>
         <translation>ערכות</translation>
-    </message>
-    <message>
-        <source>Convert to Color Pro&amp;file...</source>
-        <translation>המרה לפרופיל צבע (&amp;F)...</translation>
     </message>
     <message>
         <source>Select All</source>
@@ -27825,16 +28190,8 @@ Each item&apos;s own View setting still applies.</source>
         <translation>הצמדת השכבה ללוח הצבעים (&amp;L)</translation>
     </message>
     <message>
-        <source>Snap Image to &amp;Palette</source>
-        <translation>הצמדת התמונה ללוח הצבעים (&amp;P)</translation>
-    </message>
-    <message>
         <source>&amp;Brightness/Contrast...</source>
         <translation>בהירות/ניגודיות (&amp;B)...</translation>
-    </message>
-    <message>
-        <source>&amp;Exposure...</source>
-        <translation>חשיפה (&amp;E)...</translation>
     </message>
     <message>
         <source>&amp;Vibrance...</source>
@@ -27885,10 +28242,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>טון אוטומטי (&amp;A)</translation>
     </message>
     <message>
-        <source>Auto &amp;Contrast</source>
-        <translation>ניגודיות אוטומטית (&amp;C)</translation>
-    </message>
-    <message>
         <source>Auto Colo&amp;r</source>
         <translation>צבע אוטומטי (&amp;R)</translation>
     </message>
@@ -27915,10 +28268,6 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Crop away the transparent or single-color edges of the image</source>
         <translation>חיתוך השוליים השקופים או החד-צבעיים של התמונה</translation>
-    </message>
-    <message>
-        <source>Fit Canvas to A&amp;rtboards</source>
-        <translation>התאמת הקנבס למשטחי היצירה (&amp;R)</translation>
     </message>
     <message>
         <source>Shrink or grow the canvas to just hold the artboards and the layers beside them</source>
@@ -28111,10 +28460,6 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Repeat the document around itself in the window so tile seams are visible while painting</source>
         <translation>שכפול המסמך סביב עצמו בחלון כך שתפרי האריחים נראים בזמן הצביעה</translation>
-    </message>
-    <message>
-        <source>&amp;Hide Panels</source>
-        <translation>הסתרת חלוניות (&amp;H)</translation>
     </message>
     <message>
         <source>Scroll to Top-Left Corner</source>
@@ -29767,14 +30112,6 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Direct Select: click or marquee points, drag points or handles. Shift adds, arrows nudge, Delete removes, %CTRL%+T transforms the selected points.</source>
         <translation>בחירה ישירה: לחיצה או מסגרת בחירה לבחירת נקודות, גרירה של נקודות או ידיות. Shift מוסיף, מקשי החצים מזיזים מעט, Delete מסיר, %CTRL%+T מפעיל שינוי צורה על הנקודות שנבחרו.</translation>
-    </message>
-    <message>
-        <source>Crop: drag the handles to crop or extend the canvas (%ALT% resizes about the center), drag inside to lay out a new box, drag outside it to rotate. Enter crops, Esc resets the box.</source>
-        <translation>חיתוך: גרירת הידיות חותכת או מרחיבה את הקנבס (%ALT% משנה גודל סביב המרכז), גרירה בפנים משרטטת תיבה חדשה, גרירה מחוץ לתיבה מסובבת. Enter חותך, Esc מאפס את התיבה.</translation>
-    </message>
-    <message>
-        <source>Perspective Crop: drag a box or click four corners, then drag the corners or sides onto the edges of the area. Drag inside to move it, just outside a corner to rotate it (Shift snaps to 15 degrees). The arrow marks the top of the result. Enter crops and straightens, Esc clears the corners.</source>
-        <translation>חיתוך פרספקטיבה: גררו תיבה או לחצו על ארבע פינות, ואז גררו את הפינות או הצלעות אל קצות האזור. גרירה בפנים מזיזה את התיבה, גרירה ממש מחוץ לפינה מסובבת אותה (Shift מצמיד ל-15 מעלות). החץ מסמן את החלק העליון של התוצאה. Enter חותך ומיישר, Esc מנקה את הפינות.</translation>
     </message>
     <message>
         <source>Ruler: drag to measure, Shift keeps 45 degrees. Drag an end or the line to adjust it, %ALT%+drag an end to add a second leg and measure the angle between them. Straighten levels the line.</source>
@@ -40374,10 +40711,6 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
         <translation>מחיקת סגנונות שכבה</translation>
     </message>
     <message>
-        <source>Artboard from &amp;Layers...</source>
-        <translation>משטח יצירה משכבות (&amp;L)...</translation>
-    </message>
-    <message>
         <source>Copy Shape Attributes</source>
         <translation>העתקת מאפייני צורה</translation>
     </message>
@@ -40470,14 +40803,6 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
         <translation>חיפוש גופן תואם</translation>
     </message>
     <message>
-        <source>Select one line of text in the image first, then choose Find Matching Font.</source>
-        <translation>בחרו קודם שורת טקסט אחת בתמונה, ואז בחרו חיפוש גופן תואם.</translation>
-    </message>
-    <message>
-        <source>Type tool font: %1</source>
-        <translation>גופן כלי הטקסט: %1</translation>
-    </message>
-    <message>
         <source>Proof</source>
         <translation>הגהה</translation>
     </message>
@@ -40524,6 +40849,154 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
     <message>
         <source>Pan with middle drag or Space + left drag. Scroll to zoom.</source>
         <translation>להזזה יש לגרור בלחצן האמצעי או ללחוץ על מקש הרווח ולגרור בלחצן השמאלי. גלילה משנה את התצוגה.</translation>
+        </message>
+    <message>
+        <source>Prefere&amp;nces...</source>
+        <translation>העדפות (&amp;N)...</translation>
+    </message>
+    <message>
+        <source>Fr&amp;ee Transform...</source>
+        <translation>שינוי צורה חופשי (&amp;E)...</translation>
+    </message>
+    <message>
+        <source>D&amp;istribute</source>
+        <translation>פיזור (&amp;I)</translation>
+    </message>
+    <message>
+        <source>&amp;Link Layer Mask</source>
+        <translation>קישור מסכת שכבה (&amp;L)</translation>
+    </message>
+    <message>
+        <source>Di&amp;sable Layer Mask</source>
+        <translation>השבתת מסכת שכבה (&amp;S)</translation>
+    </message>
+    <message>
+        <source>Color Balanc&amp;e...</source>
+        <translation>איזון צבע (&amp;E)...</translation>
+    </message>
+    <message>
+        <source>Cro&amp;p to Selection</source>
+        <translation>חיתוך לפי הבחירה (&amp;P)</translation>
+    </message>
+    <message>
+        <source>G&amp;uides</source>
+        <translation>קווי עזר (&amp;U)</translation>
+    </message>
+    <message>
+        <source>Filte&amp;r</source>
+        <translation>מסנן (&amp;R)</translation>
+    </message>
+    <message>
+        <source>Open from Clip&amp;board</source>
+        <translation>פתיחה מהלוח (&amp;B)</translation>
+    </message>
+    <message>
+        <source>Con&amp;vert to Color Profile...</source>
+        <translation>המרה לפרופיל צבע (&amp;V)...</translation>
+    </message>
+    <message>
+        <source>Artboard from Layer&amp;s...</source>
+        <translation>משטח יצירה משכבות (&amp;S)...</translation>
+    </message>
+    <message>
+        <source>Snap Image to Pal&amp;ette</source>
+        <translation>הצמדת התמונה ללוח הצבעים (&amp;E)</translation>
+    </message>
+    <message>
+        <source>E&amp;xposure...</source>
+        <translation>חשיפה (&amp;X)...</translation>
+    </message>
+    <message>
+        <source>Auto Co&amp;ntrast</source>
+        <translation>ניגודיות אוטומטית (&amp;N)</translation>
+    </message>
+    <message>
+        <source>Fit Canvas to Art&amp;boards</source>
+        <translation>התאמת הקנבס למשטחי היצירה (&amp;B)</translation>
+    </message>
+    <message>
+        <source>Hide &amp;Panels</source>
+        <translation>הסתרת חלוניות (&amp;P)</translation>
+    </message>
+    <message>
+        <source>All fonts of this document are available now</source>
+        <translation>כל הגופנים של המסמך הזה זמינים כעת</translation>
+    </message>
+    <message>
+        <source>Crop: drag the handles to crop or extend the canvas (%ALT% resizes about the center), drag inside to lay out a new box, drag outside it to rotate. Enter or a double-click inside the box crops, Esc resets the box.</source>
+        <translation>חיתוך: גרירת הידיות חותכת או מרחיבה את הקנבס (%ALT% משנה גודל סביב המרכז), גרירה בפנים משרטטת תיבה חדשה, גרירה מחוץ לתיבה מסובבת. Enter או לחיצה כפולה בתוך התיבה חותכים, Esc מאפס את התיבה.</translation>
+    </message>
+    <message>
+        <source>Perspective Crop: drag a box or click four corners, then drag the corners or sides onto the edges of the area. Drag inside to move it, just outside a corner to rotate it (Shift snaps to 15 degrees). The arrow marks the top of the result. Enter or a double-click inside crops and straightens, Esc clears the corners.</source>
+        <translation>חיתוך פרספקטיבה: גררו תיבה או לחצו על ארבע פינות, ואז גררו את הפינות או הצלעות אל קצות האזור. גרירה בפנים מזיזה את התיבה, גרירה ממש מחוץ לפינה מסובבת אותה (Shift מצמיד ל-15 מעלות). החץ מסמן את החלק העליון של התוצאה. Enter או לחיצה כפולה בפנים חותכים ומיישרים, Esc מנקה את הפינות.</translation>
+    </message>
+    <message>
+        <source>Type tool font: %1. It is under Recent in the font lists.</source>
+        <translation>גופן כלי הטקסט: %1. הוא נמצא תחת האחרונים ברשימות הגופנים.</translation>
+    </message>
+    <message>
+        <source>Downloads the list that lets Find Matching Font search Google Fonts for fonts this computer does not have.</source>
+        <translation>מוריד את הרשימה שמאפשרת לחיפוש גופן תואם לחפש ב-Google Fonts גופנים שאינם במחשב הזה.</translation>
+    </message>
+    <message>
+        <source>Deletes the downloaded Google Fonts list. Fonts you added stay.</source>
+        <translation>מוחק את רשימת Google Fonts שהורדה. גופנים שהוספת יישארו.</translation>
+    </message>
+    <message>
+        <source>Google Fonts list: downloaded (%1 MB)</source>
+        <translation>רשימת Google Fonts: הורדה (%1 MB)</translation>
+    </message>
+    <message>
+        <source>Google Fonts list: not downloaded (%1)</source>
+        <translation>רשימת Google Fonts: לא הורדה (%1)</translation>
+    </message>
+    <message>
+        <source>Downloaded the Google Fonts list</source>
+        <translation>רשימת Google Fonts הורדה</translation>
+    </message>
+    <message>
+        <source>Drag a box around one line of text in the image.</source>
+        <translation>יש לגרור מסגרת סביב שורת טקסט אחת בתמונה.</translation>
+    </message>
+    <message>
+        <source>Artboard &quot;%1&quot; is hidden. Show it to see this layer.</source>
+        <translation>משטח היצירה &quot;%1&quot; מוסתר. יש להציג אותו כדי לראות את השכבה הזו.</translation>
+    </message>
+    <message>
+        <source>Folder &quot;%1&quot; is hidden. Show it to see this layer.</source>
+        <translation>התיקייה &quot;%1&quot; מוסתרת. יש להציג אותה כדי לראות את השכבה הזו.</translation>
+    </message>
+    <message>
+        <source>Read Text fills in the text of the selection with this engine and language.</source>
+        <translation>קריאת טקסט ממלאת את הטקסט שבבחירה באמצעות המנוע והשפה האלה.</translation>
+    </message>
+    <message>
+        <source>Read Text uses %1.</source>
+        <translation>קריאת טקסט משתמשת ב-%1.</translation>
+    </message>
+    <message>
+        <source>The text layer could not be started.</source>
+        <translation>לא ניתן היה להתחיל את שכבת הטקסט.</translation>
+    </message>
+    <message>
+        <source>Type the line: the new text layer uses %1.</source>
+        <translation>הקלידו את השורה: שכבת הטקסט החדשה משתמשת ב-%1.</translation>
+    </message>
+    <message>
+        <source>No text layer was made: %1 draws none of this text.</source>
+        <translation>לא נוצרה שכבת טקסט: %1 אינו מצייר דבר מהטקסט הזה.</translation>
+    </message>
+    <message>
+        <source>Create Text Layer</source>
+        <translation>יצירת שכבת טקסט</translation>
+    </message>
+    <message>
+        <source>Text layer made in %1. Click it with the Type tool to edit it.</source>
+        <translation>נוצרה שכבת טקסט בגופן %1. לחצו עליה עם כלי הטקסט כדי לערוך אותה.</translation>
+    </message>
+    <message>
+        <source>Type the line: the new text layer uses %1. Read Text only helps find the font, so its text is not put into a layer. (Some limits to this feature are due to existing patents.)</source>
+        <translation>הקלידו את השורה: שכבת הטקסט החדשה משתמשת ב-%1. ״קריאת טקסט״ רק עוזרת למצוא את הגופן, ולכן הטקסט שלה אינו מוכנס לשכבה. (חלק מהמגבלות של תכונה זו נובעות מפטנטים קיימים.)</translation>
     </message>
 </context>
 <context>
@@ -44510,6 +44983,10 @@ Dashed · reference</source>
     <message>
         <source>Invalid findMatchingFonts option: %1.</source>
         <translation>אפשרות findMatchingFonts לא חוקית: %1.</translation>
+    </message>
+    <message>
+        <source>The Google Fonts list is not on this computer. Get it in Type &gt; Find Matching Font.</source>
+        <translation>רשימת Google Fonts אינה במחשב הזה. אפשר להוריד אותה ב-טקסט &gt; חיפוש גופן תואם.</translation>
     </message>
 </context>
 <context>

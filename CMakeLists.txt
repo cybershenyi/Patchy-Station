@@ -256,6 +256,7 @@ add_library(patchy_core
   src/core/color_range.cpp
   src/core/color_replace.cpp
   src/core/font_match.cpp
+  src/core/font_match_index.cpp
   src/core/color_match_stroke.cpp
   src/core/background_eraser.cpp
   src/core/rect_utils.cpp
@@ -794,6 +795,7 @@ add_library(patchy_formats
   src/formats/pdf_fonts.cpp
   src/formats/pdf_function.cpp
   src/formats/pdf_syntax.cpp
+  src/formats/pdf_text_layers.cpp
   src/formats/pdf_text_merge.cpp
   src/formats/pdf_transparency_groups.cpp
   src/formats/pdf_finish.cpp
@@ -1691,6 +1693,10 @@ ${PATCHY_LUPDATE_MANIFEST_SOURCES}
       src/ui/font_matcher.cpp
       src/ui/find_matching_font_dialog.hpp
       src/ui/find_matching_font_dialog.cpp
+      src/ui/font_match_line_picker.hpp
+      src/ui/font_match_line_picker.cpp
+      src/ui/font_match_text_layer.hpp
+      src/ui/font_match_text_layer.cpp
       src/ui/ocr_recognition.hpp
       src/ui/ocr_recognition.cpp
       src/ui/ocr_text_layers.hpp
@@ -1988,6 +1994,8 @@ ${PATCHY_LUPDATE_MANIFEST_SOURCES}
       src/ui/tile_preview_window.cpp
       src/ui/animation_preview_window.hpp
       src/ui/animation_preview_window.cpp
+      src/ui/title_button_group_box.hpp
+      src/ui/title_button_group_box.cpp
       src/ui/app_credits.hpp
       src/ui/app_credits.cpp
       src/ui/build_info.hpp
@@ -2020,6 +2028,16 @@ ${PATCHY_LUPDATE_MANIFEST_SOURCES}
       src/ui/save_metadata_settings.cpp
       src/ui/user_fonts.hpp
       src/ui/user_fonts.cpp
+      src/ui/open_font_catalog.hpp
+      src/ui/open_font_catalog.cpp
+      src/ui/open_font_download.hpp
+      src/ui/open_font_download.cpp
+      src/ui/open_font_install.hpp
+      src/ui/open_font_install.cpp
+      src/ui/open_font_index.hpp
+      src/ui/open_font_index.cpp
+      src/ui/open_font_download_dialog.hpp
+      src/ui/open_font_download_dialog.cpp
       src/ui/warp_text_dialog.hpp
       src/ui/warp_text_dialog.cpp
       src/ui/window_effects.hpp
@@ -2059,6 +2077,11 @@ ${PATCHY_LUPDATE_MANIFEST_SOURCES}
     target_link_libraries(patchy_ui PUBLIC patchy_gmic)
     if(PATCHY_ENABLE_GMIC)
       target_sources(patchy_ui PRIVATE src/ui/gmic.qrc)
+    endif()
+    # The list of open fonts Patchy can download (docs/open-fonts.md). The web version has no
+    # downloads; without the list open_fonts::catalog() is empty.
+    if(NOT EMSCRIPTEN)
+      target_sources(patchy_ui PRIVATE src/ui/open_fonts.qrc)
     endif()
     # The print dialog TU is the one QtPrintSupport user; Qt ships no
     # PrintSupport for wasm, so that build compiles the stub TU instead
@@ -2268,10 +2291,12 @@ ${PATCHY_LUPDATE_MANIFEST_SOURCES}
       # "Pick Screen Color" on Wayland goes through the XDG desktop portal
       # (src/ui/portal_color_pick.cpp, GitHub issue 128). Looked up as a separate
       # package for the same reason as Qt6Pdf above: a kit without QtDBus keeps
-      # the app target and falls back to the overlay picker.
+      # the app target and falls back to the overlay picker. Showing a file selected in the file
+      # manager (src/ui/file_manager_reveal.cpp, GitHub issue 861) falls back to opening its folder.
       find_package(Qt6DBus QUIET)
       if(TARGET Qt6::DBus)
-        target_sources(patchy_ui PRIVATE src/ui/portal_color_pick.cpp src/ui/portal_color_pick.hpp)
+        target_sources(patchy_ui PRIVATE src/ui/portal_color_pick.cpp src/ui/portal_color_pick.hpp
+          src/ui/file_manager_reveal.cpp src/ui/file_manager_reveal.hpp)
         target_link_libraries(patchy_ui PRIVATE Qt6::DBus)
         target_compile_definitions(patchy_ui PUBLIC PATCHY_HAVE_QT_DBUS=1)
       endif()
@@ -3028,6 +3053,7 @@ if(PATCHY_BUILD_TESTS)
       tests/ui/app_shell_tests_theme_status.cpp
       tests/ui/font_coverage_tests.cpp
       tests/ui/missing_fonts_tests.cpp
+      tests/ui/open_font_tests.cpp
       tests/ui/filter_catalog_dialog_tests.cpp
       tests/ui/stylize_render_filters_ui_tests.cpp
       tests/ui/filter_dialog_selection_tests.cpp
@@ -3052,6 +3078,7 @@ if(PATCHY_BUILD_TESTS)
       tests/ui/layer_context_lifecycle_tests.cpp
       tests/ui/layer_export_tests.cpp
       tests/ui/layer_menu_commands_tests.cpp
+      tests/ui/menu_mnemonic_tests.cpp
       tests/ui/brush_pattern_palette_tests.cpp
       tests/ui/brush_pattern_palette_tests_patterns_palette.cpp
       tests/ui/brush_pattern_palette_tests_brush_dynamics.cpp
@@ -3079,6 +3106,7 @@ if(PATCHY_BUILD_TESTS)
       tests/ui/drag_coalescing_tests.cpp
       tests/ui/drag_edge_scroll_tests.cpp
       tests/ui/space_hand_cursor_tests.cpp
+      tests/ui/tool_hover_cursor_tests.cpp
       tests/ui/view_shortcut_keys_tests.cpp
       tests/ui/tool_palette_customize_tests.cpp
       tests/ui/layer_row_options_tests.cpp
@@ -3146,6 +3174,7 @@ if(PATCHY_BUILD_TESTS)
       tests/ui/font_match_tests.cpp
       tests/ui/pdf_import_ocr_tests.cpp
       tests/ui/pdf_image_import_tests.cpp
+      tests/ui/pdf_import_notes_tests.cpp
       tests/ui/pdf_text_placement_tests.cpp
       tests/ui/ocr_model_engine_tests.cpp
       tests/ui/ocr_download_tests.cpp
@@ -3227,6 +3256,7 @@ if(PATCHY_BUILD_TESTS)
       tests/ui/pdf_export_options_tests.cpp
       tests/ui/perspective_planes_ui_tests.cpp
       tests/ui/appimage_menu_entry_tests.cpp
+      tests/ui/file_manager_reveal_tests.cpp
       tests/ui/open_with_registration_tests.cpp
       tests/ui/composite_render_tests.cpp
       tests/ui/theme_package_tests.cpp

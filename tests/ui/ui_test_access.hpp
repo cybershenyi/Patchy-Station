@@ -365,6 +365,12 @@ public:
   static std::ptrdiff_t undo_depth_for_canvas(MainWindow& window, CanvasWidget* canvas);
 
   static std::size_t active_session_undo_depth(MainWindow& window);
+  // Find Matching Font's Create Text Layer, as the window runs it after the dialog.
+  static void create_matched_font_text_layer(MainWindow& window, QPoint selection_origin,
+                                             const FindMatchingFontChoice& picked);
+  // Replace All over these layers, as the Find and Replace window runs it.
+  static TextReplaceCounts replace_text(MainWindow& window, const QString& find, const QString& replacement,
+                                        const std::vector<LayerId>& layers);
   // How many full Layers panel rebuilds the window has run (refresh_layer_list).
   static std::uint64_t layer_list_rebuild_count(const MainWindow& window);
   static std::uint64_t layer_row_replace_count(const MainWindow& window);

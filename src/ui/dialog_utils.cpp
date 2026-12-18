@@ -45,12 +45,14 @@
 #include <QHash>
 #include <QHBoxLayout>
 #include <QIcon>
+#include <QIconEngine>
 #include <QKeyEvent>
 #include <QLabel>
 #include <QLayout>
 #include <QLineEdit>
 #include <QMainWindow>
 #include <QMenu>
+#include <QMenuBar>
 #include <QMessageBox>
 #include <QMouseEvent>
 #include <QPainter>
@@ -1327,6 +1329,18 @@ int frameless_window_edge_width() {
 #else
   return 2;
 #endif
+}
+
+int unreported_panel_allowance(const QString& platform, const QRect& screen, const QRect& available) {
+  const bool may_hide_a_panel = platform.startsWith(QLatin1String("wayland"), Qt::CaseInsensitive) ||
+                                platform.compare(QLatin1String("xcb"), Qt::CaseInsensitive) == 0;
+  // GNOME's top bar is about 32 logical px, Plasma's panel 44 (its floating form about 60).
+  constexpr int kPanelAllowance = 64;
+  return may_hide_a_panel && available.height() >= screen.height() ? kPanelAllowance : 0;
+}
+
+int unreported_panel_allowance(const QScreen& screen) {
+  return unreported_panel_allowance(QGuiApplication::platformName(), screen.geometry(), screen.availableGeometry());
 }
 
 void close_open_popup_widgets() {
@@ -2842,6 +2856,63 @@ ThemedQss dialog_spinbox_button_style() {
   )"));
 }
 
+namespace {
+
+// The presets chevron's icon. Disabled, it takes the disabled field text color, so it dims with
+// the spin box beside it: the style's generated disabled pixmap of the light chevron stayed
+// nearly as bright as the enabled one (GitHub issue 845).
+class FieldChevronIconEngine final : public QIconEngine {
+ public:
+  explicit FieldChevronIconEngine(QIcon base) : base_(std::move(base)) {}
+
+  void paint(QPainter* painter, const QRect& rect, QIcon::Mode mode, QIcon::State state) override {
+    if (painter == nullptr) {
+      return;
+    }
+    const qreal ratio = painter->device() != nullptr ? painter->device()->devicePixelRatioF() : qreal(1.0);
+    painter->drawPixmap(rect, scaledPixmap(rect.size(), mode, state, ratio));
+  }
+
+  QPixmap pixmap(const QSize& size, QIcon::Mode mode, QIcon::State state) override {
+    return scaledPixmap(size, mode, state, 1.0);
+  }
+
+  QPixmap scaledPixmap(const QSize& size, QIcon::Mode mode, QIcon::State state, qreal scale) override {
+    const qreal ratio = scale > 0.0 ? scale : qreal(1.0);
+    if (mode != QIcon::Disabled) {
+      return base_.pixmap(size, ratio, mode, state);
+    }
+    auto tinted = base_.pixmap(size, ratio, QIcon::Normal, state);
+    if (tinted.isNull()) {
+      return tinted;
+    }
+    QPainter painter(&tinted);
+    painter.setCompositionMode(QPainter::CompositionMode_SourceIn);
+    painter.fillRect(QRect(QPoint(0, 0), tinted.size()), theme().spinbox_disabled_text);
+    painter.end();
+    return tinted;
+  }
+
+  QSize actualSize(const QSize& size, QIcon::Mode mode, QIcon::State state) override {
+    return base_.actualSize(size, mode, state);
+  }
+
+  QList<QSize> availableSizes(QIcon::Mode mode, QIcon::State state) override {
+    return base_.availableSizes(mode, state);
+  }
+
+  bool isNull() override { return base_.isNull(); }
+
+  QIconEngine* clone() const override { return new FieldChevronIconEngine(base_); }
+
+  QString key() const override { return QStringLiteral("PatchyFieldChevronIcon"); }
+
+ private:
+  QIcon base_;
+};
+
+}  // namespace
+
 QToolButton* make_spin_presets_button(QSpinBox* spin, QWidget* parent, const QString& button_object_name,
                                      const QString& menu_object_name, const QString& tooltip,
                                      const std::vector<SpinPreset>& presets) {
@@ -2850,7 +2921,7 @@ QToolButton* make_spin_presets_button(QSpinBox* spin, QWidget* parent, const QSt
   button->setProperty("spinPresetsButton", true);
   button->setPopupMode(QToolButton::InstantPopup);
   button->setToolButtonStyle(Qt::ToolButtonIconOnly);
-  button->setIcon(themed_svg_icon(QStringLiteral("chevron-down")));
+  button->setIcon(QIcon(new FieldChevronIconEngine(themed_svg_icon(QStringLiteral("chevron-down")))));
   button->setToolTip(tooltip);
   button->setAccessibleName(tooltip);
   auto* menu = new QMenu(button);
@@ -2866,6 +2937,38 @@ QToolButton* make_spin_presets_button(QSpinBox* spin, QWidget* parent, const QSt
     spin->interpretText();
     for (auto* action : menu->actions()) {
       action->setChecked(action->data().toInt() == spin->value());
+    }
+  });
+  button->setMenu(menu);
+  return button;
+}
+
+QToolButton* make_spin_presets_button(QDoubleSpinBox* spin, QWidget* parent, const QString& button_object_name,
+                                     const QString& menu_object_name, const QString& tooltip,
+                                     const std::vector<DoubleSpinPreset>& presets) {
+  auto* button = new QToolButton(parent);
+  button->setObjectName(button_object_name);
+  button->setProperty("spinPresetsButton", true);
+  button->setPopupMode(QToolButton::InstantPopup);
+  button->setToolButtonStyle(Qt::ToolButtonIconOnly);
+  button->setIcon(QIcon(new FieldChevronIconEngine(themed_svg_icon(QStringLiteral("chevron-down")))));
+  button->setToolTip(tooltip);
+  button->setAccessibleName(tooltip);
+  auto* menu = new QMenu(button);
+  menu->setObjectName(menu_object_name);
+  // Compared at the field's own precision, so 0.1 matches a field showing 0.10.
+  const auto steps = [spin](double value) { return std::llround(value * std::pow(10.0, spin->decimals())); };
+  for (const auto& preset : presets) {
+    auto* action = menu->addAction(preset.text);
+    action->setData(preset.value);
+    action->setCheckable(true);
+    const auto value = preset.value;
+    QObject::connect(action, &QAction::triggered, spin, [spin, value] { spin->setValue(value); });
+  }
+  QObject::connect(menu, &QMenu::aboutToShow, spin, [spin, menu, steps] {
+    spin->interpretText();
+    for (auto* action : menu->actions()) {
+      action->setChecked(steps(action->data().toDouble()) == steps(spin->value()));
     }
   });
   button->setMenu(menu);
@@ -2921,6 +3024,9 @@ ThemedQss spin_presets_button_style() {
     }
     QToolButton[spinPresetsButton="true"]:hover {
       border-color: @button_hover_border;
+    }
+    QToolButton[spinPresetsButton="true"]:disabled {
+      background: @spinbox_disabled_bg;
     }
     QToolButton[spinPresetsButton="true"]::menu-indicator {
       image: none;
@@ -4930,6 +5036,46 @@ void install_menu_separator_click_guard() {
   }
   app->setProperty(kInstalledProperty, true);
   app->installEventFilter(new MenuSeparatorClickGuard(app));
+}
+
+namespace {
+
+class MenuLetterKeyGuard final : public QObject {
+ public:
+  explicit MenuLetterKeyGuard(QObject* parent) : QObject(parent) {}
+
+  bool eventFilter(QObject* watched, QEvent* event) override {
+    if (event->type() != QEvent::ShortcutOverride ||
+        (qobject_cast<QMenu*>(watched) == nullptr && qobject_cast<QMenuBar*>(watched) == nullptr)) {
+      return false;
+    }
+    // The keys QMenu and QMenuBar look up as mnemonics: one character, alone or with Shift or
+    // Alt. Accepting the override skips the shortcuts and sends the press on to the menu.
+    auto* key_event = static_cast<QKeyEvent*>(event);
+    const auto modifiers = key_event->modifiers() & ~Qt::KeypadModifier;
+    const auto text = key_event->text();
+    if ((modifiers != Qt::NoModifier && modifiers != Qt::ShiftModifier && modifiers != Qt::AltModifier) ||
+        text.size() != 1 || !text.front().isPrint()) {
+      return false;
+    }
+    event->accept();
+    return true;
+  }
+};
+
+}  // namespace
+
+void install_menu_letter_key_guard() {
+  auto* app = QCoreApplication::instance();
+  if (app == nullptr) {
+    return;
+  }
+  static const char kInstalledProperty[] = "patchyMenuLetterKeyGuard";
+  if (app->property(kInstalledProperty).toBool()) {
+    return;
+  }
+  app->setProperty(kInstalledProperty, true);
+  app->installEventFilter(new MenuLetterKeyGuard(app));
 }
 
 namespace {

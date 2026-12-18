@@ -4,6 +4,7 @@
 #ifdef PATCHY_HAVE_FONTCONFIG_QUERY
 #include "ui/fontconfig_font_class.hpp"
 #endif
+#include "ui/open_font_catalog.hpp"
 #include "ui/psd_font_resolver.hpp"
 #include "ui/user_fonts.hpp"
 #include "ui/localization.hpp"
@@ -953,6 +954,13 @@ QString render_substitute_for_missing_family(const QString& display_family) {
     if (const auto substitutes = installed_text_font_substitutes(display_family); !substitutes.empty()) {
       substitute = substitutes.front().family;
     }
+#ifdef Q_OS_WASM
+    // The browser has no fallback of its own: without this the Chinese, Japanese and Korean
+    // families that follow (below) would draw plain Latin text too.
+    if (substitute.isEmpty()) {
+      substitute = default_text_family();
+    }
+#endif
   }
   const QMutexLocker lock(&cache_mutex);
   cache.insert(key, substitute);
@@ -1116,11 +1124,30 @@ static std::optional<TextFontSubstitute> same_type_text_font_substitute(const QS
 
 std::vector<TextFontSubstitute> installed_text_font_substitutes(const QString& family, const QString& demanded) {
   auto substitutes = table_text_font_substitutes(family, demanded);
+  const auto listed = [&substitutes](const QString& candidate) {
+    const auto key = text_font_replacement_key(candidate);
+    return std::ranges::any_of(substitutes, [&key](const TextFontSubstitute& substitute) {
+      return text_font_replacement_key(substitute.family) == key;
+    });
+  };
+  // Then the open fonts measured as looking like it (docs/open-fonts.md, "Stand-ins"), when one was
+  // downloaded or is installed. Never for a symbol font: its codes draw pictures.
+  if (text_font_class(family) != FontClass::symbol) {
+    for (const auto& stand_in : open_fonts::stand_ins(family)) {
+      const auto installed = available_text_family_match(stand_in.family);
+      if (!installed.has_value() || listed(*installed)) {
+        continue;
+      }
+      QStringList missing;
+      append_missing_text_family(missing, *installed, demanded);
+      if (missing.isEmpty()) {
+        substitutes.push_back(
+            TextFontSubstitute{*installed, *installed, FontSubstituteMatch::lookalike, FontClass::unknown, true});
+      }
+    }
+  }
   if (auto same_type = same_type_text_font_substitute(family, demanded); same_type.has_value()) {
-    const auto key = text_font_replacement_key(same_type->family);
-    if (std::ranges::none_of(substitutes, [&key](const TextFontSubstitute& substitute) {
-          return text_font_replacement_key(substitute.family) == key;
-        })) {
+    if (!listed(same_type->family)) {
       substitutes.push_back(*same_type);
     }
   }
@@ -1141,6 +1168,15 @@ QString substituted_text_family(const QString& family, const QString& demanded) 
   if (const auto substitutes = installed_text_font_substitutes(family, demanded); !substitutes.empty()) {
     return substitutes.front().face_family;
   }
+#ifdef Q_OS_WASM
+  // The bundled font that has the text's script, since the browser has no fallback to ask.
+  for (const auto& fallback : wasm_missing_font_fallback_families(
+           demanded, LocalizationManager::instance().current_language())) {
+    if (const auto bundled = available_text_family_match(fallback); bundled.has_value() && !cannot_draw(*bundled)) {
+      return *bundled;
+    }
+  }
+#endif
   QFont probe;
   probe.setFamilies(render_text_families_for_display_family(family));
   const auto resolved = QFontInfo(probe).family().trimmed();

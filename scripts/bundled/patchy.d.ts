@@ -2412,6 +2412,12 @@ interface PatchyFontMatchOptions {
   count?: number;
   /** Only these families (names as app.listFonts() gives them). Default: every installed family. */
   families?: string[];
+  /**
+   * Also compare the Google Fonts families that are not installed. Default false. Needs the list the
+   * user downloads once in Type > Find Matching Font (a script never starts that download): throws
+   * without it. It holds the printable ASCII characters only; other text finds installed fonts alone.
+   */
+  openFonts?: boolean;
 }
 
 interface PatchyFontMatchResult {
@@ -2426,6 +2432,8 @@ interface PatchyFontMatchResult {
     pixelSize: number;
     /** The letter spacing that matched best, as a fraction of the size. */
     tracking: number;
+    /** False for a Google Fonts family found with openFonts: text cannot use it until it is added. */
+    installed: boolean;
   }[];
   /** Fonts (faces) that could draw every character of the text. */
   fontsTried: number;

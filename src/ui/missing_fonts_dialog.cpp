@@ -5,6 +5,7 @@
 #include "ui/font_replacement_memory.hpp"
 #include "ui/text_font_service.hpp"
 #include "ui/theme_qss.hpp"
+#include "ui/ui_text_size.hpp"
 
 #include <QCheckBox>
 #include <QComboBox>
@@ -73,6 +74,45 @@ QString candidate_reason(const MissingFontCandidate& candidate) {
       break;
   }
   return {};
+}
+
+// The row starts on a stand-in FontMatch measured (docs/open-fonts.md, "Stand-ins").
+bool suggested_by_font_match(const MissingFontEntry& entry) {
+  return std::ranges::any_of(entry.candidates, [&entry](const MissingFontCandidate& candidate) {
+    return candidate.font_match && candidate.family.compare(entry.suggested, Qt::CaseInsensitive) == 0;
+  });
+}
+
+// What FontMatch says about a row it has no installed stand-in for (FontMatchStatus), after the
+// "FontMatch:" label, then the font the list starts on. Empty for FontMatchStatus::none.
+QString font_match_status_text(const MissingFontEntry& entry) {
+  QString status;
+  switch (entry.font_match) {
+    case FontMatchStatus::none:
+      return {};
+    case FontMatchStatus::download:
+      //: Missing font rows, after "FontMatch:" (Patchy's list of font names and the free fonts that look like them). %1 is a free font.
+      status = QObject::tr("%1 looks closest, free to download").arg(entry.font_match_family);
+      break;
+    case FontMatchStatus::no_close_match:
+      //: Missing font rows, after "FontMatch:" (Patchy's list of font names and the free fonts that look like them): the list has this font, but no free font in it looks close.
+      status = QObject::tr("Knows this font, but no free font looks close");
+      break;
+    case FontMatchStatus::unknown:
+      //: Missing font rows, after "FontMatch:" (Patchy's list of font names and the free fonts that look like them): this font's name is not in the list.
+      status = QObject::tr("Does not know this font");
+      break;
+  }
+  if (entry.suggested.isEmpty()) {
+    return status;
+  }
+  const auto reason = candidate_reason(MissingFontCandidate{entry.suggested, entry.suggestion, entry.font_type});
+  return status + QLatin1Char('\n') +
+         (reason.isEmpty()
+              //: Missing font rows, under the FontMatch line. %1 is the installed font the font list starts on.
+              ? QObject::tr("Starting on %1, the default font").arg(entry.suggested)
+              //: Missing font rows, under the FontMatch line. %1 is the installed font the font list starts on, %2 why ("also a serif font").
+              : QObject::tr("Starting on %1 (%2)").arg(entry.suggested, reason));
 }
 
 // Where a checkbox's text starts, from its left edge: the label under "Replace with:" lines up
@@ -174,7 +214,8 @@ std::vector<FontPickerSection> picker_sections(const MissingFontEntry& entry) {
 
 std::optional<MissingFontsDialogResult> run_missing_fonts_dialog(QWidget* parent,
                                                                  const std::vector<MissingFontEntry>& fonts,
-                                                                 bool show_on_open, bool* show_on_open_out) {
+                                                                 bool show_on_open, bool* show_on_open_out,
+                                                                 const MissingFontsDownloadOffer& download) {
   QDialog dialog(parent);
   dialog.setObjectName(QStringLiteral("missingFontsDialog"));
   dialog.setWindowTitle(QObject::tr("Missing Fonts"));
@@ -284,7 +325,16 @@ std::optional<MissingFontsDialogResult> run_missing_fonts_dialog(QWidget* parent
       // A substitute from the built-in table or a same-type default (issue 463) says how close it
       // is, with the reason the picker's Suggested section gives it; the picker starts on it.
       const auto reason = candidate_reason(MissingFontCandidate{entry.suggested, entry.suggestion, entry.font_type});
-      if (!reason.isEmpty()) {
+      if (suggested_by_font_match(entry) && !reason.isEmpty()) {
+        //: Missing Fonts dialog, under "Replace with:": FontMatch, Patchy's list of font names and the free fonts that look like them, names the font under the font list.
+        note_label = QObject::tr("FontMatch:");
+        note_text = QObject::tr("%1 (%2)", "suggested font and reason").arg(entry.suggested, reason);
+        note_name = QStringLiteral("missingFontSuggestion%1");
+      } else if (entry.font_match != FontMatchStatus::none) {
+        note_label = QObject::tr("FontMatch:");
+        note_text = font_match_status_text(entry);
+        note_name = QStringLiteral("missingFontMatchStatus%1");
+      } else if (!reason.isEmpty()) {
         //: Missing Fonts dialog, under "Replace with:"; the suggested font and why follow under the font list.
         note_label = QObject::tr("Suggested:");
         //: Missing Fonts dialog, under the font list after "Suggested:". %1 is the suggested font, %2 why it is suggested ("similar design", "same character widths").
@@ -354,6 +404,13 @@ std::optional<MissingFontsDialogResult> run_missing_fonts_dialog(QWidget* parent
       rows[static_cast<std::size_t>(index)].picked_by_hand = true;
     });
     rows.push_back(Row{&entry, replace, picker});
+    if (entry.kept.has_value()) {
+      if (!entry.kept->picked_by_hand.isEmpty()) {
+        picker->setCurrentFont(QFont(entry.kept->picked_by_hand));
+        rows.back().picked_by_hand = true;
+      }
+      replace->setChecked(entry.kept->ticked);
+    }
   }
 
   auto* scroll = new QScrollArea(&dialog);
@@ -371,6 +428,35 @@ std::optional<MissingFontsDialogResult> run_missing_fonts_dialog(QWidget* parent
   const auto row_height = std::max(1, rows_widget->sizeHint().height() / std::max<int>(1, static_cast<int>(rows.size())));
   scroll->setMinimumHeight(std::min(rows_widget->sizeHint().height(), row_height * 5) + 4);
   layout->addWidget(scroll, 1);
+
+  bool fonts_added = false;
+  if (!download.names.isEmpty() && download.run) {
+    auto* offer_row = new QHBoxLayout();
+    constexpr qsizetype kNamesShown = 4;
+    auto names = download.names.mid(0, kNamesShown).join(QStringLiteral(", "));
+    if (download.names.size() > kNamesShown) {
+      //: %1 is a list of font names, %2 how many more there are.
+      names = QObject::tr("%1 and %2 more", "font names").arg(names).arg(download.names.size() - kNamesShown);
+    }
+    //: Missing Fonts dialog, beside the Download Fonts button. %1 lists font names: the missing fonts themselves, or free fonts that can stand in for them.
+    auto* offer = new QLabel(QObject::tr("Free to download from Google Fonts: %1").arg(names), &dialog);
+    offer->setTextFormat(Qt::PlainText);
+    offer->setObjectName(QStringLiteral("missingFontsDownloadLabel"));
+    offer->setWordWrap(true);
+    offer_row->addWidget(offer, 1);
+    auto* download_button = new QPushButton(QObject::tr("Download Fonts..."), &dialog);
+    download_button->setObjectName(QStringLiteral("missingFontsDownloadButton"));
+    download_button->setAutoDefault(false);
+    offer_row->addWidget(download_button);
+    layout->addLayout(offer_row);
+    QObject::connect(download_button, &QPushButton::clicked, &dialog, [&dialog, &download, &fonts_added] {
+      if (download.run(&dialog)) {
+        // The rows were made for the fonts as they were: the caller opens the dialog again.
+        fonts_added = true;
+        dialog.reject();
+      }
+    });
+  }
 
   // The label names the way back itself: a tooltip alone went unseen (issue 169 follow-up).
   auto* dont_show = new QCheckBox(
@@ -401,6 +487,21 @@ std::optional<MissingFontsDialogResult> run_missing_fonts_dialog(QWidget* parent
   if (show_on_open_out != nullptr) {
     *show_on_open_out = !dont_show->isChecked();
   }
+  if (fonts_added) {
+    MissingFontsDialogResult added;
+    added.show_on_open = !dont_show->isChecked();
+    added.fonts_added = true;
+    for (const auto& row : rows) {
+      const bool ticked = row.replace->isChecked();
+      const bool starts_ticked =
+          row.entry->suggestion != MissingFontSuggestion::no_symbol_match || row.entry->chosen_before;
+      if (row.picked_by_hand || ticked != starts_ticked) {
+        added.kept_rows.insert(text_font_replacement_key(row.entry->family),
+                               {ticked, row.picked_by_hand ? row.picker->currentFont().family() : QString()});
+      }
+    }
+    return added;
+  }
   if (!accepted) {
     return std::nullopt;
   }
@@ -420,6 +521,175 @@ std::optional<MissingFontsDialogResult> run_missing_fonts_dialog(QWidget* parent
     }
   }
   return result;
+}
+
+MissingFontEditAnswer run_missing_font_edit_prompt(QWidget* parent, const std::vector<MissingFontEntry>& fonts,
+                                                   const QString& text, const QStringList& downloads,
+                                                   MissingFontsDialogResult& result) {
+  QDialog dialog(parent);
+  dialog.setObjectName(QStringLiteral("missingTextFontDialog"));
+  dialog.setWindowTitle(QObject::tr("Missing Font"));
+  auto* layout = new QVBoxLayout(&dialog);
+  layout->setSizeConstraint(QLayout::SetMinimumSize);
+  QStringList missing;
+  QStringList glyphless;
+  for (const auto& font : fonts) {
+    (font.no_glyphs ? glyphless : missing) << font.family;
+  }
+  QStringList sentences;
+  if (missing.size() == 1) {
+    sentences << QObject::tr("The font \"%1\" is not on this computer.").arg(missing.front());
+  } else if (!missing.isEmpty()) {
+    sentences << QObject::tr("These fonts are not on this computer: %1.").arg(missing.join(QStringLiteral(", ")));
+  }
+  if (glyphless.size() == 1) {
+    sentences << QObject::tr("The font \"%1\" has no glyphs for this text.").arg(glyphless.front());
+  } else if (!glyphless.isEmpty()) {
+    sentences << QObject::tr("These fonts have no glyphs for their text: %1.").arg(glyphless.join(QStringLiteral(", ")));
+  }
+  //: Question before editing text whose font is missing; a font list follows below.
+  sentences << QObject::tr("Choose the font to edit this text with.");
+  auto* top = new QHBoxLayout();
+  top->setSpacing(14);
+  auto* icon = new QLabel(&dialog);
+  const int icon_size = dialog.style()->pixelMetric(QStyle::PM_MessageBoxIconSize, nullptr, &dialog);
+  icon->setPixmap(dialog.style()->standardIcon(QStyle::SP_MessageBoxWarning, nullptr, &dialog).pixmap(icon_size, icon_size));
+  top->addWidget(icon, 0, Qt::AlignTop);
+  auto* column = new QVBoxLayout();
+  top->addLayout(column, 1);
+  layout->addLayout(top);
+  auto* message = new QLabel(sentences.join(QLatin1Char(' ')), &dialog);
+  message->setObjectName(QStringLiteral("missingTextFontMessage"));
+  message->setTextFormat(Qt::PlainText);
+  message->setWordWrap(true);
+  message->setMinimumWidth(ui_text_length(340));
+  column->addWidget(message);
+  // A few fonts show whole; more scroll, so the buttons stay on a small screen.
+  auto* lists = column;
+  if (fonts.size() > 4U) {
+    auto* scroll = new QScrollArea(&dialog);
+    scroll->setWidgetResizable(true);
+    scroll->setFrameShape(QFrame::NoFrame);
+    scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    scroll->setMinimumHeight(ui_text_length(260));
+    auto* inside = new QWidget;
+    lists = new QVBoxLayout(inside);
+    lists->setContentsMargins(0, 0, 6, 0);
+    scroll->setWidget(inside);
+    column->addWidget(scroll, 1);
+  }
+  struct Row {
+    FontPickerCombo* picker;
+    bool by_hand{false};
+  };
+  std::vector<Row> pickers;
+  pickers.reserve(fonts.size());
+  for (std::size_t i = 0; i < fonts.size(); ++i) {
+    const auto& font = fonts[i];
+    if (fonts.size() > 1U) {
+      auto* name = new QLabel(font.family, &dialog);
+      name->setTextFormat(Qt::PlainText);
+      name->setFont(offset_font(name->font(), 0, true));
+      lists->addWidget(name);
+    }
+    auto* picker = new FontPickerCombo(&dialog);
+    picker->setObjectName(QStringLiteral("missingTextFontPicker%1").arg(i));
+    picker->setAccessibleName(font.family);
+    picker->setMinimumWidth(kMissingFontPickerMinimumWidth);
+    picker->set_extra_sections(picker_sections(font));
+    picker->setCurrentFont(QFont(font.suggested));
+    lists->addWidget(picker);
+    QString note;
+    if (font.chosen_before) {
+      note = QObject::tr("Chosen before:") + QLatin1Char(' ') + font.suggested;
+    } else if (const auto reason = candidate_reason(MissingFontCandidate{font.suggested, font.suggestion, font.font_type});
+               suggested_by_font_match(font) && !reason.isEmpty()) {
+      note = QObject::tr("FontMatch:") + QLatin1Char(' ') +
+             QObject::tr("%1 (%2)", "suggested font and reason").arg(font.suggested, reason);
+    } else if (font.font_match != FontMatchStatus::none) {
+      note = QObject::tr("FontMatch:") + QLatin1Char(' ') + font_match_status_text(font);
+    } else if (!reason.isEmpty()) {
+      note = QObject::tr("Suggested:") + QLatin1Char(' ') +
+             QObject::tr("%1 (%2)", "suggested font and reason").arg(font.suggested, reason);
+    }
+    auto* label = new QLabel(&dialog);
+    label->setObjectName(QStringLiteral("missingTextFontNote%1").arg(i));
+    label->setProperty("patchyMissingFontSuggestion", true);
+    label->setTextFormat(Qt::PlainText);
+    label->setWordWrap(true);
+    lists->addWidget(label);
+    pickers.push_back(Row{picker});
+    if (font.kept.has_value() && !font.kept->picked_by_hand.isEmpty()) {
+      picker->setCurrentFont(QFont(font.kept->picked_by_hand));
+      pickers.back().by_hand = true;
+    }
+    // Why the list starts where it does; on another font, only that it cannot draw the text.
+    const auto show_note = [picker, label, note, start = font.suggested, text] {
+      const auto family = picker->row_family();
+      QStringList cannot_draw;
+      append_missing_text_family(cannot_draw, family, text);
+      const auto shown = !cannot_draw.isEmpty() ? QObject::tr("The font \"%1\" has no glyphs for this text.").arg(family)
+                         : family.compare(start, Qt::CaseInsensitive) == 0 ? note
+                                                                           : QString();
+      label->setText(shown);
+      label->setVisible(!shown.isEmpty());
+    };
+    show_note();
+    QObject::connect(picker, &QFontComboBox::currentFontChanged, label, show_note);
+    QObject::connect(picker, &QComboBox::activated, &dialog, [&pickers, i](int) { pickers[i].by_hand = true; });
+  }
+  if (!downloads.isEmpty()) {
+    auto* offer = new QLabel(downloads.join(QLatin1Char('\n')), &dialog);
+    offer->setObjectName(QStringLiteral("missingTextFontDownloadLabel"));
+    offer->setTextFormat(Qt::PlainText);
+    offer->setWordWrap(true);
+    column->addWidget(offer);
+  }
+  auto* buttons = new QDialogButtonBox(&dialog);
+  auto* continue_button = buttons->addButton(QObject::tr("Continue"), QDialogButtonBox::AcceptRole);
+  continue_button->setObjectName(QStringLiteral("missingTextFontContinueButton"));
+  continue_button->setDefault(true);
+  bool download = false;
+  if (!downloads.isEmpty()) {
+    // One click downloads the offered fonts and goes on with the edit in them (Seth, December 2026):
+    // the window shows the progress and licenses and closes itself when every font arrived.
+    //: Button of the question before editing text in a missing font: downloads the free fonts offered above and edits the text in them.
+    auto* download_button = buttons->addButton(QObject::tr("Download and Use"), QDialogButtonBox::ActionRole);
+    download_button->setObjectName(QStringLiteral("missingTextFontDownloadButton"));
+    download_button->setAutoDefault(false);
+    QObject::connect(download_button, &QPushButton::clicked, &dialog, [&dialog, &download] {
+      download = true;
+      dialog.accept();
+    });
+  }
+  auto* cancel_button = buttons->addButton(QDialogButtonBox::Cancel);
+  cancel_button->setObjectName(QStringLiteral("missingTextFontCancelButton"));
+  layout->addWidget(buttons);
+  QObject::connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
+  QObject::connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+  append_themed_style(dialog, QStringLiteral("QLabel[patchyMissingFontSuggestion=\"true\"] { color: @text_secondary; }"));
+  mark_dialog_always_centered(dialog);
+  // Not on a font list: Enter there would count the font it starts on as picked.
+  continue_button->setFocus();
+  if (exec_dialog(dialog) != QDialog::Accepted) {
+    return MissingFontEditAnswer::cancel;
+  }
+  if (download) {
+    for (std::size_t i = 0; i < fonts.size(); ++i) {
+      if (pickers[i].by_hand) {
+        result.kept_rows.insert(text_font_replacement_key(fonts[i].family), {true, pickers[i].picker->row_family()});
+      }
+    }
+    return MissingFontEditAnswer::download;
+  }
+  for (std::size_t i = 0; i < fonts.size(); ++i) {
+    const auto key = text_font_replacement_key(fonts[i].family);
+    result.replacements.insert(key, pickers[i].picker->row_family());  // never a name that is no font
+    if (pickers[i].by_hand) {
+      result.picked_by_hand.insert(key);
+    }
+  }
+  return MissingFontEditAnswer::edit;
 }
 
 }  // namespace patchy::ui

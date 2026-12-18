@@ -140,6 +140,84 @@ void ui_tab_switch_layers_follow_the_canvas_after_tab_reorder() {
   save_widget_artifact("ui_tab_session_layers", window);
 }
 
+// A switch back to a document with many layers builds the widgets of the rows in and near
+// the view before the tab shows and the rest on the next event-loop turns, so the return does
+// not wait for rows nobody sees (GitHub issue 853). Every row has its widget once the event
+// loop has run, and a switch away while rows still wait leaves nothing behind.
+void ui_tab_switch_builds_layer_rows_in_view_first() {
+  auto&& [window, canvas] = ShownWindowFixture{};
+  auto* tabs = window.findChild<QTabWidget*>(QStringLiteral("documentTabs"));
+  auto* layer_list = window.findChild<QListWidget*>(QStringLiteral("layerList"));
+  CHECK(tabs != nullptr);
+  CHECK(layer_list != nullptr);
+  if (tabs == nullptr || layer_list == nullptr) {
+    return;
+  }
+  for (int layer = 0; layer < 60; ++layer) {
+    require_action(window, "layerNewAction")->trigger();
+  }
+  QApplication::processEvents();
+  auto* layered_canvas = tabs->currentWidget();
+  const auto row_count = layer_list->count();
+  CHECK(row_count == 62);
+
+  const auto rows_with_widgets = [layer_list] {
+    int built = 0;
+    for (int row = 0; row < layer_list->count(); ++row) {
+      built += layer_list->itemWidget(layer_list->item(row)) != nullptr ? 1 : 0;
+    }
+    return built;
+  };
+  const auto rows_in_view_have_widgets = [layer_list] {
+    const auto view = layer_list->viewport()->rect();
+    int in_view = 0;
+    for (int row = 0; row < layer_list->count(); ++row) {
+      auto* item = layer_list->item(row);
+      if (!layer_list->visualItemRect(item).intersects(view)) {
+        continue;
+      }
+      ++in_view;
+      if (layer_list->itemWidget(item) == nullptr) {
+        return false;
+      }
+    }
+    return in_view > 0;
+  };
+  CHECK(rows_with_widgets() == row_count);
+
+  accept_new_document_dialog(360, 240);
+  require_action(window, "fileNewAction")->trigger();
+  QApplication::processEvents();
+  auto* small_canvas = tabs->currentWidget();
+  const auto small_rows = layer_list->count();
+  CHECK(small_rows >= 1 && small_rows <= 2);
+
+  // The switch itself: the rows in view are there, most of the others are not yet.
+  tabs->setCurrentWidget(layered_canvas);
+  CHECK(layer_list->count() == row_count);
+  CHECK(rows_in_view_have_widgets());
+  const auto built_at_switch = rows_with_widgets();
+  CHECK(built_at_switch < row_count);
+  CHECK(require_layer_item(*layer_list, QStringLiteral("Layer 62")) != nullptr);
+  CHECK(process_events_until([&] { return rows_with_widgets() == row_count; }));
+  save_widget_artifact("ui_tab_switch_layer_rows_built", window);
+
+  // A switch away and back while rows wait: the new rebuild drops the old waiting rows.
+  tabs->setCurrentWidget(small_canvas);
+  tabs->setCurrentWidget(layered_canvas);
+  tabs->setCurrentWidget(small_canvas);
+  CHECK(layer_list->count() == small_rows);
+  CHECK(rows_with_widgets() == small_rows);
+  for (int turn = 0; turn < 10; ++turn) {
+    QApplication::processEvents();
+  }
+  CHECK(layer_list->count() == small_rows);
+  CHECK(rows_with_widgets() == small_rows);
+  tabs->setCurrentWidget(layered_canvas);
+  CHECK(process_events_until([&] { return rows_with_widgets() == row_count; }));
+  CHECK(rows_in_view_have_widgets());
+}
+
 void ui_new_layer_defaults_and_multiselect_layers_work() {
   auto&& [window, canvas] = ShownWindowFixture{};
   auto* layer_list = window.findChild<QListWidget*>(QStringLiteral("layerList"));
@@ -4308,6 +4386,170 @@ void ui_layer_folder_alt_click_toggles_nested_folders() {
   save_widget_artifact("ui_layer_folder_alt_click_nested", window);
 }
 
+// Opening and closing a folder adds and removes that folder's rows alone (the issue 859
+// follow-up): every other row keeps its widget, and with it its thumbnails, and the selection and
+// the scroll position stay.
+void ui_layer_folder_toggle_keeps_the_other_rows() {
+  patchy::Document document(32, 32, patchy::PixelFormat::rgb8());
+  document.add_pixel_layer("Background",
+                           solid_pixels(32, 32, patchy::PixelFormat::rgb8(), QColor(245, 245, 245)));
+  const auto child = [&document](const std::string& name) {
+    return patchy::Layer(document.allocate_layer_id(), name,
+                         solid_pixels(8, 8, patchy::PixelFormat::rgba8(), QColor(220, 40, 40)));
+  };
+  patchy::Layer lower(document.allocate_layer_id(), "Lower", patchy::LayerKind::Group);
+  for (int index = 1; index <= 4; ++index) {
+    lower.add_child(child("Low " + std::to_string(index)));
+  }
+  document.add_layer(std::move(lower));
+  patchy::Layer upper(document.allocate_layer_id(), "Upper", patchy::LayerKind::Group);
+  for (int index = 1; index <= 30; ++index) {
+    upper.add_child(child("Up " + std::to_string(index)));
+  }
+  patchy::Layer inner(document.allocate_layer_id(), "Inner", patchy::LayerKind::Group);
+  inner.add_child(child("Deep"));
+  upper.add_child(std::move(inner));
+  document.add_layer(std::move(upper));
+  document.add_layer(child("Top 1"));
+  document.add_layer(child("Top 2"));
+
+  auto&& [window, canvas] = ShownWindowFixture{};
+  window.add_document_session(std::move(document), QStringLiteral("Folder Toggle Rows"));
+  QApplication::processEvents();
+  auto* layer_list = window.findChild<QListWidget*>(QStringLiteral("layerList"));
+  CHECK(layer_list != nullptr);
+  layer_list->setFixedHeight(220);
+  QApplication::processEvents();
+
+  const auto names = [layer_list] {
+    QStringList listed;
+    for (int row = 0; row < layer_list->count(); ++row) {
+      listed << layer_list->item(row)->text();
+    }
+    return listed;
+  };
+  const auto widgets = [layer_list] {
+    std::map<QString, QWidget*> found;
+    for (int row = 0; row < layer_list->count(); ++row) {
+      found[layer_list->item(row)->text()] = layer_list->itemWidget(layer_list->item(row));
+    }
+    return found;
+  };
+  const auto selected = [layer_list] {
+    QStringList listed;
+    for (int row = 0; row < layer_list->count(); ++row) {
+      if (layer_list->item(row)->isSelected()) {
+        listed << layer_list->item(row)->text();
+      }
+    }
+    return listed;
+  };
+  const auto disclosure_of = [layer_list](const QString& name) {
+    auto* row_widget = layer_list->itemWidget(require_layer_item(*layer_list, name));
+    CHECK(row_widget != nullptr);
+    auto* disclosure = row_widget->findChild<QToolButton*>(QStringLiteral("layerFolderDisclosureButton"));
+    CHECK(disclosure != nullptr);
+    return disclosure;
+  };
+  const auto click = [&](const QString& name, Qt::KeyboardModifiers modifiers = Qt::NoModifier) {
+    auto* disclosure = disclosure_of(name);
+    const auto center = disclosure->rect().center();
+    send_mouse(*disclosure, QEvent::MouseButtonPress, center, Qt::LeftButton, Qt::LeftButton, modifiers);
+    send_mouse(*disclosure, QEvent::MouseButtonRelease, center, Qt::LeftButton, Qt::NoButton, modifiers);
+    CHECK(process_events_until([&] {
+      const auto built = widgets();
+      return std::ranges::all_of(built, [](const auto& row) { return row.second != nullptr; });
+    }));
+    QApplication::processEvents();
+  };
+
+  const auto open_names = names();
+  CHECK(open_names.size() == 41);
+  QStringList upper_closed;
+  for (const auto& name : open_names) {
+    if (!name.startsWith(QStringLiteral("Up ")) && name != QStringLiteral("Inner") && name != QStringLiteral("Deep")) {
+      upper_closed << name;
+    }
+  }
+  const auto rebuilds = patchy::ui::MainWindowTestAccess::layer_list_rebuild_count(window);
+
+  // Two rows selected outside the folder; the folder closes and opens.
+  layer_list->setCurrentItem(require_layer_item(*layer_list, QStringLiteral("Top 1")));
+  require_layer_item(*layer_list, QStringLiteral("Top 2"))->setSelected(true);
+  QApplication::processEvents();
+  const QStringList two{QStringLiteral("Top 2"), QStringLiteral("Top 1")};
+  CHECK(selected() == two);
+  const auto widgets_before = widgets();
+  click(QStringLiteral("Upper"));
+  CHECK(names() == upper_closed);
+  CHECK(!disclosure_of(QStringLiteral("Upper"))->isChecked());
+  CHECK(disclosure_of(QStringLiteral("Upper"))->arrowType() == Qt::RightArrow);
+  CHECK(disclosure_of(QStringLiteral("Upper"))->toolTip().startsWith(QStringLiteral("Expand folder")));
+  CHECK(!require_layer_item(*layer_list, QStringLiteral("Upper"))->data(Qt::UserRole + 3).toBool());
+  CHECK(require_layer_item(*layer_list, QStringLiteral("Upper"))->toolTip().contains(QStringLiteral("Collapsed")));
+  CHECK(selected() == two);
+  for (const auto& [name, widget] : widgets()) {
+    CHECK(widget == widgets_before.at(name));
+  }
+  click(QStringLiteral("Upper"));
+  CHECK(names() == open_names);
+  CHECK(disclosure_of(QStringLiteral("Upper"))->isChecked());
+  CHECK(disclosure_of(QStringLiteral("Upper"))->arrowType() == Qt::DownArrow);
+  CHECK(!require_layer_item(*layer_list, QStringLiteral("Upper"))->toolTip().contains(QStringLiteral("Collapsed")));
+  CHECK(selected() == two);
+  for (const auto& [name, widget] : widgets()) {
+    if (upper_closed.contains(name)) {
+      CHECK(widget == widgets_before.at(name));
+    }
+  }
+  CHECK(require_layer_item(*layer_list, QStringLiteral("Up 7"))->data(Qt::UserRole + 1).toInt() == 1);
+  CHECK(require_layer_item(*layer_list, QStringLiteral("Deep"))->data(Qt::UserRole + 1).toInt() == 2);
+
+  // Scrolled down, a folder below the one that stays open keeps the view where it is.
+  auto* scroll = layer_list->verticalScrollBar();
+  layer_list->scrollToItem(require_layer_item(*layer_list, QStringLiteral("Up 3")), QAbstractItemView::PositionAtTop);
+  QApplication::processEvents();
+  const int scrolled = scroll->value();
+  CHECK(scrolled > 0);
+  click(QStringLiteral("Lower"));
+  CHECK(names().size() == open_names.size() - 4);
+  CHECK(scroll->value() == std::min(scrolled, scroll->maximum()));
+  click(QStringLiteral("Lower"));
+  CHECK(names() == open_names);
+  CHECK(scroll->value() <= scrolled && scroll->value() > 0);
+
+  // The active layer's row goes with its folder and comes back selected.
+  layer_list->setCurrentItem(require_layer_item(*layer_list, QStringLiteral("Low 2")));
+  QApplication::processEvents();
+  const auto active = patchy::ui::MainWindowTestAccess::document(window).active_layer_id();
+  click(QStringLiteral("Lower"));
+  CHECK(selected().isEmpty());
+  CHECK(patchy::ui::MainWindowTestAccess::document(window).active_layer_id() == active);
+  click(QStringLiteral("Lower"));
+  CHECK(selected() == QStringList{QStringLiteral("Low 2")});
+  CHECK(layer_list->currentItem() == require_layer_item(*layer_list, QStringLiteral("Low 2")));
+
+  // With the nested folder: Alt-click closes both, a plain click then opens the outer one alone.
+  click(QStringLiteral("Upper"), Qt::AltModifier);
+  CHECK(names() == upper_closed);
+  click(QStringLiteral("Upper"));
+  auto inner_closed = open_names;
+  inner_closed.removeAll(QStringLiteral("Deep"));
+  CHECK(names() == inner_closed);
+  CHECK(disclosure_of(QStringLiteral("Inner"))->arrowType() == Qt::RightArrow);
+  click(QStringLiteral("Inner"));
+  CHECK(names() == open_names);
+  // Ctrl+Alt-click sets every folder.
+  click(QStringLiteral("Lower"), Qt::ControlModifier | Qt::AltModifier);
+  CHECK(names() == (QStringList{QStringLiteral("Top 2"), QStringLiteral("Top 1"), QStringLiteral("Upper"),
+                                QStringLiteral("Lower"), QStringLiteral("Background")}));
+  click(QStringLiteral("Lower"), Qt::ControlModifier | Qt::AltModifier);
+  CHECK(names() == open_names);
+
+  CHECK(patchy::ui::MainWindowTestAccess::layer_list_rebuild_count(window) == rebuilds);
+  save_widget_artifact("ui_layer_folder_toggle_keeps_the_other_rows", window);
+}
+
 void ui_layer_folder_ctrl_alt_click_toggles_all_folders() {
   patchy::Document document(32, 32, patchy::PixelFormat::rgb8());
   document.add_pixel_layer("Background",
@@ -6441,8 +6683,8 @@ void ui_layer_eye_sweep_skips_disabled_and_off_column() {
   auto* viewport = layer_list->viewport();
   auto& doc = patchy::ui::MainWindowTestAccess::document(window);
 
-  // Children of the hidden folder have disabled eyes; sweeping across them
-  // leaves their stored flags alone.
+  // Children of the hidden folder have dimmed eyes (local-085); a sweep that starts
+  // outside the folder leaves their stored flags alone.
   auto* eye = layer_row_eye_button(*layer_list, QStringLiteral("Background"));
   CHECK(eye != nullptr);
   auto center = eye->rect().center();
@@ -7219,16 +7461,16 @@ void ui_layer_eye_menu_sets_this_other_and_all_layers() {
   CHECK(seen.second == QStringLiteral("Show This Layer"));
   CHECK(document_layer_visible(doc, ids.top));
 
-  // A group: its own flag only, the children keep theirs and their eyes disable.
+  // A group: its own flag only, the children keep theirs and their eyes dim (local-085).
   seen = pick_on_eye("Folder", "layerEyeToggleThisAction");
   CHECK(seen.second == QStringLiteral("Hide This Layer"));
   CHECK(!document_layer_visible(doc, ids.folder));
   CHECK(document_layer_visible(doc, ids.child_a));
   CHECK(!document_layer_visible(doc, ids.child_b));
-  CHECK(!layer_row_eye_button(*layer_list, QStringLiteral("Child A"))->isEnabled());
+  CHECK(layer_row_eye_button(*layer_list, QStringLiteral("Child A"))->property("layerEyeDimmed").toBool());
   (void)pick_on_eye("Folder", "layerEyeToggleThisAction");
   CHECK(document_layer_visible(doc, ids.folder));
-  CHECK(layer_row_eye_button(*layer_list, QStringLiteral("Child A"))->isEnabled());
+  CHECK(!layer_row_eye_button(*layer_list, QStringLiteral("Child A"))->property("layerEyeDimmed").toBool());
 
   // All other layers, then the same entry again restores the earlier state.
   seen = pick_on_eye("Top Layer", "layerEyeIsolateAction");
@@ -8026,6 +8268,7 @@ std::vector<patchy::test::TestCase> layer_panel_organization_tests() {
   std::vector<patchy::test::TestCase> tests{
       {"ui_tab_switch_layers_follow_the_canvas_after_tab_reorder",
        ui_tab_switch_layers_follow_the_canvas_after_tab_reorder},
+      {"ui_tab_switch_builds_layer_rows_in_view_first", ui_tab_switch_builds_layer_rows_in_view_first},
       {"ui_new_layer_defaults_and_multiselect_layers_work", ui_new_layer_defaults_and_multiselect_layers_work},
       {"ui_ungroup_layers_releases_children_in_order_and_undoes",
        ui_ungroup_layers_releases_children_in_order_and_undoes},
@@ -8122,6 +8365,7 @@ std::vector<patchy::test::TestCase> layer_panel_organization_tests() {
       {"ui_layer_row_selected_highlight_paints", ui_layer_row_selected_highlight_paints},
       {"ui_layer_folder_alt_click_toggles_nested_folders",
        ui_layer_folder_alt_click_toggles_nested_folders},
+      {"ui_layer_folder_toggle_keeps_the_other_rows", ui_layer_folder_toggle_keeps_the_other_rows},
       {"ui_layer_folder_ctrl_alt_click_toggles_all_folders",
        ui_layer_folder_ctrl_alt_click_toggles_all_folders},
       {"ui_layer_thumbnail_double_click_zooms_canvas_to_layer",

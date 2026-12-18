@@ -20,6 +20,22 @@ Every entry below is API 1.
 2026-12-12 (addition): `layer.textRuns` exposes read-only `tracking` (thousandths of an em),
 `trackingPx` (local pixels before glyph scaling) and `baselineShift` (local pixels, positive up).
 These permanent fields default to zero. Pinned by `ui_script_text_runs_create_and_read_back`.
+2026-12-18 (behavior): `findMatchingFonts` no longer ranks families that draw no letters (placeholder, barcode
+and symbol fonts such as Redacted Script, Flow Block, Libre Barcode 39 and Wingdings), installed or from the
+Google Fonts list, also when `families` names one; they used to be compared like any font
+([font-matching.md](font-matching.md#fonts-left-out)). Pinned by
+`font_match_leaves_out_families_that_draw_no_letters`.
+
+2026-12-17 (behavior): a script that edits imported text whose font is missing (`layer.text`, `setTextRuns`,
+`rerenderText`, `doc.replaceText`) works in the substitute font without a question in every run; in a visible
+window it used to open the missing-font question or fail. Pinned by
+`ui_script_edits_text_in_a_missing_font_unasked`.
+
+2026-12-17 (addition): `findMatchingFonts` takes `openFonts` (default false) and every match has `installed`:
+the Google Fonts families that are not installed, from the list the user downloaded in Find Matching Font
+([open-fonts.md](open-fonts.md#the-google-fonts-list), GitHub issue 844). Permanent identifiers. Pinned by
+`ui_script_find_matching_fonts_reads_the_google_fonts_list`.
+
 2026-12-15 (addition): `doc.saveAs` and `doc.exportAs` to a JPEG 2000 file (.jp2, .j2k, .j2c, .jpc, .jpx,
 .jpf) take `lossless` (default true, the file every save wrote before) and `quality` (1..100, default 80,
 for `lossless: false`): a lossy 9/7 file ([hdr-formats.md](hdr-formats.md), GitHub issue 845). Permanent

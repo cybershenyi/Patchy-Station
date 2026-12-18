@@ -6800,26 +6800,6 @@ Download only artwork you have permission to use. Continuing downloads, validate
         <translation>Отсутствует шрифт</translation>
     </message>
     <message>
-        <source>Patchy can&apos;t locate these fonts: %1. These fonts have no glyphs for their text: %2. Editing this PSD raster preview will substitute other fonts. Continue?</source>
-        <translation>Patchy не находит шрифты: %1. В этих шрифтах нет символов для их текста: %2. При редактировании растрового предпросмотра PSD будут подставлены другие шрифты. Продолжить?</translation>
-    </message>
-    <message>
-        <source>The font &quot;%1&quot; has no glyphs for this text. Editing this PSD raster preview will substitute another font. Continue?</source>
-        <translation>Шрифт «%1» не содержит глифов для этого текста. При редактировании этого предварительного просмотра растра PSD шрифт будет заменен другим. Продолжать?</translation>
-    </message>
-    <message>
-        <source>These fonts have no glyphs for their text: %1. Editing this PSD raster preview will substitute other fonts. Continue?</source>
-        <translation>В этих шрифтах нет символов для их текста: %1. При редактировании растрового предпросмотра PSD будут подставлены другие шрифты. Продолжить?</translation>
-    </message>
-    <message>
-        <source>Patchy can&apos;t locate the font &quot;%1&quot;. Editing this PSD raster preview will substitute another font. Continue?</source>
-        <translation>Patchy не может найти шрифт «%1». При редактировании этого предварительного просмотра растра PSD шрифт будет заменен другим. Продолжать?</translation>
-    </message>
-    <message>
-        <source>Patchy can&apos;t locate these fonts: %1. Editing this PSD raster preview will substitute other fonts. Continue?</source>
-        <translation>Patchy не находит шрифты: %1. При редактировании растрового предпросмотра PSD будут подставлены другие шрифты. Продолжить?</translation>
-    </message>
-    <message>
         <source>Continue</source>
         <translation>Продолжить</translation>
     </message>
@@ -7747,14 +7727,6 @@ Download only artwork you have permission to use. Continuing downloads, validate
     <message>
         <source>Keep layers as editable objects</source>
         <translation>Сохраняйте слои как редактируемые объекты</translation>
-    </message>
-    <message numerus="yes">
-        <source>%n page(s) will be written.</source>
-        <translation>
-            <numerusform>Будет записана %n страница.</numerusform>
-            <numerusform>Будет записано %n страницы.</numerusform>
-            <numerusform>Будет записано %n страниц.</numerusform>
-        </translation>
     </message>
     <message>
         <source>Clipboard</source>
@@ -8831,7 +8803,7 @@ Download only artwork you have permission to use. Continuing downloads, validate
     </message>
     <message>
         <source>Type:</source>
-        <translation>Текст:</translation>
+        <translation>Тип:</translation>
     </message>
     <message>
         <source>Color...</source>
@@ -16695,6 +16667,7 @@ Download only artwork you have permission to use. Continuing downloads, validate
     </message>
     <message>
         <source>Download</source>
+        <extracomment>Tag beside a font in Find Matching Font&apos;s results: it is not on this computer and can be downloaded.</extracomment>
         <translation>Загрузить</translation>
     </message>
     <message>
@@ -17784,10 +17757,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>PDF шифруется по AES-256. Patchy нигде не хранит пароль, и без него никто не сможет открыть файл, поэтому сохраните его в надёжном месте.</translation>
     </message>
     <message>
-        <source>Available for one page of the whole canvas.</source>
-        <translation>Доступно для одной страницы всего холста.</translation>
-    </message>
-    <message>
         <source>Enter the password to open the PDF with.</source>
         <translation>Введите пароль для открытия PDF.</translation>
     </message>
@@ -17889,10 +17858,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>Прочитать текст</translation>
     </message>
     <message>
-        <source>Fill in the text with text recognition</source>
-        <translation>Заполнить текст с помощью распознавания текста</translation>
-    </message>
-    <message>
         <source>Text:</source>
         <translation>Текст:</translation>
     </message>
@@ -17983,6 +17948,454 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Bottom row, small thumbnails</source>
         <translation>Нижний ряд, мелкие миниатюры</translation>
+        </message>
+    <message>
+        <source>Frame delay presets</source>
+        <translation>Готовые значения длительности кадра</translation>
+    </message>
+    <message>
+        <source>Lossy (smaller file)</source>
+        <translation>С потерями (файл меньшего размера)</translation>
+    </message>
+    <message>
+        <source>File size: %1</source>
+        <translation>Размер файла: %1</translation>
+    </message>
+    <message>
+        <source>Estimated size of the saved file at these settings.</source>
+        <translation>Примерный размер сохраняемого файла с этими настройками.</translation>
+    </message>
+    <message>
+        <source>Options</source>
+        <translation>Параметры</translation>
+    </message>
+    <message numerus="yes">
+        <source>The selected documents use %n missing font(s).</source>
+        <translation>
+            <numerusform>В выбранных документах используется %n отсутствующий шрифт.</numerusform>
+            <numerusform>В выбранных документах используются %n отсутствующих шрифта.</numerusform>
+            <numerusform>В выбранных документах используется %n отсутствующих шрифтов.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Used in this document</source>
+        <extracomment>Download Fonts window, under a font&apos;s name: it is the missing font itself.</extracomment>
+        <translation>Используется в этом документе</translation>
+    </message>
+    <message>
+        <source>Stands in for %1 (same character widths)</source>
+        <translation>Заменяет %1 (та же ширина символов)</translation>
+    </message>
+    <message>
+        <source>Stands in for %1 (similar design)</source>
+        <translation>Заменяет %1 (похожий рисунок)</translation>
+    </message>
+    <message>
+        <source>Download Fonts...</source>
+        <translation>Скачать шрифты...</translation>
+    </message>
+    <message>
+        <source>No connection. Check your internet connection.</source>
+        <extracomment>Download Fonts window, beside a font that could not be downloaded.</extracomment>
+        <translation>Нет соединения. Проверьте подключение к интернету.</translation>
+    </message>
+    <message>
+        <source>The font is not at its address right now.</source>
+        <extracomment>Download Fonts window, beside a font that could not be downloaded: the server does not have the file.</extracomment>
+        <translation>Сейчас шрифт недоступен по своему адресу.</translation>
+    </message>
+    <message>
+        <source>The download was damaged and was not kept.</source>
+        <extracomment>Download Fonts window, beside a font that could not be downloaded: the bytes that arrived are wrong.</extracomment>
+        <translation>Загруженный файл повреждён и не был сохранён.</translation>
+    </message>
+    <message>
+        <source>The font could not be saved. Check the free disk space.</source>
+        <extracomment>Download Fonts window, beside a font that could not be downloaded.</extracomment>
+        <translation>Не удалось сохранить шрифт. Проверьте свободное место на диске.</translation>
+    </message>
+    <message>
+        <source>This computer could not load the font.</source>
+        <extracomment>Download Fonts window, beside a font that was downloaded but could not be used.</extracomment>
+        <translation>Этот компьютер не смог загрузить шрифт.</translation>
+    </message>
+    <message>
+        <source>Download Fonts</source>
+        <extracomment>Button of the Download Fonts window: downloads the fonts that failed once more.</extracomment>
+        <translation>Скачать шрифты</translation>
+    </message>
+    <message>
+        <source>These free fonts come from Google Fonts. They are added to Patchy only, not to your other programs.</source>
+        <translation>Эти бесплатные шрифты взяты с Google Fonts. Они добавляются только в Patchy, а не в другие программы.</translation>
+    </message>
+    <message>
+        <source>%1. Click to read it.</source>
+        <extracomment>Tooltip of a font&apos;s license tag. %1 is the license&apos;s name, for example SIL Open Font License 1.1.</extracomment>
+        <translation>%1. Нажмите, чтобы прочитать.</translation>
+    </message>
+    <message>
+        <source>Install for All Apps...</source>
+        <extracomment>Button beside a font that was added to Patchy only: opens the system&apos;s own font installer, so other programs can use the font too.</extracomment>
+        <translation>Установить для всех программ...</translation>
+    </message>
+    <message>
+        <source>Opens the font in your system&apos;s font installer.</source>
+        <translation>Открывает шрифт в системном установщике шрифтов.</translation>
+    </message>
+    <message>
+        <source>Waiting</source>
+        <extracomment>Download Fonts window, beside a font whose download has not started yet.</extracomment>
+        <translation>Ожидание</translation>
+    </message>
+    <message>
+        <source>Downloading: %1%</source>
+        <extracomment>Download Fonts window, beside a font being downloaded. %1 is a number from 0 to 100.</extracomment>
+        <translation>Скачивание: %1%</translation>
+    </message>
+    <message>
+        <source>Added to Patchy</source>
+        <extracomment>Download Fonts window, beside a font that was downloaded and can be used now.</extracomment>
+        <translation>Добавлен в Patchy</translation>
+    </message>
+    <message>
+        <source>Cancelled</source>
+        <extracomment>Download Fonts window, beside a font whose download the user stopped.</extracomment>
+        <translation>Отменено</translation>
+    </message>
+    <message>
+        <source>Download size: %1, from %2</source>
+        <extracomment>Download Fonts window, before the download. %1 is a size such as 2.6 MB, %2 a web host.</extracomment>
+        <translation>Размер загрузки: %1, источник: %2</translation>
+    </message>
+    <message>
+        <source>Try Again</source>
+        <translation>Повторить</translation>
+    </message>
+    <message>
+        <source>%1 and %2 more</source>
+        <comment>font names</comment>
+        <extracomment>%1 is a list of font names, %2 how many more there are.</extracomment>
+        <translation>%1 и ещё %2</translation>
+    </message>
+    <message>
+        <source>Free to download from Google Fonts: %1</source>
+        <extracomment>Missing Fonts dialog, beside the Download Fonts button. %1 lists font names: the missing fonts themselves, or free fonts that can stand in for them.</extracomment>
+        <translation>Можно бесплатно скачать с Google Fonts: %1</translation>
+    </message>
+    <message>
+        <source>Fonts added to Patchy: %1.</source>
+        <extracomment>Download Fonts window, after the download. %1 is a number.</extracomment>
+        <translation>Шрифтов добавлено в Patchy: %1.</translation>
+    </message>
+    <message>
+        <source>Not downloaded: %1.</source>
+        <extracomment>Download Fonts window, after the download. %1 is how many fonts could not be downloaded.</extracomment>
+        <translation>Не скачано: %1.</translation>
+    </message>
+    <message>
+        <source>Downloading the Google Fonts list... %1 of %2 MB</source>
+        <translation>Загрузка списка Google Fonts... %1 из %2 МБ</translation>
+    </message>
+    <message>
+        <source>Google Fonts List</source>
+        <translation>Список Google Fonts</translation>
+    </message>
+    <message>
+        <source>Also search Google Fonts</source>
+        <translation>Искать также в Google Fonts</translation>
+    </message>
+    <message>
+        <source>Delete List</source>
+        <extracomment>Buttons of Find Matching Font: the list is the one-time download that lets it search fonts that are not installed.</extracomment>
+        <translation>Удалить список</translation>
+    </message>
+    <message>
+        <source>Searches a list on this computer. Your picture and text are not sent anywhere.</source>
+        <translation>Поиск идёт по списку на этом компьютере. Изображение и текст никуда не отправляются.</translation>
+    </message>
+    <message>
+        <source>Licenses</source>
+        <extracomment>A link that opens the licenses of the Google Fonts list.</extracomment>
+        <translation>Лицензии</translation>
+    </message>
+    <message>
+        <source>Finds fonts you do not have. The list is downloaded once, from %1. Your picture and text are not sent anywhere.</source>
+        <translation>Находит шрифты, которых у вас нет. Список скачивается один раз с %1. Изображение и текст никуда не отправляются.</translation>
+    </message>
+    <message>
+        <source>The Google Fonts list is damaged. Delete it and download it again.</source>
+        <translation>Список Google Fonts повреждён. Удалите его и скачайте снова.</translation>
+    </message>
+    <message>
+        <source>The Google Fonts list could not be deleted.</source>
+        <translation>Не удалось удалить список Google Fonts.</translation>
+    </message>
+    <message>
+        <source>Press Find Fonts to search Google Fonts too.</source>
+        <translation>Нажмите «Найти шрифты», чтобы искать также в Google Fonts.</translation>
+    </message>
+    <message>
+        <source>The list is not at its address right now.</source>
+        <extracomment>Find Matching Font: the list of Google Fonts could not be downloaded, the server does not have the file.</extracomment>
+        <translation>Сейчас список недоступен по своему адресу.</translation>
+    </message>
+    <message>
+        <source>The list could not be saved. Check the free disk space.</source>
+        <extracomment>Find Matching Font: the list of Google Fonts could not be downloaded.</extracomment>
+        <translation>Не удалось сохранить список. Проверьте свободное место на диске.</translation>
+    </message>
+    <message>
+        <source>Stopped. Google Fonts were not searched.</source>
+        <translation>Остановлено. Поиск в Google Fonts не выполнен.</translation>
+    </message>
+    <message>
+        <source>Only installed fonts were compared: the Google Fonts list has no pictures of some of these characters.</source>
+        <translation>Сравнивались только установленные шрифты: в списке Google Fonts нет изображений некоторых из этих символов.</translation>
+    </message>
+    <message>
+        <source>This computer could not open %1.</source>
+        <extracomment>The system has no program for a license text, a font or a folder. %1 is its path or web address.</extracomment>
+        <translation>Компьютеру не удалось открыть %1.</translation>
+    </message>
+    <message>
+        <source>Opens the folder with this font&apos;s files. Select the font files (.ttf or .otf), then install them with your system&apos;s own command.</source>
+        <translation>Открывает папку с файлами этого шрифта. Выделите файлы шрифта (.ttf или .otf) и установите их командой вашей системы.</translation>
+    </message>
+    <message>
+        <source>Fonts added to Patchy: %1 of %2.</source>
+        <extracomment>Download Fonts window, during the download. %1 is how many fonts were added so far, %2 how many are downloaded in all.</extracomment>
+        <translation>Добавлено шрифтов в Patchy: %1 из %2.</translation>
+    </message>
+    <message>
+        <source>Installed</source>
+        <translation>Установлен</translation>
+    </message>
+    <message>
+        <source>Also Search Google Fonts (%1 MB Download)</source>
+        <translation>Искать также в Google Fonts (загрузка %1 МБ)</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n installed fonts compared. Google Fonts were not searched.</source>
+        <translation>
+            <numerusform>Сравнён %n установленный шрифт. Поиск в Google Fonts не выполнялся.</numerusform>
+            <numerusform>Сравнено %n установленных шрифта. Поиск в Google Fonts не выполнялся.</numerusform>
+            <numerusform>Сравнено %n установленных шрифтов. Поиск в Google Fonts не выполнялся.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>From Google Fonts, not on this computer. Using it downloads it first.</source>
+        <translation>Из Google Fonts, нет на этом компьютере. Перед использованием будет скачан.</translation>
+    </message>
+    <message>
+        <source>Download and Use Font...</source>
+        <translation>Скачать и использовать шрифт...</translation>
+    </message>
+    <message>
+        <source>The font &quot;%1&quot; is not on this computer.</source>
+        <translation>Шрифта «%1» нет на этом компьютере.</translation>
+    </message>
+    <message>
+        <source>These fonts are not on this computer: %1.</source>
+        <translation>Этих шрифтов нет на этом компьютере: %1.</translation>
+    </message>
+    <message>
+        <source>The font &quot;%1&quot; has no glyphs for this text.</source>
+        <translation>В шрифте «%1» нет глифов для этого текста.</translation>
+    </message>
+    <message>
+        <source>These fonts have no glyphs for their text: %1.</source>
+        <translation>В этих шрифтах нет глифов для их текста: %1.</translation>
+    </message>
+    <message>
+        <source>Choose the font to edit this text with.</source>
+        <extracomment>Question before editing text whose font is missing; a font list follows below.</extracomment>
+        <translation>Выберите шрифт для редактирования этого текста.</translation>
+    </message>
+    <message>
+        <source>No close match: these are only the nearest fonts. Check the text and the selection.</source>
+        <translation>Близкого совпадения нет: это лишь самые похожие шрифты. Проверьте текст и выделение.</translation>
+    </message>
+    <message>
+        <source>PNG Options</source>
+        <translation>Параметры PNG</translation>
+    </message>
+    <message>
+        <source>Uses the document&apos;s own palette. Colors: %1.</source>
+        <translation>Используется собственная палитра документа. Цвета: %1.</translation>
+    </message>
+    <message>
+        <source>The artboard &quot;%1&quot; is hidden, so this layer does not show.</source>
+        <translation>Монтажная область «%1» скрыта, поэтому этот слой не отображается.</translation>
+    </message>
+    <message>
+        <source>The folder &quot;%1&quot; is hidden, so this layer does not show.</source>
+        <translation>Папка «%1» скрыта, поэтому этот слой не отображается.</translation>
+    </message>
+    <message>
+        <source>Read Text Settings...</source>
+        <translation>Настройки чтения текста...</translation>
+    </message>
+    <message>
+        <source>Choose the text recognition engine and language Read Text uses, or download PP-OCR</source>
+        <translation>Выберите движок распознавания текста и язык для команды «Прочитать текст» или скачайте PP-OCR</translation>
+    </message>
+    <message>
+        <source>The selection holds more than one line of text. One line gives the closest match: check the text, or select a single line.</source>
+        <translation>В выделении больше одной строки текста. Одна строка даёт самое близкое совпадение: проверьте текст или выделите одну строку.</translation>
+    </message>
+    <message>
+        <source>Pick One Line...</source>
+        <translation>Выбрать одну строку...</translation>
+    </message>
+    <message>
+        <source>For a selection that holds several lines of text: drag a box around the one line to compare</source>
+        <translation>Для выделения с несколькими строками текста: обведите рамкой одну строку для сравнения</translation>
+    </message>
+    <message>
+        <source>Whole Selection</source>
+        <translation>Всё выделение</translation>
+    </message>
+    <message>
+        <source>Compare everything that is selected again</source>
+        <translation>Снова сравнивать всё выделенное</translation>
+    </message>
+    <message>
+        <source>The selection holds several lines of text, and a match needs one. Press Pick One Line and drag a box around a line, or select a single line.</source>
+        <translation>В выделении несколько строк текста, а для подбора нужна одна. Нажмите «Выбрать одну строку» и обведите строку рамкой или выделите одну строку.</translation>
+    </message>
+    <message>
+        <source>Type the text of the line you marked, or press Read Text.</source>
+        <translation>Введите текст отмеченной строки или нажмите «Прочитать текст».</translation>
+    </message>
+    <message>
+        <source>Type the text of the line you marked.</source>
+        <translation>Введите текст отмеченной строки.</translation>
+    </message>
+    <message>
+        <source>Pick One Line</source>
+        <translation>Выбрать одну строку</translation>
+    </message>
+    <message>
+        <source>Drag a box around one line of text. Only that line is compared with the fonts.</source>
+        <translation>Обведите рамкой одну строку текста. Со шрифтами сравнивается только она.</translation>
+    </message>
+    <message>
+        <source>Use This Line</source>
+        <translation>Использовать эту строку</translation>
+    </message>
+    <message>
+        <source>These free fonts come from Google Fonts. They are added to Patchy and installed for your other programs too.</source>
+        <extracomment>Download Fonts window, first line, while &quot;Also install for all apps&quot; is ticked.</extracomment>
+        <translation>Эти бесплатные шрифты взяты с Google Fonts. Они добавляются в Patchy и устанавливаются также для других программ.</translation>
+    </message>
+    <message>
+        <source>Added to Patchy and installed for all apps</source>
+        <extracomment>Download Fonts window, beside a font that was downloaded and also installed for the user&apos;s other programs.</extracomment>
+        <translation>Добавлен в Patchy и установлен для всех программ</translation>
+    </message>
+    <message>
+        <source>Added to Patchy. It was already installed for all apps.</source>
+        <extracomment>Download Fonts window, beside a downloaded font that the user&apos;s other programs had already.</extracomment>
+        <translation>Добавлен в Patchy. Он уже был установлен для всех программ.</translation>
+    </message>
+    <message>
+        <source>Added to Patchy only. A different font file with the same name is already installed.</source>
+        <extracomment>Download Fonts window, beside a downloaded font that was not installed for other programs: the user&apos;s fonts folder holds another font under the same file name, which is left alone.</extracomment>
+        <translation>Добавлен только в Patchy. Другой файл шрифта с таким же именем уже установлен.</translation>
+    </message>
+    <message>
+        <source>Added to Patchy only. Your system did not accept the font.</source>
+        <extracomment>Download Fonts window, beside a downloaded font that was not installed for other programs.</extracomment>
+        <translation>Добавлен только в Patchy. Система не приняла шрифт.</translation>
+    </message>
+    <message>
+        <source>Added to Patchy only. The font could not be copied to your fonts folder.</source>
+        <extracomment>Download Fonts window, beside a downloaded font that was not installed for other programs.</extracomment>
+        <translation>Добавлен только в Patchy. Не удалось скопировать шрифт в вашу папку шрифтов.</translation>
+    </message>
+    <message>
+        <source>Also install for all apps</source>
+        <extracomment>Tick box of the Download Fonts window, above its Download Fonts button.</extracomment>
+        <translation>Также установить для всех программ</translation>
+    </message>
+    <message>
+        <source>Also copies each downloaded font into your own fonts folder, so your other programs can use it. No administrator rights are needed.</source>
+        <translation>Также копирует каждый скачанный шрифт в вашу папку шрифтов, чтобы им могли пользоваться другие программы. Права администратора не нужны.</translation>
+    </message>
+    <message>
+        <source>Installed for all apps: %1.</source>
+        <extracomment>Download Fonts window, after the download. %1 is how many of the added fonts the user&apos;s other programs can use too.</extracomment>
+        <translation>Установлено для всех программ: %1.</translation>
+    </message>
+    <message>
+        <source>Not installed for all apps: %1.</source>
+        <extracomment>Download Fonts window, after the download. %1 is how many of the added fonts could not be installed for the user&apos;s other programs.</extracomment>
+        <translation>Не установлено для всех программ: %1.</translation>
+    </message>
+    <message>
+        <source>Create Text Layer</source>
+        <translation>Создать текстовый слой</translation>
+    </message>
+    <message>
+        <source>Starts a text layer over the selected line in the picked font, size and color</source>
+        <translation>Начинает текстовый слой поверх выделенной строки с выбранными шрифтом, размером и цветом</translation>
+    </message>
+    <message>
+        <source>Download and Create Text Layer...</source>
+        <translation>Скачать и создать текстовый слой...</translation>
+    </message>
+    <message>
+        <source>Create Text Layer starts an empty text layer over the selected line in the picked font, size and color, ready for you to type.</source>
+        <translation>«Создать текстовый слой» начинает пустой текстовый слой поверх выделенной строки с выбранными шрифтом, размером и цветом, готовый к вводу.</translation>
+    </message>
+    <message>
+        <source>Create Text Layer makes a text layer with the text you typed over the selected line, in the picked font, size and color.</source>
+        <translation>«Создать текстовый слой» создаёт поверх выделенной строки текстовый слой с введённым вами текстом, с выбранными шрифтом, размером и цветом.</translation>
+    </message>
+    <message>
+        <source>Fill in the text with text recognition to help find the font. The text it reads is never put into a layer.</source>
+        <translation>Заполнить текст с помощью распознавания текста, чтобы помочь найти шрифт. Прочитанный текст никогда не помещается в слой.</translation>
+    </message>
+    <message>
+        <source>No text layer was made: the font %1 is not available.</source>
+        <translation>Текстовый слой не создан: шрифт %1 недоступен.</translation>
+    </message>
+    <message>
+        <source>Read Text only helps find the font, so its text is never put into a layer. Create Text Layer starts an empty text layer over the selected line in the picked font, size and color, ready for you to type the line. To have the layer filled in, clear the Text field and type the line yourself. (Some limits to this feature are due to existing patents.)</source>
+        <translation>«Прочитать текст» только помогает найти шрифт, поэтому полученный текст никогда не помещается в слой. «Создать текстовый слой» начинает пустой текстовый слой поверх выделенной строки с выбранными шрифтом, размером и цветом, готовый к вводу строки. Чтобы слой был заполнен, очистите поле «Текст» и введите строку сами. (Некоторые ограничения этой функции связаны с действующими патентами.)</translation>
+    </message>
+    <message>
+        <source>%1 looks closest, free to download</source>
+        <extracomment>Missing font rows, after &quot;FontMatch:&quot; (Patchy&apos;s list of font names and the free fonts that look like them). %1 is a free font.</extracomment>
+        <translation>%1 ближе всего, можно скачать бесплатно</translation>
+    </message>
+    <message>
+        <source>Knows this font, but no free font looks close</source>
+        <extracomment>Missing font rows, after &quot;FontMatch:&quot; (Patchy&apos;s list of font names and the free fonts that look like them): the list has this font, but no free font in it looks close.</extracomment>
+        <translation>Шрифт известен, но похожих бесплатных шрифтов нет</translation>
+    </message>
+    <message>
+        <source>Does not know this font</source>
+        <extracomment>Missing font rows, after &quot;FontMatch:&quot; (Patchy&apos;s list of font names and the free fonts that look like them): this font&apos;s name is not in the list.</extracomment>
+        <translation>Шрифт неизвестен</translation>
+    </message>
+    <message>
+        <source>Starting on %1, the default font</source>
+        <translation>Начинается с %1, шрифта по умолчанию</translation>
+    </message>
+    <message>
+        <source>Starting on %1 (%2)</source>
+        <translation>Начинается с %1 (%2)</translation>
+    </message>
+    <message>
+        <source>FontMatch:</source>
+        <extracomment>Missing Fonts dialog, under &quot;Replace with:&quot;: FontMatch, Patchy&apos;s list of font names and the free fonts that look like them, names the font under the font list.</extracomment>
+        <translation>FontMatch:</translation>
+    </message>
+    <message>
+        <source>Download and Use</source>
+        <extracomment>Button of the question before editing text in a missing font: downloads the free fonts offered above and edits the text in them.</extracomment>
+        <translation>Скачать и использовать</translation>
     </message>
 </context>
 <context>
@@ -25130,6 +25543,11 @@ Each item&apos;s own View setting still applies.</source>
         <source>Font is missing on this computer: %1</source>
         <translation>Шрифт отсутствует на этом компьютере: %1</translation>
     </message>
+    <message>
+        <source>Only in Patchy: your other programs do not have this font</source>
+        <extracomment>Tooltip of a font marked with a small P in the font list: the font was added to Patchy and is not installed on the computer.</extracomment>
+        <translation>Только в Patchy: в других программах этого шрифта нет</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::GmicFilterLibraryDialog</name>
@@ -26014,7 +26432,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>&amp;New</source>
-        <translation>&amp;Создать</translation>
+        <translation>Созда&amp;ть</translation>
     </message>
     <message>
         <source>&amp;Open...</source>
@@ -26026,7 +26444,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Open Recent &amp;Folder</source>
-        <translation>Открыть недавнюю &amp;папку</translation>
+        <translation>Открыть не&amp;давнюю папку</translation>
     </message>
     <message>
         <source>&amp;Save</source>
@@ -26042,7 +26460,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Page Set&amp;up...</source>
-        <translation>Параметры &amp;страницы...</translation>
+        <translation>П&amp;араметры страницы...</translation>
     </message>
     <message>
         <source>&amp;Print...</source>
@@ -26051,14 +26469,6 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>&amp;Close</source>
         <translation>&amp;Закрыть</translation>
-    </message>
-    <message>
-        <source>Close &amp;All</source>
-        <translation>Закрыть &amp;всё</translation>
-    </message>
-    <message>
-        <source>&amp;Preferences...</source>
-        <translation>&amp;Настройки...</translation>
     </message>
     <message>
         <source>&amp;Quit</source>
@@ -26086,11 +26496,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>&amp;Paste</source>
-        <translation>&amp;Вставить</translation>
-    </message>
-    <message>
-        <source>Free &amp;Transform...</source>
-        <translation>Свободное &amp;трансформирование...</translation>
+        <translation>В&amp;ставить</translation>
     </message>
     <message>
         <source>Select &amp;All</source>
@@ -26098,11 +26504,11 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>&amp;Clear Selection</source>
-        <translation>&amp;Отменить выделение</translation>
+        <translation>Отме&amp;нить выделение</translation>
     </message>
     <message>
         <source>&amp;Reselect</source>
-        <translation>&amp;Выделить снова</translation>
+        <translation>Выде&amp;лить снова</translation>
     </message>
     <message>
         <source>&amp;Inverse</source>
@@ -26134,15 +26540,15 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Load Layer &amp;Transparency</source>
-        <translation>Загрузить &amp;прозрачность слоя</translation>
+        <translation>&amp;Загрузить прозрачность слоя</translation>
     </message>
     <message>
         <source>&amp;Stroke Selection...</source>
-        <translation>&amp;Обвести выделение...</translation>
+        <translation>Обв&amp;ести выделение...</translation>
     </message>
     <message>
         <source>Remove &amp;Object...</source>
-        <translation>Удалить &amp;объект...</translation>
+        <translation>&amp;Удалить объект...</translation>
     </message>
     <message>
         <source>Define Brush Tip from Selection</source>
@@ -26170,7 +26576,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>&amp;Vector Mask</source>
-        <translation>&amp;Векторная маска</translation>
+        <translation>Векторная &amp;маска</translation>
     </message>
     <message>
         <source>Smart Objects</source>
@@ -26185,10 +26591,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>&amp;Выровнять</translation>
     </message>
     <message>
-        <source>&amp;Distribute</source>
-        <translation>&amp;Распределить</translation>
-    </message>
-    <message>
         <source>Layer Via &amp;Copy</source>
         <translation>Слой через &amp;копирование</translation>
     </message>
@@ -26198,7 +26600,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Add Layer &amp;Mask</source>
-        <translation>Добавить слой-&amp;маску</translation>
+        <translation>&amp;Добавить слой-маску</translation>
     </message>
     <message>
         <source>&amp;Edit Layer Mask</source>
@@ -26215,14 +26617,6 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>&amp;Delete Layer Mask</source>
         <translation>&amp;Удалить маску слоя</translation>
-    </message>
-    <message>
-        <source>Link Layer &amp;Mask</source>
-        <translation>Связать слой и &amp;маску</translation>
-    </message>
-    <message>
-        <source>&amp;Disable Layer Mask</source>
-        <translation>&amp;Отключить маску слоя</translation>
     </message>
     <message>
         <source>&amp;Invert Layer Mask</source>
@@ -26246,7 +26640,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>&amp;Duplicate Layer</source>
-        <translation>&amp;Создать дубликат слоя</translation>
+        <translation>Создать &amp;дубликат слоя</translation>
     </message>
     <message>
         <source>Duplicate Layer to Document...</source>
@@ -26286,7 +26680,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Move Layer &amp;Up</source>
-        <translation>Переместить слой &amp;вверх</translation>
+        <translation>П&amp;ереместить слой вверх</translation>
     </message>
     <message>
         <source>Move Layer &amp;Down</source>
@@ -26309,20 +26703,12 @@ Each item&apos;s own View setting still applies.</source>
         <translation>&amp;Цветовой тон/Насыщенность...</translation>
     </message>
     <message>
-        <source>Color &amp;Balance...</source>
-        <translation>&amp;Цветовой баланс...</translation>
-    </message>
-    <message>
         <source>&amp;Image Size...</source>
         <translation>&amp;Размер изображения...</translation>
     </message>
     <message>
         <source>&amp;Canvas Size...</source>
-        <translation>&amp;Размер холста...</translation>
-    </message>
-    <message>
-        <source>&amp;Crop to Selection</source>
-        <translation>&amp;Кадрировать по выделению</translation>
+        <translation>Размер &amp;холста...</translation>
     </message>
     <message>
         <source>Crop to Selection (Advance&amp;d)...</source>
@@ -26389,12 +26775,8 @@ Each item&apos;s own View setting still applies.</source>
         <translation>&amp;Сетка</translation>
     </message>
     <message>
-        <source>&amp;Guides</source>
-        <translation>&amp;Направляющие</translation>
-    </message>
-    <message>
         <source>&amp;Snap</source>
-        <translation>&amp;Привязка</translation>
+        <translation>Пр&amp;ивязка</translation>
     </message>
     <message>
         <source>Lock Guides</source>
@@ -26566,7 +26948,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>&amp;Layer</source>
-        <translation>&amp;Слой</translation>
+        <translation>Сло&amp;й</translation>
     </message>
     <message>
         <source>&amp;Type</source>
@@ -26577,16 +26959,12 @@ Each item&apos;s own View setting still applies.</source>
         <translation>&amp;Выделение</translation>
     </message>
     <message>
-        <source>&amp;Filter</source>
-        <translation>&amp;Фильтр</translation>
-    </message>
-    <message>
         <source>&amp;Plugins</source>
         <translation>&amp;Плагины</translation>
     </message>
     <message>
         <source>&amp;View</source>
-        <translation>&amp;Вид</translation>
+        <translation>Ви&amp;д</translation>
     </message>
     <message>
         <source>&amp;Window</source>
@@ -26598,7 +26976,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Open Fol&amp;der...</source>
-        <translation>&amp;Открыть папку...</translation>
+        <translation>Открыть папк&amp;у...</translation>
     </message>
     <message>
         <source>I&amp;mport</source>
@@ -26614,11 +26992,11 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>&amp;Photocopy (Scanner to Printer)...</source>
-        <translation>&amp;Фотокопирование (со сканера на принтер)...</translation>
+        <translation>Фотокопирование (со сканера &amp;на принтер)...</translation>
     </message>
     <message>
         <source>&amp;Photocopy (Scanner or Camera to Printer)...</source>
-        <translation>&amp;Фотокопирование (сканер или камера на принтер)...</translation>
+        <translation>Фотокопирование (сканер или камера &amp;на принтер)...</translation>
     </message>
     <message>
         <source>Scan and &amp;Divide Photos...</source>
@@ -26626,7 +27004,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Sprite Sheet to &amp;Layers...</source>
-        <translation>Лист спрайтов в &amp;Слои...</translation>
+        <translation>&amp;Лист спрайтов в Слои...</translation>
     </message>
     <message>
         <source>&amp;Image Sequence to Layers...</source>
@@ -26658,7 +27036,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Layers as Sprite S&amp;heet...</source>
-        <translation>Слои в &amp;спрайт-лист...</translation>
+        <translation>Слои в спрайт-&amp;лист...</translation>
     </message>
     <message>
         <source>Layers as Image Se&amp;quence...</source>
@@ -26670,7 +27048,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Scrip&amp;ts</source>
-        <translation>&amp;Скрипты</translation>
+        <translation>Ск&amp;рипты</translation>
     </message>
     <message>
         <source>Script &amp;Manager...</source>
@@ -26846,11 +27224,11 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Align &amp;Top Edges</source>
-        <translation>Выровнять &amp;верхние края</translation>
+        <translation>Выровнять верхние &amp;края</translation>
     </message>
     <message>
         <source>Align &amp;Vertical Centers</source>
-        <translation>Выровнять &amp;вертикальные центры</translation>
+        <translation>Выровнять вертикальные &amp;центры</translation>
     </message>
     <message>
         <source>Align &amp;Bottom Edges</source>
@@ -26878,11 +27256,11 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Distribute &amp;Top Edges</source>
-        <translation>Распределить &amp;верхние края</translation>
+        <translation>&amp;Распределить верхние края</translation>
     </message>
     <message>
         <source>Distribute &amp;Vertical Centers</source>
-        <translation>Распределить центры по &amp;вертикали</translation>
+        <translation>Распределить &amp;центры по вертикали</translation>
     </message>
     <message>
         <source>Distribute &amp;Bottom Edges</source>
@@ -26890,7 +27268,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Distribute Horizontal &amp;Spacing</source>
-        <translation>Распределить интервалы по &amp;горизонтали</translation>
+        <translation>Распределить &amp;интервалы по горизонтали</translation>
     </message>
     <message>
         <source>Distribute Vertical S&amp;pacing</source>
@@ -26906,7 +27284,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>&amp;Mode</source>
-        <translation>&amp;Режим</translation>
+        <translation>Р&amp;ежим</translation>
     </message>
     <message>
         <source>&amp;RGB Color</source>
@@ -26921,32 +27299,24 @@ Each item&apos;s own View setting still applies.</source>
         <translation>Привести &amp;слой к палитре</translation>
     </message>
     <message>
-        <source>Snap Image to &amp;Palette</source>
-        <translation>Привести изображение к &amp;палитре</translation>
-    </message>
-    <message>
         <source>&amp;Invert</source>
         <translation>&amp;Инверсия</translation>
     </message>
     <message>
         <source>&amp;Desaturate</source>
-        <translation>&amp;Обесцветить</translation>
+        <translation>Об&amp;есцветить</translation>
     </message>
     <message>
         <source>&amp;Auto Tone</source>
         <translation>&amp;Автотон</translation>
     </message>
     <message>
-        <source>Auto &amp;Contrast</source>
-        <translation>Авто&amp;контраст</translation>
-    </message>
-    <message>
         <source>Auto Colo&amp;r</source>
-        <translation>&amp;Автоматическая цветовая коррекция</translation>
+        <translation>Автомати&amp;ческая цветовая коррекция</translation>
     </message>
     <message>
         <source>A&amp;uto All</source>
-        <translation>&amp;Автокоррекция всего</translation>
+        <translation>Ав&amp;токоррекция всего</translation>
     </message>
     <message>
         <source>&amp;Brightness/Contrast...</source>
@@ -26954,7 +27324,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>&amp;Threshold</source>
-        <translation>&amp;Порог</translation>
+        <translation>По&amp;рог</translation>
     </message>
     <message>
         <source>&amp;Posterize</source>
@@ -26982,7 +27352,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Divide Scanned P&amp;hotos...</source>
-        <translation>&amp;Разделить отсканированные фото...</translation>
+        <translation>Разделить отсканированные &amp;фото...</translation>
     </message>
     <message>
         <source>Detect the photos in this image and open or save each one as its own image</source>
@@ -27006,7 +27376,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>&amp;Liquify...</source>
-        <translation>&amp;Пластика...</translation>
+        <translation>П&amp;ластика...</translation>
     </message>
     <message>
         <source>Push, pull, twist, pucker, or bloat pixels with a brush</source>
@@ -27026,7 +27396,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Open Plug-ins &amp;Folder</source>
-        <translation>Открыть &amp;папку плагинов</translation>
+        <translation>&amp;Открыть папку плагинов</translation>
     </message>
     <message>
         <source>&amp;Rescan Plug-in Folders</source>
@@ -27054,7 +27424,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>&amp;Consolidate All to Tabs</source>
-        <translation>&amp;Объединить все на вкладках</translation>
+        <translation>Объединить все &amp;на вкладках</translation>
     </message>
     <message>
         <source>&amp;Tile</source>
@@ -28186,7 +28556,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>&amp;Threshold...</source>
-        <translation>&amp;Порог...</translation>
+        <translation>По&amp;рог...</translation>
     </message>
     <message>
         <source>Levels</source>
@@ -33134,14 +33504,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>%1: сохранённые данные наложения остаются защищёнными.</translation>
     </message>
     <message>
-        <source>Open from &amp;Clipboard</source>
-        <translation>Открыть из &amp;буфера обмена</translation>
-    </message>
-    <message>
-        <source>&amp;Exposure...</source>
-        <translation>&amp;Экспозиция...</translation>
-    </message>
-    <message>
         <source>Exposure</source>
         <translation>Экспозиция</translation>
     </message>
@@ -33431,7 +33793,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>File &amp;Info...</source>
-        <translation>&amp;Сведения о файле...</translation>
+        <translation>Сведения о &amp;файле...</translation>
     </message>
     <message>
         <source>Strip All Metadata...</source>
@@ -33807,7 +34169,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>&amp;Flatten Image</source>
-        <translation>Выполнить &amp;сведение</translation>
+        <translation>&amp;Выполнить сведение</translation>
     </message>
     <message>
         <source>Merge every visible layer into one opaque Background layer</source>
@@ -34132,7 +34494,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>&amp;Artboards to Files...</source>
-        <translation>&amp;Монтажные области в файлы...</translation>
+        <translation>Монтажные &amp;области в файлы...</translation>
     </message>
     <message>
         <source>&amp;Artboard...</source>
@@ -34161,10 +34523,6 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Turn the selected artboard into a plain group, keeping its layers</source>
         <translation>Превратить выбранную монтажную область в обычную группу, сохранив её слои</translation>
-    </message>
-    <message>
-        <source>Fit Canvas to A&amp;rtboards</source>
-        <translation>Подогнать холст под монт&amp;ажные области</translation>
     </message>
     <message>
         <source>Shrink or grow the canvas to just hold the artboards and the layers beside them</source>
@@ -34460,7 +34818,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Ro&amp;tate &amp;&amp; Flip</source>
-        <translation>Пово&amp;рот и отражение</translation>
+        <translation>Поворот и &amp;отражение</translation>
     </message>
     <message>
         <source>Shows the desktop&apos;s own title bar and window frame instead of Patchy&apos;s window controls in the menu bar. On by default where the desktop shows application menus in a global menu bar. Takes effect the next time Patchy starts.</source>
@@ -34760,7 +35118,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>&amp;Gradient Map...</source>
-        <translation>К&amp;арта градиента...</translation>
+        <translation>Карта &amp;градиента...</translation>
     </message>
     <message>
         <source>Photo Filter</source>
@@ -35329,7 +35687,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Add In&amp;visible Watermark...</source>
-        <translation>Добавить &amp;невидимый водяной знак...</translation>
+        <translation>Добавить невидимый водяной &amp;знак...</translation>
     </message>
     <message>
         <source>Hide a short message that anyone can read in the active layer&apos;s pixels with Adobe TrustMark</source>
@@ -35630,10 +35988,6 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Converted from %1 to %2</source>
         <translation>Преобразовано из %1 в %2</translation>
-    </message>
-    <message>
-        <source>Convert to Color Pro&amp;file...</source>
-        <translation>Преобразовать в цветовой &amp;профиль...</translation>
     </message>
     <message>
         <source>Convert to Color Profile</source>
@@ -36037,7 +36391,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>&amp;Target Path</source>
-        <translation>Целевой &amp;контур</translation>
+        <translation>&amp;Целевой контур</translation>
     </message>
     <message>
         <source>%ALT%-click to hide the layer or the selection</source>
@@ -36611,10 +36965,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>Готовые значения масштаба интерфейса</translation>
     </message>
     <message>
-        <source>%1 will be replaced with %2.</source>
-        <translation>%1 будет заменён на %2.</translation>
-    </message>
-    <message>
         <source>Bring to &amp;Front</source>
         <translation>На &amp;передний план</translation>
     </message>
@@ -37153,7 +37503,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>&amp;Fill...</source>
-        <translation>&amp;Выполнить заливку...</translation>
+        <translation>Выполнить &amp;заливку...</translation>
     </message>
     <message>
         <source>Customize Layers Panel...</source>
@@ -37552,10 +37902,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>&amp;Восстановить</translation>
     </message>
     <message>
-        <source>&amp;Hide Panels</source>
-        <translation>&amp;Скрыть панели</translation>
-    </message>
-    <message>
         <source>Scroll to Top-Left Corner</source>
         <translation>Прокрутить к левому верхнему углу</translation>
     </message>
@@ -37793,7 +38139,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Trans&amp;form Selection</source>
-        <translation>Тран&amp;сформировать выделение</translation>
+        <translation>&amp;Трансформировать выделение</translation>
     </message>
     <message>
         <source>Scale, rotate or distort the selection outline without moving pixels</source>
@@ -37809,7 +38155,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>S&amp;mooth...</source>
-        <translation>С&amp;гладить...</translation>
+        <translation>Сг&amp;ладить...</translation>
     </message>
     <message>
         <source>Round off the selection&apos;s corners and drop small specks and holes</source>
@@ -37873,7 +38219,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>P&amp;lace</source>
-        <translation>&amp;Поместить</translation>
+        <translation>Пом&amp;естить</translation>
     </message>
     <message>
         <source>M&amp;etadata</source>
@@ -38165,11 +38511,11 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>U&amp;nlink Layers</source>
-        <translation>&amp;Отменить связь слоёв</translation>
+        <translation>Отменить &amp;связь слоёв</translation>
     </message>
     <message>
         <source>Select Lin&amp;ked Layers</source>
-        <translation>&amp;Выделить связанные слои</translation>
+        <translation>Вы&amp;делить связанные слои</translation>
     </message>
     <message>
         <source>Link Layers</source>
@@ -40432,7 +40778,7 @@ Y: %2
     </message>
     <message>
         <source>Quick Mask O&amp;ptions...</source>
-        <translation>&amp;Параметры быстрой маски...</translation>
+        <translation>Параметры &amp;быстрой маски...</translation>
     </message>
     <message>
         <source>Choose which areas Quick Mask tints, and the tint&apos;s color and opacity</source>
@@ -40523,10 +40869,6 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
         <translation>Удалить стили слоя</translation>
     </message>
     <message>
-        <source>Artboard from &amp;Layers...</source>
-        <translation>Монтажная область из &amp;слоёв...</translation>
-    </message>
-    <message>
         <source>Copy Shape Attributes</source>
         <translation>Копировать атрибуты фигуры</translation>
     </message>
@@ -40544,7 +40886,7 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
     </message>
     <message>
         <source>Layer &amp;Styles</source>
-        <translation>Сти&amp;ли слоя</translation>
+        <translation>Ст&amp;или слоя</translation>
     </message>
     <message>
         <source>Artboard from Layers</source>
@@ -40619,14 +40961,6 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
         <translation>Найти похожий шрифт</translation>
     </message>
     <message>
-        <source>Select one line of text in the image first, then choose Find Matching Font.</source>
-        <translation>Сначала выделите одну строку текста на изображении, затем выберите «Найти похожий шрифт».</translation>
-    </message>
-    <message>
-        <source>Type tool font: %1</source>
-        <translation>Шрифт инструмента «Текст»: %1</translation>
-    </message>
-    <message>
         <source>Proof</source>
         <translation>Проба</translation>
     </message>
@@ -40673,6 +41007,154 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
     <message>
         <source>Pan with middle drag or Space + left drag. Scroll to zoom.</source>
         <translation>Для перемещения перетаскивайте средней кнопкой мыши или левой кнопкой с зажатым пробелом. Меняйте масштаб колёсиком.</translation>
+        </message>
+    <message>
+        <source>Prefere&amp;nces...</source>
+        <translation>&amp;Настройки...</translation>
+    </message>
+    <message>
+        <source>Fr&amp;ee Transform...</source>
+        <translation>Свободное &amp;трансформирование...</translation>
+    </message>
+    <message>
+        <source>D&amp;istribute</source>
+        <translation>&amp;Распределить</translation>
+    </message>
+    <message>
+        <source>&amp;Link Layer Mask</source>
+        <translation>Связать слой и &amp;маску</translation>
+    </message>
+    <message>
+        <source>Di&amp;sable Layer Mask</source>
+        <translation>Отключить маску &amp;слоя</translation>
+    </message>
+    <message>
+        <source>Color Balanc&amp;e...</source>
+        <translation>Цветово&amp;й баланс...</translation>
+    </message>
+    <message>
+        <source>Cro&amp;p to Selection</source>
+        <translation>Кадр&amp;ировать по выделению</translation>
+    </message>
+    <message>
+        <source>G&amp;uides</source>
+        <translation>&amp;Направляющие</translation>
+    </message>
+    <message>
+        <source>Filte&amp;r</source>
+        <translation>Фи&amp;льтр</translation>
+    </message>
+    <message>
+        <source>Open from Clip&amp;board</source>
+        <translation>Открыть из &amp;буфера обмена</translation>
+    </message>
+    <message>
+        <source>Con&amp;vert to Color Profile...</source>
+        <translation>Преобразовать в &amp;цветовой профиль...</translation>
+    </message>
+    <message>
+        <source>Artboard from Layer&amp;s...</source>
+        <translation>Монтажная &amp;область из слоёв...</translation>
+    </message>
+    <message>
+        <source>Snap Image to Pal&amp;ette</source>
+        <translation>Привести изображение к &amp;палитре</translation>
+    </message>
+    <message>
+        <source>E&amp;xposure...</source>
+        <translation>&amp;Экспозиция...</translation>
+    </message>
+    <message>
+        <source>Auto Co&amp;ntrast</source>
+        <translation>Автоко&amp;нтраст</translation>
+    </message>
+    <message>
+        <source>Fit Canvas to Art&amp;boards</source>
+        <translation>Подогнать холст под монт&amp;ажные области</translation>
+    </message>
+    <message>
+        <source>Hide &amp;Panels</source>
+        <translation>&amp;Скрыть панели</translation>
+    </message>
+    <message>
+        <source>All fonts of this document are available now</source>
+        <translation>Все шрифты этого документа теперь доступны</translation>
+    </message>
+    <message>
+        <source>Crop: drag the handles to crop or extend the canvas (%ALT% resizes about the center), drag inside to lay out a new box, drag outside it to rotate. Enter or a double-click inside the box crops, Esc resets the box.</source>
+        <translation>Кадрирование: тяните маркеры, чтобы обрезать или расширить холст (%ALT% масштабирует от центра), тяните внутри, чтобы задать новую рамку, тяните снаружи, чтобы повернуть. Enter или двойной щелчок внутри рамки кадрирует, Esc сбрасывает рамку.</translation>
+    </message>
+    <message>
+        <source>Perspective Crop: drag a box or click four corners, then drag the corners or sides onto the edges of the area. Drag inside to move it, just outside a corner to rotate it (Shift snaps to 15 degrees). The arrow marks the top of the result. Enter or a double-click inside crops and straightens, Esc clears the corners.</source>
+        <translation>Кадрирование перспективы: растяните рамку или щёлкните четыре угла, затем перетащите углы или стороны на края области. Перетаскивание внутри перемещает её, сразу за углом поворачивает (Shift шагами по 15 градусов). Стрелка показывает верх результата. Enter или двойной щелчок внутри кадрирует и выпрямляет, Esc убирает углы.</translation>
+    </message>
+    <message>
+        <source>Type tool font: %1. It is under Recent in the font lists.</source>
+        <translation>Шрифт инструмента «Текст»: %1. Он находится в разделе недавних в списках шрифтов.</translation>
+    </message>
+    <message>
+        <source>Downloads the list that lets Find Matching Font search Google Fonts for fonts this computer does not have.</source>
+        <translation>Скачивает список, с которым команда «Найти похожий шрифт» ищет в Google Fonts шрифты, которых нет на этом компьютере.</translation>
+    </message>
+    <message>
+        <source>Deletes the downloaded Google Fonts list. Fonts you added stay.</source>
+        <translation>Удаляет скачанный список Google Fonts. Добавленные шрифты остаются.</translation>
+    </message>
+    <message>
+        <source>Google Fonts list: downloaded (%1 MB)</source>
+        <translation>Список Google Fonts: скачан (%1 МБ)</translation>
+    </message>
+    <message>
+        <source>Google Fonts list: not downloaded (%1)</source>
+        <translation>Список Google Fonts: не скачан (%1)</translation>
+    </message>
+    <message>
+        <source>Downloaded the Google Fonts list</source>
+        <translation>Список Google Fonts скачан</translation>
+    </message>
+    <message>
+        <source>Drag a box around one line of text in the image.</source>
+        <translation>Обведите рамкой одну строку текста на изображении.</translation>
+    </message>
+    <message>
+        <source>Artboard &quot;%1&quot; is hidden. Show it to see this layer.</source>
+        <translation>Монтажная область «%1» скрыта. Покажите её, чтобы увидеть этот слой.</translation>
+    </message>
+    <message>
+        <source>Folder &quot;%1&quot; is hidden. Show it to see this layer.</source>
+        <translation>Папка «%1» скрыта. Покажите её, чтобы увидеть этот слой.</translation>
+    </message>
+    <message>
+        <source>Read Text fills in the text of the selection with this engine and language.</source>
+        <translation>«Прочитать текст» заполняет текст выделения с помощью этого движка и языка.</translation>
+    </message>
+    <message>
+        <source>Read Text uses %1.</source>
+        <translation>«Прочитать текст» использует: %1.</translation>
+    </message>
+    <message>
+        <source>The text layer could not be started.</source>
+        <translation>Не удалось начать текстовый слой.</translation>
+    </message>
+    <message>
+        <source>Type the line: the new text layer uses %1.</source>
+        <translation>Введите строку: новый текстовый слой использует шрифт %1.</translation>
+    </message>
+    <message>
+        <source>No text layer was made: %1 draws none of this text.</source>
+        <translation>Текстовый слой не создан: шрифт %1 не отображает ничего из этого текста.</translation>
+    </message>
+    <message>
+        <source>Create Text Layer</source>
+        <translation>Создать текстовый слой</translation>
+    </message>
+    <message>
+        <source>Text layer made in %1. Click it with the Type tool to edit it.</source>
+        <translation>Текстовый слой создан шрифтом %1. Щёлкните по нему инструментом «Текст», чтобы изменить его.</translation>
+    </message>
+    <message>
+        <source>Type the line: the new text layer uses %1. Read Text only helps find the font, so its text is not put into a layer. (Some limits to this feature are due to existing patents.)</source>
+        <translation>Введите строку: новый текстовый слой использует шрифт %1. «Прочитать текст» только помогает найти шрифт, поэтому полученный текст не помещается в слой. (Некоторые ограничения этой функции связаны с действующими патентами.)</translation>
     </message>
 </context>
 <context>
@@ -44664,6 +45146,10 @@ Dashed · reference</source>
     <message>
         <source>Invalid findMatchingFonts option: %1.</source>
         <translation>Недопустимый параметр findMatchingFonts: %1.</translation>
+    </message>
+    <message>
+        <source>The Google Fonts list is not on this computer. Get it in Type &gt; Find Matching Font.</source>
+        <translation>Списка Google Fonts нет на этом компьютере. Скачайте его в меню Текст &gt; Найти похожий шрифт.</translation>
     </message>
 </context>
 <context>

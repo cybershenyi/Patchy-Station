@@ -4216,14 +4216,6 @@ Download only artwork you have permission to use. Continuing downloads, validate
         <translation>フォントが見つかりません</translation>
     </message>
     <message>
-        <source>Patchy can&apos;t locate the font &quot;%1&quot;. Editing this PSD raster preview will substitute another font. Continue?</source>
-        <translation>Patchy はフォント「%1」を見つけられません。この PSD ラスタープレビューを編集すると別のフォントで代用します。続行しますか?</translation>
-    </message>
-    <message>
-        <source>Patchy can&apos;t locate these fonts: %1. Editing this PSD raster preview will substitute other fonts. Continue?</source>
-        <translation>Patchy は次のフォントを見つけられません: %1。この PSD ラスタープレビューを編集すると別のフォントで代用します。続行しますか?</translation>
-    </message>
-    <message>
         <source>Continue</source>
         <translation>続行</translation>
     </message>
@@ -9132,12 +9124,6 @@ Download only artwork you have permission to use. Continuing downloads, validate
         <source>Keep layers as editable objects</source>
         <translation>レイヤーを編集可能なオブジェクトとして保持</translation>
     </message>
-    <message numerus="yes">
-        <source>%n page(s) will be written.</source>
-        <translation>
-            <numerusform>%n ページを書き込みます。</numerusform>
-        </translation>
-    </message>
     <message>
         <source>%1 pages opened as separate documents.</source>
         <translation>%1 ページを個別のドキュメントとして開きました。</translation>
@@ -9445,18 +9431,6 @@ Download only artwork you have permission to use. Continuing downloads, validate
     <message>
         <source>Also delete layers that end up fully off the canvas</source>
         <translation>カンバス外に完全に出たレイヤーも削除する</translation>
-    </message>
-    <message>
-        <source>Patchy can&apos;t locate these fonts: %1. These fonts have no glyphs for their text: %2. Editing this PSD raster preview will substitute other fonts. Continue?</source>
-        <translation>Patchy は次のフォントを見つけられません: %1。次のフォントにはテキストのグリフがありません: %2。この PSD ラスタープレビューを編集すると別のフォントで代用します。続行しますか?</translation>
-    </message>
-    <message>
-        <source>The font &quot;%1&quot; has no glyphs for this text. Editing this PSD raster preview will substitute another font. Continue?</source>
-        <translation>フォント「%1」にはこのテキストのグリフがありません。この PSD ラスタープレビューを編集すると別のフォントで代用します。続行しますか?</translation>
-    </message>
-    <message>
-        <source>These fonts have no glyphs for their text: %1. Editing this PSD raster preview will substitute other fonts. Continue?</source>
-        <translation>次のフォントにはテキストのグリフがありません: %1。この PSD ラスタープレビューを編集すると別のフォントで代用します。続行しますか?</translation>
     </message>
     <message>
         <source>Invalid or damaged animated WebP.</source>
@@ -16583,6 +16557,7 @@ Download only artwork you have permission to use. Continuing downloads, validate
     </message>
     <message>
         <source>Download</source>
+        <extracomment>Tag beside a font in Find Matching Font&apos;s results: it is not on this computer and can be downloaded.</extracomment>
         <translation>ダウンロード</translation>
     </message>
     <message>
@@ -17664,10 +17639,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>PDF は AES-256 で暗号化されます。Patchy はパスワードをどこにも保存しません。パスワードがないと誰もファイルを開けないので、安全な場所に控えてください。</translation>
     </message>
     <message>
-        <source>Available for one page of the whole canvas.</source>
-        <translation>カンバス全体の 1 ページで使用できます。</translation>
-    </message>
-    <message>
         <source>Enter the password to open the PDF with.</source>
         <translation>PDF を開くためのパスワードを入力してください。</translation>
     </message>
@@ -17767,10 +17738,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>文字を読み取る</translation>
     </message>
     <message>
-        <source>Fill in the text with text recognition</source>
-        <translation>文字認識で文字を入力</translation>
-    </message>
-    <message>
         <source>Text:</source>
         <translation>文字:</translation>
     </message>
@@ -17859,6 +17826,450 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Bottom row, small thumbnails</source>
         <translation>下部に小さいサムネイルを横一列で表示</translation>
+        </message>
+    <message>
+        <source>Frame delay presets</source>
+        <translation>フレーム表示時間のプリセット</translation>
+    </message>
+    <message>
+        <source>Lossy (smaller file)</source>
+        <translation>非可逆圧縮 (ファイルサイズが小さくなります)</translation>
+    </message>
+    <message>
+        <source>File size: %1</source>
+        <translation>ファイルサイズ: %1</translation>
+    </message>
+    <message>
+        <source>Estimated size of the saved file at these settings.</source>
+        <translation>この設定で保存したファイルの推定サイズです。</translation>
+    </message>
+    <message>
+        <source>Options</source>
+        <translation>オプション</translation>
+    </message>
+    <message numerus="yes">
+        <source>The selected documents use %n missing font(s).</source>
+        <translation>
+            <numerusform>選択したドキュメントでは、見つからないフォントが %n 個使われています。</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Used in this document</source>
+        <extracomment>Download Fonts window, under a font&apos;s name: it is the missing font itself.</extracomment>
+        <translation>このドキュメントで使用されています</translation>
+    </message>
+    <message>
+        <source>Stands in for %1 (same character widths)</source>
+        <translation>%1 の代わり (文字幅が同じ)</translation>
+    </message>
+    <message>
+        <source>Stands in for %1 (similar design)</source>
+        <translation>%1 の代わり (似たデザイン)</translation>
+    </message>
+    <message>
+        <source>Download Fonts...</source>
+        <translation>フォントをダウンロード...</translation>
+    </message>
+    <message>
+        <source>No connection. Check your internet connection.</source>
+        <extracomment>Download Fonts window, beside a font that could not be downloaded.</extracomment>
+        <translation>接続できません。インターネット接続を確認してください。</translation>
+    </message>
+    <message>
+        <source>The font is not at its address right now.</source>
+        <extracomment>Download Fonts window, beside a font that could not be downloaded: the server does not have the file.</extracomment>
+        <translation>現在、フォントは配布元のアドレスにありません。</translation>
+    </message>
+    <message>
+        <source>The download was damaged and was not kept.</source>
+        <extracomment>Download Fonts window, beside a font that could not be downloaded: the bytes that arrived are wrong.</extracomment>
+        <translation>ダウンロードしたファイルが破損していたため、保存しませんでした。</translation>
+    </message>
+    <message>
+        <source>The font could not be saved. Check the free disk space.</source>
+        <extracomment>Download Fonts window, beside a font that could not be downloaded.</extracomment>
+        <translation>フォントを保存できませんでした。ディスクの空き容量を確認してください。</translation>
+    </message>
+    <message>
+        <source>This computer could not load the font.</source>
+        <extracomment>Download Fonts window, beside a font that was downloaded but could not be used.</extracomment>
+        <translation>このコンピューターではフォントを読み込めませんでした。</translation>
+    </message>
+    <message>
+        <source>Download Fonts</source>
+        <extracomment>Button of the Download Fonts window: downloads the fonts that failed once more.</extracomment>
+        <translation>フォントをダウンロード</translation>
+    </message>
+    <message>
+        <source>These free fonts come from Google Fonts. They are added to Patchy only, not to your other programs.</source>
+        <translation>これらの無料フォントは Google Fonts のものです。Patchy にのみ追加され、ほかのプログラムには追加されません。</translation>
+    </message>
+    <message>
+        <source>%1. Click to read it.</source>
+        <extracomment>Tooltip of a font&apos;s license tag. %1 is the license&apos;s name, for example SIL Open Font License 1.1.</extracomment>
+        <translation>%1。クリックすると内容を読めます。</translation>
+    </message>
+    <message>
+        <source>Install for All Apps...</source>
+        <extracomment>Button beside a font that was added to Patchy only: opens the system&apos;s own font installer, so other programs can use the font too.</extracomment>
+        <translation>すべてのアプリ用にインストール...</translation>
+    </message>
+    <message>
+        <source>Opens the font in your system&apos;s font installer.</source>
+        <translation>システムのフォントインストーラーでフォントを開きます。</translation>
+    </message>
+    <message>
+        <source>Waiting</source>
+        <extracomment>Download Fonts window, beside a font whose download has not started yet.</extracomment>
+        <translation>待機中</translation>
+    </message>
+    <message>
+        <source>Downloading: %1%</source>
+        <extracomment>Download Fonts window, beside a font being downloaded. %1 is a number from 0 to 100.</extracomment>
+        <translation>ダウンロード中: %1%</translation>
+    </message>
+    <message>
+        <source>Added to Patchy</source>
+        <extracomment>Download Fonts window, beside a font that was downloaded and can be used now.</extracomment>
+        <translation>Patchy に追加しました</translation>
+    </message>
+    <message>
+        <source>Cancelled</source>
+        <extracomment>Download Fonts window, beside a font whose download the user stopped.</extracomment>
+        <translation>キャンセルしました</translation>
+    </message>
+    <message>
+        <source>Download size: %1, from %2</source>
+        <extracomment>Download Fonts window, before the download. %1 is a size such as 2.6 MB, %2 a web host.</extracomment>
+        <translation>ダウンロードサイズ: %1 (%2 から)</translation>
+    </message>
+    <message>
+        <source>Try Again</source>
+        <translation>再試行</translation>
+    </message>
+    <message>
+        <source>%1 and %2 more</source>
+        <comment>font names</comment>
+        <extracomment>%1 is a list of font names, %2 how many more there are.</extracomment>
+        <translation>%1 ほか %2 個</translation>
+    </message>
+    <message>
+        <source>Free to download from Google Fonts: %1</source>
+        <extracomment>Missing Fonts dialog, beside the Download Fonts button. %1 lists font names: the missing fonts themselves, or free fonts that can stand in for them.</extracomment>
+        <translation>Google Fonts から無料でダウンロードできます: %1</translation>
+    </message>
+    <message>
+        <source>Fonts added to Patchy: %1.</source>
+        <extracomment>Download Fonts window, after the download. %1 is a number.</extracomment>
+        <translation>Patchy に追加したフォント: %1。</translation>
+    </message>
+    <message>
+        <source>Not downloaded: %1.</source>
+        <extracomment>Download Fonts window, after the download. %1 is how many fonts could not be downloaded.</extracomment>
+        <translation>ダウンロードできなかったフォント: %1。</translation>
+    </message>
+    <message>
+        <source>Downloading the Google Fonts list... %1 of %2 MB</source>
+        <translation>Google Fonts のリストをダウンロードしています... %1 / %2 MB</translation>
+    </message>
+    <message>
+        <source>Google Fonts List</source>
+        <translation>Google Fonts のリスト</translation>
+    </message>
+    <message>
+        <source>Also search Google Fonts</source>
+        <translation>Google Fonts も検索</translation>
+    </message>
+    <message>
+        <source>Delete List</source>
+        <extracomment>Buttons of Find Matching Font: the list is the one-time download that lets it search fonts that are not installed.</extracomment>
+        <translation>リストを削除</translation>
+    </message>
+    <message>
+        <source>Searches a list on this computer. Your picture and text are not sent anywhere.</source>
+        <translation>このコンピューターにあるリストを検索します。画像とテキストはどこにも送信されません。</translation>
+    </message>
+    <message>
+        <source>Licenses</source>
+        <extracomment>A link that opens the licenses of the Google Fonts list.</extracomment>
+        <translation>ライセンス</translation>
+    </message>
+    <message>
+        <source>Finds fonts you do not have. The list is downloaded once, from %1. Your picture and text are not sent anywhere.</source>
+        <translation>持っていないフォントを見つけます。リストは %1 から一度だけダウンロードします。画像とテキストはどこにも送信されません。</translation>
+    </message>
+    <message>
+        <source>The Google Fonts list is damaged. Delete it and download it again.</source>
+        <translation>Google Fonts のリストが破損しています。削除してからもう一度ダウンロードしてください。</translation>
+    </message>
+    <message>
+        <source>The Google Fonts list could not be deleted.</source>
+        <translation>Google Fonts のリストを削除できませんでした。</translation>
+    </message>
+    <message>
+        <source>Press Find Fonts to search Google Fonts too.</source>
+        <translation>「フォントを検索」を押すと Google Fonts も検索します。</translation>
+    </message>
+    <message>
+        <source>The list is not at its address right now.</source>
+        <extracomment>Find Matching Font: the list of Google Fonts could not be downloaded, the server does not have the file.</extracomment>
+        <translation>現在、リストは配布元のアドレスにありません。</translation>
+    </message>
+    <message>
+        <source>The list could not be saved. Check the free disk space.</source>
+        <extracomment>Find Matching Font: the list of Google Fonts could not be downloaded.</extracomment>
+        <translation>リストを保存できませんでした。ディスクの空き容量を確認してください。</translation>
+    </message>
+    <message>
+        <source>Stopped. Google Fonts were not searched.</source>
+        <translation>停止しました。Google Fonts は検索していません。</translation>
+    </message>
+    <message>
+        <source>Only installed fonts were compared: the Google Fonts list has no pictures of some of these characters.</source>
+        <translation>インストール済みのフォントだけを比較しました。Google Fonts のリストには、これらの文字の一部の画像がありません。</translation>
+    </message>
+    <message>
+        <source>This computer could not open %1.</source>
+        <extracomment>The system has no program for a license text, a font or a folder. %1 is its path or web address.</extracomment>
+        <translation>このコンピューターでは %1 を開けませんでした。</translation>
+    </message>
+    <message>
+        <source>Opens the folder with this font&apos;s files. Select the font files (.ttf or .otf), then install them with your system&apos;s own command.</source>
+        <translation>このフォントのファイルが入ったフォルダーを開きます。フォントファイル (.ttf または .otf) を選択し、システムのコマンドでインストールしてください。</translation>
+    </message>
+    <message>
+        <source>Fonts added to Patchy: %1 of %2.</source>
+        <extracomment>Download Fonts window, during the download. %1 is how many fonts were added so far, %2 how many are downloaded in all.</extracomment>
+        <translation>Patchy に追加したフォント: %1 / %2</translation>
+    </message>
+    <message>
+        <source>Installed</source>
+        <translation>インストール済み</translation>
+    </message>
+    <message>
+        <source>Also Search Google Fonts (%1 MB Download)</source>
+        <translation>Google Fonts も検索 (%1 MB をダウンロード)</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n installed fonts compared. Google Fonts were not searched.</source>
+        <translation>
+            <numerusform>インストール済みのフォント %n 個を比較しました。Google Fonts は検索していません。</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>From Google Fonts, not on this computer. Using it downloads it first.</source>
+        <translation>Google Fonts のフォントで、このコンピューターにはありません。使うときに先にダウンロードします。</translation>
+    </message>
+    <message>
+        <source>Download and Use Font...</source>
+        <translation>ダウンロードしてフォントを使用...</translation>
+    </message>
+    <message>
+        <source>The font &quot;%1&quot; is not on this computer.</source>
+        <translation>フォント「%1」はこのコンピューターにありません。</translation>
+    </message>
+    <message>
+        <source>These fonts are not on this computer: %1.</source>
+        <translation>これらのフォントはこのコンピューターにありません: %1。</translation>
+    </message>
+    <message>
+        <source>The font &quot;%1&quot; has no glyphs for this text.</source>
+        <translation>フォント「%1」にはこのテキストのグリフがありません。</translation>
+    </message>
+    <message>
+        <source>These fonts have no glyphs for their text: %1.</source>
+        <translation>これらのフォントには使用中のテキストのグリフがありません: %1。</translation>
+    </message>
+    <message>
+        <source>Choose the font to edit this text with.</source>
+        <extracomment>Question before editing text whose font is missing; a font list follows below.</extracomment>
+        <translation>このテキストの編集に使うフォントを選択してください。</translation>
+    </message>
+    <message>
+        <source>No close match: these are only the nearest fonts. Check the text and the selection.</source>
+        <translation>よく一致するフォントがありません。これらは最も近いフォントです。テキストと選択範囲を確認してください。</translation>
+    </message>
+    <message>
+        <source>PNG Options</source>
+        <translation>PNG オプション</translation>
+    </message>
+    <message>
+        <source>Uses the document&apos;s own palette. Colors: %1.</source>
+        <translation>ドキュメント自体のパレットを使用します。色数: %1。</translation>
+    </message>
+    <message>
+        <source>The artboard &quot;%1&quot; is hidden, so this layer does not show.</source>
+        <translation>アートボード「%1」が非表示のため、このレイヤーは表示されません。</translation>
+    </message>
+    <message>
+        <source>The folder &quot;%1&quot; is hidden, so this layer does not show.</source>
+        <translation>フォルダー「%1」が非表示のため、このレイヤーは表示されません。</translation>
+    </message>
+    <message>
+        <source>Read Text Settings...</source>
+        <translation>文字の読み取り設定...</translation>
+    </message>
+    <message>
+        <source>Choose the text recognition engine and language Read Text uses, or download PP-OCR</source>
+        <translation>［文字を読み取る］で使う文字認識エンジンと言語を選択するか、PP-OCR をダウンロードします</translation>
+    </message>
+    <message>
+        <source>The selection holds more than one line of text. One line gives the closest match: check the text, or select a single line.</source>
+        <translation>選択範囲に複数行の文字があります。1 行だけのほうが近い結果になります。文字を確認するか、1 行だけを選択してください。</translation>
+    </message>
+    <message>
+        <source>Pick One Line...</source>
+        <translation>1 行を選ぶ...</translation>
+    </message>
+    <message>
+        <source>For a selection that holds several lines of text: drag a box around the one line to compare</source>
+        <translation>複数行の文字を含む選択範囲の場合: 比較する 1 行をドラッグして囲みます</translation>
+    </message>
+    <message>
+        <source>Whole Selection</source>
+        <translation>選択範囲全体</translation>
+    </message>
+    <message>
+        <source>Compare everything that is selected again</source>
+        <translation>選択範囲全体をもう一度比較します</translation>
+    </message>
+    <message>
+        <source>The selection holds several lines of text, and a match needs one. Press Pick One Line and drag a box around a line, or select a single line.</source>
+        <translation>選択範囲に複数行の文字があります。照合には 1 行が必要です。［1 行を選ぶ］を押して 1 行をドラッグで囲むか、1 行だけを選択してください。</translation>
+    </message>
+    <message>
+        <source>Type the text of the line you marked, or press Read Text.</source>
+        <translation>囲んだ行の文字を入力するか、［文字を読み取る］を押してください。</translation>
+    </message>
+    <message>
+        <source>Type the text of the line you marked.</source>
+        <translation>囲んだ行の文字を入力してください。</translation>
+    </message>
+    <message>
+        <source>Pick One Line</source>
+        <translation>1 行を選ぶ</translation>
+    </message>
+    <message>
+        <source>Drag a box around one line of text. Only that line is compared with the fonts.</source>
+        <translation>1 行の文字をドラッグして囲みます。その行だけがフォントと比較されます。</translation>
+    </message>
+    <message>
+        <source>Use This Line</source>
+        <translation>この行を使用</translation>
+    </message>
+    <message>
+        <source>These free fonts come from Google Fonts. They are added to Patchy and installed for your other programs too.</source>
+        <extracomment>Download Fonts window, first line, while &quot;Also install for all apps&quot; is ticked.</extracomment>
+        <translation>これらの無料フォントは Google Fonts のものです。Patchy に追加され、ほかのプログラム用にもインストールされます。</translation>
+    </message>
+    <message>
+        <source>Added to Patchy and installed for all apps</source>
+        <extracomment>Download Fonts window, beside a font that was downloaded and also installed for the user&apos;s other programs.</extracomment>
+        <translation>Patchy に追加し、すべてのアプリ用にインストールしました</translation>
+    </message>
+    <message>
+        <source>Added to Patchy. It was already installed for all apps.</source>
+        <extracomment>Download Fonts window, beside a downloaded font that the user&apos;s other programs had already.</extracomment>
+        <translation>Patchy に追加しました。すべてのアプリ用にはすでにインストールされていました。</translation>
+    </message>
+    <message>
+        <source>Added to Patchy only. A different font file with the same name is already installed.</source>
+        <extracomment>Download Fonts window, beside a downloaded font that was not installed for other programs: the user&apos;s fonts folder holds another font under the same file name, which is left alone.</extracomment>
+        <translation>Patchy にのみ追加しました。同じ名前の別のフォントファイルがすでにインストールされています。</translation>
+    </message>
+    <message>
+        <source>Added to Patchy only. Your system did not accept the font.</source>
+        <extracomment>Download Fonts window, beside a downloaded font that was not installed for other programs.</extracomment>
+        <translation>Patchy にのみ追加しました。システムがこのフォントを受け付けませんでした。</translation>
+    </message>
+    <message>
+        <source>Added to Patchy only. The font could not be copied to your fonts folder.</source>
+        <extracomment>Download Fonts window, beside a downloaded font that was not installed for other programs.</extracomment>
+        <translation>Patchy にのみ追加しました。フォントをフォントフォルダーにコピーできませんでした。</translation>
+    </message>
+    <message>
+        <source>Also install for all apps</source>
+        <extracomment>Tick box of the Download Fonts window, above its Download Fonts button.</extracomment>
+        <translation>すべてのアプリ用にもインストールする</translation>
+    </message>
+    <message>
+        <source>Also copies each downloaded font into your own fonts folder, so your other programs can use it. No administrator rights are needed.</source>
+        <translation>ダウンロードした各フォントを自分のフォントフォルダーにもコピーし、ほかのプログラムで使えるようにします。管理者権限は必要ありません。</translation>
+    </message>
+    <message>
+        <source>Installed for all apps: %1.</source>
+        <extracomment>Download Fonts window, after the download. %1 is how many of the added fonts the user&apos;s other programs can use too.</extracomment>
+        <translation>すべてのアプリ用にインストールしたフォント: %1。</translation>
+    </message>
+    <message>
+        <source>Not installed for all apps: %1.</source>
+        <extracomment>Download Fonts window, after the download. %1 is how many of the added fonts could not be installed for the user&apos;s other programs.</extracomment>
+        <translation>すべてのアプリ用にインストールできなかったフォント: %1。</translation>
+    </message>
+    <message>
+        <source>Create Text Layer</source>
+        <translation>テキストレイヤーを作成</translation>
+    </message>
+    <message>
+        <source>Starts a text layer over the selected line in the picked font, size and color</source>
+        <translation>選択した行の上に、選んだフォント、サイズ、色でテキストレイヤーを開始します</translation>
+    </message>
+    <message>
+        <source>Download and Create Text Layer...</source>
+        <translation>ダウンロードしてテキストレイヤーを作成...</translation>
+    </message>
+    <message>
+        <source>Create Text Layer starts an empty text layer over the selected line in the picked font, size and color, ready for you to type.</source>
+        <translation>「テキストレイヤーを作成」は、選択した行の上に、選んだフォント、サイズ、色で空のテキストレイヤーを開始し、入力できる状態にします。</translation>
+    </message>
+    <message>
+        <source>Create Text Layer makes a text layer with the text you typed over the selected line, in the picked font, size and color.</source>
+        <translation>「テキストレイヤーを作成」は、選択した行の上に、入力したテキストのテキストレイヤーを、選んだフォント、サイズ、色で作成します。</translation>
+    </message>
+    <message>
+        <source>Fill in the text with text recognition to help find the font. The text it reads is never put into a layer.</source>
+        <translation>文字認識で文字を入力し、フォント探しに役立てます。読み取ったテキストがレイヤーに入ることはありません。</translation>
+    </message>
+    <message>
+        <source>No text layer was made: the font %1 is not available.</source>
+        <translation>テキストレイヤーは作成されませんでした: フォント %1 は使用できません。</translation>
+    </message>
+    <message>
+        <source>Read Text only helps find the font, so its text is never put into a layer. Create Text Layer starts an empty text layer over the selected line in the picked font, size and color, ready for you to type the line. To have the layer filled in, clear the Text field and type the line yourself. (Some limits to this feature are due to existing patents.)</source>
+        <translation>「文字を読み取る」はフォントを探すための補助なので、読み取ったテキストがレイヤーに入ることはありません。「テキストレイヤーを作成」は、選択した行の上に、選んだフォント、サイズ、色で空のテキストレイヤーを開始し、行を入力できる状態にします。レイヤーに文字を入れた状態で作成するには、テキスト欄を空にして、行を自分で入力してください。（この機能の一部の制限は既存の特許によるものです。）</translation>
+    </message>
+    <message>
+        <source>%1 looks closest, free to download</source>
+        <extracomment>Missing font rows, after &quot;FontMatch:&quot; (Patchy&apos;s list of font names and the free fonts that look like them). %1 is a free font.</extracomment>
+        <translation>%1 が最も近い（無料でダウンロード可能）</translation>
+    </message>
+    <message>
+        <source>Knows this font, but no free font looks close</source>
+        <extracomment>Missing font rows, after &quot;FontMatch:&quot; (Patchy&apos;s list of font names and the free fonts that look like them): the list has this font, but no free font in it looks close.</extracomment>
+        <translation>このフォントを知っていますが、似ている無料フォントはありません</translation>
+    </message>
+    <message>
+        <source>Does not know this font</source>
+        <extracomment>Missing font rows, after &quot;FontMatch:&quot; (Patchy&apos;s list of font names and the free fonts that look like them): this font&apos;s name is not in the list.</extracomment>
+        <translation>このフォントを知りません</translation>
+    </message>
+    <message>
+        <source>Starting on %1, the default font</source>
+        <translation>既定のフォント %1 から開始</translation>
+    </message>
+    <message>
+        <source>Starting on %1 (%2)</source>
+        <translation>%1（%2）から開始</translation>
+    </message>
+    <message>
+        <source>FontMatch:</source>
+        <extracomment>Missing Fonts dialog, under &quot;Replace with:&quot;: FontMatch, Patchy&apos;s list of font names and the free fonts that look like them, names the font under the font list.</extracomment>
+        <translation>FontMatch:</translation>
+    </message>
+    <message>
+        <source>Download and Use</source>
+        <extracomment>Button of the question before editing text in a missing font: downloads the free fonts offered above and edits the text in them.</extracomment>
+        <translation>ダウンロードして使用</translation>
     </message>
 </context>
 <context>
@@ -24958,6 +25369,11 @@ Each item&apos;s own View setting still applies.</source>
         <source>Font is missing on this computer: %1</source>
         <translation>このコンピューターにフォントがありません: %1</translation>
     </message>
+    <message>
+        <source>Only in Patchy: your other programs do not have this font</source>
+        <extracomment>Tooltip of a font marked with a small P in the font list: the font was added to Patchy and is not installed on the computer.</extracomment>
+        <translation>Patchy のみ: ほかのプログラムにはこのフォントはありません</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::GmicFilterLibraryDialog</name>
@@ -25967,10 +26383,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>選択範囲(&amp;S)</translation>
     </message>
     <message>
-        <source>&amp;Filter</source>
-        <translation>フィルター(&amp;F)</translation>
-    </message>
-    <message>
         <source>&amp;Plugins</source>
         <translation>プラグイン(&amp;P)</translation>
     </message>
@@ -26027,14 +26439,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>閉じる(&amp;C)</translation>
     </message>
     <message>
-        <source>Close &amp;All</source>
-        <translation>すべて閉じる(&amp;A)</translation>
-    </message>
-    <message>
-        <source>&amp;Preferences...</source>
-        <translation>環境設定(&amp;P)...</translation>
-    </message>
-    <message>
         <source>&amp;Quit</source>
         <translation>終了(&amp;Q)</translation>
     </message>
@@ -26061,10 +26465,6 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>&amp;Paste</source>
         <translation>貼り付け(&amp;P)</translation>
-    </message>
-    <message>
-        <source>Free &amp;Transform...</source>
-        <translation>自由変形(&amp;T)...</translation>
     </message>
     <message>
         <source>Select &amp;All</source>
@@ -26181,6 +26581,14 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Snap Image to &amp;Palette</source>
         <translation>画像をパレットにスナップ(&amp;P)</translation>
+        </message>
+    <message>
+        <source>Warp...</source>
+        <translation>ワープ...</translation>
+    </message>
+    <message>
+        <source>Warp Text (Photoshop-style styles: arc, flag, fish, ...)</source>
+        <translation>ワープテキスト（円弧・旗・魚形などのスタイル）</translation>
     </message>
     <message>
         <source>Character...</source>
@@ -26617,14 +27025,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>レイヤーマスクを削除(&amp;D)</translation>
     </message>
     <message>
-        <source>Link Layer &amp;Mask</source>
-        <translation>レイヤーマスクをリンク(&amp;M)</translation>
-    </message>
-    <message>
-        <source>&amp;Disable Layer Mask</source>
-        <translation>レイヤーマスクを無効化(&amp;D)</translation>
-    </message>
-    <message>
         <source>&amp;Invert Layer Mask</source>
         <translation>レイヤーマスクを反転(&amp;I)</translation>
     </message>
@@ -26745,20 +27145,12 @@ Each item&apos;s own View setting still applies.</source>
         <translation>色相・彩度(&amp;H)...</translation>
     </message>
     <message>
-        <source>Color &amp;Balance...</source>
-        <translation>カラーバランス(&amp;B)...</translation>
-    </message>
-    <message>
         <source>&amp;Desaturate</source>
         <translation>彩度を下げる(&amp;D)</translation>
     </message>
     <message>
         <source>&amp;Auto Tone</source>
         <translation>自動トーン補正(&amp;A)</translation>
-    </message>
-    <message>
-        <source>Auto &amp;Contrast</source>
-        <translation>自動コントラスト(&amp;C)</translation>
     </message>
     <message>
         <source>Auto Colo&amp;r</source>
@@ -26799,10 +27191,6 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>&amp;Canvas Size...</source>
         <translation>キャンバスサイズ(&amp;C)...</translation>
-    </message>
-    <message>
-        <source>&amp;Crop to Selection</source>
-        <translation>選択範囲で切り抜き(&amp;C)</translation>
     </message>
     <message>
         <source>Rotate &amp;Right</source>
@@ -29250,10 +29638,6 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>&amp;Grid</source>
         <translation>グリッド(&amp;G)</translation>
-    </message>
-    <message>
-        <source>&amp;Guides</source>
-        <translation>ガイド(&amp;G)</translation>
     </message>
     <message>
         <source>&amp;Snap</source>
@@ -32092,10 +32476,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>整列(&amp;A)</translation>
     </message>
     <message>
-        <source>&amp;Distribute</source>
-        <translation>分布(&amp;D)</translation>
-    </message>
-    <message>
         <source>Snap</source>
         <translation>スナップ</translation>
     </message>
@@ -32906,14 +33286,6 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>%1: preserved blending data remains protected.</source>
         <translation>%1：保持されている描画設定データは保護されます。</translation>
-    </message>
-    <message>
-        <source>Open from &amp;Clipboard</source>
-        <translation>クリップボードから開く(&amp;C)</translation>
-    </message>
-    <message>
-        <source>&amp;Exposure...</source>
-        <translation>露出(&amp;E)...</translation>
     </message>
     <message>
         <source>Exposure</source>
@@ -33923,10 +34295,6 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Turn the selected artboard into a plain group, keeping its layers</source>
         <translation>選択したアートボードを、レイヤーを残したまま通常のグループにします</translation>
-    </message>
-    <message>
-        <source>Fit Canvas to A&amp;rtboards</source>
-        <translation>キャンバスをアートボードに合わせる(&amp;R)</translation>
     </message>
     <message>
         <source>Shrink or grow the canvas to just hold the artboards and the layers beside them</source>
@@ -35386,10 +35754,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>%1 から %2 に変換しました</translation>
     </message>
     <message>
-        <source>Convert to Color Pro&amp;file...</source>
-        <translation>カラープロファイル変換(&amp;F)...</translation>
-    </message>
-    <message>
         <source>Convert to Color Profile</source>
         <translation>カラープロファイル変換</translation>
     </message>
@@ -36361,10 +36725,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>インターフェースの拡大率のプリセット</translation>
     </message>
     <message>
-        <source>%1 will be replaced with %2.</source>
-        <translation>%1 は %2 に置き換えられます。</translation>
-    </message>
-    <message>
         <source>Bring to &amp;Front</source>
         <translation>最前面へ(&amp;F)</translation>
     </message>
@@ -37300,10 +37660,6 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Re&amp;vert</source>
         <translation>復帰(&amp;V)</translation>
-    </message>
-    <message>
-        <source>&amp;Hide Panels</source>
-        <translation>パネルを隠す(&amp;H)</translation>
     </message>
     <message>
         <source>Scroll to Top-Left Corner</source>
@@ -40225,10 +40581,6 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
         <translation>レイヤースタイルを削除</translation>
     </message>
     <message>
-        <source>Artboard from &amp;Layers...</source>
-        <translation>レイヤーからアートボード(&amp;L)...</translation>
-    </message>
-    <message>
         <source>Copy Shape Attributes</source>
         <translation>シェイプの属性をコピー</translation>
     </message>
@@ -40321,14 +40673,6 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
         <translation>一致するフォントを検索</translation>
     </message>
     <message>
-        <source>Select one line of text in the image first, then choose Find Matching Font.</source>
-        <translation>まず画像内の文字を 1 行選択してから、［一致するフォントを検索］を選んでください。</translation>
-    </message>
-    <message>
-        <source>Type tool font: %1</source>
-        <translation>文字ツールのフォント: %1</translation>
-    </message>
-    <message>
         <source>Proof</source>
         <translation>校正</translation>
     </message>
@@ -40375,6 +40719,154 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
     <message>
         <source>Pan with middle drag or Space + left drag. Scroll to zoom.</source>
         <translation>中ボタンでドラッグするか、スペースキーを押しながら左ボタンでドラッグして移動します。ホイールで拡大・縮小します。</translation>
+        </message>
+    <message>
+        <source>Prefere&amp;nces...</source>
+        <translation>環境設定(&amp;N)...</translation>
+    </message>
+    <message>
+        <source>Fr&amp;ee Transform...</source>
+        <translation>自由変形(&amp;E)...</translation>
+    </message>
+    <message>
+        <source>D&amp;istribute</source>
+        <translation>分布(&amp;I)</translation>
+    </message>
+    <message>
+        <source>&amp;Link Layer Mask</source>
+        <translation>レイヤーマスクをリンク(&amp;L)</translation>
+    </message>
+    <message>
+        <source>Di&amp;sable Layer Mask</source>
+        <translation>レイヤーマスクを無効化(&amp;S)</translation>
+    </message>
+    <message>
+        <source>Color Balanc&amp;e...</source>
+        <translation>カラーバランス(&amp;E)...</translation>
+    </message>
+    <message>
+        <source>Cro&amp;p to Selection</source>
+        <translation>選択範囲で切り抜き(&amp;P)</translation>
+    </message>
+    <message>
+        <source>G&amp;uides</source>
+        <translation>ガイド(&amp;U)</translation>
+    </message>
+    <message>
+        <source>Filte&amp;r</source>
+        <translation>フィルター(&amp;R)</translation>
+    </message>
+    <message>
+        <source>Open from Clip&amp;board</source>
+        <translation>クリップボードから開く(&amp;B)</translation>
+    </message>
+    <message>
+        <source>Con&amp;vert to Color Profile...</source>
+        <translation>カラープロファイル変換(&amp;V)...</translation>
+    </message>
+    <message>
+        <source>Artboard from Layer&amp;s...</source>
+        <translation>レイヤーからアートボード(&amp;S)...</translation>
+    </message>
+    <message>
+        <source>Snap Image to Pal&amp;ette</source>
+        <translation>画像をパレットにスナップ(&amp;E)</translation>
+    </message>
+    <message>
+        <source>E&amp;xposure...</source>
+        <translation>露出(&amp;X)...</translation>
+    </message>
+    <message>
+        <source>Auto Co&amp;ntrast</source>
+        <translation>自動コントラスト(&amp;N)</translation>
+    </message>
+    <message>
+        <source>Fit Canvas to Art&amp;boards</source>
+        <translation>キャンバスをアートボードに合わせる(&amp;B)</translation>
+    </message>
+    <message>
+        <source>Hide &amp;Panels</source>
+        <translation>パネルを隠す(&amp;P)</translation>
+    </message>
+    <message>
+        <source>All fonts of this document are available now</source>
+        <translation>このドキュメントのフォントがすべて使えるようになりました</translation>
+    </message>
+    <message>
+        <source>Crop: drag the handles to crop or extend the canvas (%ALT% resizes about the center), drag inside to lay out a new box, drag outside it to rotate. Enter or a double-click inside the box crops, Esc resets the box.</source>
+        <translation>切り抜き: ハンドルをドラッグして切り抜くかカンバスを広げます (%ALT% で中心基準)。内側をドラッグすると新しい枠、外側をドラッグすると回転します。Enter または枠内のダブルクリックで切り抜き、Esc で枠をリセットします。</translation>
+    </message>
+    <message>
+        <source>Perspective Crop: drag a box or click four corners, then drag the corners or sides onto the edges of the area. Drag inside to move it, just outside a corner to rotate it (Shift snaps to 15 degrees). The arrow marks the top of the result. Enter or a double-click inside crops and straightens, Esc clears the corners.</source>
+        <translation>遠近法の切り抜き: ボックスをドラッグするか 4 つの角をクリックし、角または辺を範囲の縁に合わせてドラッグします。内側をドラッグすると移動、角のすぐ外側をドラッグすると回転します (Shift で 15 度単位)。矢印は結果の上側を示します。Enter または内側のダブルクリックで切り抜いて補正、Esc で角を消去します。</translation>
+    </message>
+    <message>
+        <source>Type tool font: %1. It is under Recent in the font lists.</source>
+        <translation>文字ツールのフォント: %1。フォント一覧の「最近使用」にあります。</translation>
+    </message>
+    <message>
+        <source>Downloads the list that lets Find Matching Font search Google Fonts for fonts this computer does not have.</source>
+        <translation>「一致するフォントを検索」で、このコンピューターにないフォントを Google Fonts から探すためのリストをダウンロードします。</translation>
+    </message>
+    <message>
+        <source>Deletes the downloaded Google Fonts list. Fonts you added stay.</source>
+        <translation>ダウンロードした Google Fonts のリストを削除します。追加したフォントは残ります。</translation>
+    </message>
+    <message>
+        <source>Google Fonts list: downloaded (%1 MB)</source>
+        <translation>Google Fonts のリスト: ダウンロード済み (%1 MB)</translation>
+    </message>
+    <message>
+        <source>Google Fonts list: not downloaded (%1)</source>
+        <translation>Google Fonts のリスト: 未ダウンロード (%1)</translation>
+    </message>
+    <message>
+        <source>Downloaded the Google Fonts list</source>
+        <translation>Google Fonts のリストをダウンロードしました</translation>
+    </message>
+    <message>
+        <source>Drag a box around one line of text in the image.</source>
+        <translation>画像内の 1 行のテキストをドラッグして囲んでください。</translation>
+    </message>
+    <message>
+        <source>Artboard &quot;%1&quot; is hidden. Show it to see this layer.</source>
+        <translation>アートボード「%1」は非表示です。このレイヤーを見るには表示してください。</translation>
+    </message>
+    <message>
+        <source>Folder &quot;%1&quot; is hidden. Show it to see this layer.</source>
+        <translation>フォルダー「%1」は非表示です。このレイヤーを見るには表示してください。</translation>
+    </message>
+    <message>
+        <source>Read Text fills in the text of the selection with this engine and language.</source>
+        <translation>［文字を読み取る］は、このエンジンと言語で選択範囲の文字を入力します。</translation>
+    </message>
+    <message>
+        <source>Read Text uses %1.</source>
+        <translation>［文字を読み取る］は %1 を使用します。</translation>
+    </message>
+    <message>
+        <source>The text layer could not be started.</source>
+        <translation>テキストレイヤーを開始できませんでした。</translation>
+    </message>
+    <message>
+        <source>Type the line: the new text layer uses %1.</source>
+        <translation>行を入力してください: 新しいテキストレイヤーは %1 を使用します。</translation>
+    </message>
+    <message>
+        <source>No text layer was made: %1 draws none of this text.</source>
+        <translation>テキストレイヤーは作成されませんでした: %1 ではこのテキストを何も描画できません。</translation>
+    </message>
+    <message>
+        <source>Create Text Layer</source>
+        <translation>テキストレイヤーを作成</translation>
+    </message>
+    <message>
+        <source>Text layer made in %1. Click it with the Type tool to edit it.</source>
+        <translation>%1 でテキストレイヤーを作成しました。編集するには文字ツールでクリックしてください。</translation>
+    </message>
+    <message>
+        <source>Type the line: the new text layer uses %1. Read Text only helps find the font, so its text is not put into a layer. (Some limits to this feature are due to existing patents.)</source>
+        <translation>行を入力してください: 新しいテキストレイヤーは %1 を使用します。「文字を読み取る」はフォントを探すための補助なので、読み取ったテキストはレイヤーに入りません。（この機能の一部の制限は既存の特許によるものです。）</translation>
     </message>
 </context>
 <context>
@@ -44356,6 +44848,10 @@ Dashed · reference</source>
     <message>
         <source>Invalid findMatchingFonts option: %1.</source>
         <translation>findMatchingFonts のオプションが無効です: %1。</translation>
+    </message>
+    <message>
+        <source>The Google Fonts list is not on this computer. Get it in Type &gt; Find Matching Font.</source>
+        <translation>Google Fonts のリストがこのコンピューターにありません。文字 &gt; 一致するフォントを検索 で入手してください。</translation>
     </message>
 </context>
 <context>

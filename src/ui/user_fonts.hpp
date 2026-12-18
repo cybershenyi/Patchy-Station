@@ -1,7 +1,10 @@
 #pragma once
 
+#include <QSet>
 #include <QString>
 #include <QStringList>
+
+#include <optional>
 
 // User-added fonts: loose .ttf/.otf/.ttc files or a .zip of them, dropped onto
 // the window. Fonts register into QFontDatabase for the running session and
@@ -45,6 +48,44 @@ void clear_user_font_store();
 // drops the list; a file that cannot be deleted stays listed for the next
 // launch. Call it only before the directory's fonts are registered.
 void apply_pending_user_font_removals(const QString& directory);
+
+// True for a family Patchy draws from a font of its own store that this computer has not
+// installed: added by the user, or downloaded. Other programs do not have it.
+[[nodiscard]] bool is_patchy_only_family(const QString& family);
+// The user had these families installed for their other programs (ui/open_font_install.hpp): they
+// are no longer Patchy's alone. Empty names are ignored.
+void note_families_installed_for_all_apps(const QStringList& families);
+
+// Open fonts downloaded on the user's request (docs/open-fonts.md). Each family has a folder in
+// <store>/open-fonts with its font files, its license text and a record (kOpenFontRecordFileName)
+// that is written last: a folder without one is an unfinished download and is never registered.
+inline constexpr char kOpenFontRecordFileName[] = "patchy-font.json";
+
+struct OpenFontRecord {
+  QString family;        // the catalog's name
+  QString license_id;    // open_fonts::license_id
+  QString license_file;  // file name in the folder
+  QStringList font_files;
+};
+
+// Empty on wasm, which has no downloads.
+[[nodiscard]] QString open_fonts_directory();
+[[nodiscard]] QString open_font_folder_path(const QString& folder);
+[[nodiscard]] std::optional<OpenFontRecord> read_open_font_record(const QString& folder_path);
+// The name the font lists show for a downloaded family registered in this session, which is the
+// font's own and can differ from the catalog's ("Fjord" for Fjord One); empty when it is not here.
+[[nodiscard]] QString open_font_listed_family(const QString& folder);
+// The folders of the downloaded families registered in this session.
+[[nodiscard]] QSet<QString> registered_open_font_folders();
+
+// Registers a finished download's files where they are and writes its record. Every file must
+// register; when one does not, nothing is recorded and `invalid_names` says which. A folder that
+// "Remove Added Fonts" marked is kept again.
+AddFontsResult add_open_font_folder(const QString& folder, const OpenFontRecord& record);
+
+// Deletes what an unfinished download left in its folder: the named files, then the folder when
+// that empties it. Does nothing to a folder that has a record.
+void discard_unfinished_open_font(const QString& folder, const QStringList& file_names);
 
 // Bundled stand-ins for system families a browser cannot provide. Used on wasm
 // twice: QFont::insertSubstitution at startup (rendering-level fallback) and

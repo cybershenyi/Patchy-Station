@@ -7,6 +7,7 @@
 #include <QString>
 #include <QStringList>
 
+#include <functional>
 #include <optional>
 #include <vector>
 
@@ -34,6 +35,22 @@ struct MissingFontCandidate {
   QString family;
   MissingFontSuggestion kind{MissingFontSuggestion::lookalike};  // metric, newer_release, lookalike or same_type
   FontClass font_type{FontClass::unknown};                       // the missing font's type, for same_type
+  bool font_match{false};  // a stand-in FontMatch measured (docs/open-fonts.md, "Stand-ins"), a lookalike
+};
+
+// What FontMatch (the built-in list of font names, docs/open-fonts.md "Stand-ins") says about a
+// missing font whose row starts on no FontMatch stand-in and no hand-written pair, shown under the
+// row so a default suggestion never looks like a match. none: nothing to say (the font itself is
+// free to download, a symbol font, an installed font without the glyphs, or the hand-written table
+// lists the font).
+// download: `font_match_family` looks closest and is free to download. no_close_match: known, but
+// no open font looks close. unknown: not in the list. By name only; not persisted.
+enum class FontMatchStatus { none, download, no_close_match, unknown };
+
+// What the user had set in a row when a download made the dialog open again.
+struct MissingFontRowState {
+  bool ticked{true};
+  QString picked_by_hand{};  // the family, empty when the picker still showed its own start
 };
 
 struct MissingFontEntry {
@@ -51,6 +68,9 @@ struct MissingFontEntry {
   QString recommended{};                 // the built-in recommendation: `suggested` with nothing remembered
   QStringList chosen_before_families{};  // every remembered family still installed, most often chosen first
   std::vector<MissingFontCandidate> candidates{};  // every installed built-in candidate, best first
+  std::optional<MissingFontRowState> kept{};       // from before a download
+  FontMatchStatus font_match{FontMatchStatus::none};
+  QString font_match_family{};  // with FontMatchStatus::download: the open font to download
 };
 
 struct MissingFontsDialogResult {
@@ -62,6 +82,18 @@ struct MissingFontsDialogResult {
   QSet<QString> picked_by_hand;
   // The "Don't show when opening documents" box, inverted (imports/showMissingFontsDialog).
   bool show_on_open{true};
+  // The Download Fonts button added a font: nothing was chosen yet, and the caller lists the
+  // missing fonts again (docs/open-fonts.md).
+  bool fonts_added{false};
+  // With fonts_added: the rows the user changed, by text_font_replacement_key(family).
+  QHash<QString, MissingFontRowState> kept_rows{};
+};
+
+// The offer of open fonts above the dialog's buttons. Nothing is downloaded before its button and
+// then the Download Fonts window's own button are clicked.
+struct MissingFontsDownloadOffer {
+  QStringList names{};  // the fonts offered; none shows no offer
+  std::function<bool(QWidget*)> run{};  // opens the window; true when a font was added
 };
 
 // Each row's name label (missingFontName<N>) shows a name with a style as the family and the style
@@ -83,6 +115,17 @@ inline constexpr int kMissingFontPickerNameLength = 31;
 // nullopt when cancelled. `show_on_open` seeds the "Don't show" box; a cancel still reports it
 // through `show_on_open_out`, since that box is about the dialog itself, not the fonts.
 [[nodiscard]] std::optional<MissingFontsDialogResult> run_missing_fonts_dialog(
-    QWidget* parent, const std::vector<MissingFontEntry>& fonts, bool show_on_open, bool* show_on_open_out = nullptr);
+    QWidget* parent, const std::vector<MissingFontEntry>& fonts, bool show_on_open, bool* show_on_open_out = nullptr,
+    const MissingFontsDownloadOffer& download = {});
+
+// The question before editing text whose fonts cannot draw it: a font list for each of `fonts`,
+// starting on its suggestion, and Download Fonts when `downloads` describes open fonts that fit. On
+// `edit`, `result` holds the pick for every font and which were made by hand; on `download`, the
+// picks made by hand so far are its kept_rows. `text` is what the fonts have to draw.
+enum class MissingFontEditAnswer { cancel, edit, download };
+[[nodiscard]] MissingFontEditAnswer run_missing_font_edit_prompt(QWidget* parent,
+                                                                 const std::vector<MissingFontEntry>& fonts,
+                                                                 const QString& text, const QStringList& downloads,
+                                                                 MissingFontsDialogResult& result);
 
 }  // namespace patchy::ui

@@ -2,9 +2,11 @@
 
 Split from [font-resolution.md](font-resolution.md): what happens when a document names a font this machine cannot draw (the substitution prompt, the layer badge, the Free Transform question, Type > Resolve Missing Fonts and the replacements it remembers), the built-in substitute table, and same-type stand-ins for fonts the table does not list.
 
+Downloads, and the limits on new kinds of suggestion: [open-fonts.md](open-fonts.md).
+
 ## Missing fonts
 
-- **The substitution prompt** (`confirm_psd_raster_preview_font_substitution`) opens before a
+- **The substitution prompt** (`confirm_missing_font_text_edit`) opens before a
   session on a `psd_raster_preview` layer whose fonts `text_font_problems_for_layer` flags,
   visible or hidden (issue 177). Continue moves the
   session onto the face that draws (`substituted_text_family`,
@@ -70,8 +72,8 @@ Split from [font-resolution.md](font-resolution.md): what happens when a documen
   layer cannot draw, hidden and grouped layers included, deduped by `text_font_replacement_key`
   (the compact key), with a `@dlg_divider` line between rows. **Rows sort by name** (issue 833,
   `sort_missing_fonts_by_name`): the family part, then the style, as a row shows them ("Core
-  Mellow (Regular)" before "Core Mellow Cn"), by `natural_name_collator`, ties by the stored
-  name. Only the dialog sorts; the resolve pass keeps stack order
+  Mellow (Regular)" before "Core Mellow Cn"), by `natural_name_collator` (the web build's
+  Qt has no ICU, so `compare_names_naturally` answers there), ties by the stored name. Only the dialog sorts; the resolve pass keeps stack order
   (`ui_missing_fonts_dialog_lists_fonts_by_name`). A row's name is one bold label: the
   family, then the style in brackets, split by `split_font_family_and_style` as the options bar
   does (issue 669: "Museo Sans Rounded (500)"; a plain literal pattern, since every catalog keeps
@@ -140,7 +142,7 @@ Split from [font-resolution.md](font-resolution.md): what happens when a documen
   restored took a second rebuild for it (GitHub issue 804). The refresh is the rows of the
   layers a session was opened on, each rebuilt in place, when there are at most
   `kLayerRowsReplacedInPlaceLimit` (8) of them and each can be
-  ([layer-panel.md](layer-panel.md#rebuilds-and-absent-rows)); otherwise one rebuild. A Free
+  ([layer-panel-rebuilds.md](layer-panel-rebuilds.md)); otherwise one rebuild. A Free
   Transform in progress is ended before the pass defers anything, since its refresh is not one
   of those rows. `available_text_family_match` answers from an index rebuilt only when
   `QFontDatabase::families()` changes. Pinned by `ui_update_all_text_layers_refreshes_the_layers_panel_once`,
@@ -257,8 +259,7 @@ from the substitute's own documentation, never another program's substitution li
   newer release) is demoted to look-alike.
 - **Uses.** `substituted_text_family` asks the table before Qt's fallback, so an edit session on a
   missing font (both the base family and `substitute_missing_document_font_families`) moves onto
-  the table's substitute, and the raster-preview prompt's informative text names it ("Helvetica
-  will be replaced with Arial."). Resolve Missing Fonts starts each listed font's picker on the
+  the table's substitute, and the question before the edit starts its font list on it. Resolve Missing Fonts starts each listed font's picker on the
   first substitute with a "Suggested:" line reading "X (same character widths)", "(same design, newer release)" or "(similar design)". The stored name changes only on a commit or a resolved row, so the PSD
   still names the original font for Photoshop.
 - **Rendering.** `render_text_families_for_display_family` appends the first installed substitute

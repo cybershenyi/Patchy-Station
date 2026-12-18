@@ -61,6 +61,7 @@
 #include "ui/canvas_widget.hpp"
 #include "ui/alpha_row_bands.hpp"
 #include "ui/canvas_widget_shared.hpp"
+#include "ui/missing_fonts_dialog.hpp"
 #include "ui/main_window_shared.hpp"
 #include "ui/background_workers.hpp"
 #include "ui/document_recovery_coordinator.hpp"
@@ -218,6 +219,8 @@
 #include "ui/gegl_filters.hpp"
 #endif
 #include "ui/document_float_window.hpp"
+#include "ui/find_matching_font_dialog.hpp"
+#include "ui/font_match_text_layer.hpp"
 #include "ui/font_picker.hpp"
 #include "ui/font_display_names.hpp"
 #include "ui/font_face_name_index.hpp"
@@ -500,6 +503,8 @@ std::optional<QPointF> vertical_text_layer_anchor(const Layer& layer);
 VerticalRenderPlan vertical_render_plan_for_editor(const QTextEdit& editor, const QTextDocument& layout_document);
 
 QTextDocument* text_editor_document_space_layout(const QTextEdit& editor, double& zoom_out);
+bool text_editor_render_hides_lines(const QTextEdit& editor, double zoom);
+bool grow_text_box_for_replaced_font(QTextEdit& editor, const Layer& source, double zoom);
 std::optional<QRectF> valid_text_local_rect(QRectF rect);
 
 // Faux bold rides column 11 of the v4+ patchy.text.runs blob (earlier versions have no faux
@@ -524,50 +529,6 @@ bool text_layer_uses_faux_bold(const Layer& layer) {
   }
   return false;
 }
-
-// `glyphless_fonts` are installed but hold no glyph for the text they are asked for; the dialog
-// says so instead of claiming it cannot locate a font that is sitting in the font list.
-// `substitutions` name the face each one will be drawn in (issue 463), one line each.
-bool confirm_psd_raster_preview_font_substitution(QWidget* parent, const QStringList& missing_fonts,
-                                                  const QStringList& glyphless_fonts,
-                                                  const QStringList& substitutions) {
-  if (missing_fonts.isEmpty() && glyphless_fonts.isEmpty()) {
-    return true;
-  }
-
-  QMessageBox dialog(QMessageBox::Warning, QObject::tr("Missing Font"), QString(), QMessageBox::NoButton, parent);
-  dialog.setObjectName(QStringLiteral("missingPsdTextFontMessageBox"));
-  if (!missing_fonts.isEmpty() && !glyphless_fonts.isEmpty()) {
-    dialog.setText(QObject::tr("Patchy can't locate these fonts: %1. These fonts have no glyphs for their text: %2. "
-                               "Editing this PSD raster preview will substitute other fonts. Continue?")
-                       .arg(missing_fonts.join(QStringLiteral(", ")), glyphless_fonts.join(QStringLiteral(", "))));
-  } else if (glyphless_fonts.size() == 1) {
-    dialog.setText(QObject::tr("The font \"%1\" has no glyphs for this text. Editing this PSD raster preview will "
-                               "substitute another font. Continue?")
-                       .arg(glyphless_fonts.front()));
-  } else if (!glyphless_fonts.isEmpty()) {
-    dialog.setText(QObject::tr("These fonts have no glyphs for their text: %1. Editing this PSD raster preview will "
-                               "substitute other fonts. Continue?")
-                       .arg(glyphless_fonts.join(QStringLiteral(", "))));
-  } else if (missing_fonts.size() == 1) {
-    dialog.setText(QObject::tr("Patchy can't locate the font \"%1\". Editing this PSD raster preview will substitute "
-                               "another font. Continue?")
-                       .arg(missing_fonts.front()));
-  } else {
-    dialog.setText(QObject::tr("Patchy can't locate these fonts: %1. Editing this PSD raster preview will substitute "
-                               "other fonts. Continue?")
-                       .arg(missing_fonts.join(QStringLiteral(", "))));
-  }
-  if (!substitutions.isEmpty()) {
-    dialog.setInformativeText(substitutions.join(QLatin1Char('\n')));
-  }
-  auto* continue_button = dialog.addButton(QObject::tr("Continue"), QMessageBox::AcceptRole);
-  dialog.addButton(QMessageBox::Cancel);
-  dialog.setDefaultButton(continue_button);
-  exec_dialog(dialog);
-  return dialog.clickedButton() == continue_button;
-}
-
 
 // Photoshop switches the FACE of characters the current font cannot draw (kana typed into
 // Arial lands in Kozuka Gothic, as its own style run). Qt only draws them through a silent
@@ -5956,6 +5917,8 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
 #endif
   // A click on a menu separator would otherwise close the menu (GitHub issue 317).
   install_menu_separator_click_guard();
+  // A letter pressed in an open menu belongs to the menu, not to a tool hotkey (GitHub issue 857).
+  install_menu_letter_key_guard();
   // Panel and options-bar sliders drag through the same move coalescing as the dialogs' (GitHub #601).
   ensure_slider_drag_coalescing();
   // Every dialog's OK is as wide as its Cancel, also in a dialog shown without exec_dialog (GitHub #773).
@@ -6825,6 +6788,20 @@ bool MainWindow::handle_spacebar_canvas_pan_event(QObject* watched, QEvent* even
 
   auto* widget = qobject_cast<QWidget*>(watched);
   if (widget == nullptr) {
+    // A mouse event reaches the window first and then the widget Qt routes it to; only that
+    // widget's delivery counts. A press taken at the window never reaches the widget, so Qt
+    // records no widget holding the button and drops the held moves and the release: on KDE the
+    // press comes while a filter dialog still has the keyboard, and the pan then started only
+    // after the release and never ended (GitHub issue 847 follow-up).
+    switch (event->type()) {
+      case QEvent::MouseButtonPress:
+      case QEvent::MouseButtonRelease:
+      case QEvent::MouseButtonDblClick:
+      case QEvent::MouseMove:
+        return false;
+      default:
+        break;
+    }
     widget = QApplication::focusWidget();
   }
 
@@ -6888,7 +6865,21 @@ bool MainWindow::handle_spacebar_canvas_pan_event(QObject* watched, QEvent* even
     }
     case QEvent::MouseMove: {
       auto* mouse_event = static_cast<QMouseEvent*>(event);
-      if (!spacebar_canvas_pan_dragging_ || (mouse_event->buttons() & Qt::LeftButton) == 0 || !target_in_window) {
+      if (!spacebar_canvas_pan_dragging_) {
+        return false;
+      }
+      if ((mouse_event->buttons() & Qt::LeftButton) == 0) {
+        // The release went to another window: the drag is over, and the view stops here.
+        spacebar_canvas_pan_dragging_ = false;
+        static_cast<void>(canvas_->end_pan());
+        if (spacebar_canvas_pan_down_) {
+          update_spacebar_canvas_pan_cursor(Qt::OpenHandCursor);
+        } else {
+          clear_spacebar_canvas_pan_cursor();
+        }
+        return false;
+      }
+      if (!target_in_window) {
         return false;
       }
       update_spacebar_canvas_pan_cursor(Qt::ClosedHandCursor);
@@ -8254,6 +8245,7 @@ void MainWindow::set_session_import_status_note(DocumentSession& target_session,
     }
   }
   target_session.import_status_note = text;
+  target_session.import_status_note_shown = false;
   if (!text.isEmpty() && open_batch_depth_ > 0 &&
       std::find(open_batch_noted_sessions_.begin(), open_batch_noted_sessions_.end(), target_session.session_id) ==
           open_batch_noted_sessions_.end()) {
@@ -8268,9 +8260,15 @@ void MainWindow::sync_import_note_status() {
   if (zoom_status_bar_ == nullptr) {
     return;
   }
-  const auto* current = active_session();
+  auto* current = active_session();
   if (current != nullptr && !current->import_status_note.isEmpty()) {
     zoom_status_bar_->show_notice_message(current->import_status_note);
+    // A tab an open batch only passes through (each file opens in front, its prompts
+    // run on its tab) has not been seen yet: its note waits for the user to bring the
+    // tab forward. The tab the batch ends on is marked at its end (show_open_batch_import_note).
+    if (open_batch_depth_ == 0) {
+      current->import_status_note_shown = true;
+    }
   } else if (zoom_status_bar_->notice_message_active()) {
     // Another tab's note, or a batch's (show_open_batch_import_note), when the active
     // session's own note is dropped (a save). Only import notes use the notice
@@ -8286,7 +8284,11 @@ void MainWindow::forget_open_batch_import_note(std::int64_t session_id) {
 
 void MainWindow::show_open_batch_import_note() {
   const auto noted = std::exchange(open_batch_noted_sessions_, {});
-  const auto* current = active_session();
+  auto* current = active_session();
+  if (current != nullptr && !current->import_status_note.isEmpty()) {
+    // The batch ends on this tab with its note in front: leaving the tab drops it (issue 853).
+    current->import_status_note_shown = true;
+  }
   if (zoom_status_bar_ == nullptr || current == nullptr || !current->import_status_note.isEmpty() ||
       !zoom_status_bar_->currentMessage().isEmpty()) {
     return;  // the active tab's own note, or a message that says something else, stays
@@ -8412,9 +8414,14 @@ void MainWindow::configure_canvas(CanvasWidget* canvas) {
       [this, canvas](QString label, CanvasWidget::SelectionSnapshot before, bool coalesce) {
         if (auto* target_session = session_for_canvas(canvas); target_session != nullptr) {
           push_selection_history(*target_session, std::move(label), std::move(before), coalesce);
-          if (canvas == canvas_) {
-            refresh_saved_selection_actions();
-            refresh_options_bar();
+          if (canvas == canvas_) { refresh_saved_selection_actions(); refresh_options_bar(); }
+          if (std::exchange(find_matching_font_waits_, false) && canvas == canvas_ && canvas->has_selection()) {
+            // After the release has been handled in full.
+            QTimer::singleShot(0, this, [this, canvas = QPointer<CanvasWidget>(canvas)] {
+              if (canvas != nullptr && canvas == canvas_) {
+                find_matching_font();
+              }
+            });
           }
         }
       });
@@ -8783,7 +8790,13 @@ void MainWindow::configure_canvas(CanvasWidget* canvas) {
     return !duplicate_layers(std::move(roots)).empty();
   });
   canvas->set_status_callback([this](QString message) { statusBar()->showMessage(message); }, false);
-  canvas->set_selection_context_actions_callback([this] { return selection_context_actions_; });
+  canvas->set_selection_context_actions_callback([this] {
+    auto actions = selection_context_actions_;
+    if (find_matching_font_action_ != nullptr) {
+      actions.append({nullptr, find_matching_font_action_});
+    }
+    return actions;
+  });
   canvas->set_selection_tool_context_actions_callback([this] { return selection_tool_context_actions_; });
   canvas->set_zoom_tool_context_actions_callback([this] { return zoom_tool_context_actions_; });
   canvas->set_brush_context_rows_callback([this, canvas](QMenu& menu, CanvasTool tool) {
@@ -9204,6 +9217,14 @@ void MainWindow::add_text_at(QPoint document_point, QRect requested_text_box, bo
   const bool creating_area = requested_area.has_value() || requested_path.has_value();
   auto area_text = std::move(requested_area);
   auto path_text = std::move(requested_path);
+  bool base_font_replaced = false;
+  // The fonts picked in the question before this edit hold for this one session.
+  bool fonts_are_this_edits = false;
+  const auto drop_fonts = qScopeGuard([this, &fonts_are_this_edits] {
+    if (fonts_are_this_edits) {
+      drop_text_pass_fonts();
+    }
+  });
   std::optional<LayerId> editing_layer;
   std::optional<bool> editing_layer_was_visible;
   std::optional<LayerId> restore_active_layer = document().active_layer_id();
@@ -9335,39 +9356,44 @@ void MainWindow::add_text_at(QPoint document_point, QRect requested_text_box, bo
       }
       // A hidden layer warns too (GitHub issue 177): the session substitutes the font all the
       // same, and only the raster preview, not the prompt, depends on the layer being shown.
-      if (source_raster_preview && !cli_automation_mode_ && !text_font_replacements_.has_value()) {
-        // Automation (run_cli_export) substitutes silently: the whole point of its edit
-        // sessions is forcing Patchy's own render, and a prompt would block unattended runs.
-        // Resolve Missing Fonts already has the user's answer for every family it swaps.
+      if (source_raster_preview && missing_font_questions_allowed() && !text_font_replacements_.has_value()) {
+        // Automation substitutes silently: the whole point of its edit sessions is forcing
+        // Patchy's own render, and a question would block unattended runs. Resolve Missing Fonts
+        // and an edit of several layers have the user's answer already.
         QStringList glyphless_fonts;
         const auto missing_fonts = missing_text_families_for_psd_raster_preview(
             family, initial_rich_text_runs, initial_text, &glyphless_fonts);
-        // Name the face each font will be drawn in: the substitute table's pick (issue 463) or
-        // Qt's fallback, the same substituted_text_family the session uses below.
-        QStringList substitutions;
-        for (const auto& name : missing_fonts + glyphless_fonts) {
-          const auto used = substituted_text_family(name, initial_text);
-          if (used.compare(name, Qt::CaseInsensitive) != 0) {
-            substitutions.push_back(tr("%1 will be replaced with %2.").arg(name, used));
+        if (!missing_fonts.isEmpty() || !glyphless_fonts.isEmpty()) {
+          QHash<QString, QString> chosen;
+          if (!confirm_missing_font_text_edit(missing_fonts, glyphless_fonts, initial_text, chosen)) {
+            text_edit_declined_ = true;
+            statusBar()->showMessage(tr("Canceled text edit"));
+            // The bar may show a value that was meant for this edit.
+            text_options_layer_sync_key_.clear();
+            sync_text_options_from_active_layer();
+            return;
           }
-        }
-        if (!confirm_psd_raster_preview_font_substitution(this, missing_fonts, glyphless_fonts, substitutions)) {
-          statusBar()->showMessage(tr("Canceled text edit"));
-          return;
+          set_text_pass_fonts(std::move(chosen));
+          fonts_are_this_edits = true;
         }
       }
       // The substitution the warning promises actually happens here: the session works in the
       // face that draws, so committing stores a font the layer really uses. The per-run families
       // are substituted on the built document below; this is the base family the editor, the
       // options bar and the commit all read.
+      const auto stored_family = family;
       if (text_font_replacements_.has_value()) {
         if (const auto chosen = text_font_replacements_->value(text_font_replacement_key(family));
             !chosen.isEmpty()) {
           family = chosen;
         }
+        if (text_font_replacements_cover_all_) {
+          family = substituted_text_family(family, initial_text);  // a pick that cannot draw this text
+        }
       } else {
         family = substituted_text_family(family, initial_text);
       }
+      base_font_replaced = family.compare(stored_family, Qt::CaseInsensitive) != 0;
       show_text_family_in_options_bar(family);
       if (text_size_spin_ != nullptr) {
         // Blocked like the family combo: an unblocked write fires the size slot, which with no
@@ -9824,8 +9850,13 @@ void MainWindow::add_text_at(QPoint document_point, QRect requested_text_box, bo
   }
   // Whatever built the document above (runs, HTML or plain text), every run now names a family
   // that can actually draw it, so what the session renders is what the commit records.
-  substitute_missing_document_font_families(
+  bool fonts_replaced = substitute_missing_document_font_families(
       *editor->document(), text_font_replacements_.has_value() ? &*text_font_replacements_ : nullptr);
+  fonts_replaced = fonts_replaced || base_font_replaced;
+  if (text_font_replacements_cover_all_) {
+    // Whatever the picked fonts cannot draw, and blank paragraphs no row named.
+    fonts_replaced = substitute_missing_document_font_families(*editor->document(), nullptr) || fonts_replaced;
+  }
   // The formats above are at this zoom; relayout_text_editor rescales from what the document says.
   set_text_document_format_zoom(*editor->document(), canvas_->zoom());
   if (editing_layer.has_value() && editing_layer_uses_line_aware_box_preview && !editing_layer_is_warped_text &&
@@ -9841,6 +9872,21 @@ void MainWindow::add_text_at(QPoint document_point, QRect requested_text_box, bo
           scale.has_value()) {
         set_text_editor_metric_scale(*editor, *scale);
       }
+      if (fonts_replaced && boxed_text && grow_text_box_for_replaced_font(*editor, *layer, canvas_->zoom())) {
+        document_editor_height = editor->property("patchy.documentTextHeight").toInt();
+        // Against the raster again: it has the line the first pass could not see.
+        if (const auto scale =
+                calibrated_box_text_metric_scale_for_editor(*editor, *layer, canvas_->zoom(), text_color);
+            scale.has_value()) {
+          set_text_editor_metric_scale(*editor, *scale);
+        }
+      }
+    }
+  } else if (fonts_replaced && boxed_text && editing_layer.has_value() && !area_text && !path_text &&
+             !editing_layer_is_warped_text) {
+    if (const auto* layer = std::as_const(document()).find_layer(*editing_layer);
+        layer != nullptr && grow_text_box_for_replaced_font(*editor, *layer, canvas_->zoom())) {
+      document_editor_height = editor->property("patchy.documentTextHeight").toInt();
     }
   }
   if ((area_text || path_text) && editing_layer) {
@@ -12257,7 +12303,7 @@ void MainWindow::edit_text_layer(LayerId id) {
   }
 }
 
-void MainWindow::apply_text_character_edit(const std::function<bool(QTextEdit&)>& edit) {
+void MainWindow::apply_text_character_edit(const std::function<bool(QTextEdit&)>& edit, const QString& chosen_family) {
   if (canvas_ == nullptr || preview_dialog_edit_locked()) {
     return;
   }
@@ -12282,6 +12328,25 @@ void MainWindow::apply_text_character_edit(const std::function<bool(QTextEdit&)>
     sync_text_character_dialog_from_editor();
     return;
   }
+  if (!chosen_family.isEmpty()) {
+    // The family itself is being chosen: that answers for every font these layers miss.
+    QHash<QString, QString> fonts;
+    for (const auto id : targets) {
+      if (const auto* layer = std::as_const(document()).find_layer(id); layer != nullptr) {
+        const auto problems = text_font_problems_for_layer(*layer);
+        for (const auto& family : problems.not_installed + problems.no_glyphs) {
+          fonts.insert(text_font_replacement_key(family), chosen_family);
+        }
+      }
+    }
+    set_text_pass_fonts(std::move(fonts));
+  } else if (!choose_fonts_for_text_pass(targets)) {
+    statusBar()->showMessage(tr("Canceled text edit"));
+    text_options_layer_sync_key_.clear();
+    sync_text_options_from_active_layer();
+    sync_text_character_dialog_from_editor();
+    return;
+  }
   applying_text_options_to_layers_ = true;
   const auto original_active = document().active_layer_id();
   const auto original_selection = selected_layer_ids();
@@ -12289,6 +12354,7 @@ void MainWindow::apply_text_character_edit(const std::function<bool(QTextEdit&)>
   // follow it, which put their own "Type" label on the bar.
   QString refusal_message;
   const auto cleanup = qScopeGuard([this, previous_focus, original_active, original_selection, &refusal_message] {
+    drop_text_pass_fonts();
     applying_text_options_to_layers_ = false;
     text_commit_snapshot_suppressed_ = false;
     if (original_active.has_value() && document().find_layer(*original_active) != nullptr) {
@@ -14162,69 +14228,97 @@ QStringList MainWindow::offer_painted_gimp_text_conversion(DocumentSession& targ
 
 namespace {
 
-// Where the layout a text layer's render draws puts its one line (render_pending_pdf_text_layers).
-struct PdfTextLine {
-  QPointF origin;  // local: x where the first letter starts, y the baseline
+// Where the layout a text layer's render draws puts its lines (render_pending_pdf_text_layers).
+struct PdfTextLayout {
+  // Local: y the first baseline, x the point of the first line its alignment holds in place
+  // (where its first letter starts, its middle, or its end).
+  QPointF origin;
   // Start of the line to the end of its last character, trailing spaces included, which is
   // what the PDF's advance covers. Unset when the text is not one line.
   std::optional<double> advance;
-  // Where each UTF-16 unit of the text starts, from the first letter's start, and the line's
-  // end as one more entry. Empty when the text is not one line laid out left to right.
+  // Where each UTF-16 unit of the text starts, from its own line's start, and the last line's
+  // end as one more entry; a line break stands where its line ends. Empty when some line is
+  // not laid out left to right as one line.
   std::vector<double> starts;
 };
 
-std::optional<PdfTextLine> measure_pdf_text_line(const LayerTextRenderInputs& inputs) {
+// `shape` is the turn and size the layer is drawn with, without its translation: the Photoshop
+// line model lays text out at the whole pixel size that gives, and what it lays out is measured
+// back in the layer's own units. `alignment_factor` is layer_anchor_alignment_factor's.
+std::optional<PdfTextLayout> measure_pdf_text_layout(const LayerTextRenderInputs& inputs, const QTransform& shape,
+                                                     double alignment_factor) {
+  const bool sized_by_shape = inputs.settings.photoshop_layout && shape.isInvertible();
   const auto plan = build_text_render_plan(inputs.settings, inputs.color, inputs.max_width, inputs.paragraph_runs,
-                                           inputs.rich_text_runs, std::nullopt, 1.0, QTransform(), 1.0);
+                                           inputs.rich_text_runs, std::nullopt, 1.0,
+                                           sized_by_shape ? shape : QTransform(), 1.0);
   if (plan.vertical || plan.path || plan.built.document == nullptr) {
     return std::nullopt;
   }
+  const QTransform to_local = sized_by_shape ? plan.document_transform * shape.inverted() : QTransform();
+  struct PlacedLine {
+    QTextLine line;
+    QPointF block_origin;
+  };
+  std::vector<PlacedLine> lines;
   // The plan lists its lines only when it draws them one by one (bars, baseline shifts,
-  // OpenType features); plain point text is drawn from the document's own layout, at the
-  // place that layout gives each block.
-  QTextLine line;
-  QPointF block_origin;
-  bool one_line = false;
+  // OpenType features, a fixed leading); plain point text is drawn from the document's own
+  // layout, at the place that layout gives each block.
   if (!plan.line_render_items.empty()) {
-    line = plan.line_render_items.front().line;
-    block_origin = plan.line_render_items.front().block_origin;
-    one_line = plan.line_render_items.size() == 1;
+    for (const auto& item : plan.line_render_items) {
+      lines.push_back({item.line, item.block_origin});
+    }
   } else {
     // Asking for the size lays the document out.
     static_cast<void>(plan.built.document->documentLayout()->documentSize());
-    const auto* layout = plan.built.document->firstBlock().layout();
-    if (layout == nullptr || layout->lineCount() < 1) {
-      return std::nullopt;
+    for (auto block = plan.built.document->begin(); block.isValid(); block = block.next()) {
+      const auto* layout = block.layout();
+      for (int index = 0; layout != nullptr && index < layout->lineCount(); ++index) {
+        lines.push_back({layout->lineAt(index), layout->position()});
+      }
     }
-    line = layout->lineAt(0);
-    block_origin = layout->position();
-    one_line = plan.built.document->blockCount() == 1 && layout->lineCount() == 1;
   }
-  if (!line.isValid()) {
+  if (lines.empty() || !lines.front().line.isValid()) {
     return std::nullopt;
   }
-  PdfTextLine result;
-  const double start = line.cursorToX(line.textStart());
-  result.origin = QPointF(block_origin.x() + start, block_origin.y() + line.y() + line.ascent());
+  PdfTextLayout result;
+  const auto line_start = [](const PlacedLine& placed) {
+    return static_cast<double>(placed.line.cursorToX(placed.line.textStart()));
+  };
+  const auto& first = lines.front();
+  const double start = line_start(first);
+  const double first_advance =
+      std::abs(first.line.cursorToX(first.line.textStart() + first.line.textLength()) - start);
+  result.origin = to_local.map(QPointF(first.block_origin.x() + start + alignment_factor * first_advance,
+                                       first.block_origin.y() + first.line.y() + first.line.ascent()));
   if (!std::isfinite(result.origin.x()) || !std::isfinite(result.origin.y())) {
     return std::nullopt;
   }
-  if (!one_line) {
+  if (lines.size() == 1U) {
+    const double advance = first_advance * to_local.m11();
+    if (advance > 1e-6) {
+      result.advance = advance;
+    }
+  }
+  const QStringList texts = inputs.settings.text.split(QLatin1Char('\n'));
+  if (static_cast<std::size_t>(texts.size()) != lines.size()) {
     return result;
   }
-  const double advance = std::abs(line.cursorToX(line.textStart() + line.textLength()) - start);
-  if (advance > 1e-6) {
-    result.advance = advance;
-  }
-  const int length = static_cast<int>(inputs.settings.text.size());
-  if (line.textStart() == 0 && line.textLength() >= length) {
-    result.starts.reserve(static_cast<std::size_t>(length) + 1U);
+  result.starts.reserve(static_cast<std::size_t>(inputs.settings.text.size()) + 1U);
+  for (std::size_t number = 0; number < lines.size(); ++number) {
+    const auto& line = lines[number].line;
+    const int length = static_cast<int>(texts[static_cast<qsizetype>(number)].size());
+    if (!line.isValid() || line.textStart() != 0 || line.textLength() < length) {
+      result.starts.clear();
+      return result;
+    }
+    const double left = line_start(lines[number]);
     double previous = 0.0;
+    // The last round is the line's end, which is where its line break stands.
     for (int index = 0; index <= length; ++index) {
-      const double x = line.cursorToX(index) - start;
+      const double x = (line.cursorToX(index) - left) * to_local.m11();
       if (!std::isfinite(x) || x < previous - 1e-6) {
         result.starts.clear();  // right-to-left or reordered: the PDF's order is not the line's
-        break;
+        return result;
       }
       result.starts.push_back(x);
       previous = x;
@@ -14238,12 +14332,14 @@ std::optional<PdfTextLine> measure_pdf_text_line(const LayerTextRenderInputs& in
 // right: the words of a menu line written with runs of spaces between them each landed a little
 // off, by more the further along the line (issue 778). `intended` is where the file starts each
 // UTF-16 unit of the text, and `measured` where this font does, both in the layout's units from
-// the first letter's start, with the end of the text as the last entry.
+// the start of the unit's own line, with the end of the text as the last entry and each line
+// break where its line ends.
 //
 // Returns the x scale that makes the letters as wide as the file's on average (clamped), and
 // adds tracking to the layer's style runs so each word starts where the file starts it: on the
 // spaces before the word, shared evenly, or, where a letter sits at another height than the
-// one before it (the reader's baseline steps), on the letter before it. Tracking is the gap
+// one before it (the reader's baseline steps) or is set in another font, size or color (runs
+// the reader joined into one line), on the letter before it. Tracking is the gap
 // after a character, in Patchy and in Photoshop. Nothing is written when the font already
 // puts the words within a hundredth of an em of the file.
 double fit_pdf_text_to_character_starts(Layer& layer, const QString& text, std::span<const double> intended,
@@ -14269,6 +14365,18 @@ double fit_pdf_text_to_character_starts(Layer& layer, const QString& text, std::
     return 1.0;  // the runs do not cover the text: leave it to the plain width correction
   }
   const auto shift_of = [&](std::size_t index) { return runs[run_of[index]].baseline_shift; };
+  // A letter in another style than the one before it: the file placed the two on their own.
+  const auto changes_style = [&](std::size_t index) {
+    const auto& style = runs[run_of[index]];
+    const auto& before = runs[run_of[index - 1U]];
+    return style.family != before.family || style.style != before.style || style.bold != before.bold ||
+           style.italic != before.italic || std::abs(style.size - before.size) > 1e-6 ||
+           style.color.red != before.color.red || style.color.green != before.color.green ||
+           style.color.blue != before.color.blue;
+  };
+  const auto breaks_line = [&](std::size_t index) {
+    return text[static_cast<qsizetype>(index)] == QLatin1Char('\n');
+  };
 
   // An anchor is a character the file's position is kept for; the characters before it that
   // take the difference are [first, anchor).
@@ -14278,15 +14386,15 @@ double fit_pdf_text_to_character_starts(Layer& layer, const QString& text, std::
   };
   std::vector<Anchor> anchors;
   for (std::size_t index = 1; index < length; ++index) {
-    if (text[static_cast<qsizetype>(index)].isSpace()) {
-      continue;
+    if (text[static_cast<qsizetype>(index)].isSpace() || breaks_line(index - 1U)) {
+      continue;  // a line starts at the left edge by itself
     }
     std::size_t first = index;
     if (text[static_cast<qsizetype>(index - 1U)].isSpace()) {
-      while (first > 0U && text[static_cast<qsizetype>(first - 1U)].isSpace()) {
+      while (first > 0U && text[static_cast<qsizetype>(first - 1U)].isSpace() && !breaks_line(first - 1U)) {
         --first;
       }
-    } else if (std::abs(shift_of(index) - shift_of(index - 1U)) > 1e-6) {
+    } else if (std::abs(shift_of(index) - shift_of(index - 1U)) > 1e-6 || changes_style(index)) {
       first = index - 1U;
     } else {
       continue;
@@ -14322,8 +14430,14 @@ double fit_pdf_text_to_character_starts(Layer& layer, const QString& text, std::
   // Tracking each character gains, in thousandths of an em.
   std::vector<double> added(length, 0.0);
   bool any = false;
-  double moved = 0.0;  // how far the tracking so far has moved what follows
+  double moved = 0.0;  // how far the tracking so far has moved what follows on the line
+  std::size_t passed = 0;
   for (const auto& anchor : anchors) {
+    for (; passed < anchor.at; ++passed) {
+      if (breaks_line(passed)) {
+        moved = 0.0;
+      }
+    }
     const double difference = intended[anchor.at] / scale - (measured[anchor.at] + moved);
     const auto& style = runs[run_of[anchor.first]];
     const double em = style.size * style.horizontal_scale;
@@ -14423,6 +14537,10 @@ void MainWindow::render_pending_pdf_text_layers(Document& target) {
         }
       }
 
+      // The reader's bounds only mark the place. A layer that ends up without pixels has no
+      // area either: bounds without pixels make a PSD Photoshop refuses to open.
+      const auto place = std::as_const(layer).bounds();
+      layer.set_bounds(Rect{place.x, place.y, 0, 0});
       auto inputs = text_render_inputs_from_layer(layer);
       if (!transform.has_value() || !inputs.has_value()) {
         continue;  // stays an empty but editable text layer
@@ -14451,7 +14569,12 @@ void MainWindow::render_pending_pdf_text_layers(Document& target) {
       // places a run by its baseline, so an ascent taken from the other face moved every
       // line up or down by the difference (issue 778). The layout also carries the style
       // runs, tracking and baseline shifts.
-      auto laid_out = measure_pdf_text_line(*inputs);
+      const auto& t = *transform;
+      const QTransform glyph_shape(t[0] / layout_size, t[1] / layout_size, -t[2] / layout_size, -t[3] / layout_size,
+                                   0.0, 0.0);
+      // Centered and right aligned paragraphs: the reader's origin is their center or right edge.
+      const double alignment_factor = layer_anchor_alignment_factor(std::as_const(layer));
+      auto laid_out = measure_pdf_text_layout(*inputs, glyph_shape, alignment_factor);
 
       // A substituted font's advances differ from the embedded original's, so the
       // run would come out the wrong length. The PDF recorded the intended width;
@@ -14461,11 +14584,10 @@ void MainWindow::render_pending_pdf_text_layers(Document& target) {
       // percent of that difference, so where the file says where each character starts,
       // its words are kept there too (fit_pdf_text_to_character_starts).
       double width_correction = 1.0;
-      const auto& t = *transform;
       // Document pixels per layout unit along the baseline, before the correction.
       const double document_per_local = std::hypot(t[0], t[1]) / layout_size;
-      const bool measured_line = laid_out.has_value() && laid_out->starts.size() >= 2U;
-      if (intended_width > 0.0 && measured_line && document_per_local > 1e-9 &&
+      const bool measured_lines = laid_out.has_value() && laid_out->starts.size() >= 2U;
+      if (intended_width > 0.0 && measured_lines && document_per_local > 1e-9 &&
           character_starts.size() + 1U == laid_out->starts.size()) {
         std::vector<double> intended;
         intended.reserve(character_starts.size() + 1U);
@@ -14482,7 +14604,7 @@ void MainWindow::render_pending_pdf_text_layers(Document& target) {
           // The tracking changed the layout: draw, and take the line's origin, from the new one.
           if (auto refreshed = text_render_inputs_from_layer(layer)) {
             inputs = std::move(refreshed);
-            laid_out = measure_pdf_text_line(*inputs);
+            laid_out = measure_pdf_text_layout(*inputs, glyph_shape, alignment_factor);
           }
         }
       } else if (intended_width > 0.0) {
@@ -14502,6 +14624,12 @@ void MainWindow::render_pending_pdf_text_layers(Document& target) {
       const QTransform glyph_to_document(t[0], t[1], t[2], t[3], t[4], t[5]);
       const QTransform combined = local_to_glyph * glyph_to_document;
       if (auto rendered = render_text_layer_pixels_through_transform(layer, combined)) {
+        // The raster is trimmed to its ink, so its top row is not where the layout starts. The
+        // PSD writer finds the first baseline from that row (kLayerMetadataTextRasterTop);
+        // without it Photoshop moved the text up by an ascent as soon as it was edited there.
+        if (rendered->metrics.raster_top.has_value() && std::abs(combined.m22()) > 1e-9) {
+          rendered->metrics.raster_top = (rendered->bounds.y - combined.dy()) / combined.m22();
+        }
         layer.set_pixels(std::move(rendered->pixels));
         layer.set_bounds(rendered->bounds);
         store_text_layout_metrics(layer, rendered->metrics);
@@ -14593,6 +14721,108 @@ std::optional<Layer> MainWindow::make_recognized_text_group(Document& document, 
   }
   group.set_visible(options.mode != OcrLayerMode::Hidden);
   return group;
+}
+
+// Find Matching Font's Create Text Layer (docs/font-matching.md, "Create Text Layer"). Binding
+// rules (docs/legal-constraints-scanning.md, "Font matching"): the layer holds only text the
+// user typed; it is ordinary point text at full opacity; the image under it is not changed.
+void MainWindow::create_matched_font_text_layer(QPoint selection_origin, const FindMatchingFontChoice& picked) {
+  if (canvas_ == nullptr || !has_active_document() || !picked.layer.has_value()) {
+    return;
+  }
+  const auto& request = *picked.layer;
+  const QPoint origin = selection_origin + request.origin;
+  const QString face_name = request.style.isEmpty()
+                                ? picked.family
+                                : QObject::tr("%1 %2", "font family, then style").arg(picked.family, request.style);
+  // Only in the picked font: when it is not there (a download that did not arrive), no layer is
+  // made or started, rather than one in whatever font the text engine would put in its place.
+  if (!font_match_family_available(picked.family)) {
+    show_status_error(font_match_missing_family_message(picked.family));
+    return;
+  }
+  if (request.text.isEmpty()) {
+    // Nothing the user typed: an empty layer in the face, open for typing where the line starts.
+    // The field's text is not here to use (the dialog keeps what Read Text filled in).
+    if (const auto active = document().active_layer_id(); active.has_value()) {
+      if (const auto* layer = std::as_const(document()).find_layer(*active); layer != nullptr && layer_is_text(*layer)) {
+        // add_text_at would open a text layer under the point; a new one is wanted.
+        document().clear_active_layer();
+      }
+    }
+    add_text_at(origin);
+    auto* editor = canvas_->findChild<QTextEdit*>(QStringLiteral("inlineTextEditor"));
+    if (editor == nullptr) {
+      show_status_error(tr("The text layer could not be started."));
+      return;
+    }
+    if (request.color.isValid()) {
+      editor->setProperty("patchy.documentTextColor", request.color);
+      apply_text_color_to_editor(*editor, request.color);
+    }
+    if (const double tracking = font_match_engine_tracking(request.tracking); std::abs(tracking) > 0.0001) {
+      mutate_text_editor_character_formats(*editor, [tracking](QTextCharFormat& format) {
+        format.setProperty(kTextTrackingFormatProperty, tracking);
+        const auto size_basis = character_format_size_basis(format);
+        const auto horizontal = character_format_scale_property(format, kTextHorizontalScaleFormatProperty);
+        auto font = format.font();
+        font.setLetterSpacing(QFont::AbsoluteSpacing, tracking / 1000.0 * size_basis * horizontal);
+        format.setFont(font);
+      });
+    }
+    // A new session shows Patchy's placeholder word, selected. Here the user reads the line under
+    // the layer while typing it, so the session starts empty: the placeholder goes, and its
+    // character format (face, size, color, spacing) stays for what is typed.
+    {
+      QTextCursor cursor(editor->document());
+      cursor.select(QTextCursor::Document);
+      const QTextCharFormat typing_format = cursor.charFormat();
+      cursor.removeSelectedText();
+      cursor.setBlockCharFormat(typing_format);
+      editor->setTextCursor(cursor);
+      editor->setCurrentCharFormat(typing_format);
+    }
+    editor->setFocus();
+    statusBar()->showMessage(
+        request.text_was_read
+            ? tr("Type the line: the new text layer uses %1. Read Text only helps find the font, so its text is "
+                 "not put into a layer. (Some limits to this feature are due to existing patents.)")
+                  .arg(face_name)
+            : tr("Type the line: the new text layer uses %1.").arg(face_name));
+    return;
+  }
+
+  FontMatchTextFace face;
+  face.family = picked.family;
+  face.style = request.style;
+  face.pixel_size = picked.pixel_size;
+  face.tracking = request.tracking;
+  face.anti_alias = text_anti_alias_;
+  if (request.color.isValid()) {
+    face.color = request.color;
+  }
+  auto line = draw_font_match_text_line(request.text, face);
+  if (!line.has_value()) {
+    show_status_error(tr("No text layer was made: %1 draws none of this text.").arg(face_name));
+    return;
+  }
+  push_undo_snapshot(tr("Create Text Layer"));
+  Layer layer(document().allocate_layer_id(), text_layer_auto_name(request.text).toStdString(), LayerKind::Pixel);
+  store_patchy_text_metadata(layer, line->settings, line->color, line->rich_text_runs, line->paragraph_runs,
+                             std::max(1, line->pixels.width()), std::max(1, line->pixels.height()));
+  const Rect bounds{origin.x() + line->raster_offset.x(), origin.y() + line->raster_offset.y(), line->pixels.width(),
+                    line->pixels.height()};
+  layer.set_pixels(convert_pixel_buffer_depth(line->pixels, document().color_state().bit_depth, SampleKind::Color));
+  layer.set_bounds(bounds);
+  store_text_layout_metrics(layer, line->metrics);
+  const auto id = layer.id();
+  document().add_layer(std::move(layer));
+  refresh_layer_list();
+  reveal_layer_in_layer_list(id);
+  refresh_layer_controls();
+  refresh_document_info();
+  canvas_->document_changed();
+  statusBar()->showMessage(tr("Text layer made in %1. Click it with the Type tool to edit it.").arg(face_name));
 }
 
 // Writer-made PSDs (ag-psd's test files, GitHub issue 272) can carry a type layer whose raster is
@@ -16137,6 +16367,34 @@ bool text_editor_render_hides_lines(const QTextEdit& editor, double zoom) {
                                            text_editor_render_local_rect(editor), text_editor_metric_scale(editor),
                                            QTransform(), frame_layout_scale);
   return plan.hidden_lines;
+}
+
+// A font put in place of a missing one can have slightly taller letters, and in a tight box that
+// alone hides the last line. The box then grows by what it lacks, at most a third of the text size,
+// and only when every line shows afterwards: a story that is really longer than its box stays cut.
+// So does a line the layer's own picture does not show (Photoshop hid it too): the picture's ink
+// then ends most of a line above the frame's bottom instead of near it.
+bool grow_text_box_for_replaced_font(QTextEdit& editor, const Layer& source, double zoom) {
+  if (!text_editor_render_hides_lines(editor, zoom)) {
+    return false;
+  }
+  const auto ink = visible_alpha_local_bounds(source.pixels());
+  const double frame_bottom =
+      editor.property("patchy.documentTextY").toDouble() + editor.property("patchy.documentTextHeight").toDouble();
+  const double text_size = editor.property("patchy.documentTextSize").toDouble() * text_editor_size_display_scale(editor);
+  if (!ink.has_value() || source.bounds().y + ink->y + ink->height < frame_bottom - 0.45 * text_size) {
+    return false;
+  }
+  const int height = editor.property("patchy.documentTextHeight").toInt();
+  const int most = std::max(1, (editor.property("patchy.documentTextSize").toInt() + 2) / 3);
+  for (int extra = 1; extra <= most; ++extra) {
+    editor.setProperty("patchy.documentTextHeight", height + extra);
+    if (!text_editor_render_hides_lines(editor, zoom)) {
+      return true;
+    }
+  }
+  editor.setProperty("patchy.documentTextHeight", height);
+  return false;
 }
 
 }  // namespace
@@ -17707,7 +17965,27 @@ void MainWindow::apply_text_family_to_active_editor() {
   apply_text_character_edit([this, family](QTextEdit& target) {
     apply_text_family_to_editor(target, family);
     return true;
-  });
+  }, family);
+}
+
+void MainWindow::reapply_text_family_to_layers() {
+  if (canvas_ == nullptr || text_font_combo_ == nullptr || applying_text_options_to_layers_ ||
+      canvas_->findChild<QTextEdit*>(QStringLiteral("inlineTextEditor")) != nullptr) {
+    return;
+  }
+  const auto family = text_font_combo_->currentFont().family();
+  for (const auto id : text_character_target_layer_ids()) {
+    const auto* layer = std::as_const(document()).find_layer(id);
+    if (layer == nullptr) {
+      continue;
+    }
+    const auto found = layer->metadata().find(kLayerMetadataTextFont);
+    if (found != layer->metadata().end() &&
+        QString::fromStdString(found->second).compare(family, Qt::CaseInsensitive) != 0) {
+      apply_text_family_to_active_editor();
+      return;
+    }
+  }
 }
 
 void MainWindow::apply_text_family_to_format(QTextCharFormat& format, const QString& family) const {

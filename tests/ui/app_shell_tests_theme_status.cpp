@@ -14,6 +14,7 @@
 #include "ui/app_settings.hpp"
 #include "ui/splash_dialog.hpp"
 #include "ui/main_window_shared.hpp"
+#include "ui/theme_file.hpp"
 #include "ui/theme_manager.hpp"
 #include "ui/theme_palette.hpp"
 #include "ui/theme_qss.hpp"
@@ -21,15 +22,19 @@
 #include "test_harness.hpp"
 #include <patchy_version.hpp>
 #include <QApplication>
+#include <QCheckBox>
 #include <QFile>
 #include <QElapsedTimer>
 #include <QEvent>
 #include <QFileInfo>
 #include <QImage>
 #include <QPalette>
+#include <QRadioButton>
 #include <QStatusBar>
 #include <QButtonGroup>
 #include <QStackedWidget>
+#include <QStyle>
+#include <QStyleOptionButton>
 #include <QTabBar>
 #include <QToolTip>
 #include <QDialog>
@@ -828,13 +833,14 @@ void ui_import_note_of_an_open_batch_names_its_file_on_a_clean_tab() {
   CHECK(batch_message == QStringLiteral("animated.gif: ") + note);
   CHECK(fixture.bar->notice_message_active());
 
-  // The batch's message was the batch's, not the clean tab's: it does not come back.
+  // The batch's message was the batch's, not the clean tab's: it does not come back. The
+  // note has been seen on its own tab now, so it does not come back either (GitHub issue 853).
   fixture.select_tab(2);
   CHECK(fixture.message().isEmpty());
   CHECK(!fixture.bar->notice_message_active());
   fixture.select_tab(1);
-  CHECK(fixture.message() == note);
-  CHECK(fixture.bar->notice_message_active());
+  CHECK(fixture.message().isEmpty());
+  CHECK(!fixture.bar->notice_message_active());
   fixture.select_tab(0);
   CHECK(fixture.message().isEmpty());
   CHECK(!fixture.bar->notice_message_active());
@@ -853,9 +859,12 @@ void ui_import_note_of_an_open_batch_names_its_file_on_a_clean_tab() {
   CHECK(fixture.bar->notice_message_active());
 }
 
-// The note stays with its tab through tab switches and other status messages, and a save
-// drops it (GitHub issue 781; docs/file-formats.md, "Import notices").
-void ui_import_note_follows_its_tab_until_a_save() {
+// The note shows once (GitHub issue 853): on its tab when the file opens in front, and for a
+// file left behind another tab, the first time that tab comes forward. Leaving the tab drops
+// it, so a tab switch back (or the close of a document in front of it) shows nothing and
+// starts no flash. A save drops the note too (GitHub issue 781; docs/file-formats.md,
+// "Import notices").
+void ui_import_note_shows_once_on_its_tab() {
   const auto noted = import_note_test_file(QStringLiteral("animated.gif"), true);
   const auto clean = import_note_test_file(QStringLiteral("clean.png"), false);
   ImportNoteWindow fixture;
@@ -871,33 +880,51 @@ void ui_import_note_follows_its_tab_until_a_save() {
   patchy::ui::MainWindowTestAccess::open_document_path(fixture.window, clean);
   fixture.settle();
   CHECK(fixture.message().isEmpty());
+  CHECK(!fixture.bar->notice_message_active());
 
+  // Back on the noted tab: nothing, and no flash.
   fixture.select_tab(0);
-  CHECK(fixture.message() == note);
-  CHECK(fixture.bar->notice_message_active());
+  CHECK(fixture.message().isEmpty());
+  CHECK(!fixture.bar->notice_message_active());
+  CHECK(!fixture.bar->notice_flash_running());
   fixture.select_tab(1);
+  fixture.select_tab(0);
   CHECK(fixture.message().isEmpty());
   CHECK(!fixture.bar->notice_message_active());
 
-  // Another message replaces the note on screen. It was about this document, so a switch
-  // to the clean tab clears it (GitHub issue 817). Back on its tab, the note shows again.
-  fixture.select_tab(0);
-  fixture.window.statusBar()->showMessage(QStringLiteral("Applied Levels"));
-  fixture.select_tab(1);
-  CHECK(fixture.message().isEmpty());
-  fixture.select_tab(0);
+  // The report's case: a new document in front of the noted file, then closed.
+  const auto second = import_note_test_file(QStringLiteral("second.gif"), true);
+  patchy::ui::MainWindowTestAccess::open_document_path(fixture.window, second);
+  fixture.settle();
   CHECK(fixture.message() == note);
   CHECK(fixture.bar->notice_message_active());
+  accept_new_document_dialog(320, 200);
+  require_action(fixture.window, "fileNewAction")->trigger();
+  fixture.settle();
+  CHECK(fixture.tabs->count() == 4);
+  save_widget_artifact("import_note_new_document_in_front", fixture.window);
+  CHECK(!fixture.bar->notice_message_active());
+  CHECK(patchy::ui::MainWindowTestAccess::close_document_tab(fixture.window, 3));
+  fixture.settle();
+  CHECK(patchy::ui::MainWindowTestAccess::active_session_title(fixture.window) == QStringLiteral("second.gif"));
+  save_widget_artifact("import_note_after_closing_the_new_document", fixture.window);
+  CHECK(fixture.message().isEmpty());
+  CHECK(!fixture.bar->notice_message_active());
+  CHECK(!fixture.bar->notice_flash_running());
 
-  // A save makes the document Patchy's own: the note is gone, from the bar and the tab.
+  // A save takes the note off the bar at once, without a tab switch.
   const auto saved = QFileInfo(QStringLiteral("test-artifacts/import-note-tabs/saved.psd")).absoluteFilePath();
   QFile::remove(saved);
+  const auto third = import_note_test_file(QStringLiteral("third.gif"), true);
+  patchy::ui::MainWindowTestAccess::open_document_path(fixture.window, third);
+  fixture.settle();
+  CHECK(fixture.message() == note);
   CHECK(patchy::ui::MainWindowTestAccess::save_document_to_path(fixture.window, saved));
   fixture.settle();
   CHECK(fixture.message() != note);
   CHECK(!fixture.bar->notice_message_active());
   fixture.select_tab(1);
-  fixture.select_tab(0);
+  fixture.select_tab(3);
   CHECK(fixture.message() != note);
   CHECK(!fixture.bar->notice_message_active());
 }
@@ -1157,10 +1184,123 @@ void ui_session_commit_cancel_icons_read_in_both_schemes() {
   }
 }
 
+// Radio buttons look like the check boxes in every theme: the same outline, round, a dot in the
+// chosen one, and a disabled one dims its text and its indicator (GitHub issue 832, where a
+// disabled page choice read like an enabled one). Sheets of the four states are captured per theme.
+void ui_radio_buttons_dim_and_outline_in_every_theme() {
+  ColorSchemeRestorer restore_active;
+  struct Entry {
+    QString name;
+    std::function<bool()> apply;
+  };
+  std::vector<Entry> themes{{QStringLiteral("dark"),
+                             [] {
+                               ColorSchemeRestorer::apply(patchy::ui::ColorSchemePreference::Dark);
+                               return true;
+                             }},
+                            {QStringLiteral("light"), [] {
+                               ColorSchemeRestorer::apply(patchy::ui::ColorSchemePreference::Light);
+                               return true;
+                             }}};
+  for (const auto& file : patchy::ui::bundled_theme_file_names()) {
+    themes.push_back({QFileInfo(file).completeBaseName(), [file] {
+                        const auto id = patchy::ui::kBundledThemeIdPrefix + file;
+                        const auto loaded = patchy::ui::load_theme_by_id(id);
+                        if (!loaded.theme) {
+                          return false;
+                        }
+                        patchy::ui::ThemeManager::instance().set_custom_theme(id, *loaded.theme, /*persist=*/false);
+                        QApplication::processEvents();
+                        return true;
+                      }});
+  }
+  for (const auto& entry : themes) {
+    CHECK(entry.apply());
+    const auto& palette = patchy::ui::theme();
+    QWidget sheet;
+    sheet.setStyleSheet(patchy::ui::photoshop_style());
+    auto* rows = new QVBoxLayout(&sheet);
+    const auto add = [&](const QString& text, bool checked, bool enabled) {
+      // A parent each: radios of one parent are one exclusive set.
+      auto* holder = new QWidget(&sheet);
+      auto* layout = new QVBoxLayout(holder);
+      layout->setContentsMargins(0, 0, 0, 0);
+      auto* radio = new QRadioButton(text, holder);
+      radio->setChecked(checked);
+      radio->setEnabled(enabled);
+      layout->addWidget(radio);
+      rows->addWidget(holder);
+      return radio;
+    };
+    auto* off = add(QStringLiteral("Choice"), false, true);
+    auto* on = add(QStringLiteral("Choice"), true, true);
+    auto* off_disabled = add(QStringLiteral("Choice"), false, false);
+    auto* on_disabled = add(QStringLiteral("Choice"), true, false);
+    rows->addWidget(new QCheckBox(QStringLiteral("Check box"), &sheet));
+    sheet.show();
+    QApplication::processEvents();
+    const QImage image = sheet.grab().toImage().convertToFormat(QImage::Format_RGB32);
+    save_widget_artifact("ui_radio_buttons_" + entry.name.toStdString(), sheet);
+
+    const auto indicator = [&](const QRadioButton& radio) {
+      QStyleOptionButton option;
+      option.initFrom(&radio);
+      const auto rect = radio.style()->subElementRect(QStyle::SE_RadioButtonIndicator, &option, &radio);
+      return QRect(radio.mapTo(&sheet, rect.topLeft()), rect.size());
+    };
+    const auto near = [&](QPoint point, const QColor& want, const char* what) {
+      const QColor got = image.pixelColor(point);
+      const int delta = std::max({std::abs(got.red() - want.red()), std::abs(got.green() - want.green()),
+                                  std::abs(got.blue() - want.blue())});
+      if (delta > 12) {
+        fprintf(stderr, "  %s: %s is %s, want %s\n", qPrintable(entry.name), what,
+                qPrintable(got.name(QColor::HexRgb)), qPrintable(want.name(QColor::HexRgb)));
+      }
+      CHECK(delta <= 12);
+    };
+    const QRect round = indicator(*off);
+    CHECK(round.width() == 14 && round.height() == 14);
+    // Inside, the outline at the middle of the top edge, and the surface left in the corner.
+    near(round.center(), palette.checkbox_indicator_bg, "an unchosen radio's inside");
+    near(QPoint(round.center().x(), round.top()), palette.checkbox_indicator_border, "its outline");
+    const QColor surface = image.pixelColor(round.topLeft() - QPoint(2, 0));
+    near(round.topLeft(), surface, "its corner");
+    // The chosen one: a dot on the accent.
+    const QRect chosen = indicator(*on);
+    near(chosen.center(), palette.text_on_accent, "the dot");
+    near(chosen.center() - QPoint(4, 0), palette.accent, "the ring round the dot");
+    // Disabled: the disabled field's fill and outline, the dot still there when chosen.
+    const QRect plain = indicator(*off_disabled);
+    near(plain.center(), palette.field_bg_disabled, "a disabled radio's inside");
+    near(QPoint(plain.center().x(), plain.top()), palette.field_border_disabled, "a disabled outline");
+    near(indicator(*on_disabled).center(), palette.text_disabled, "a disabled dot");
+
+    // The label's strongest ink against its surface: dimmed when disabled.
+    const auto label_contrast = [&](const QRadioButton& radio) {
+      double strongest = 1.0;
+      const QRect box(radio.mapTo(&sheet, QPoint(0, 0)), radio.size());
+      for (int y = box.top(); y <= box.bottom(); ++y) {
+        for (int x = indicator(radio).right() + 3; x <= box.right(); ++x) {
+          strongest = std::max(strongest, contrast_ratio(image.pixelColor(x, y), surface));
+        }
+      }
+      return strongest;
+    };
+    const double enabled_ink = label_contrast(*off);
+    const double disabled_ink = label_contrast(*off_disabled);
+    if (disabled_ink >= enabled_ink * 0.8) {
+      fprintf(stderr, "  %s: disabled label contrast %.2f, enabled %.2f\n", qPrintable(entry.name), disabled_ink,
+              enabled_ink);
+    }
+    CHECK(disabled_ink < enabled_ink * 0.8);
+  }
+}
+
 }  // namespace
 
 std::vector<patchy::test::TestCase> app_shell_tests_part4() {
   return {
+      {"ui_radio_buttons_dim_and_outline_in_every_theme", ui_radio_buttons_dim_and_outline_in_every_theme},
       {"ui_theme_palettes_define_every_role", ui_theme_palettes_define_every_role},
       {"ui_theme_adjacent_roles_stay_distinguishable", ui_theme_adjacent_roles_stay_distinguishable},
       {"ui_theme_text_roles_contrast_with_their_backgrounds", ui_theme_text_roles_contrast_with_their_backgrounds},
@@ -1177,7 +1317,7 @@ std::vector<patchy::test::TestCase> app_shell_tests_part4() {
       {"ui_open_with_import_notes_shows_notes_as_a_notice", ui_open_with_import_notes_shows_notes_as_a_notice},
       {"ui_import_note_leaves_the_status_bar_with_its_closed_tab", ui_import_note_leaves_the_status_bar_with_its_closed_tab},
       {"ui_import_note_of_an_open_batch_names_its_file_on_a_clean_tab", ui_import_note_of_an_open_batch_names_its_file_on_a_clean_tab},
-      {"ui_import_note_follows_its_tab_until_a_save", ui_import_note_follows_its_tab_until_a_save},
+      {"ui_import_note_shows_once_on_its_tab", ui_import_note_shows_once_on_its_tab},
       {"ui_status_message_does_not_follow_to_another_document", ui_status_message_does_not_follow_to_another_document},
       {"ui_created_document_notice_clears_by_itself", ui_created_document_notice_clears_by_itself},
       {"ui_blocking_refusal_shows_error_status_and_info_clears_it", ui_blocking_refusal_shows_error_status_and_info_clears_it},

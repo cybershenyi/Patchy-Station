@@ -101,6 +101,7 @@
 #include <QEvent>
 #include <QFont>
 #include <QLabel>
+#include <QScrollArea>
 #include <QFontDatabase>
 #include <QFontInfo>
 #include <QFontMetrics>
@@ -1170,6 +1171,18 @@ patchy::ui::CanvasWidget* require_canvas(patchy::ui::MainWindow& window) {
   return canvas;
 }
 
+QString missing_font_question(const QDialog& dialog) {
+  const auto* message = dialog.findChild<QLabel*>(QStringLiteral("missingTextFontMessage"));
+  return message == nullptr ? QString() : message->text();
+}
+
+void answer_missing_font_question(QDialog& dialog, bool accept) {
+  auto* button = dialog.findChild<QPushButton*>(accept ? QStringLiteral("missingTextFontContinueButton")
+                                                       : QStringLiteral("missingTextFontCancelButton"));
+  CHECK(button != nullptr);
+  button->click();
+}
+
 QStringList clipped_labels(QWidget& root) {
   QStringList clipped;
   for (auto* label : root.findChildren<QLabel*>()) {
@@ -1186,7 +1199,19 @@ QStringList clipped_labels(QWidget& root) {
     };
     // A label laid out past the edge of its own window is clipped just as surely as one
     // squeezed too short, and a window sized from a bad measurement produces exactly that.
-    if (auto* top = label->window(); top != nullptr) {
+    // Inside a scroll area the edge is the scrolled content's: a label below the viewport is
+    // reached by scrolling.
+    QWidget* top = label->window();
+    for (QWidget* ancestor = label->parentWidget(); ancestor != nullptr && ancestor != top;
+         ancestor = ancestor->parentWidget()) {
+      auto* viewport = ancestor->parentWidget();
+      auto* scroll = viewport != nullptr ? qobject_cast<QScrollArea*>(viewport->parentWidget()) : nullptr;
+      if (scroll != nullptr && scroll->widget() == ancestor) {
+        top = ancestor;
+        break;
+      }
+    }
+    if (top != nullptr) {
       const QRect in_window(label->mapTo(top, QPoint(0, 0)), label->size());
       if (!top->rect().contains(in_window)) {
         clipped.append(QStringLiteral("%1 (extends outside its window: label %2x%3 at %4,%5, window %6x%7)")
@@ -1528,17 +1553,11 @@ void accept_save_file_dialog_then(const QString& object_name, const QString& pat
 
 void accept_missing_psd_text_font_warning_if_present() {
   QTimer::singleShot(0, guarded([] {
-    auto* dialog = qobject_cast<QMessageBox*>(find_top_level_dialog(QStringLiteral("missingPsdTextFontMessageBox")));
+    auto* dialog = find_top_level_dialog(QStringLiteral("missingTextFontDialog"));
     if (dialog == nullptr) {
       return;
     }
-    for (auto* button : dialog->findChildren<QPushButton*>()) {
-      if (dialog->buttonRole(button) == QMessageBox::AcceptRole) {
-        button->click();
-        return;
-      }
-    }
-    CHECK(false);
+    answer_missing_font_question(*dialog, true);
   }));
 }
 

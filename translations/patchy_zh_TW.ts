@@ -6588,14 +6588,6 @@ Download only artwork you have permission to use. Continuing downloads, validate
         <translation>遺失字體</translation>
     </message>
     <message>
-        <source>Patchy can&apos;t locate the font &quot;%1&quot;. Editing this PSD raster preview will substitute another font. Continue?</source>
-        <translation>Patchy 找不到字體「%1」。編輯這個 PSD 點陣預視時會以其他字體取代。要繼續嗎？</translation>
-    </message>
-    <message>
-        <source>Patchy can&apos;t locate these fonts: %1. Editing this PSD raster preview will substitute other fonts. Continue?</source>
-        <translation>Patchy 找不到這些字體：%1。編輯這個 PSD 點陣預視時會以其他字體取代。要繼續嗎？</translation>
-    </message>
-    <message>
         <source>Continue</source>
         <translation>繼續</translation>
     </message>
@@ -9132,12 +9124,6 @@ Download only artwork you have permission to use. Continuing downloads, validate
         <source>Keep layers as editable objects</source>
         <translation>將圖層保留為可編輯物件</translation>
     </message>
-    <message numerus="yes">
-        <source>%n page(s) will be written.</source>
-        <translation>
-            <numerusform>將寫入 %n 頁。</numerusform>
-        </translation>
-    </message>
     <message>
         <source>%1 pages opened as separate documents.</source>
         <translation>已將 %1 頁作為個別文件開啟。</translation>
@@ -9445,18 +9431,6 @@ Download only artwork you have permission to use. Continuing downloads, validate
     <message>
         <source>Also delete layers that end up fully off the canvas</source>
         <translation>同時刪除完全位於版面之外的圖層</translation>
-    </message>
-    <message>
-        <source>Patchy can&apos;t locate these fonts: %1. These fonts have no glyphs for their text: %2. Editing this PSD raster preview will substitute other fonts. Continue?</source>
-        <translation>Patchy 找不到這些字體：%1。這些字體沒有其文字所需的字符：%2。編輯這個 PSD 點陣預視時會以其他字體取代。要繼續嗎？</translation>
-    </message>
-    <message>
-        <source>The font &quot;%1&quot; has no glyphs for this text. Editing this PSD raster preview will substitute another font. Continue?</source>
-        <translation>字體「%1」沒有這段文字所需的字符。編輯這個 PSD 點陣預視時會以其他字體取代。要繼續嗎？</translation>
-    </message>
-    <message>
-        <source>These fonts have no glyphs for their text: %1. Editing this PSD raster preview will substitute other fonts. Continue?</source>
-        <translation>這些字體沒有其文字所需的字符：%1。編輯這個 PSD 點陣預視時會以其他字體取代。要繼續嗎？</translation>
     </message>
     <message>
         <source>Invalid or damaged animated WebP.</source>
@@ -16583,6 +16557,7 @@ Download only artwork you have permission to use. Continuing downloads, validate
     </message>
     <message>
         <source>Download</source>
+        <extracomment>Tag beside a font in Find Matching Font&apos;s results: it is not on this computer and can be downloaded.</extracomment>
         <translation>下載</translation>
     </message>
     <message>
@@ -17664,10 +17639,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>PDF 使用 AES-256 加密。Patchy 不會在任何地方儲存密碼，沒有密碼任何人都無法開啟該檔案，請妥善保管。</translation>
     </message>
     <message>
-        <source>Available for one page of the whole canvas.</source>
-        <translation>適用於整個畫布的單頁。</translation>
-    </message>
-    <message>
         <source>Enter the password to open the PDF with.</source>
         <translation>請輸入用於開啟 PDF 的密碼。</translation>
     </message>
@@ -17767,10 +17738,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>讀取文字</translation>
     </message>
     <message>
-        <source>Fill in the text with text recognition</source>
-        <translation>以文字辨識填入文字</translation>
-    </message>
-    <message>
         <source>Text:</source>
         <translation>文字：</translation>
     </message>
@@ -17859,6 +17826,450 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Bottom row, small thumbnails</source>
         <translation>底部小圖單列</translation>
+        </message>
+    <message>
+        <source>Frame delay presets</source>
+        <translation>影格間隔預設值</translation>
+    </message>
+    <message>
+        <source>Lossy (smaller file)</source>
+        <translation>有失真（檔案較小）</translation>
+    </message>
+    <message>
+        <source>File size: %1</source>
+        <translation>檔案大小: %1</translation>
+    </message>
+    <message>
+        <source>Estimated size of the saved file at these settings.</source>
+        <translation>以目前設定儲存的檔案估計大小。</translation>
+    </message>
+    <message>
+        <source>Options</source>
+        <translation>選項</translation>
+    </message>
+    <message numerus="yes">
+        <source>The selected documents use %n missing font(s).</source>
+        <translation>
+            <numerusform>所選文件使用了 %n 種遺失的字體。</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Used in this document</source>
+        <extracomment>Download Fonts window, under a font&apos;s name: it is the missing font itself.</extracomment>
+        <translation>此文件中使用的字型</translation>
+    </message>
+    <message>
+        <source>Stands in for %1 (same character widths)</source>
+        <translation>可替代 %1（字元寬度相同）</translation>
+    </message>
+    <message>
+        <source>Stands in for %1 (similar design)</source>
+        <translation>可替代 %1（設計相似）</translation>
+    </message>
+    <message>
+        <source>Download Fonts...</source>
+        <translation>下載字型...</translation>
+    </message>
+    <message>
+        <source>No connection. Check your internet connection.</source>
+        <extracomment>Download Fonts window, beside a font that could not be downloaded.</extracomment>
+        <translation>無法連線。請檢查網路連線。</translation>
+    </message>
+    <message>
+        <source>The font is not at its address right now.</source>
+        <extracomment>Download Fonts window, beside a font that could not be downloaded: the server does not have the file.</extracomment>
+        <translation>目前無法在其位址找到該字型。</translation>
+    </message>
+    <message>
+        <source>The download was damaged and was not kept.</source>
+        <extracomment>Download Fonts window, beside a font that could not be downloaded: the bytes that arrived are wrong.</extracomment>
+        <translation>下載的檔案已損毀，未予保留。</translation>
+    </message>
+    <message>
+        <source>The font could not be saved. Check the free disk space.</source>
+        <extracomment>Download Fonts window, beside a font that could not be downloaded.</extracomment>
+        <translation>無法儲存字型。請檢查磁碟可用空間。</translation>
+    </message>
+    <message>
+        <source>This computer could not load the font.</source>
+        <extracomment>Download Fonts window, beside a font that was downloaded but could not be used.</extracomment>
+        <translation>此電腦無法載入該字型。</translation>
+    </message>
+    <message>
+        <source>Download Fonts</source>
+        <extracomment>Button of the Download Fonts window: downloads the fonts that failed once more.</extracomment>
+        <translation>下載字型</translation>
+    </message>
+    <message>
+        <source>These free fonts come from Google Fonts. They are added to Patchy only, not to your other programs.</source>
+        <translation>這些免費字型來自 Google Fonts。它們只會加入 Patchy，不會加入其他程式。</translation>
+    </message>
+    <message>
+        <source>%1. Click to read it.</source>
+        <extracomment>Tooltip of a font&apos;s license tag. %1 is the license&apos;s name, for example SIL Open Font License 1.1.</extracomment>
+        <translation>%1。按一下即可閱讀。</translation>
+    </message>
+    <message>
+        <source>Install for All Apps...</source>
+        <extracomment>Button beside a font that was added to Patchy only: opens the system&apos;s own font installer, so other programs can use the font too.</extracomment>
+        <translation>為所有應用程式安裝...</translation>
+    </message>
+    <message>
+        <source>Opens the font in your system&apos;s font installer.</source>
+        <translation>在系統的字型安裝程式中開啟該字型。</translation>
+    </message>
+    <message>
+        <source>Waiting</source>
+        <extracomment>Download Fonts window, beside a font whose download has not started yet.</extracomment>
+        <translation>等待中</translation>
+    </message>
+    <message>
+        <source>Downloading: %1%</source>
+        <extracomment>Download Fonts window, beside a font being downloaded. %1 is a number from 0 to 100.</extracomment>
+        <translation>正在下載：%1%</translation>
+    </message>
+    <message>
+        <source>Added to Patchy</source>
+        <extracomment>Download Fonts window, beside a font that was downloaded and can be used now.</extracomment>
+        <translation>已加入 Patchy</translation>
+    </message>
+    <message>
+        <source>Cancelled</source>
+        <extracomment>Download Fonts window, beside a font whose download the user stopped.</extracomment>
+        <translation>已取消</translation>
+    </message>
+    <message>
+        <source>Download size: %1, from %2</source>
+        <extracomment>Download Fonts window, before the download. %1 is a size such as 2.6 MB, %2 a web host.</extracomment>
+        <translation>下載大小：%1，來自 %2</translation>
+    </message>
+    <message>
+        <source>Try Again</source>
+        <translation>重試</translation>
+    </message>
+    <message>
+        <source>%1 and %2 more</source>
+        <comment>font names</comment>
+        <extracomment>%1 is a list of font names, %2 how many more there are.</extracomment>
+        <translation>%1 等，另有 %2 個</translation>
+    </message>
+    <message>
+        <source>Free to download from Google Fonts: %1</source>
+        <extracomment>Missing Fonts dialog, beside the Download Fonts button. %1 lists font names: the missing fonts themselves, or free fonts that can stand in for them.</extracomment>
+        <translation>可從 Google Fonts 免費下載：%1</translation>
+    </message>
+    <message>
+        <source>Fonts added to Patchy: %1.</source>
+        <extracomment>Download Fonts window, after the download. %1 is a number.</extracomment>
+        <translation>已加入 Patchy 的字型數：%1。</translation>
+    </message>
+    <message>
+        <source>Not downloaded: %1.</source>
+        <extracomment>Download Fonts window, after the download. %1 is how many fonts could not be downloaded.</extracomment>
+        <translation>未下載：%1。</translation>
+    </message>
+    <message>
+        <source>Downloading the Google Fonts list... %1 of %2 MB</source>
+        <translation>正在下載 Google Fonts 清單... %1 / %2 MB</translation>
+    </message>
+    <message>
+        <source>Google Fonts List</source>
+        <translation>Google Fonts 清單</translation>
+    </message>
+    <message>
+        <source>Also search Google Fonts</source>
+        <translation>同時搜尋 Google Fonts</translation>
+    </message>
+    <message>
+        <source>Delete List</source>
+        <extracomment>Buttons of Find Matching Font: the list is the one-time download that lets it search fonts that are not installed.</extracomment>
+        <translation>刪除清單</translation>
+    </message>
+    <message>
+        <source>Searches a list on this computer. Your picture and text are not sent anywhere.</source>
+        <translation>搜尋儲存在此電腦上的清單。您的圖片和文字不會傳送到任何地方。</translation>
+    </message>
+    <message>
+        <source>Licenses</source>
+        <extracomment>A link that opens the licenses of the Google Fonts list.</extracomment>
+        <translation>授權條款</translation>
+    </message>
+    <message>
+        <source>Finds fonts you do not have. The list is downloaded once, from %1. Your picture and text are not sent anywhere.</source>
+        <translation>尋找您沒有的字型。清單只需從 %1 下載一次。您的圖片和文字不會傳送到任何地方。</translation>
+    </message>
+    <message>
+        <source>The Google Fonts list is damaged. Delete it and download it again.</source>
+        <translation>Google Fonts 清單已損毀。請將其刪除並重新下載。</translation>
+    </message>
+    <message>
+        <source>The Google Fonts list could not be deleted.</source>
+        <translation>無法刪除 Google Fonts 清單。</translation>
+    </message>
+    <message>
+        <source>Press Find Fonts to search Google Fonts too.</source>
+        <translation>按「尋找字型」即可同時搜尋 Google Fonts。</translation>
+    </message>
+    <message>
+        <source>The list is not at its address right now.</source>
+        <extracomment>Find Matching Font: the list of Google Fonts could not be downloaded, the server does not have the file.</extracomment>
+        <translation>目前無法在其位址找到該清單。</translation>
+    </message>
+    <message>
+        <source>The list could not be saved. Check the free disk space.</source>
+        <extracomment>Find Matching Font: the list of Google Fonts could not be downloaded.</extracomment>
+        <translation>無法儲存清單。請檢查可用磁碟空間。</translation>
+    </message>
+    <message>
+        <source>Stopped. Google Fonts were not searched.</source>
+        <translation>已停止。未搜尋 Google Fonts。</translation>
+    </message>
+    <message>
+        <source>Only installed fonts were compared: the Google Fonts list has no pictures of some of these characters.</source>
+        <translation>僅比較了已安裝的字型：Google Fonts 清單中沒有其中某些字元的圖片。</translation>
+    </message>
+    <message>
+        <source>This computer could not open %1.</source>
+        <extracomment>The system has no program for a license text, a font or a folder. %1 is its path or web address.</extracomment>
+        <translation>此電腦無法開啟 %1。</translation>
+    </message>
+    <message>
+        <source>Opens the folder with this font&apos;s files. Select the font files (.ttf or .otf), then install them with your system&apos;s own command.</source>
+        <translation>開啟包含此字型檔案的資料夾。請選取字型檔案（.ttf 或 .otf），然後使用系統內建的命令安裝。</translation>
+    </message>
+    <message>
+        <source>Fonts added to Patchy: %1 of %2.</source>
+        <extracomment>Download Fonts window, during the download. %1 is how many fonts were added so far, %2 how many are downloaded in all.</extracomment>
+        <translation>已新增至 Patchy 的字型：%1 / %2。</translation>
+    </message>
+    <message>
+        <source>Installed</source>
+        <translation>已安裝</translation>
+    </message>
+    <message>
+        <source>Also Search Google Fonts (%1 MB Download)</source>
+        <translation>同時搜尋 Google Fonts（下載 %1 MB）</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n installed fonts compared. Google Fonts were not searched.</source>
+        <translation>
+            <numerusform>已比較 %n 個已安裝的字型。未搜尋 Google Fonts。</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>From Google Fonts, not on this computer. Using it downloads it first.</source>
+        <translation>來自 Google Fonts，此電腦上沒有。使用時會先下載。</translation>
+    </message>
+    <message>
+        <source>Download and Use Font...</source>
+        <translation>下載並使用字型...</translation>
+    </message>
+    <message>
+        <source>The font &quot;%1&quot; is not on this computer.</source>
+        <translation>此電腦上沒有字型「%1」。</translation>
+    </message>
+    <message>
+        <source>These fonts are not on this computer: %1.</source>
+        <translation>此電腦上沒有這些字型：%1。</translation>
+    </message>
+    <message>
+        <source>The font &quot;%1&quot; has no glyphs for this text.</source>
+        <translation>字型「%1」沒有此文字的字符。</translation>
+    </message>
+    <message>
+        <source>These fonts have no glyphs for their text: %1.</source>
+        <translation>這些字型沒有其文字的字符：%1。</translation>
+    </message>
+    <message>
+        <source>Choose the font to edit this text with.</source>
+        <extracomment>Question before editing text whose font is missing; a font list follows below.</extracomment>
+        <translation>請選擇用於編輯此文字的字型。</translation>
+    </message>
+    <message>
+        <source>No close match: these are only the nearest fonts. Check the text and the selection.</source>
+        <translation>沒有接近的相符字型：這些只是最相似的字型。請檢查文字和選取範圍。</translation>
+    </message>
+    <message>
+        <source>PNG Options</source>
+        <translation>PNG 選項</translation>
+    </message>
+    <message>
+        <source>Uses the document&apos;s own palette. Colors: %1.</source>
+        <translation>使用文件自身的調色盤。顏色數: %1。</translation>
+    </message>
+    <message>
+        <source>The artboard &quot;%1&quot; is hidden, so this layer does not show.</source>
+        <translation>工作區域「%1」已隱藏，因此不會顯示此圖層。</translation>
+    </message>
+    <message>
+        <source>The folder &quot;%1&quot; is hidden, so this layer does not show.</source>
+        <translation>資料夾「%1」已隱藏，因此不會顯示此圖層。</translation>
+    </message>
+    <message>
+        <source>Read Text Settings...</source>
+        <translation>讀取文字設定...</translation>
+    </message>
+    <message>
+        <source>Choose the text recognition engine and language Read Text uses, or download PP-OCR</source>
+        <translation>選擇「讀取文字」使用的文字辨識引擎和語言，或下載 PP-OCR</translation>
+    </message>
+    <message>
+        <source>The selection holds more than one line of text. One line gives the closest match: check the text, or select a single line.</source>
+        <translation>選取範圍中有多行文字。只選一行時比對最接近：請檢查文字，或只選取一行。</translation>
+    </message>
+    <message>
+        <source>Pick One Line...</source>
+        <translation>選取一行...</translation>
+    </message>
+    <message>
+        <source>For a selection that holds several lines of text: drag a box around the one line to compare</source>
+        <translation>選取範圍包含多行文字時：拖出一個方框圍住要比較的那一行</translation>
+    </message>
+    <message>
+        <source>Whole Selection</source>
+        <translation>整個選取範圍</translation>
+    </message>
+    <message>
+        <source>Compare everything that is selected again</source>
+        <translation>重新比較選取的全部內容</translation>
+    </message>
+    <message>
+        <source>The selection holds several lines of text, and a match needs one. Press Pick One Line and drag a box around a line, or select a single line.</source>
+        <translation>選取範圍包含多行文字，而比對需要一行。請按「選取一行」並拖出方框圍住一行，或只選取一行。</translation>
+    </message>
+    <message>
+        <source>Type the text of the line you marked, or press Read Text.</source>
+        <translation>輸入所標出那一行的文字，或按「讀取文字」。</translation>
+    </message>
+    <message>
+        <source>Type the text of the line you marked.</source>
+        <translation>輸入所標出那一行的文字。</translation>
+    </message>
+    <message>
+        <source>Pick One Line</source>
+        <translation>選取一行</translation>
+    </message>
+    <message>
+        <source>Drag a box around one line of text. Only that line is compared with the fonts.</source>
+        <translation>拖出一個方框圍住一行文字。只有這一行會與字型比較。</translation>
+    </message>
+    <message>
+        <source>Use This Line</source>
+        <translation>使用這一行</translation>
+    </message>
+    <message>
+        <source>These free fonts come from Google Fonts. They are added to Patchy and installed for your other programs too.</source>
+        <extracomment>Download Fonts window, first line, while &quot;Also install for all apps&quot; is ticked.</extracomment>
+        <translation>這些免費字型來自 Google Fonts。它們會加入 Patchy，也會為其他程式安裝。</translation>
+    </message>
+    <message>
+        <source>Added to Patchy and installed for all apps</source>
+        <extracomment>Download Fonts window, beside a font that was downloaded and also installed for the user&apos;s other programs.</extracomment>
+        <translation>已加入 Patchy 並為所有應用程式安裝</translation>
+    </message>
+    <message>
+        <source>Added to Patchy. It was already installed for all apps.</source>
+        <extracomment>Download Fonts window, beside a downloaded font that the user&apos;s other programs had already.</extracomment>
+        <translation>已加入 Patchy。先前已為所有應用程式安裝。</translation>
+    </message>
+    <message>
+        <source>Added to Patchy only. A different font file with the same name is already installed.</source>
+        <extracomment>Download Fonts window, beside a downloaded font that was not installed for other programs: the user&apos;s fonts folder holds another font under the same file name, which is left alone.</extracomment>
+        <translation>僅加入 Patchy。已安裝另一個同名的字型檔案。</translation>
+    </message>
+    <message>
+        <source>Added to Patchy only. Your system did not accept the font.</source>
+        <extracomment>Download Fonts window, beside a downloaded font that was not installed for other programs.</extracomment>
+        <translation>僅加入 Patchy。系統未接受該字型。</translation>
+    </message>
+    <message>
+        <source>Added to Patchy only. The font could not be copied to your fonts folder.</source>
+        <extracomment>Download Fonts window, beside a downloaded font that was not installed for other programs.</extracomment>
+        <translation>僅加入 Patchy。無法將字型複製到您的字型資料夾。</translation>
+    </message>
+    <message>
+        <source>Also install for all apps</source>
+        <extracomment>Tick box of the Download Fonts window, above its Download Fonts button.</extracomment>
+        <translation>同時為所有應用程式安裝</translation>
+    </message>
+    <message>
+        <source>Also copies each downloaded font into your own fonts folder, so your other programs can use it. No administrator rights are needed.</source>
+        <translation>同時將每個下載的字型複製到您自己的字型資料夾，讓其他程式也能使用。不需要系統管理員權限。</translation>
+    </message>
+    <message>
+        <source>Installed for all apps: %1.</source>
+        <extracomment>Download Fonts window, after the download. %1 is how many of the added fonts the user&apos;s other programs can use too.</extracomment>
+        <translation>已為所有應用程式安裝：%1。</translation>
+    </message>
+    <message>
+        <source>Not installed for all apps: %1.</source>
+        <extracomment>Download Fonts window, after the download. %1 is how many of the added fonts could not be installed for the user&apos;s other programs.</extracomment>
+        <translation>未為所有應用程式安裝：%1。</translation>
+    </message>
+    <message>
+        <source>Create Text Layer</source>
+        <translation>建立文字圖層</translation>
+    </message>
+    <message>
+        <source>Starts a text layer over the selected line in the picked font, size and color</source>
+        <translation>在選取的行上方以選定的字型、大小和顏色開始一個文字圖層</translation>
+    </message>
+    <message>
+        <source>Download and Create Text Layer...</source>
+        <translation>下載並建立文字圖層...</translation>
+    </message>
+    <message>
+        <source>Create Text Layer starts an empty text layer over the selected line in the picked font, size and color, ready for you to type.</source>
+        <translation>「建立文字圖層」會在選取的行上方以選定的字型、大小和顏色開始一個空的文字圖層，可直接輸入。</translation>
+    </message>
+    <message>
+        <source>Create Text Layer makes a text layer with the text you typed over the selected line, in the picked font, size and color.</source>
+        <translation>「建立文字圖層」會在選取的行上方以您輸入的文字建立一個文字圖層，使用選定的字型、大小和顏色。</translation>
+    </message>
+    <message>
+        <source>Fill in the text with text recognition to help find the font. The text it reads is never put into a layer.</source>
+        <translation>以文字辨識填入文字，以協助尋找字型。讀取的文字絕不會放入圖層。</translation>
+    </message>
+    <message>
+        <source>No text layer was made: the font %1 is not available.</source>
+        <translation>未建立文字圖層：字型 %1 無法使用。</translation>
+    </message>
+    <message>
+        <source>Read Text only helps find the font, so its text is never put into a layer. Create Text Layer starts an empty text layer over the selected line in the picked font, size and color, ready for you to type the line. To have the layer filled in, clear the Text field and type the line yourself. (Some limits to this feature are due to existing patents.)</source>
+        <translation>「讀取文字」只用於協助尋找字型，因此它得到的文字絕不會放入圖層。「建立文字圖層」會在選取的行上方以選定的字型、大小和顏色開始一個空的文字圖層，可直接輸入該行。若要讓圖層帶有文字，請清空「文字」欄並自行輸入該行。（此功能的部分限制源於現有專利。）</translation>
+    </message>
+    <message>
+        <source>%1 looks closest, free to download</source>
+        <extracomment>Missing font rows, after &quot;FontMatch:&quot; (Patchy&apos;s list of font names and the free fonts that look like them). %1 is a free font.</extracomment>
+        <translation>%1 最接近，可免費下載</translation>
+    </message>
+    <message>
+        <source>Knows this font, but no free font looks close</source>
+        <extracomment>Missing font rows, after &quot;FontMatch:&quot; (Patchy&apos;s list of font names and the free fonts that look like them): the list has this font, but no free font in it looks close.</extracomment>
+        <translation>認得此字型，但沒有相似的免費字型</translation>
+    </message>
+    <message>
+        <source>Does not know this font</source>
+        <extracomment>Missing font rows, after &quot;FontMatch:&quot; (Patchy&apos;s list of font names and the free fonts that look like them): this font&apos;s name is not in the list.</extracomment>
+        <translation>不認得此字型</translation>
+    </message>
+    <message>
+        <source>Starting on %1, the default font</source>
+        <translation>先使用預設字型 %1</translation>
+    </message>
+    <message>
+        <source>Starting on %1 (%2)</source>
+        <translation>先使用 %1（%2）</translation>
+    </message>
+    <message>
+        <source>FontMatch:</source>
+        <extracomment>Missing Fonts dialog, under &quot;Replace with:&quot;: FontMatch, Patchy&apos;s list of font names and the free fonts that look like them, names the font under the font list.</extracomment>
+        <translation>FontMatch：</translation>
+    </message>
+    <message>
+        <source>Download and Use</source>
+        <extracomment>Button of the question before editing text in a missing font: downloads the free fonts offered above and edits the text in them.</extracomment>
+        <translation>下載並使用</translation>
     </message>
 </context>
 <context>
@@ -24958,6 +25369,11 @@ Each item&apos;s own View setting still applies.</source>
         <source>Font is missing on this computer: %1</source>
         <translation>此電腦上遺失字體：%1</translation>
     </message>
+    <message>
+        <source>Only in Patchy: your other programs do not have this font</source>
+        <extracomment>Tooltip of a font marked with a small P in the font list: the font was added to Patchy and is not installed on the computer.</extracomment>
+        <translation>僅限 Patchy：其他程式沒有此字型</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::GmicFilterLibraryDialog</name>
@@ -25771,14 +26187,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>關閉檔案(&amp;C)</translation>
     </message>
     <message>
-        <source>Close &amp;All</source>
-        <translation>全部關閉(&amp;A)</translation>
-    </message>
-    <message>
-        <source>&amp;Preferences...</source>
-        <translation>偏好設定(&amp;P)...</translation>
-    </message>
-    <message>
         <source>&amp;Quit</source>
         <translation>結束(&amp;Q)</translation>
     </message>
@@ -25805,10 +26213,6 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>&amp;Paste</source>
         <translation>貼上(&amp;P)</translation>
-    </message>
-    <message>
-        <source>Free &amp;Transform...</source>
-        <translation>任意變形(&amp;T)...</translation>
     </message>
     <message>
         <source>Select &amp;All</source>
@@ -25919,14 +26323,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>刪除圖層遮色片(&amp;D)</translation>
     </message>
     <message>
-        <source>Link Layer &amp;Mask</source>
-        <translation>連結圖層遮色片(&amp;M)</translation>
-    </message>
-    <message>
-        <source>&amp;Disable Layer Mask</source>
-        <translation>停用圖層遮色片(&amp;D)</translation>
-    </message>
-    <message>
         <source>&amp;Invert Layer Mask</source>
         <translation>反轉圖層遮色片(&amp;I)</translation>
     </message>
@@ -26011,20 +26407,12 @@ Each item&apos;s own View setting still applies.</source>
         <translation>色相/飽和度(&amp;H)...</translation>
     </message>
     <message>
-        <source>Color &amp;Balance...</source>
-        <translation>色彩平衡(&amp;B)...</translation>
-    </message>
-    <message>
         <source>&amp;Image Size...</source>
         <translation>影像尺寸(&amp;I)...</translation>
     </message>
     <message>
         <source>&amp;Canvas Size...</source>
         <translation>版面尺寸(&amp;C)...</translation>
-    </message>
-    <message>
-        <source>&amp;Crop to Selection</source>
-        <translation>裁切至選取範圍(&amp;C)</translation>
     </message>
     <message>
         <source>Rotate &amp;Right</source>
@@ -26081,10 +26469,6 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>&amp;Grid</source>
         <translation>格線(&amp;G)</translation>
-    </message>
-    <message>
-        <source>&amp;Guides</source>
-        <translation>參考線(&amp;G)</translation>
     </message>
     <message>
         <source>&amp;Snap</source>
@@ -26249,10 +26633,6 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>&amp;Select</source>
         <translation>選取(&amp;S)</translation>
-    </message>
-    <message>
-        <source>&amp;Filter</source>
-        <translation>濾鏡(&amp;F)</translation>
     </message>
     <message>
         <source>&amp;Plugins</source>
@@ -26471,10 +26851,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>將圖層對應至色盤(&amp;L)</translation>
     </message>
     <message>
-        <source>Snap Image to &amp;Palette</source>
-        <translation>將影像對應至色盤(&amp;P)</translation>
-    </message>
-    <message>
         <source>&amp;Invert</source>
         <translation>負片效果(&amp;I)</translation>
     </message>
@@ -26485,10 +26861,6 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>&amp;Auto Tone</source>
         <translation>自動色調(&amp;A)</translation>
-    </message>
-    <message>
-        <source>Auto &amp;Contrast</source>
-        <translation>自動對比(&amp;C)</translation>
     </message>
     <message>
         <source>Auto Colo&amp;r</source>
@@ -32092,10 +32464,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>對齊(&amp;A)</translation>
     </message>
     <message>
-        <source>&amp;Distribute</source>
-        <translation>分佈(&amp;D)</translation>
-    </message>
-    <message>
         <source>Snap</source>
         <translation>靠齊</translation>
     </message>
@@ -32906,14 +33274,6 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>%1: preserved blending data remains protected.</source>
         <translation>%1：保留的混合資料仍受保護。</translation>
-    </message>
-    <message>
-        <source>Open from &amp;Clipboard</source>
-        <translation>從剪貼簿開啟(&amp;C)</translation>
-    </message>
-    <message>
-        <source>&amp;Exposure...</source>
-        <translation>曝光度(&amp;E)...</translation>
     </message>
     <message>
         <source>Exposure</source>
@@ -33923,10 +34283,6 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Turn the selected artboard into a plain group, keeping its layers</source>
         <translation>將所選工作區域變為一般群組，保留其圖層</translation>
-    </message>
-    <message>
-        <source>Fit Canvas to A&amp;rtboards</source>
-        <translation>使版面符合工作區域(&amp;R)</translation>
     </message>
     <message>
         <source>Shrink or grow the canvas to just hold the artboards and the layers beside them</source>
@@ -35386,10 +35742,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>已從 %1 轉換為 %2</translation>
     </message>
     <message>
-        <source>Convert to Color Pro&amp;file...</source>
-        <translation>轉換為色彩描述檔(&amp;F)...</translation>
-    </message>
-    <message>
         <source>Convert to Color Profile</source>
         <translation>轉換為色彩描述檔</translation>
     </message>
@@ -36361,10 +36713,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>介面縮放預設值</translation>
     </message>
     <message>
-        <source>%1 will be replaced with %2.</source>
-        <translation>%1 將以 %2 取代。</translation>
-    </message>
-    <message>
         <source>Bring to &amp;Front</source>
         <translation>移至最上層(&amp;F)</translation>
     </message>
@@ -37300,10 +37648,6 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Re&amp;vert</source>
         <translation>回復(&amp;V)</translation>
-    </message>
-    <message>
-        <source>&amp;Hide Panels</source>
-        <translation>隱藏面板(&amp;H)</translation>
     </message>
     <message>
         <source>Scroll to Top-Left Corner</source>
@@ -40225,10 +40569,6 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
         <translation>刪除圖層樣式</translation>
     </message>
     <message>
-        <source>Artboard from &amp;Layers...</source>
-        <translation>從圖層建立工作區域(&amp;L)...</translation>
-    </message>
-    <message>
         <source>Copy Shape Attributes</source>
         <translation>拷貝形狀屬性</translation>
     </message>
@@ -40321,14 +40661,6 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
         <translation>尋找相符字型</translation>
     </message>
     <message>
-        <source>Select one line of text in the image first, then choose Find Matching Font.</source>
-        <translation>請先在影像中選取一行文字，再選擇「尋找相符字型」。</translation>
-    </message>
-    <message>
-        <source>Type tool font: %1</source>
-        <translation>文字工具字型：%1</translation>
-    </message>
-    <message>
         <source>Proof</source>
         <translation>校樣</translation>
     </message>
@@ -40375,6 +40707,154 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
     <message>
         <source>Pan with middle drag or Space + left drag. Scroll to zoom.</source>
         <translation>按住滑鼠中鍵拖曳，或按住空白鍵並用左鍵拖曳。捲動滾輪即可縮放。</translation>
+        </message>
+    <message>
+        <source>Prefere&amp;nces...</source>
+        <translation>偏好設定(&amp;N)...</translation>
+    </message>
+    <message>
+        <source>Fr&amp;ee Transform...</source>
+        <translation>任意變形(&amp;E)...</translation>
+    </message>
+    <message>
+        <source>D&amp;istribute</source>
+        <translation>分佈(&amp;I)</translation>
+    </message>
+    <message>
+        <source>&amp;Link Layer Mask</source>
+        <translation>連結圖層遮色片(&amp;L)</translation>
+    </message>
+    <message>
+        <source>Di&amp;sable Layer Mask</source>
+        <translation>停用圖層遮色片(&amp;S)</translation>
+    </message>
+    <message>
+        <source>Color Balanc&amp;e...</source>
+        <translation>色彩平衡(&amp;E)...</translation>
+    </message>
+    <message>
+        <source>Cro&amp;p to Selection</source>
+        <translation>裁切至選取範圍(&amp;P)</translation>
+    </message>
+    <message>
+        <source>G&amp;uides</source>
+        <translation>參考線(&amp;U)</translation>
+    </message>
+    <message>
+        <source>Filte&amp;r</source>
+        <translation>濾鏡(&amp;R)</translation>
+    </message>
+    <message>
+        <source>Open from Clip&amp;board</source>
+        <translation>從剪貼簿開啟(&amp;B)</translation>
+    </message>
+    <message>
+        <source>Con&amp;vert to Color Profile...</source>
+        <translation>轉換為色彩描述檔(&amp;V)...</translation>
+    </message>
+    <message>
+        <source>Artboard from Layer&amp;s...</source>
+        <translation>從圖層建立工作區域(&amp;S)...</translation>
+    </message>
+    <message>
+        <source>Snap Image to Pal&amp;ette</source>
+        <translation>將影像對應至色盤(&amp;E)</translation>
+    </message>
+    <message>
+        <source>E&amp;xposure...</source>
+        <translation>曝光度(&amp;X)...</translation>
+    </message>
+    <message>
+        <source>Auto Co&amp;ntrast</source>
+        <translation>自動對比(&amp;N)</translation>
+    </message>
+    <message>
+        <source>Fit Canvas to Art&amp;boards</source>
+        <translation>使版面符合工作區域(&amp;B)</translation>
+    </message>
+    <message>
+        <source>Hide &amp;Panels</source>
+        <translation>隱藏面板(&amp;P)</translation>
+    </message>
+    <message>
+        <source>All fonts of this document are available now</source>
+        <translation>此文件的所有字型現已可用</translation>
+    </message>
+    <message>
+        <source>Crop: drag the handles to crop or extend the canvas (%ALT% resizes about the center), drag inside to lay out a new box, drag outside it to rotate. Enter or a double-click inside the box crops, Esc resets the box.</source>
+        <translation>裁切：拖曳控制點以裁切或擴展畫布（%ALT% 以中心縮放），在內部拖曳可繪製新裁切框，在外部拖曳可旋轉。按 Enter 或在裁切框內按兩下進行裁切，Esc 重設裁切框。</translation>
+    </message>
+    <message>
+        <source>Perspective Crop: drag a box or click four corners, then drag the corners or sides onto the edges of the area. Drag inside to move it, just outside a corner to rotate it (Shift snaps to 15 degrees). The arrow marks the top of the result. Enter or a double-click inside crops and straightens, Esc clears the corners.</source>
+        <translation>透視裁切: 拖出一個框或按一下四個角, 然後把各個角或邊拖到區域的邊緣上。在內部拖曳可移動它, 在角的外側拖曳可旋轉它 (按住 Shift 以 15 度為間隔)。箭頭標示結果的頂部。按 Enter 或在內部按兩下以裁切並拉正, 按 Esc 清除四個角。</translation>
+    </message>
+    <message>
+        <source>Type tool font: %1. It is under Recent in the font lists.</source>
+        <translation>文字工具字型：%1。它位於字型清單的「最近使用」中。</translation>
+    </message>
+    <message>
+        <source>Downloads the list that lets Find Matching Font search Google Fonts for fonts this computer does not have.</source>
+        <translation>下載清單，讓「尋找相符字型」能在 Google Fonts 中搜尋此電腦上沒有的字型。</translation>
+    </message>
+    <message>
+        <source>Deletes the downloaded Google Fonts list. Fonts you added stay.</source>
+        <translation>刪除已下載的 Google Fonts 清單。您新增的字型會保留。</translation>
+    </message>
+    <message>
+        <source>Google Fonts list: downloaded (%1 MB)</source>
+        <translation>Google Fonts 清單：已下載（%1 MB）</translation>
+    </message>
+    <message>
+        <source>Google Fonts list: not downloaded (%1)</source>
+        <translation>Google Fonts 清單：未下載（%1）</translation>
+    </message>
+    <message>
+        <source>Downloaded the Google Fonts list</source>
+        <translation>已下載 Google Fonts 清單</translation>
+    </message>
+    <message>
+        <source>Drag a box around one line of text in the image.</source>
+        <translation>請拖曳出一個方框，圈住影像中的一行文字。</translation>
+    </message>
+    <message>
+        <source>Artboard &quot;%1&quot; is hidden. Show it to see this layer.</source>
+        <translation>工作區域「%1」已隱藏。顯示該工作區域即可看到此圖層。</translation>
+    </message>
+    <message>
+        <source>Folder &quot;%1&quot; is hidden. Show it to see this layer.</source>
+        <translation>資料夾「%1」已隱藏。顯示該資料夾即可看到此圖層。</translation>
+    </message>
+    <message>
+        <source>Read Text fills in the text of the selection with this engine and language.</source>
+        <translation>「讀取文字」使用此引擎和語言填入選取範圍中的文字。</translation>
+    </message>
+    <message>
+        <source>Read Text uses %1.</source>
+        <translation>「讀取文字」使用 %1。</translation>
+    </message>
+    <message>
+        <source>The text layer could not be started.</source>
+        <translation>無法開始文字圖層。</translation>
+    </message>
+    <message>
+        <source>Type the line: the new text layer uses %1.</source>
+        <translation>請輸入該行：新的文字圖層使用 %1。</translation>
+    </message>
+    <message>
+        <source>No text layer was made: %1 draws none of this text.</source>
+        <translation>未建立文字圖層：%1 無法繪製這段文字的任何部分。</translation>
+    </message>
+    <message>
+        <source>Create Text Layer</source>
+        <translation>建立文字圖層</translation>
+    </message>
+    <message>
+        <source>Text layer made in %1. Click it with the Type tool to edit it.</source>
+        <translation>已用 %1 建立文字圖層。用文字工具按一下即可編輯。</translation>
+    </message>
+    <message>
+        <source>Type the line: the new text layer uses %1. Read Text only helps find the font, so its text is not put into a layer. (Some limits to this feature are due to existing patents.)</source>
+        <translation>請輸入該行：新的文字圖層使用 %1。「讀取文字」只用於協助尋找字型，因此它得到的文字不會放入圖層。（此功能的部分限制源於現有專利。）</translation>
     </message>
 </context>
 <context>
@@ -44356,6 +44836,10 @@ Dashed · reference</source>
     <message>
         <source>Invalid findMatchingFonts option: %1.</source>
         <translation>無效的 findMatchingFonts 選項：%1。</translation>
+    </message>
+    <message>
+        <source>The Google Fonts list is not on this computer. Get it in Type &gt; Find Matching Font.</source>
+        <translation>此電腦上沒有 Google Fonts 清單。請在「文字 &gt; 尋找相符字型」中取得。</translation>
     </message>
 </context>
 <context>

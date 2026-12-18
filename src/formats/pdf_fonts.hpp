@@ -75,6 +75,10 @@ struct Font {
   // correct tracking against them.
   bool has_widths{false};
   double default_width{500.0};
+  // The descriptor's /Ascent and /Descent as heights above and below the baseline in ems;
+  // zero when the file gives none or something no font has.
+  double ascent{0.0};
+  double descent{0.0};
   // Type3 fonts carry their own glyph procedures and matrix; they are rasterized
   // rather than turned into text layers.
   double font_matrix[6]{0.001, 0.0, 0.0, 0.001, 0.0, 0.0};
@@ -101,6 +105,8 @@ struct Font {
 
 // "AAAAAA+SegoeUI-Bold" -> family "SegoeUI", style "Bold", bold true.
 // The subset tag is exactly six uppercase letters and a '+' (clause 9.6.4).
+// Monotype's "PS" family and "MT" face markers are dropped: "TimesNewRomanPS-BoldMT" ->
+// family "Times New Roman", style "Bold" (GitHub issue 851).
 struct ParsedFontName {
   std::string family;
   std::string style;

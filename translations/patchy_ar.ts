@@ -11108,26 +11108,6 @@ Download only artwork you have permission to use. Continuing downloads, validate
         <translation>خط مفقود</translation>
     </message>
     <message>
-        <source>Patchy can&apos;t locate these fonts: %1. These fonts have no glyphs for their text: %2. Editing this PSD raster preview will substitute other fonts. Continue?</source>
-        <translation>لا يستطيع Patchy العثور على هذه الخطوط: %1. وهذه الخطوط لا تحتوي على حروف رسومية لنصها: %2. تحرير هذه المعاينة النقطية في PSD سيستخدم خطوطا بديلة. هل تريد المتابعة؟</translation>
-    </message>
-    <message>
-        <source>The font &quot;%1&quot; has no glyphs for this text. Editing this PSD raster preview will substitute another font. Continue?</source>
-        <translation>الخط &quot;%1&quot; لا يحتوي على حروف رسومية لهذا النص. تحرير هذه المعاينة النقطية في PSD سيستخدم خطا بديلا. هل تريد المتابعة؟</translation>
-    </message>
-    <message>
-        <source>These fonts have no glyphs for their text: %1. Editing this PSD raster preview will substitute other fonts. Continue?</source>
-        <translation>هذه الخطوط لا تحتوي على حروف رسومية لنصها: %1. تحرير هذه المعاينة النقطية في PSD سيستخدم خطوطا بديلة. هل تريد المتابعة؟</translation>
-    </message>
-    <message>
-        <source>Patchy can&apos;t locate the font &quot;%1&quot;. Editing this PSD raster preview will substitute another font. Continue?</source>
-        <translation>يتعذر على Patchy العثور على الخط &quot;%1&quot;. تحرير معاينة PSD النقطية هذه سيستخدم خطا بديلا. هل تريد المتابعة؟</translation>
-    </message>
-    <message>
-        <source>Patchy can&apos;t locate these fonts: %1. Editing this PSD raster preview will substitute other fonts. Continue?</source>
-        <translation>يتعذر على Patchy العثور على هذه الخطوط: %1. تحرير معاينة PSD النقطية هذه سيستخدم خطوطا بديلة. هل تريد المتابعة؟</translation>
-    </message>
-    <message>
         <source>Continue</source>
         <translation>متابعة</translation>
     </message>
@@ -12902,17 +12882,6 @@ Download only artwork you have permission to use. Continuing downloads, validate
         <source>Keep layers as editable objects</source>
         <translation>إبقاء الطبقات ككائنات قابلة للتحرير</translation>
     </message>
-    <message numerus="yes">
-        <source>%n page(s) will be written.</source>
-        <translation>
-            <numerusform>لن تتم كتابة أي صفحة.</numerusform>
-            <numerusform>ستتم كتابة صفحة واحدة.</numerusform>
-            <numerusform>ستتم كتابة صفحتين.</numerusform>
-            <numerusform>ستتم كتابة %n صفحات.</numerusform>
-            <numerusform>ستتم كتابة %n صفحة.</numerusform>
-            <numerusform>ستتم كتابة %n صفحة.</numerusform>
-        </translation>
-    </message>
     <message>
         <source>Screen</source>
         <comment>new document template group</comment>
@@ -13447,6 +13416,7 @@ Download only artwork you have permission to use. Continuing downloads, validate
     </message>
     <message>
         <source>Download</source>
+        <extracomment>Tag beside a font in Find Matching Font&apos;s results: it is not on this computer and can be downloaded.</extracomment>
         <translation>تنزيل</translation>
     </message>
     <message>
@@ -17964,10 +17934,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>يُشفَّر ملف PDF بمعيار AES-256. لا يحتفظ Patchy بكلمة المرور في أي مكان، ودونها لا يمكن لأحد فتح الملف، لذا احفظها في مكان آمن.</translation>
     </message>
     <message>
-        <source>Available for one page of the whole canvas.</source>
-        <translation>متاح لصفحة واحدة من اللوحة كاملة.</translation>
-    </message>
-    <message>
         <source>Enter the password to open the PDF with.</source>
         <translation>أدخل كلمة المرور التي سيُفتح بها ملف PDF.</translation>
     </message>
@@ -18072,10 +18038,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>قراءة النص</translation>
     </message>
     <message>
-        <source>Fill in the text with text recognition</source>
-        <translation>ملء النص باستخدام التعرف على النص</translation>
-    </message>
-    <message>
         <source>Text:</source>
         <translation>النص:</translation>
     </message>
@@ -18169,6 +18131,460 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Bottom row, small thumbnails</source>
         <translation>الصف السفلي، صور مصغرة صغيرة</translation>
+        </message>
+    <message>
+        <source>Frame delay presets</source>
+        <translation>الإعدادات المسبقة لتأخير الإطار</translation>
+    </message>
+    <message>
+        <source>Lossy (smaller file)</source>
+        <translation>مع فقد (ملف أصغر)</translation>
+    </message>
+    <message>
+        <source>File size: %1</source>
+        <translation>حجم الملف: %1</translation>
+    </message>
+    <message>
+        <source>Estimated size of the saved file at these settings.</source>
+        <translation>الحجم التقديري للملف المحفوظ بهذه الإعدادات.</translation>
+    </message>
+    <message>
+        <source>Options</source>
+        <translation>خيارات</translation>
+    </message>
+    <message numerus="yes">
+        <source>The selected documents use %n missing font(s).</source>
+        <translation>
+            <numerusform>لا تستخدم المستندات المحددة أي خط مفقود (%n).</numerusform>
+            <numerusform>تستخدم المستندات المحددة خطا مفقودا واحدا (%n).</numerusform>
+            <numerusform>تستخدم المستندات المحددة خطين مفقودين (%n).</numerusform>
+            <numerusform>تستخدم المستندات المحددة %n خطوط مفقودة.</numerusform>
+            <numerusform>تستخدم المستندات المحددة %n خطا مفقودا.</numerusform>
+            <numerusform>تستخدم المستندات المحددة %n خط مفقود.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Used in this document</source>
+        <extracomment>Download Fonts window, under a font&apos;s name: it is the missing font itself.</extracomment>
+        <translation>مستخدم في هذا المستند</translation>
+    </message>
+    <message>
+        <source>Stands in for %1 (same character widths)</source>
+        <translation>بديل عن %1 (عروض الأحرف نفسها)</translation>
+    </message>
+    <message>
+        <source>Stands in for %1 (similar design)</source>
+        <translation>بديل عن %1 (تصميم مشابه)</translation>
+    </message>
+    <message>
+        <source>Download Fonts...</source>
+        <translation>تنزيل الخطوط...</translation>
+    </message>
+    <message>
+        <source>No connection. Check your internet connection.</source>
+        <extracomment>Download Fonts window, beside a font that could not be downloaded.</extracomment>
+        <translation>لا يوجد اتصال. تحقق من اتصالك بالإنترنت.</translation>
+    </message>
+    <message>
+        <source>The font is not at its address right now.</source>
+        <extracomment>Download Fonts window, beside a font that could not be downloaded: the server does not have the file.</extracomment>
+        <translation>الخط غير متوفر على عنوانه حاليًا.</translation>
+    </message>
+    <message>
+        <source>The download was damaged and was not kept.</source>
+        <extracomment>Download Fonts window, beside a font that could not be downloaded: the bytes that arrived are wrong.</extracomment>
+        <translation>كان الملف الذي تم تنزيله تالفًا ولم يتم الاحتفاظ به.</translation>
+    </message>
+    <message>
+        <source>The font could not be saved. Check the free disk space.</source>
+        <extracomment>Download Fonts window, beside a font that could not be downloaded.</extracomment>
+        <translation>تعذر حفظ الخط. تحقق من المساحة الفارغة على القرص.</translation>
+    </message>
+    <message>
+        <source>This computer could not load the font.</source>
+        <extracomment>Download Fonts window, beside a font that was downloaded but could not be used.</extracomment>
+        <translation>تعذر على هذا الكمبيوتر تحميل الخط.</translation>
+    </message>
+    <message>
+        <source>Download Fonts</source>
+        <extracomment>Button of the Download Fonts window: downloads the fonts that failed once more.</extracomment>
+        <translation>تنزيل الخطوط</translation>
+    </message>
+    <message>
+        <source>These free fonts come from Google Fonts. They are added to Patchy only, not to your other programs.</source>
+        <translation>هذه الخطوط المجانية من Google Fonts. تتم إضافتها إلى Patchy فقط، وليس إلى برامجك الأخرى.</translation>
+    </message>
+    <message>
+        <source>%1. Click to read it.</source>
+        <extracomment>Tooltip of a font&apos;s license tag. %1 is the license&apos;s name, for example SIL Open Font License 1.1.</extracomment>
+        <translation>%1. انقر لقراءته.</translation>
+    </message>
+    <message>
+        <source>Install for All Apps...</source>
+        <extracomment>Button beside a font that was added to Patchy only: opens the system&apos;s own font installer, so other programs can use the font too.</extracomment>
+        <translation>تثبيت لجميع التطبيقات...</translation>
+    </message>
+    <message>
+        <source>Opens the font in your system&apos;s font installer.</source>
+        <translation>يفتح الخط في مثبت الخطوط الخاص بالنظام.</translation>
+    </message>
+    <message>
+        <source>Waiting</source>
+        <extracomment>Download Fonts window, beside a font whose download has not started yet.</extracomment>
+        <translation>في الانتظار</translation>
+    </message>
+    <message>
+        <source>Downloading: %1%</source>
+        <extracomment>Download Fonts window, beside a font being downloaded. %1 is a number from 0 to 100.</extracomment>
+        <translation>جارٍ التنزيل: %1%</translation>
+    </message>
+    <message>
+        <source>Added to Patchy</source>
+        <extracomment>Download Fonts window, beside a font that was downloaded and can be used now.</extracomment>
+        <translation>تمت الإضافة إلى Patchy</translation>
+    </message>
+    <message>
+        <source>Cancelled</source>
+        <extracomment>Download Fonts window, beside a font whose download the user stopped.</extracomment>
+        <translation>تم الإلغاء</translation>
+    </message>
+    <message>
+        <source>Download size: %1, from %2</source>
+        <extracomment>Download Fonts window, before the download. %1 is a size such as 2.6 MB, %2 a web host.</extracomment>
+        <translation>حجم التنزيل: %1، من %2</translation>
+    </message>
+    <message>
+        <source>Try Again</source>
+        <translation>إعادة المحاولة</translation>
+    </message>
+    <message>
+        <source>%1 and %2 more</source>
+        <comment>font names</comment>
+        <extracomment>%1 is a list of font names, %2 how many more there are.</extracomment>
+        <translation>%1 و%2 أخرى</translation>
+    </message>
+    <message>
+        <source>Free to download from Google Fonts: %1</source>
+        <extracomment>Missing Fonts dialog, beside the Download Fonts button. %1 lists font names: the missing fonts themselves, or free fonts that can stand in for them.</extracomment>
+        <translation>متاح للتنزيل مجانًا من Google Fonts: %1</translation>
+    </message>
+    <message>
+        <source>Fonts added to Patchy: %1.</source>
+        <extracomment>Download Fonts window, after the download. %1 is a number.</extracomment>
+        <translation>الخطوط المضافة إلى Patchy: %1.</translation>
+    </message>
+    <message>
+        <source>Not downloaded: %1.</source>
+        <extracomment>Download Fonts window, after the download. %1 is how many fonts could not be downloaded.</extracomment>
+        <translation>لم يتم تنزيلها: %1.</translation>
+    </message>
+    <message>
+        <source>Downloading the Google Fonts list... %1 of %2 MB</source>
+        <translation>جارٍ تنزيل قائمة Google Fonts... %1 من %2 م.ب</translation>
+    </message>
+    <message>
+        <source>Google Fonts List</source>
+        <translation>قائمة Google Fonts</translation>
+    </message>
+    <message>
+        <source>Also search Google Fonts</source>
+        <translation>البحث أيضًا في Google Fonts</translation>
+    </message>
+    <message>
+        <source>Delete List</source>
+        <extracomment>Buttons of Find Matching Font: the list is the one-time download that lets it search fonts that are not installed.</extracomment>
+        <translation>حذف القائمة</translation>
+    </message>
+    <message>
+        <source>Searches a list on this computer. Your picture and text are not sent anywhere.</source>
+        <translation>يتم البحث في قائمة محفوظة على هذا الكمبيوتر. لا تُرسل صورتك ونصك إلى أي مكان.</translation>
+    </message>
+    <message>
+        <source>Licenses</source>
+        <extracomment>A link that opens the licenses of the Google Fonts list.</extracomment>
+        <translation>التراخيص</translation>
+    </message>
+    <message>
+        <source>Finds fonts you do not have. The list is downloaded once, from %1. Your picture and text are not sent anywhere.</source>
+        <translation>يعثر على خطوط ليست لديك. تُنزَّل القائمة مرة واحدة من %1. لا تُرسل صورتك ونصك إلى أي مكان.</translation>
+    </message>
+    <message>
+        <source>The Google Fonts list is damaged. Delete it and download it again.</source>
+        <translation>قائمة Google Fonts تالفة. احذفها ونزّلها مرة أخرى.</translation>
+    </message>
+    <message>
+        <source>The Google Fonts list could not be deleted.</source>
+        <translation>تعذر حذف قائمة Google Fonts.</translation>
+    </message>
+    <message>
+        <source>Press Find Fonts to search Google Fonts too.</source>
+        <translation>اضغط على البحث عن الخطوط للبحث أيضًا في Google Fonts.</translation>
+    </message>
+    <message>
+        <source>The list is not at its address right now.</source>
+        <extracomment>Find Matching Font: the list of Google Fonts could not be downloaded, the server does not have the file.</extracomment>
+        <translation>القائمة غير متوفرة على عنوانها حاليًا.</translation>
+    </message>
+    <message>
+        <source>The list could not be saved. Check the free disk space.</source>
+        <extracomment>Find Matching Font: the list of Google Fonts could not be downloaded.</extracomment>
+        <translation>تعذر حفظ القائمة. تحقق من المساحة الخالية على القرص.</translation>
+    </message>
+    <message>
+        <source>Stopped. Google Fonts were not searched.</source>
+        <translation>تم الإيقاف. لم يتم البحث في Google Fonts.</translation>
+    </message>
+    <message>
+        <source>Only installed fonts were compared: the Google Fonts list has no pictures of some of these characters.</source>
+        <translation>تمت مقارنة الخطوط المثبتة فقط: لا تحتوي قائمة Google Fonts على صور لبعض هذه الأحرف.</translation>
+    </message>
+    <message>
+        <source>This computer could not open %1.</source>
+        <extracomment>The system has no program for a license text, a font or a folder. %1 is its path or web address.</extracomment>
+        <translation>تعذر على هذا الكمبيوتر فتح %1.</translation>
+    </message>
+    <message>
+        <source>Opens the folder with this font&apos;s files. Select the font files (.ttf or .otf), then install them with your system&apos;s own command.</source>
+        <translation>يفتح المجلد الذي يحتوي على ملفات هذا الخط. حدد ملفات الخط (.ttf أو .otf) ثم ثبّتها باستخدام أمر النظام.</translation>
+    </message>
+    <message>
+        <source>Fonts added to Patchy: %1 of %2.</source>
+        <extracomment>Download Fonts window, during the download. %1 is how many fonts were added so far, %2 how many are downloaded in all.</extracomment>
+        <translation>الخطوط المضافة إلى Patchy: %1 من %2.</translation>
+    </message>
+    <message>
+        <source>Installed</source>
+        <translation>مثبت</translation>
+    </message>
+    <message>
+        <source>Also Search Google Fonts (%1 MB Download)</source>
+        <translation>البحث أيضًا في Google Fonts (تنزيل %1 م.ب)</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n installed fonts compared. Google Fonts were not searched.</source>
+        <translation>
+            <numerusform>تمت مقارنة %n من الخطوط المثبتة. لم يتم البحث في Google Fonts.</numerusform>
+            <numerusform>تمت مقارنة %n من الخطوط المثبتة. لم يتم البحث في Google Fonts.</numerusform>
+            <numerusform>تمت مقارنة %n من الخطوط المثبتة. لم يتم البحث في Google Fonts.</numerusform>
+            <numerusform>تمت مقارنة %n من الخطوط المثبتة. لم يتم البحث في Google Fonts.</numerusform>
+            <numerusform>تمت مقارنة %n من الخطوط المثبتة. لم يتم البحث في Google Fonts.</numerusform>
+            <numerusform>تمت مقارنة %n من الخطوط المثبتة. لم يتم البحث في Google Fonts.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>From Google Fonts, not on this computer. Using it downloads it first.</source>
+        <translation>من Google Fonts، وليس على هذا الكمبيوتر. يُنزَّل أولاً عند استخدامه.</translation>
+    </message>
+    <message>
+        <source>Download and Use Font...</source>
+        <translation>تنزيل الخط واستخدامه...</translation>
+    </message>
+    <message>
+        <source>The font &quot;%1&quot; is not on this computer.</source>
+        <translation>الخط &quot;%1&quot; ليس على هذا الكمبيوتر.</translation>
+    </message>
+    <message>
+        <source>These fonts are not on this computer: %1.</source>
+        <translation>هذه الخطوط ليست على هذا الكمبيوتر: %1.</translation>
+    </message>
+    <message>
+        <source>The font &quot;%1&quot; has no glyphs for this text.</source>
+        <translation>لا يحتوي الخط &quot;%1&quot; على رموز لهذا النص.</translation>
+    </message>
+    <message>
+        <source>These fonts have no glyphs for their text: %1.</source>
+        <translation>لا تحتوي هذه الخطوط على رموز لنصها: %1.</translation>
+    </message>
+    <message>
+        <source>Choose the font to edit this text with.</source>
+        <extracomment>Question before editing text whose font is missing; a font list follows below.</extracomment>
+        <translation>اختر الخط الذي تريد تحرير هذا النص به.</translation>
+    </message>
+    <message>
+        <source>No close match: these are only the nearest fonts. Check the text and the selection.</source>
+        <translation>لا يوجد تطابق قريب: هذه مجرد أقرب الخطوط. تحقق من النص والتحديد.</translation>
+    </message>
+    <message>
+        <source>PNG Options</source>
+        <translation>خيارات PNG</translation>
+    </message>
+    <message>
+        <source>Uses the document&apos;s own palette. Colors: %1.</source>
+        <translation>يستخدم لوحة ألوان المستند نفسه. الألوان: %1.</translation>
+    </message>
+    <message>
+        <source>The artboard &quot;%1&quot; is hidden, so this layer does not show.</source>
+        <translation>لوح الرسم &quot;%1&quot; مخفي، لذلك لا تظهر هذه الطبقة.</translation>
+    </message>
+    <message>
+        <source>The folder &quot;%1&quot; is hidden, so this layer does not show.</source>
+        <translation>المجلد &quot;%1&quot; مخفي، لذلك لا تظهر هذه الطبقة.</translation>
+    </message>
+    <message>
+        <source>Read Text Settings...</source>
+        <translation>إعدادات قراءة النص...</translation>
+    </message>
+    <message>
+        <source>Choose the text recognition engine and language Read Text uses, or download PP-OCR</source>
+        <translation>اختر محرك التعرف على النص واللغة اللذين تستخدمهما قراءة النص، أو نزّل PP-OCR</translation>
+    </message>
+    <message>
+        <source>The selection holds more than one line of text. One line gives the closest match: check the text, or select a single line.</source>
+        <translation>يحتوي التحديد على أكثر من سطر واحد من النص. سطر واحد يعطي أقرب تطابق: تحقق من النص، أو حدد سطرًا واحدًا.</translation>
+    </message>
+    <message>
+        <source>Pick One Line...</source>
+        <translation>اختيار سطر واحد...</translation>
+    </message>
+    <message>
+        <source>For a selection that holds several lines of text: drag a box around the one line to compare</source>
+        <translation>للتحديد الذي يحتوي على عدة أسطر من النص: اسحب مربعًا حول السطر الواحد المراد مقارنته</translation>
+    </message>
+    <message>
+        <source>Whole Selection</source>
+        <translation>التحديد كله</translation>
+    </message>
+    <message>
+        <source>Compare everything that is selected again</source>
+        <translation>مقارنة كل ما هو محدد من جديد</translation>
+    </message>
+    <message>
+        <source>The selection holds several lines of text, and a match needs one. Press Pick One Line and drag a box around a line, or select a single line.</source>
+        <translation>يحتوي التحديد على عدة أسطر من النص، والمطابقة تحتاج إلى سطر واحد. اضغط اختيار سطر واحد واسحب مربعًا حول سطر، أو حدد سطرًا واحدًا.</translation>
+    </message>
+    <message>
+        <source>Type the text of the line you marked, or press Read Text.</source>
+        <translation>اكتب نص السطر الذي حددته، أو اضغط قراءة النص.</translation>
+    </message>
+    <message>
+        <source>Type the text of the line you marked.</source>
+        <translation>اكتب نص السطر الذي حددته.</translation>
+    </message>
+    <message>
+        <source>Pick One Line</source>
+        <translation>اختيار سطر واحد</translation>
+    </message>
+    <message>
+        <source>Drag a box around one line of text. Only that line is compared with the fonts.</source>
+        <translation>اسحب مربعًا حول سطر واحد من النص. يُقارن هذا السطر وحده بالخطوط.</translation>
+    </message>
+    <message>
+        <source>Use This Line</source>
+        <translation>استخدام هذا السطر</translation>
+    </message>
+    <message>
+        <source>These free fonts come from Google Fonts. They are added to Patchy and installed for your other programs too.</source>
+        <extracomment>Download Fonts window, first line, while &quot;Also install for all apps&quot; is ticked.</extracomment>
+        <translation>هذه الخطوط المجانية من Google Fonts. تتم إضافتها إلى Patchy وتثبيتها لبرامجك الأخرى أيضًا.</translation>
+    </message>
+    <message>
+        <source>Added to Patchy and installed for all apps</source>
+        <extracomment>Download Fonts window, beside a font that was downloaded and also installed for the user&apos;s other programs.</extracomment>
+        <translation>تمت الإضافة إلى Patchy والتثبيت لجميع التطبيقات</translation>
+    </message>
+    <message>
+        <source>Added to Patchy. It was already installed for all apps.</source>
+        <extracomment>Download Fonts window, beside a downloaded font that the user&apos;s other programs had already.</extracomment>
+        <translation>تمت الإضافة إلى Patchy. كان مثبتًا من قبل لجميع التطبيقات.</translation>
+    </message>
+    <message>
+        <source>Added to Patchy only. A different font file with the same name is already installed.</source>
+        <extracomment>Download Fonts window, beside a downloaded font that was not installed for other programs: the user&apos;s fonts folder holds another font under the same file name, which is left alone.</extracomment>
+        <translation>تمت الإضافة إلى Patchy فقط. يوجد ملف خط مختلف بالاسم نفسه مثبت من قبل.</translation>
+    </message>
+    <message>
+        <source>Added to Patchy only. Your system did not accept the font.</source>
+        <extracomment>Download Fonts window, beside a downloaded font that was not installed for other programs.</extracomment>
+        <translation>تمت الإضافة إلى Patchy فقط. لم يقبل نظامك الخط.</translation>
+    </message>
+    <message>
+        <source>Added to Patchy only. The font could not be copied to your fonts folder.</source>
+        <extracomment>Download Fonts window, beside a downloaded font that was not installed for other programs.</extracomment>
+        <translation>تمت الإضافة إلى Patchy فقط. تعذر نسخ الخط إلى مجلد الخطوط الخاص بك.</translation>
+    </message>
+    <message>
+        <source>Also install for all apps</source>
+        <extracomment>Tick box of the Download Fonts window, above its Download Fonts button.</extracomment>
+        <translation>التثبيت أيضًا لجميع التطبيقات</translation>
+    </message>
+    <message>
+        <source>Also copies each downloaded font into your own fonts folder, so your other programs can use it. No administrator rights are needed.</source>
+        <translation>ينسخ أيضًا كل خط تم تنزيله إلى مجلد الخطوط الخاص بك، لتتمكن برامجك الأخرى من استخدامه. لا حاجة إلى صلاحيات المسؤول.</translation>
+    </message>
+    <message>
+        <source>Installed for all apps: %1.</source>
+        <extracomment>Download Fonts window, after the download. %1 is how many of the added fonts the user&apos;s other programs can use too.</extracomment>
+        <translation>تم التثبيت لجميع التطبيقات: %1.</translation>
+    </message>
+    <message>
+        <source>Not installed for all apps: %1.</source>
+        <extracomment>Download Fonts window, after the download. %1 is how many of the added fonts could not be installed for the user&apos;s other programs.</extracomment>
+        <translation>لم يتم تثبيتها لجميع التطبيقات: %1.</translation>
+    </message>
+    <message>
+        <source>Create Text Layer</source>
+        <translation>إنشاء طبقة نص</translation>
+    </message>
+    <message>
+        <source>Starts a text layer over the selected line in the picked font, size and color</source>
+        <translation>يبدأ طبقة نص فوق السطر المحدد بالخط والحجم واللون المختارة</translation>
+    </message>
+    <message>
+        <source>Download and Create Text Layer...</source>
+        <translation>تنزيل الخط وإنشاء طبقة نص...</translation>
+    </message>
+    <message>
+        <source>Create Text Layer starts an empty text layer over the selected line in the picked font, size and color, ready for you to type.</source>
+        <translation>ينشئ «إنشاء طبقة نص» طبقة نص فارغة فوق السطر المحدد بالخط والحجم واللون المختارة، جاهزة للكتابة.</translation>
+    </message>
+    <message>
+        <source>Create Text Layer makes a text layer with the text you typed over the selected line, in the picked font, size and color.</source>
+        <translation>ينشئ «إنشاء طبقة نص» طبقة نص تحتوي على النص الذي كتبته فوق السطر المحدد، بالخط والحجم واللون المختارة.</translation>
+    </message>
+    <message>
+        <source>Fill in the text with text recognition to help find the font. The text it reads is never put into a layer.</source>
+        <translation>ملء النص باستخدام التعرف على النص للمساعدة في العثور على الخط. النص الذي يقرؤه لا يوضع أبدًا في طبقة.</translation>
+    </message>
+    <message>
+        <source>No text layer was made: the font %1 is not available.</source>
+        <translation>لم تُنشأ طبقة نص: الخط %1 غير متوفر.</translation>
+    </message>
+    <message>
+        <source>Read Text only helps find the font, so its text is never put into a layer. Create Text Layer starts an empty text layer over the selected line in the picked font, size and color, ready for you to type the line. To have the layer filled in, clear the Text field and type the line yourself. (Some limits to this feature are due to existing patents.)</source>
+        <translation>«قراءة النص» تساعد فقط في العثور على الخط، لذا لا يوضع نصها أبدًا في طبقة. ينشئ «إنشاء طبقة نص» طبقة نص فارغة فوق السطر المحدد بالخط والحجم واللون المختارة، جاهزة لتكتب السطر. لتُملأ الطبقة، امسح حقل النص واكتب السطر بنفسك. (بعض قيود هذه الميزة سببها براءات اختراع قائمة.)</translation>
+    </message>
+    <message>
+        <source>%1 looks closest, free to download</source>
+        <extracomment>Missing font rows, after &quot;FontMatch:&quot; (Patchy&apos;s list of font names and the free fonts that look like them). %1 is a free font.</extracomment>
+        <translation>%1 هو الأقرب، ويمكن تنزيله مجانًا</translation>
+    </message>
+    <message>
+        <source>Knows this font, but no free font looks close</source>
+        <extracomment>Missing font rows, after &quot;FontMatch:&quot; (Patchy&apos;s list of font names and the free fonts that look like them): the list has this font, but no free font in it looks close.</extracomment>
+        <translation>يعرف هذا الخط، لكن لا يشبهه أي خط مجاني</translation>
+    </message>
+    <message>
+        <source>Does not know this font</source>
+        <extracomment>Missing font rows, after &quot;FontMatch:&quot; (Patchy&apos;s list of font names and the free fonts that look like them): this font&apos;s name is not in the list.</extracomment>
+        <translation>لا يعرف هذا الخط</translation>
+    </message>
+    <message>
+        <source>Starting on %1, the default font</source>
+        <translation>البدء بـ %1، الخط الافتراضي</translation>
+    </message>
+    <message>
+        <source>Starting on %1 (%2)</source>
+        <translation>البدء بـ %1 (%2)</translation>
+    </message>
+    <message>
+        <source>FontMatch:</source>
+        <extracomment>Missing Fonts dialog, under &quot;Replace with:&quot;: FontMatch, Patchy&apos;s list of font names and the free fonts that look like them, names the font under the font list.</extracomment>
+        <translation>FontMatch:</translation>
+    </message>
+    <message>
+        <source>Download and Use</source>
+        <extracomment>Button of the question before editing text in a missing font: downloads the free fonts offered above and edits the text in them.</extracomment>
+        <translation>تنزيل واستخدام</translation>
     </message>
 </context>
 <context>
@@ -25388,6 +25804,11 @@ Each item&apos;s own View setting still applies.</source>
         <source>Set Style and Language to All</source>
         <translation>تعيين النمط واللغة إلى الكل</translation>
     </message>
+    <message>
+        <source>Only in Patchy: your other programs do not have this font</source>
+        <extracomment>Tooltip of a font marked with a small P in the font list: the font was added to Patchy and is not installed on the computer.</extracomment>
+        <translation>في Patchy فقط: لا يتوفر هذا الخط في برامجك الأخرى</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::GmicFilterLibraryDialog</name>
@@ -26125,10 +26546,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>بكسلات الطبقة مقفلة.</translation>
     </message>
     <message>
-        <source>%1 will be replaced with %2.</source>
-        <translation>سيحل %2 محل %1.</translation>
-    </message>
-    <message>
         <source>Canceled text edit</source>
         <translation>تم إلغاء تحرير النص</translation>
     </message>
@@ -26661,14 +27078,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>إغلاق (&amp;C)</translation>
     </message>
     <message>
-        <source>Close &amp;All</source>
-        <translation>إغلاق الكل (&amp;A)</translation>
-    </message>
-    <message>
-        <source>&amp;Preferences...</source>
-        <translation>التفضيلات (&amp;P)...</translation>
-    </message>
-    <message>
         <source>&amp;Quit</source>
         <translation>خروج (&amp;Q)</translation>
     </message>
@@ -26695,10 +27104,6 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>&amp;Paste</source>
         <translation>لصق (&amp;P)</translation>
-    </message>
-    <message>
-        <source>Free &amp;Transform...</source>
-        <translation>تحويل حر (&amp;T)...</translation>
     </message>
     <message>
         <source>Select &amp;All</source>
@@ -26793,10 +27198,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>محاذاة (&amp;A)</translation>
     </message>
     <message>
-        <source>&amp;Distribute</source>
-        <translation>توزيع (&amp;D)</translation>
-    </message>
-    <message>
         <source>Layer Via &amp;Copy</source>
         <translation>طبقة عبر النسخ (&amp;C)</translation>
     </message>
@@ -26823,14 +27224,6 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>&amp;Delete Layer Mask</source>
         <translation>حذف قناع الطبقة (&amp;D)</translation>
-    </message>
-    <message>
-        <source>Link Layer &amp;Mask</source>
-        <translation>ربط قناع الطبقة (&amp;M)</translation>
-    </message>
-    <message>
-        <source>&amp;Disable Layer Mask</source>
-        <translation>تعطيل قناع الطبقة (&amp;D)</translation>
     </message>
     <message>
         <source>&amp;Invert Layer Mask</source>
@@ -26925,20 +27318,12 @@ Each item&apos;s own View setting still applies.</source>
         <translation>الصبغة/التشبع (&amp;H)...</translation>
     </message>
     <message>
-        <source>Color &amp;Balance...</source>
-        <translation>توازن الألوان (&amp;B)...</translation>
-    </message>
-    <message>
         <source>&amp;Image Size...</source>
         <translation>حجم الصورة (&amp;I)...</translation>
     </message>
     <message>
         <source>&amp;Canvas Size...</source>
         <translation>حجم لوحة الرسم (&amp;C)...</translation>
-    </message>
-    <message>
-        <source>&amp;Crop to Selection</source>
-        <translation>اقتصاص إلى التحديد (&amp;C)</translation>
     </message>
     <message>
         <source>Crop to Selection (Advance&amp;d)...</source>
@@ -27039,10 +27424,6 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Pi&amp;xel Grid</source>
         <translation>شبكة البكسلات (&amp;X)</translation>
-    </message>
-    <message>
-        <source>&amp;Guides</source>
-        <translation>الخطوط الإرشادية (&amp;G)</translation>
     </message>
     <message>
         <source>&amp;Snap</source>
@@ -27265,10 +27646,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>تحديد (&amp;S)</translation>
     </message>
     <message>
-        <source>&amp;Filter</source>
-        <translation>مرشح (&amp;F)</translation>
-    </message>
-    <message>
         <source>&amp;Plugins</source>
         <translation>الإضافات (&amp;P)</translation>
     </message>
@@ -27283,10 +27660,6 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>&amp;Help</source>
         <translation>مساعدة (&amp;H)</translation>
-    </message>
-    <message>
-        <source>Open from &amp;Clipboard</source>
-        <translation>فتح من الحافظة (&amp;C)</translation>
     </message>
     <message>
         <source>New document</source>
@@ -27547,10 +27920,6 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Presets</source>
         <translation>الإعدادات المسبقة</translation>
-    </message>
-    <message>
-        <source>Convert to Color Pro&amp;file...</source>
-        <translation>تحويل إلى ملف تعريف ألوان (&amp;F)...</translation>
     </message>
     <message>
         <source>Select All</source>
@@ -28177,16 +28546,8 @@ Each item&apos;s own View setting still applies.</source>
         <translation>مطابقة الطبقة مع لوحة الألوان (&amp;L)</translation>
     </message>
     <message>
-        <source>Snap Image to &amp;Palette</source>
-        <translation>مطابقة الصورة مع لوحة الألوان (&amp;P)</translation>
-    </message>
-    <message>
         <source>&amp;Brightness/Contrast...</source>
         <translation>السطوع/التباين (&amp;B)...</translation>
-    </message>
-    <message>
-        <source>&amp;Exposure...</source>
-        <translation>التعريض (&amp;E)...</translation>
     </message>
     <message>
         <source>&amp;Vibrance...</source>
@@ -28237,10 +28598,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>درجة لونية تلقائية (&amp;A)</translation>
     </message>
     <message>
-        <source>Auto &amp;Contrast</source>
-        <translation>تباين تلقائي (&amp;C)</translation>
-    </message>
-    <message>
         <source>Auto Colo&amp;r</source>
         <translation>لون تلقائي (&amp;R)</translation>
     </message>
@@ -28267,10 +28624,6 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Crop away the transparent or single-color edges of the image</source>
         <translation>اقتصاص الحواف الشفافة أو أحادية اللون من الصورة</translation>
-    </message>
-    <message>
-        <source>Fit Canvas to A&amp;rtboards</source>
-        <translation>ملاءمة لوحة الرسم لألواح الرسم (&amp;R)</translation>
     </message>
     <message>
         <source>Shrink or grow the canvas to just hold the artboards and the layers beside them</source>
@@ -28463,10 +28816,6 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Repeat the document around itself in the window so tile seams are visible while painting</source>
         <translation>تكرار المستند حول نفسه في النافذة لتظهر خطوط التحام البلاطات أثناء الرسم</translation>
-    </message>
-    <message>
-        <source>&amp;Hide Panels</source>
-        <translation>إخفاء اللوحات (&amp;H)</translation>
     </message>
     <message>
         <source>Scroll to Top-Left Corner</source>
@@ -30119,14 +30468,6 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Direct Select: click or marquee points, drag points or handles. Shift adds, arrows nudge, Delete removes, %CTRL%+T transforms the selected points.</source>
         <translation>تحديد مباشر: انقر على النقاط أو حددها بمستطيل، واسحب النقاط أو المقابض. المفتاح Shift يضيف، والأسهم تزيح، و Delete يزيل، و %CTRL%+T يحول النقاط المحددة.</translation>
-    </message>
-    <message>
-        <source>Crop: drag the handles to crop or extend the canvas (%ALT% resizes about the center), drag inside to lay out a new box, drag outside it to rotate. Enter crops, Esc resets the box.</source>
-        <translation>اقتصاص: اسحب المقابض للاقتصاص أو لتوسيع لوحة الرسم (%ALT% يغيّر الحجم حول المركز)، اسحب في الداخل لرسم مربع جديد، اسحب خارجه للتدوير. Enter يقتص، و Esc يعيد تعيين المربع.</translation>
-    </message>
-    <message>
-        <source>Perspective Crop: drag a box or click four corners, then drag the corners or sides onto the edges of the area. Drag inside to move it, just outside a corner to rotate it (Shift snaps to 15 degrees). The arrow marks the top of the result. Enter crops and straightens, Esc clears the corners.</source>
-        <translation>اقتصاص المنظور: اسحب مربعا أو انقر على أربع زوايا، ثم اسحب الزوايا أو الجوانب إلى حواف المنطقة. اسحب في الداخل لتحريكه، أو خارج إحدى الزوايا مباشرة لتدويره (يجذب Shift إلى مضاعفات 15 درجة). يحدد السهم أعلى الناتج. يقتص Enter ويقوّم، ويمسح Esc الزوايا.</translation>
     </message>
     <message>
         <source>Ruler: drag to measure, Shift keeps 45 degrees. Drag an end or the line to adjust it, %ALT%+drag an end to add a second leg and measure the angle between them. Straighten levels the line.</source>
@@ -40970,10 +41311,6 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
         <translation>حذف أنماط الطبقة</translation>
     </message>
     <message>
-        <source>Artboard from &amp;Layers...</source>
-        <translation>لوح رسم من طبقات (&amp;L)...</translation>
-    </message>
-    <message>
         <source>Copy Shape Attributes</source>
         <translation>نسخ سمات الشكل</translation>
     </message>
@@ -41066,14 +41403,6 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
         <translation>البحث عن خط مطابق</translation>
     </message>
     <message>
-        <source>Select one line of text in the image first, then choose Find Matching Font.</source>
-        <translation>حدد أولاً سطرًا واحدًا من النص في الصورة، ثم اختر البحث عن خط مطابق.</translation>
-    </message>
-    <message>
-        <source>Type tool font: %1</source>
-        <translation>خط أداة النص: %1</translation>
-    </message>
-    <message>
         <source>Proof</source>
         <translation>تجربة</translation>
     </message>
@@ -41120,6 +41449,154 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
     <message>
         <source>Pan with middle drag or Space + left drag. Scroll to zoom.</source>
         <translation>اسحب بالزر الأوسط أو اضغط على مفتاح المسافة واسحب بالزر الأيسر للتحريك. مرّر للتكبير والتصغير.</translation>
+        </message>
+    <message>
+        <source>Prefere&amp;nces...</source>
+        <translation>التفضيلات (&amp;N)...</translation>
+    </message>
+    <message>
+        <source>Fr&amp;ee Transform...</source>
+        <translation>تحويل حر (&amp;E)...</translation>
+    </message>
+    <message>
+        <source>D&amp;istribute</source>
+        <translation>توزيع (&amp;I)</translation>
+    </message>
+    <message>
+        <source>&amp;Link Layer Mask</source>
+        <translation>ربط قناع الطبقة (&amp;L)</translation>
+    </message>
+    <message>
+        <source>Di&amp;sable Layer Mask</source>
+        <translation>تعطيل قناع الطبقة (&amp;S)</translation>
+    </message>
+    <message>
+        <source>Color Balanc&amp;e...</source>
+        <translation>توازن الألوان (&amp;E)...</translation>
+    </message>
+    <message>
+        <source>Cro&amp;p to Selection</source>
+        <translation>اقتصاص إلى التحديد (&amp;P)</translation>
+    </message>
+    <message>
+        <source>G&amp;uides</source>
+        <translation>الخطوط الإرشادية (&amp;U)</translation>
+    </message>
+    <message>
+        <source>Filte&amp;r</source>
+        <translation>مرشح (&amp;R)</translation>
+    </message>
+    <message>
+        <source>Open from Clip&amp;board</source>
+        <translation>فتح من الحافظة (&amp;B)</translation>
+    </message>
+    <message>
+        <source>Con&amp;vert to Color Profile...</source>
+        <translation>تحويل إلى ملف تعريف ألوان (&amp;V)...</translation>
+    </message>
+    <message>
+        <source>Artboard from Layer&amp;s...</source>
+        <translation>لوح رسم من طبقات (&amp;S)...</translation>
+    </message>
+    <message>
+        <source>Snap Image to Pal&amp;ette</source>
+        <translation>مطابقة الصورة مع لوحة الألوان (&amp;E)</translation>
+    </message>
+    <message>
+        <source>E&amp;xposure...</source>
+        <translation>التعريض (&amp;X)...</translation>
+    </message>
+    <message>
+        <source>Auto Co&amp;ntrast</source>
+        <translation>تباين تلقائي (&amp;N)</translation>
+    </message>
+    <message>
+        <source>Fit Canvas to Art&amp;boards</source>
+        <translation>ملاءمة لوحة الرسم لألواح الرسم (&amp;B)</translation>
+    </message>
+    <message>
+        <source>Hide &amp;Panels</source>
+        <translation>إخفاء اللوحات (&amp;P)</translation>
+    </message>
+    <message>
+        <source>All fonts of this document are available now</source>
+        <translation>جميع خطوط هذا المستند متاحة الآن</translation>
+    </message>
+    <message>
+        <source>Crop: drag the handles to crop or extend the canvas (%ALT% resizes about the center), drag inside to lay out a new box, drag outside it to rotate. Enter or a double-click inside the box crops, Esc resets the box.</source>
+        <translation>اقتصاص: اسحب المقابض للاقتصاص أو لتوسيع لوحة الرسم (%ALT% يغيّر الحجم حول المركز)، اسحب في الداخل لرسم مربع جديد، اسحب خارجه للتدوير. Enter أو النقر المزدوج داخل المربع يقتص، و Esc يعيد تعيين المربع.</translation>
+    </message>
+    <message>
+        <source>Perspective Crop: drag a box or click four corners, then drag the corners or sides onto the edges of the area. Drag inside to move it, just outside a corner to rotate it (Shift snaps to 15 degrees). The arrow marks the top of the result. Enter or a double-click inside crops and straightens, Esc clears the corners.</source>
+        <translation>اقتصاص المنظور: اسحب مربعا أو انقر على أربع زوايا، ثم اسحب الزوايا أو الجوانب إلى حواف المنطقة. اسحب في الداخل لتحريكه، أو خارج إحدى الزوايا مباشرة لتدويره (يجذب Shift إلى مضاعفات 15 درجة). يحدد السهم أعلى الناتج. يقتص Enter أو النقر المزدوج في الداخل ويقوّم، ويمسح Esc الزوايا.</translation>
+    </message>
+    <message>
+        <source>Type tool font: %1. It is under Recent in the font lists.</source>
+        <translation>خط أداة النص: %1. تجده ضمن الأخيرة في قوائم الخطوط.</translation>
+    </message>
+    <message>
+        <source>Downloads the list that lets Find Matching Font search Google Fonts for fonts this computer does not have.</source>
+        <translation>ينزّل القائمة التي تتيح للبحث عن خط مطابق البحث في Google Fonts عن خطوط ليست على هذا الكمبيوتر.</translation>
+    </message>
+    <message>
+        <source>Deletes the downloaded Google Fonts list. Fonts you added stay.</source>
+        <translation>يحذف قائمة Google Fonts التي تم تنزيلها. تبقى الخطوط التي أضفتها.</translation>
+    </message>
+    <message>
+        <source>Google Fonts list: downloaded (%1 MB)</source>
+        <translation>قائمة Google Fonts: تم تنزيلها (%1 م.ب)</translation>
+    </message>
+    <message>
+        <source>Google Fonts list: not downloaded (%1)</source>
+        <translation>قائمة Google Fonts: لم يتم تنزيلها (%1)</translation>
+    </message>
+    <message>
+        <source>Downloaded the Google Fonts list</source>
+        <translation>تم تنزيل قائمة Google Fonts</translation>
+    </message>
+    <message>
+        <source>Drag a box around one line of text in the image.</source>
+        <translation>اسحب مربعًا حول سطر واحد من النص في الصورة.</translation>
+    </message>
+    <message>
+        <source>Artboard &quot;%1&quot; is hidden. Show it to see this layer.</source>
+        <translation>لوح الرسم &quot;%1&quot; مخفي. أظهره لرؤية هذه الطبقة.</translation>
+    </message>
+    <message>
+        <source>Folder &quot;%1&quot; is hidden. Show it to see this layer.</source>
+        <translation>المجلد &quot;%1&quot; مخفي. أظهره لرؤية هذه الطبقة.</translation>
+    </message>
+    <message>
+        <source>Read Text fills in the text of the selection with this engine and language.</source>
+        <translation>تملأ قراءة النص نص التحديد باستخدام هذا المحرك وهذه اللغة.</translation>
+    </message>
+    <message>
+        <source>Read Text uses %1.</source>
+        <translation>تستخدم قراءة النص %1.</translation>
+    </message>
+    <message>
+        <source>The text layer could not be started.</source>
+        <translation>تعذّر بدء طبقة النص.</translation>
+    </message>
+    <message>
+        <source>Type the line: the new text layer uses %1.</source>
+        <translation>اكتب السطر: طبقة النص الجديدة تستخدم %1.</translation>
+    </message>
+    <message>
+        <source>No text layer was made: %1 draws none of this text.</source>
+        <translation>لم تُنشأ طبقة نص: الخط %1 لا يرسم أيًّا من هذا النص.</translation>
+    </message>
+    <message>
+        <source>Create Text Layer</source>
+        <translation>إنشاء طبقة نص</translation>
+    </message>
+    <message>
+        <source>Text layer made in %1. Click it with the Type tool to edit it.</source>
+        <translation>أُنشئت طبقة نص بالخط %1. انقر عليها بأداة النص لتحريرها.</translation>
+    </message>
+    <message>
+        <source>Type the line: the new text layer uses %1. Read Text only helps find the font, so its text is not put into a layer. (Some limits to this feature are due to existing patents.)</source>
+        <translation>اكتب السطر: طبقة النص الجديدة تستخدم %1. «قراءة النص» تساعد فقط في العثور على الخط، لذا لا يوضع نصها في طبقة. (بعض قيود هذه الميزة سببها براءات اختراع قائمة.)</translation>
     </message>
 </context>
 <context>
@@ -45126,6 +45603,10 @@ Dashed · reference</source>
     <message>
         <source>Invalid findMatchingFonts option: %1.</source>
         <translation>خيار findMatchingFonts غير صالح: %1.</translation>
+    </message>
+    <message>
+        <source>The Google Fonts list is not on this computer. Get it in Type &gt; Find Matching Font.</source>
+        <translation>قائمة Google Fonts ليست على هذا الكمبيوتر. احصل عليها من نص &gt; البحث عن خط مطابق.</translation>
     </message>
 </context>
 <context>

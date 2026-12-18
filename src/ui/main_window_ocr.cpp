@@ -18,14 +18,20 @@
 #include "ai/ocr_models.hpp"
 #include "ui/dialog_utils.hpp"
 #include "ui/find_matching_font_dialog.hpp"
+#include "ui/font_family_filters.hpp"
 #include "ui/model_download_dialog.hpp"
 #include "ui/object_selection_model_download.hpp"
+#include "ocr/ocr_layout.hpp"
+#include "ui/ocr_controls.hpp"
 #include "ui/ocr_model_download.hpp"
 #include "ui/ocr_recognition.hpp"
+#include "ui/open_font_catalog.hpp"
+#include "ui/open_font_download_dialog.hpp"
 #include "ui/pdf_import.hpp"
 #include "ui/recognize_text_dialog.hpp"
 #include "ui/text_font_service.hpp"
 #include "ui/unit_spin_box.hpp"
+#include "ui/user_fonts.hpp"
 
 #include <QApplication>
 #include <QComboBox>
@@ -259,9 +265,12 @@ void MainWindow::find_matching_font() {
   // scanning.md, "Font matching"): never a text layer's text, font or frame.
   const auto rect = canvas_->has_selection() ? canvas_->selected_document_rect() : std::nullopt;
   if (!rect.has_value()) {
-    show_status_error(tr("Select one line of text in the image first, then choose Find Matching Font."));
+    activate_tool(CanvasTool::Marquee);
+    find_matching_font_waits_ = true;
+    statusBar()->showMessage(tr("Drag a box around one line of text in the image."));
     return;
   }
+  find_matching_font_waits_ = false;
   const auto& document = std::as_const(active_session()->document);
   QString error;
   const auto composite = ocr_source_image(document, std::nullopt, rect, &error);
@@ -277,29 +286,68 @@ void MainWindow::find_matching_font() {
       context.active_layer = alone->image;
     }
   }
-  if (const auto choice = resolve_ocr_choice({}, {}, &error); choice.engine != nullptr) {
-    // Read Text: the user's engine and language, only when the button is pressed.
-    context.read_text = [choice](const QImage& image, QString* read_error) {
-      ocr::Cancel cancel;
-      try {
-        const auto found = recognize_on_worker(choice.engine, choice.language,
-                                               image.convertToFormat(QImage::Format_RGBA8888), cancel,
-                                               [] { QCoreApplication::processEvents(QEventLoop::ExcludeUserInputEvents); });
-        return QString::fromStdString(found.text());
-      } catch (const std::exception& failure) {
-        if (read_error != nullptr) {
-          *read_error = tr("Text recognition failed: %1").arg(translate_data_text(failure.what()));
-        }
-        return QString();
+  // Read Text: the user's engine and language as they are stored when the button is pressed (the
+  // dialog's settings button can change them while it is open), and only then.
+  context.read_text_problem = [] {
+    QString problem;
+    return resolve_ocr_choice({}, {}, &problem).engine != nullptr ? QString() : problem;
+  };
+  context.read_text = [](const QImage& image, QString* read_error) {
+    QString problem;
+    const auto choice = resolve_ocr_choice({}, {}, &problem);
+    if (choice.engine == nullptr) {
+      if (read_error != nullptr) {
+        *read_error = problem;
       }
-    };
-  } else {
-    context.read_text_unavailable = error;
-  }
+      return QString();
+    }
+    ocr::Cancel cancel;
+    try {
+      const auto found = recognize_on_worker(choice.engine, choice.language,
+                                             image.convertToFormat(QImage::Format_RGBA8888), cancel,
+                                             [] { QCoreApplication::processEvents(QEventLoop::ExcludeUserInputEvents); });
+      // A row the engine reported in pieces ("120" and "fps!") is one line of text again.
+      QStringList rows;
+      for (const auto& row : ocr::texts_by_row(found)) {
+        rows << QString::fromStdString(row);
+      }
+      return rows.join(QLatin1Char('\n'));
+    } catch (const std::exception& failure) {
+      if (read_error != nullptr) {
+        *read_error = tr("Text recognition failed: %1").arg(translate_data_text(failure.what()));
+      }
+      return QString();
+    }
+  };
+  // The engine and language pickers every text recognition dialog shares, with the PP-OCR
+  // download: the same stored picks as Recognize Text and Preferences.
+  context.read_text_settings = [](QWidget* parent) {
+    OcrChoiceRequest request;
+    request.name = QStringLiteral("findMatchingFontOcr");
+    request.title = tr("Text Recognition");
+    request.note = tr("Read Text fills in the text of the selection with this engine and language.");
+    request.picker_prefix = QStringLiteral("findMatchingFontOcr");
+    const auto choice = request_ocr_choice(parent, request);
+    return choice.engine != nullptr ? tr("Read Text uses %1.").arg(ocr_choice_summary(choice)) : QString();
+  };
   const auto session_id = active_session()->session_id;
   context.points_for_pixels = [this, session_id](int pixels) {
     const auto* session = session_with_id(session_id);
     return session != nullptr ? text_pixels_to_points(pixels, session->document) : static_cast<double>(pixels);
+  };
+  context.text_anti_alias = text_anti_alias_;
+  context.add_open_font = [this](QWidget* parent, const QString& family) {
+    const auto* found = open_fonts::find_family(family);
+    if (found == nullptr) {
+      return QString();
+    }
+    const auto offered = *found;
+    if (run_open_font_download_dialog(parent, {{offered, QString()}}) == 0) {
+      return QString();
+    }
+    refresh_after_fonts_added();
+    const auto added = user_fonts::open_font_listed_family(offered.folder);
+    return added.isEmpty() ? family : added;
   };
   const auto picked = request_find_matching_font(this, context);
   if (!picked.has_value()) {
@@ -310,14 +358,28 @@ void MainWindow::find_matching_font() {
     type_tool_action_->trigger();
   }
   show_text_family_in_options_bar(picked->family);
-  refresh_text_style_combo(picked->family, picked->style);
+  // A font just added may name a style its own way: then the one with its bold and italic.
+  refresh_text_style_combo(picked->family, picked->style,
+                           picked->open_font && picked->style.contains(QLatin1String("Bold")),
+                           picked->open_font && picked->style.contains(QLatin1String("Italic")));
   if (text_size_spin_ != nullptr && session_with_id(session_id) != nullptr) {
+    // Unheard: the size field's own slot would start editing a selected text layer.
+    const QSignalBlocker blocker(text_size_spin_);
     text_size_spin_->setValue(text_pixels_to_points(picked->pixel_size, session_with_id(session_id)->document));
+    // A pick, not the automatic size: a new text session must not rescale it to the document when
+    // it happens to equal the automatic value (48 pt came out as the document's own size).
+    text_size_auto_points_ = -1.0;
   }
-  statusBar()->showMessage(tr("Type tool font: %1").arg(picked->style.isEmpty()
+  refresh_document_info();
+  record_recent_font_family(picked->family);
+  statusBar()->showMessage(tr("Type tool font: %1. It is under Recent in the font lists.").arg(picked->style.isEmpty()
                                                              ? picked->family
                                                              : QObject::tr("%1 %2", "font family, then style")
                                                                    .arg(picked->family, picked->style)));
+  // Create Text Layer: the same pick, and a text layer over the line that was selected.
+  if (picked->layer.has_value() && session_with_id(session_id) == active_session()) {
+    create_matched_font_text_layer(rect->topLeft(), *picked);
+  }
 }
 
 void MainWindow::run_recognize_text_choice(const RecognizeTextChoice& choice) {
@@ -407,7 +469,8 @@ void MainWindow::run_recognize_text_choice(const RecognizeTextChoice& choice) {
 }
 
 void MainWindow::recognize_imported_pdf_pages(Document& first, std::vector<PdfImportedDocument>& extras,
-                                              const RecognizeTextChoice& choice, QStringList& notices) {
+                                              const RecognizeTextChoice& choice, QStringList& notices,
+                                              QStringList* answered) {
   // What is read: a page that brought no text of its own. That is every flattened page, and
   // in an editable import the scans (a page that is an image, whatever its codec). A page
   // with real text is left alone: its text is editable already, and reading it again would
@@ -537,6 +600,10 @@ void MainWindow::recognize_imported_pdf_pages(Document& first, std::vector<PdfIm
                              "group.",
                              nullptr, with_text));
         break;
+    }
+    if (answered != nullptr) {
+      // The dialog's OCR choice did what it said: the Import Notes box need not repeat it.
+      answered->push_back(notices.back());
     }
   } else if (failure.isEmpty() && !cancelled) {
     notices.push_back(tr("No text was recognized on the pages without text of their own."));

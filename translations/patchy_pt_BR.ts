@@ -6789,26 +6789,6 @@ Baixe apenas imagens que você tem permissão para usar. Ao continuar, o ZIP ser
         <translation>Fonte ausente</translation>
     </message>
     <message>
-        <source>Patchy can&apos;t locate these fonts: %1. These fonts have no glyphs for their text: %2. Editing this PSD raster preview will substitute other fonts. Continue?</source>
-        <translation>O Patchy não consegue localizar estas fontes: %1. Estas fontes não possuem glifos para seu texto: %2. Editar esta visualização rasterizada do PSD usará fontes substitutas. Continuar?</translation>
-    </message>
-    <message>
-        <source>The font &quot;%1&quot; has no glyphs for this text. Editing this PSD raster preview will substitute another font. Continue?</source>
-        <translation>A fonte &quot;%1&quot; não possui glifos para este texto. Editar esta visualização rasterizada do PSD usará uma fonte substituta. Continuar?</translation>
-    </message>
-    <message>
-        <source>These fonts have no glyphs for their text: %1. Editing this PSD raster preview will substitute other fonts. Continue?</source>
-        <translation>Estas fontes não possuem glifos para seu texto: %1. Editar esta visualização rasterizada do PSD usará fontes substitutas. Continuar?</translation>
-    </message>
-    <message>
-        <source>Patchy can&apos;t locate the font &quot;%1&quot;. Editing this PSD raster preview will substitute another font. Continue?</source>
-        <translation>O Patchy não consegue localizar a fonte &quot;%1&quot;. Editar esta visualização rasterizada do PSD usará uma fonte substituta. Continuar?</translation>
-    </message>
-    <message>
-        <source>Patchy can&apos;t locate these fonts: %1. Editing this PSD raster preview will substitute other fonts. Continue?</source>
-        <translation>O Patchy não consegue localizar estas fontes: %1. Editar esta visualização rasterizada do PSD usará fontes substitutas. Continuar?</translation>
-    </message>
-    <message>
         <source>Continue</source>
         <translation>Continuar</translation>
     </message>
@@ -7734,13 +7714,6 @@ Baixe apenas imagens que você tem permissão para usar. Ao continuar, o ZIP ser
     <message>
         <source>Keep layers as editable objects</source>
         <translation>Mantenha as camadas como objetos editáveis</translation>
-    </message>
-    <message numerus="yes">
-        <source>%n page(s) will be written.</source>
-        <translation>
-            <numerusform>%n página será gravada.</numerusform>
-            <numerusform>%n páginas serão gravadas.</numerusform>
-        </translation>
     </message>
     <message>
         <source>Clipboard</source>
@@ -16639,6 +16612,7 @@ Baixe apenas imagens que você tem permissão para usar. Ao continuar, o ZIP ser
     </message>
     <message>
         <source>Download</source>
+        <extracomment>Tag beside a font in Find Matching Font&apos;s results: it is not on this computer and can be downloaded.</extracomment>
         <translation>Baixar</translation>
     </message>
     <message>
@@ -17724,10 +17698,6 @@ A configuração própria de cada item no menu Visualizar continua valendo.</tra
         <translation>O PDF é criptografado com AES-256. O Patchy não guarda a senha em lugar nenhum e, sem ela, ninguém consegue abrir o arquivo, então guarde-a em um lugar seguro.</translation>
     </message>
     <message>
-        <source>Available for one page of the whole canvas.</source>
-        <translation>Disponível para uma página da tela inteira.</translation>
-    </message>
-    <message>
         <source>Enter the password to open the PDF with.</source>
         <translation>Digite a senha para abrir o PDF.</translation>
     </message>
@@ -17828,10 +17798,6 @@ A configuração própria de cada item no menu Visualizar continua valendo.</tra
         <translation>Ler texto</translation>
     </message>
     <message>
-        <source>Fill in the text with text recognition</source>
-        <translation>Preencher o texto com o reconhecimento de texto</translation>
-    </message>
-    <message>
         <source>Text:</source>
         <translation>Texto:</translation>
     </message>
@@ -17921,6 +17887,452 @@ A configuração própria de cada item no menu Visualizar continua valendo.</tra
     <message>
         <source>Bottom row, small thumbnails</source>
         <translation>Linha inferior, miniaturas pequenas</translation>
+        </message>
+    <message>
+        <source>Frame delay presets</source>
+        <translation>Predefinições de duração do quadro</translation>
+    </message>
+    <message>
+        <source>Lossy (smaller file)</source>
+        <translation>Com perdas (arquivo menor)</translation>
+    </message>
+    <message>
+        <source>File size: %1</source>
+        <translation>Tamanho do arquivo: %1</translation>
+    </message>
+    <message>
+        <source>Estimated size of the saved file at these settings.</source>
+        <translation>Tamanho estimado do arquivo salvo com estas configurações.</translation>
+    </message>
+    <message>
+        <source>Options</source>
+        <translation>Opções</translation>
+    </message>
+    <message numerus="yes">
+        <source>The selected documents use %n missing font(s).</source>
+        <translation>
+            <numerusform>Os documentos selecionados usam %n fonte ausente.</numerusform>
+            <numerusform>Os documentos selecionados usam %n fontes ausentes.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Used in this document</source>
+        <extracomment>Download Fonts window, under a font&apos;s name: it is the missing font itself.</extracomment>
+        <translation>Usada neste documento</translation>
+    </message>
+    <message>
+        <source>Stands in for %1 (same character widths)</source>
+        <translation>Substitui %1 (mesmas larguras de caracteres)</translation>
+    </message>
+    <message>
+        <source>Stands in for %1 (similar design)</source>
+        <translation>Substitui %1 (design semelhante)</translation>
+    </message>
+    <message>
+        <source>Download Fonts...</source>
+        <translation>Baixar fontes...</translation>
+    </message>
+    <message>
+        <source>No connection. Check your internet connection.</source>
+        <extracomment>Download Fonts window, beside a font that could not be downloaded.</extracomment>
+        <translation>Sem conexão. Verifique sua conexão com a internet.</translation>
+    </message>
+    <message>
+        <source>The font is not at its address right now.</source>
+        <extracomment>Download Fonts window, beside a font that could not be downloaded: the server does not have the file.</extracomment>
+        <translation>A fonte não está disponível no endereço dela agora.</translation>
+    </message>
+    <message>
+        <source>The download was damaged and was not kept.</source>
+        <extracomment>Download Fonts window, beside a font that could not be downloaded: the bytes that arrived are wrong.</extracomment>
+        <translation>O download estava danificado e não foi mantido.</translation>
+    </message>
+    <message>
+        <source>The font could not be saved. Check the free disk space.</source>
+        <extracomment>Download Fonts window, beside a font that could not be downloaded.</extracomment>
+        <translation>Não foi possível salvar a fonte. Verifique o espaço livre em disco.</translation>
+    </message>
+    <message>
+        <source>This computer could not load the font.</source>
+        <extracomment>Download Fonts window, beside a font that was downloaded but could not be used.</extracomment>
+        <translation>Este computador não conseguiu carregar a fonte.</translation>
+    </message>
+    <message>
+        <source>Download Fonts</source>
+        <extracomment>Button of the Download Fonts window: downloads the fonts that failed once more.</extracomment>
+        <translation>Baixar fontes</translation>
+    </message>
+    <message>
+        <source>These free fonts come from Google Fonts. They are added to Patchy only, not to your other programs.</source>
+        <translation>Estas fontes gratuitas vêm do Google Fonts. Elas são adicionadas apenas ao Patchy, não aos seus outros programas.</translation>
+    </message>
+    <message>
+        <source>%1. Click to read it.</source>
+        <extracomment>Tooltip of a font&apos;s license tag. %1 is the license&apos;s name, for example SIL Open Font License 1.1.</extracomment>
+        <translation>%1. Clique para ler.</translation>
+    </message>
+    <message>
+        <source>Install for All Apps...</source>
+        <extracomment>Button beside a font that was added to Patchy only: opens the system&apos;s own font installer, so other programs can use the font too.</extracomment>
+        <translation>Instalar para todos os aplicativos...</translation>
+    </message>
+    <message>
+        <source>Opens the font in your system&apos;s font installer.</source>
+        <translation>Abre a fonte no instalador de fontes do sistema.</translation>
+    </message>
+    <message>
+        <source>Waiting</source>
+        <extracomment>Download Fonts window, beside a font whose download has not started yet.</extracomment>
+        <translation>Aguardando</translation>
+    </message>
+    <message>
+        <source>Downloading: %1%</source>
+        <extracomment>Download Fonts window, beside a font being downloaded. %1 is a number from 0 to 100.</extracomment>
+        <translation>Baixando: %1%</translation>
+    </message>
+    <message>
+        <source>Added to Patchy</source>
+        <extracomment>Download Fonts window, beside a font that was downloaded and can be used now.</extracomment>
+        <translation>Adicionada ao Patchy</translation>
+    </message>
+    <message>
+        <source>Cancelled</source>
+        <extracomment>Download Fonts window, beside a font whose download the user stopped.</extracomment>
+        <translation>Cancelado</translation>
+    </message>
+    <message>
+        <source>Download size: %1, from %2</source>
+        <extracomment>Download Fonts window, before the download. %1 is a size such as 2.6 MB, %2 a web host.</extracomment>
+        <translation>Tamanho do download: %1, de %2</translation>
+    </message>
+    <message>
+        <source>Try Again</source>
+        <translation>Tentar novamente</translation>
+    </message>
+    <message>
+        <source>%1 and %2 more</source>
+        <comment>font names</comment>
+        <extracomment>%1 is a list of font names, %2 how many more there are.</extracomment>
+        <translation>%1 e mais %2</translation>
+    </message>
+    <message>
+        <source>Free to download from Google Fonts: %1</source>
+        <extracomment>Missing Fonts dialog, beside the Download Fonts button. %1 lists font names: the missing fonts themselves, or free fonts that can stand in for them.</extracomment>
+        <translation>Download gratuito no Google Fonts: %1</translation>
+    </message>
+    <message>
+        <source>Fonts added to Patchy: %1.</source>
+        <extracomment>Download Fonts window, after the download. %1 is a number.</extracomment>
+        <translation>Fontes adicionadas ao Patchy: %1.</translation>
+    </message>
+    <message>
+        <source>Not downloaded: %1.</source>
+        <extracomment>Download Fonts window, after the download. %1 is how many fonts could not be downloaded.</extracomment>
+        <translation>Não baixadas: %1.</translation>
+    </message>
+    <message>
+        <source>Downloading the Google Fonts list... %1 of %2 MB</source>
+        <translation>Baixando a lista do Google Fonts... %1 de %2 MB</translation>
+    </message>
+    <message>
+        <source>Google Fonts List</source>
+        <translation>Lista do Google Fonts</translation>
+    </message>
+    <message>
+        <source>Also search Google Fonts</source>
+        <translation>Pesquisar também no Google Fonts</translation>
+    </message>
+    <message>
+        <source>Delete List</source>
+        <extracomment>Buttons of Find Matching Font: the list is the one-time download that lets it search fonts that are not installed.</extracomment>
+        <translation>Excluir lista</translation>
+    </message>
+    <message>
+        <source>Searches a list on this computer. Your picture and text are not sent anywhere.</source>
+        <translation>Pesquisa em uma lista neste computador. Sua imagem e seu texto não são enviados a lugar nenhum.</translation>
+    </message>
+    <message>
+        <source>Licenses</source>
+        <extracomment>A link that opens the licenses of the Google Fonts list.</extracomment>
+        <translation>Licenças</translation>
+    </message>
+    <message>
+        <source>Finds fonts you do not have. The list is downloaded once, from %1. Your picture and text are not sent anywhere.</source>
+        <translation>Encontra fontes que você não tem. A lista é baixada uma única vez, de %1. Sua imagem e seu texto não são enviados a lugar nenhum.</translation>
+    </message>
+    <message>
+        <source>The Google Fonts list is damaged. Delete it and download it again.</source>
+        <translation>A lista do Google Fonts está danificada. Exclua-a e baixe-a novamente.</translation>
+    </message>
+    <message>
+        <source>The Google Fonts list could not be deleted.</source>
+        <translation>Não foi possível excluir a lista do Google Fonts.</translation>
+    </message>
+    <message>
+        <source>Press Find Fonts to search Google Fonts too.</source>
+        <translation>Clique em Encontrar fontes para pesquisar também no Google Fonts.</translation>
+    </message>
+    <message>
+        <source>The list is not at its address right now.</source>
+        <extracomment>Find Matching Font: the list of Google Fonts could not be downloaded, the server does not have the file.</extracomment>
+        <translation>A lista não está disponível no endereço dela agora.</translation>
+    </message>
+    <message>
+        <source>The list could not be saved. Check the free disk space.</source>
+        <extracomment>Find Matching Font: the list of Google Fonts could not be downloaded.</extracomment>
+        <translation>Não foi possível salvar a lista. Verifique o espaço livre em disco.</translation>
+    </message>
+    <message>
+        <source>Stopped. Google Fonts were not searched.</source>
+        <translation>Interrompido. O Google Fonts não foi pesquisado.</translation>
+    </message>
+    <message>
+        <source>Only installed fonts were compared: the Google Fonts list has no pictures of some of these characters.</source>
+        <translation>Só as fontes instaladas foram comparadas: a lista do Google Fonts não tem imagens de alguns destes caracteres.</translation>
+    </message>
+    <message>
+        <source>This computer could not open %1.</source>
+        <extracomment>The system has no program for a license text, a font or a folder. %1 is its path or web address.</extracomment>
+        <translation>Este computador não conseguiu abrir %1.</translation>
+    </message>
+    <message>
+        <source>Opens the folder with this font&apos;s files. Select the font files (.ttf or .otf), then install them with your system&apos;s own command.</source>
+        <translation>Abre a pasta com os arquivos desta fonte. Selecione os arquivos de fonte (.ttf ou .otf) e instale-os com o comando do seu sistema.</translation>
+    </message>
+    <message>
+        <source>Fonts added to Patchy: %1 of %2.</source>
+        <extracomment>Download Fonts window, during the download. %1 is how many fonts were added so far, %2 how many are downloaded in all.</extracomment>
+        <translation>Fontes adicionadas ao Patchy: %1 de %2.</translation>
+    </message>
+    <message>
+        <source>Installed</source>
+        <translation>Instalada</translation>
+    </message>
+    <message>
+        <source>Also Search Google Fonts (%1 MB Download)</source>
+        <translation>Pesquisar também no Google Fonts (download de %1 MB)</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n installed fonts compared. Google Fonts were not searched.</source>
+        <translation>
+            <numerusform>%n fonte instalada comparada. O Google Fonts não foi pesquisado.</numerusform>
+            <numerusform>%n fontes instaladas comparadas. O Google Fonts não foi pesquisado.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>From Google Fonts, not on this computer. Using it downloads it first.</source>
+        <translation>Do Google Fonts, não está neste computador. Ao usá-la, ela é baixada primeiro.</translation>
+    </message>
+    <message>
+        <source>Download and Use Font...</source>
+        <translation>Baixar e usar fonte...</translation>
+    </message>
+    <message>
+        <source>The font &quot;%1&quot; is not on this computer.</source>
+        <translation>A fonte &quot;%1&quot; não está neste computador.</translation>
+    </message>
+    <message>
+        <source>These fonts are not on this computer: %1.</source>
+        <translation>Estas fontes não estão neste computador: %1.</translation>
+    </message>
+    <message>
+        <source>The font &quot;%1&quot; has no glyphs for this text.</source>
+        <translation>A fonte &quot;%1&quot; não tem glifos para este texto.</translation>
+    </message>
+    <message>
+        <source>These fonts have no glyphs for their text: %1.</source>
+        <translation>Estas fontes não têm glifos para o texto delas: %1.</translation>
+    </message>
+    <message>
+        <source>Choose the font to edit this text with.</source>
+        <extracomment>Question before editing text whose font is missing; a font list follows below.</extracomment>
+        <translation>Escolha a fonte para editar este texto.</translation>
+    </message>
+    <message>
+        <source>No close match: these are only the nearest fonts. Check the text and the selection.</source>
+        <translation>Nenhuma boa correspondência: estas são apenas as fontes mais próximas. Verifique o texto e a seleção.</translation>
+    </message>
+    <message>
+        <source>PNG Options</source>
+        <translation>Opções PNG</translation>
+    </message>
+    <message>
+        <source>Uses the document&apos;s own palette. Colors: %1.</source>
+        <translation>Usa a paleta do próprio documento. Cores: %1.</translation>
+    </message>
+    <message>
+        <source>The artboard &quot;%1&quot; is hidden, so this layer does not show.</source>
+        <translation>A prancheta &quot;%1&quot; está oculta, por isso esta camada não aparece.</translation>
+    </message>
+    <message>
+        <source>The folder &quot;%1&quot; is hidden, so this layer does not show.</source>
+        <translation>A pasta &quot;%1&quot; está oculta, por isso esta camada não aparece.</translation>
+    </message>
+    <message>
+        <source>Read Text Settings...</source>
+        <translation>Configurações de Ler texto...</translation>
+    </message>
+    <message>
+        <source>Choose the text recognition engine and language Read Text uses, or download PP-OCR</source>
+        <translation>Escolha o mecanismo de reconhecimento de texto e o idioma usados por Ler texto ou baixe o PP-OCR</translation>
+    </message>
+    <message>
+        <source>The selection holds more than one line of text. One line gives the closest match: check the text, or select a single line.</source>
+        <translation>A seleção contém mais de uma linha de texto. Uma única linha dá a correspondência mais próxima: confira o texto ou selecione uma única linha.</translation>
+    </message>
+    <message>
+        <source>Pick One Line...</source>
+        <translation>Escolher uma linha...</translation>
+    </message>
+    <message>
+        <source>For a selection that holds several lines of text: drag a box around the one line to compare</source>
+        <translation>Para uma seleção com várias linhas de texto: arraste uma caixa em volta da linha a comparar</translation>
+    </message>
+    <message>
+        <source>Whole Selection</source>
+        <translation>Seleção inteira</translation>
+    </message>
+    <message>
+        <source>Compare everything that is selected again</source>
+        <translation>Comparar de novo tudo o que está selecionado</translation>
+    </message>
+    <message>
+        <source>The selection holds several lines of text, and a match needs one. Press Pick One Line and drag a box around a line, or select a single line.</source>
+        <translation>A seleção contém várias linhas de texto, e a comparação precisa de uma. Clique em Escolher uma linha e arraste uma caixa em volta de uma linha, ou selecione uma única linha.</translation>
+    </message>
+    <message>
+        <source>Type the text of the line you marked, or press Read Text.</source>
+        <translation>Digite o texto da linha que você marcou ou clique em Ler texto.</translation>
+    </message>
+    <message>
+        <source>Type the text of the line you marked.</source>
+        <translation>Digite o texto da linha que você marcou.</translation>
+    </message>
+    <message>
+        <source>Pick One Line</source>
+        <translation>Escolher uma linha</translation>
+    </message>
+    <message>
+        <source>Drag a box around one line of text. Only that line is compared with the fonts.</source>
+        <translation>Arraste uma caixa em volta de uma linha de texto. Só essa linha é comparada com as fontes.</translation>
+    </message>
+    <message>
+        <source>Use This Line</source>
+        <translation>Usar esta linha</translation>
+    </message>
+    <message>
+        <source>These free fonts come from Google Fonts. They are added to Patchy and installed for your other programs too.</source>
+        <extracomment>Download Fonts window, first line, while &quot;Also install for all apps&quot; is ticked.</extracomment>
+        <translation>Estas fontes gratuitas vêm do Google Fonts. Elas são adicionadas ao Patchy e também instaladas para seus outros programas.</translation>
+    </message>
+    <message>
+        <source>Added to Patchy and installed for all apps</source>
+        <extracomment>Download Fonts window, beside a font that was downloaded and also installed for the user&apos;s other programs.</extracomment>
+        <translation>Adicionada ao Patchy e instalada para todos os aplicativos</translation>
+    </message>
+    <message>
+        <source>Added to Patchy. It was already installed for all apps.</source>
+        <extracomment>Download Fonts window, beside a downloaded font that the user&apos;s other programs had already.</extracomment>
+        <translation>Adicionada ao Patchy. Ela já estava instalada para todos os aplicativos.</translation>
+    </message>
+    <message>
+        <source>Added to Patchy only. A different font file with the same name is already installed.</source>
+        <extracomment>Download Fonts window, beside a downloaded font that was not installed for other programs: the user&apos;s fonts folder holds another font under the same file name, which is left alone.</extracomment>
+        <translation>Adicionada apenas ao Patchy. Um arquivo de fonte diferente com o mesmo nome já está instalado.</translation>
+    </message>
+    <message>
+        <source>Added to Patchy only. Your system did not accept the font.</source>
+        <extracomment>Download Fonts window, beside a downloaded font that was not installed for other programs.</extracomment>
+        <translation>Adicionada apenas ao Patchy. Seu sistema não aceitou a fonte.</translation>
+    </message>
+    <message>
+        <source>Added to Patchy only. The font could not be copied to your fonts folder.</source>
+        <extracomment>Download Fonts window, beside a downloaded font that was not installed for other programs.</extracomment>
+        <translation>Adicionada apenas ao Patchy. Não foi possível copiar a fonte para sua pasta de fontes.</translation>
+    </message>
+    <message>
+        <source>Also install for all apps</source>
+        <extracomment>Tick box of the Download Fonts window, above its Download Fonts button.</extracomment>
+        <translation>Instalar também para todos os aplicativos</translation>
+    </message>
+    <message>
+        <source>Also copies each downloaded font into your own fonts folder, so your other programs can use it. No administrator rights are needed.</source>
+        <translation>Também copia cada fonte baixada para sua própria pasta de fontes, para que seus outros programas possam usá-la. Não são necessários direitos de administrador.</translation>
+    </message>
+    <message>
+        <source>Installed for all apps: %1.</source>
+        <extracomment>Download Fonts window, after the download. %1 is how many of the added fonts the user&apos;s other programs can use too.</extracomment>
+        <translation>Instaladas para todos os aplicativos: %1.</translation>
+    </message>
+    <message>
+        <source>Not installed for all apps: %1.</source>
+        <extracomment>Download Fonts window, after the download. %1 is how many of the added fonts could not be installed for the user&apos;s other programs.</extracomment>
+        <translation>Não instaladas para todos os aplicativos: %1.</translation>
+    </message>
+    <message>
+        <source>Create Text Layer</source>
+        <translation>Criar camada de texto</translation>
+    </message>
+    <message>
+        <source>Starts a text layer over the selected line in the picked font, size and color</source>
+        <translation>Inicia uma camada de texto sobre a linha selecionada com a fonte, o tamanho e a cor escolhidos</translation>
+    </message>
+    <message>
+        <source>Download and Create Text Layer...</source>
+        <translation>Baixar e criar camada de texto...</translation>
+    </message>
+    <message>
+        <source>Create Text Layer starts an empty text layer over the selected line in the picked font, size and color, ready for you to type.</source>
+        <translation>Criar camada de texto inicia uma camada de texto vazia sobre a linha selecionada com a fonte, o tamanho e a cor escolhidos, pronta para você digitar.</translation>
+    </message>
+    <message>
+        <source>Create Text Layer makes a text layer with the text you typed over the selected line, in the picked font, size and color.</source>
+        <translation>Criar camada de texto cria, sobre a linha selecionada, uma camada de texto com o texto que você digitou, com a fonte, o tamanho e a cor escolhidos.</translation>
+    </message>
+    <message>
+        <source>Fill in the text with text recognition to help find the font. The text it reads is never put into a layer.</source>
+        <translation>Preencher o texto com o reconhecimento de texto para ajudar a encontrar a fonte. O texto lido nunca é colocado em uma camada.</translation>
+    </message>
+    <message>
+        <source>No text layer was made: the font %1 is not available.</source>
+        <translation>Nenhuma camada de texto foi criada: a fonte %1 não está disponível.</translation>
+    </message>
+    <message>
+        <source>Read Text only helps find the font, so its text is never put into a layer. Create Text Layer starts an empty text layer over the selected line in the picked font, size and color, ready for you to type the line. To have the layer filled in, clear the Text field and type the line yourself. (Some limits to this feature are due to existing patents.)</source>
+        <translation>Ler texto só ajuda a encontrar a fonte, por isso o texto dele nunca é colocado em uma camada. Criar camada de texto inicia uma camada de texto vazia sobre a linha selecionada com a fonte, o tamanho e a cor escolhidos, pronta para você digitar a linha. Para que a camada venha preenchida, limpe o campo Texto e digite a linha você mesmo. (Alguns limites deste recurso se devem a patentes existentes.)</translation>
+    </message>
+    <message>
+        <source>%1 looks closest, free to download</source>
+        <extracomment>Missing font rows, after &quot;FontMatch:&quot; (Patchy&apos;s list of font names and the free fonts that look like them). %1 is a free font.</extracomment>
+        <translation>%1 é a mais parecida, download gratuito</translation>
+    </message>
+    <message>
+        <source>Knows this font, but no free font looks close</source>
+        <extracomment>Missing font rows, after &quot;FontMatch:&quot; (Patchy&apos;s list of font names and the free fonts that look like them): the list has this font, but no free font in it looks close.</extracomment>
+        <translation>Conhece esta fonte, mas nenhuma fonte gratuita se parece com ela</translation>
+    </message>
+    <message>
+        <source>Does not know this font</source>
+        <extracomment>Missing font rows, after &quot;FontMatch:&quot; (Patchy&apos;s list of font names and the free fonts that look like them): this font&apos;s name is not in the list.</extracomment>
+        <translation>Não conhece esta fonte</translation>
+    </message>
+    <message>
+        <source>Starting on %1, the default font</source>
+        <translation>Começando com %1, a fonte padrão</translation>
+    </message>
+    <message>
+        <source>Starting on %1 (%2)</source>
+        <translation>Começando com %1 (%2)</translation>
+    </message>
+    <message>
+        <source>FontMatch:</source>
+        <extracomment>Missing Fonts dialog, under &quot;Replace with:&quot;: FontMatch, Patchy&apos;s list of font names and the free fonts that look like them, names the font under the font list.</extracomment>
+        <translation>FontMatch:</translation>
+    </message>
+    <message>
+        <source>Download and Use</source>
+        <extracomment>Button of the question before editing text in a missing font: downloads the free fonts offered above and edits the text in them.</extracomment>
+        <translation>Baixar e usar</translation>
     </message>
 </context>
 <context>
@@ -25044,6 +25456,11 @@ A configuração própria de cada item no menu Visualizar continua valendo.</tra
         <source>Font is missing on this computer: %1</source>
         <translation>A fonte está ausente neste computador: %1</translation>
     </message>
+    <message>
+        <source>Only in Patchy: your other programs do not have this font</source>
+        <extracomment>Tooltip of a font marked with a small P in the font list: the font was added to Patchy and is not installed on the computer.</extracomment>
+        <translation>Somente no Patchy: seus outros programas não têm esta fonte</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::GmicFilterLibraryDialog</name>
@@ -25935,19 +26352,19 @@ A configuração própria de cada item no menu Visualizar continua valendo.</tra
     </message>
     <message>
         <source>Open &amp;Recent File</source>
-        <translation>Ab&amp;rir arquivo recente</translation>
+        <translation>Abrir ar&amp;quivo recente</translation>
     </message>
     <message>
         <source>Open Recent &amp;Folder</source>
-        <translation>Abrir &amp;pasta recente</translation>
+        <translation>Abr&amp;ir pasta recente</translation>
     </message>
     <message>
         <source>&amp;Save</source>
-        <translation>&amp;Salvar</translation>
+        <translation>Sal&amp;var</translation>
     </message>
     <message>
         <source>Save &amp;As...</source>
-        <translation>S&amp;alvar como...</translation>
+        <translation>Salvar c&amp;omo...</translation>
     </message>
     <message>
         <source>&amp;Flat Image...</source>
@@ -25964,14 +26381,6 @@ A configuração própria de cada item no menu Visualizar continua valendo.</tra
     <message>
         <source>&amp;Close</source>
         <translation>Fe&amp;char</translation>
-    </message>
-    <message>
-        <source>Close &amp;All</source>
-        <translation>Fech&amp;ar tudo</translation>
-    </message>
-    <message>
-        <source>&amp;Preferences...</source>
-        <translation>&amp;Preferências...</translation>
     </message>
     <message>
         <source>&amp;Quit</source>
@@ -25999,11 +26408,7 @@ A configuração própria de cada item no menu Visualizar continua valendo.</tra
     </message>
     <message>
         <source>&amp;Paste</source>
-        <translation>&amp;Colar</translation>
-    </message>
-    <message>
-        <source>Free &amp;Transform...</source>
-        <translation>&amp;Transformação livre...</translation>
+        <translation>Col&amp;ar</translation>
     </message>
     <message>
         <source>Select &amp;All</source>
@@ -26027,11 +26432,11 @@ A configuração própria de cada item no menu Visualizar continua valendo.</tra
     </message>
     <message>
         <source>&amp;Grow</source>
-        <translation>&amp;Aumentar</translation>
+        <translation>Aume&amp;ntar</translation>
     </message>
     <message>
         <source>Simi&amp;lar</source>
-        <translation>Seme&amp;lhante</translation>
+        <translation>Semel&amp;hante</translation>
     </message>
     <message>
         <source>&amp;Expand...</source>
@@ -26067,7 +26472,7 @@ A configuração própria de cada item no menu Visualizar continua valendo.</tra
     </message>
     <message>
         <source>New &amp;Folder</source>
-        <translation>&amp;Nova pasta</translation>
+        <translation>N&amp;ova pasta</translation>
     </message>
     <message>
         <source>New &amp;Adjustment Layer</source>
@@ -26098,12 +26503,8 @@ A configuração própria de cada item no menu Visualizar continua valendo.</tra
         <translation>&amp;Alinhar</translation>
     </message>
     <message>
-        <source>&amp;Distribute</source>
-        <translation>&amp;Distribuir</translation>
-    </message>
-    <message>
         <source>Layer Via &amp;Copy</source>
-        <translation>&amp;Camada via cópia</translation>
+        <translation>Camada &amp;via cópia</translation>
     </message>
     <message>
         <source>Layer Via Cu&amp;t</source>
@@ -26128,14 +26529,6 @@ A configuração própria de cada item no menu Visualizar continua valendo.</tra
     <message>
         <source>&amp;Delete Layer Mask</source>
         <translation>Excluir máscara &amp;de camada</translation>
-    </message>
-    <message>
-        <source>Link Layer &amp;Mask</source>
-        <translation>Vincular &amp;máscara de camada</translation>
-    </message>
-    <message>
-        <source>&amp;Disable Layer Mask</source>
-        <translation>&amp;Desativar máscara de camada</translation>
     </message>
     <message>
         <source>&amp;Invert Layer Mask</source>
@@ -26167,7 +26560,7 @@ A configuração própria de cada item no menu Visualizar continua valendo.</tra
     </message>
     <message>
         <source>Merge &amp;Visible to New Layer (Copy)</source>
-        <translation>Mesclar &amp;visível para nova camada (Copiar)</translation>
+        <translation>Mesclar visível &amp;para nova camada (Copiar)</translation>
     </message>
     <message>
         <source>Merge &amp;Down</source>
@@ -26183,7 +26576,7 @@ A configuração própria de cada item no menu Visualizar continua valendo.</tra
     </message>
     <message>
         <source>Fill With &amp;Background Color</source>
-        <translation>&amp;Preencher com a cor de fundo</translation>
+        <translation>Preencher com a cor de &amp;fundo</translation>
     </message>
     <message>
         <source>&amp;Clear Layer / Selection</source>
@@ -26203,7 +26596,7 @@ A configuração própria de cada item no menu Visualizar continua valendo.</tra
     </message>
     <message>
         <source>Move Layer &amp;Down</source>
-        <translation>Mover cama&amp;da para baixo</translation>
+        <translation>Mover camada para &amp;baixo</translation>
     </message>
     <message>
         <source>&amp;Adjustments</source>
@@ -26222,20 +26615,12 @@ A configuração própria de cada item no menu Visualizar continua valendo.</tra
         <translation>&amp;Matiz/Saturação...</translation>
     </message>
     <message>
-        <source>Color &amp;Balance...</source>
-        <translation>Equilí&amp;brio de cores...</translation>
-    </message>
-    <message>
         <source>&amp;Image Size...</source>
         <translation>Tamanho da &amp;imagem...</translation>
     </message>
     <message>
         <source>&amp;Canvas Size...</source>
         <translation>&amp;Tamanho da tela...</translation>
-    </message>
-    <message>
-        <source>&amp;Crop to Selection</source>
-        <translation>&amp;Cortar para seleção</translation>
     </message>
     <message>
         <source>Crop to Selection (Advance&amp;d)...</source>
@@ -26279,7 +26664,7 @@ A configuração própria de cada item no menu Visualizar continua valendo.</tra
     </message>
     <message>
         <source>&amp;Actual Pixels</source>
-        <translation>Pixels re&amp;ais</translation>
+        <translation>&amp;Pixels reais</translation>
     </message>
     <message>
         <source>Seamless &amp;Tile Preview</source>
@@ -26299,11 +26684,7 @@ A configuração própria de cada item no menu Visualizar continua valendo.</tra
     </message>
     <message>
         <source>&amp;Grid</source>
-        <translation>&amp;Grade</translation>
-    </message>
-    <message>
-        <source>&amp;Guides</source>
-        <translation>&amp;Guias</translation>
+        <translation>G&amp;rade</translation>
     </message>
     <message>
         <source>&amp;Snap</source>
@@ -26467,7 +26848,7 @@ A configuração própria de cada item no menu Visualizar continua valendo.</tra
     </message>
     <message>
         <source>&amp;File</source>
-        <translation>&amp;Arquivo</translation>
+        <translation>A&amp;rquivo</translation>
     </message>
     <message>
         <source>&amp;Edit</source>
@@ -26490,10 +26871,6 @@ A configuração própria de cada item no menu Visualizar continua valendo.</tra
         <translation>&amp;Selecionar</translation>
     </message>
     <message>
-        <source>&amp;Filter</source>
-        <translation>&amp;Filtro</translation>
-    </message>
-    <message>
         <source>&amp;Plugins</source>
         <translation>&amp;Plug-ins</translation>
     </message>
@@ -26511,7 +26888,7 @@ A configuração própria de cada item no menu Visualizar continua valendo.</tra
     </message>
     <message>
         <source>Open Fol&amp;der...</source>
-        <translation>&amp;Abrir pasta...</translation>
+        <translation>A&amp;brir pasta...</translation>
     </message>
     <message>
         <source>I&amp;mport</source>
@@ -26539,7 +26916,7 @@ A configuração própria de cada item no menu Visualizar continua valendo.</tra
     </message>
     <message>
         <source>Sprite Sheet to &amp;Layers...</source>
-        <translation>Fo&amp;lha de sprites para camadas...</translation>
+        <translation>&amp;Folha de sprites para camadas...</translation>
     </message>
     <message>
         <source>&amp;Image Sequence to Layers...</source>
@@ -26563,7 +26940,7 @@ A configuração própria de cada item no menu Visualizar continua valendo.</tra
     </message>
     <message>
         <source>&amp;Multi-Page PDF...</source>
-        <translation>&amp;PDF de várias páginas...</translation>
+        <translation>PDF de &amp;várias páginas...</translation>
     </message>
     <message>
         <source>&amp;Documents to Folder...</source>
@@ -26775,7 +27152,7 @@ A configuração própria de cada item no menu Visualizar continua valendo.</tra
     </message>
     <message>
         <source>Align To: &amp;Canvas</source>
-        <translation>&amp;Alinhar a: Tela</translation>
+        <translation>Alinhar a: &amp;Tela</translation>
     </message>
     <message>
         <source>Distribute &amp;Left Edges</source>
@@ -26834,10 +27211,6 @@ A configuração própria de cada item no menu Visualizar continua valendo.</tra
         <translation>Ajustar camada à pa&amp;leta</translation>
     </message>
     <message>
-        <source>Snap Image to &amp;Palette</source>
-        <translation>Ajustar imagem à &amp;paleta</translation>
-    </message>
-    <message>
         <source>&amp;Invert</source>
         <translation>&amp;Inverter</translation>
     </message>
@@ -26850,10 +27223,6 @@ A configuração própria de cada item no menu Visualizar continua valendo.</tra
         <translation>Tom &amp;automático</translation>
     </message>
     <message>
-        <source>Auto &amp;Contrast</source>
-        <translation>&amp;Contraste automático</translation>
-    </message>
-    <message>
         <source>Auto Colo&amp;r</source>
         <translation>Co&amp;r automática</translation>
     </message>
@@ -26863,7 +27232,7 @@ A configuração própria de cada item no menu Visualizar continua valendo.</tra
     </message>
     <message>
         <source>&amp;Brightness/Contrast...</source>
-        <translation>&amp;Brilho/Contraste...</translation>
+        <translation>Bril&amp;ho/Contraste...</translation>
     </message>
     <message>
         <source>&amp;Threshold</source>
@@ -26895,7 +27264,7 @@ A configuração própria de cada item no menu Visualizar continua valendo.</tra
     </message>
     <message>
         <source>Divide Scanned P&amp;hotos...</source>
-        <translation>&amp;Dividir fotos digitalizadas...</translation>
+        <translation>Dividir &amp;fotos digitalizadas...</translation>
     </message>
     <message>
         <source>Detect the photos in this image and open or save each one as its own image</source>
@@ -26963,7 +27332,7 @@ A configuração própria de cada item no menu Visualizar continua valendo.</tra
     </message>
     <message>
         <source>Float A&amp;ll in Windows</source>
-        <translation>F&amp;lutuar tudo em janelas</translation>
+        <translation>Flutuar &amp;tudo em janelas</translation>
     </message>
     <message>
         <source>&amp;Consolidate All to Tabs</source>
@@ -33021,14 +33390,6 @@ A configuração própria de cada item no menu Visualizar continua valendo.</tra
         <translation>%1: os dados de mesclagem preservados continuam protegidos.</translation>
     </message>
     <message>
-        <source>Open from &amp;Clipboard</source>
-        <translation>Abrir da área de &amp;transferência</translation>
-    </message>
-    <message>
-        <source>&amp;Exposure...</source>
-        <translation>&amp;Exposição...</translation>
-    </message>
-    <message>
         <source>Exposure</source>
         <translation>Exposição</translation>
     </message>
@@ -33249,11 +33610,11 @@ A configuração própria de cada item no menu Visualizar continua valendo.</tra
     </message>
     <message>
         <source>Select &amp;Background</source>
-        <translation>Selecionar plano de &amp;fundo</translation>
+        <translation>Sele&amp;cionar plano de fundo</translation>
     </message>
     <message>
         <source>Remove Bac&amp;kground</source>
-        <translation>Remover plano de fun&amp;do</translation>
+        <translation>&amp;Remover plano de fundo</translation>
     </message>
     <message>
         <source>Hide the background with a layer mask on the active layer</source>
@@ -33317,7 +33678,7 @@ A configuração própria de cada item no menu Visualizar continua valendo.</tra
     </message>
     <message>
         <source>File &amp;Info...</source>
-        <translation>&amp;Informações do arquivo...</translation>
+        <translation>In&amp;formações do arquivo...</translation>
     </message>
     <message>
         <source>Strip All Metadata...</source>
@@ -33688,7 +34049,7 @@ A configuração própria de cada item no menu Visualizar continua valendo.</tra
     </message>
     <message>
         <source>&amp;Flatten Image</source>
-        <translation>Achatar &amp;imagem</translation>
+        <translation>Ac&amp;hatar imagem</translation>
     </message>
     <message>
         <source>Merge every visible layer into one opaque Background layer</source>
@@ -34044,10 +34405,6 @@ A configuração própria de cada item no menu Visualizar continua valendo.</tra
         <translation>Transformar a prancheta selecionada em um grupo comum, mantendo as camadas</translation>
     </message>
     <message>
-        <source>Fit Canvas to A&amp;rtboards</source>
-        <translation>Ajustar tela às p&amp;ranchetas</translation>
-    </message>
-    <message>
         <source>Shrink or grow the canvas to just hold the artboards and the layers beside them</source>
         <translation>Reduzir ou ampliar a tela para conter apenas as pranchetas e as camadas ao lado</translation>
     </message>
@@ -34341,7 +34698,7 @@ A configuração própria de cada item no menu Visualizar continua valendo.</tra
     </message>
     <message>
         <source>Ro&amp;tate &amp;&amp; Flip</source>
-        <translation>Gi&amp;rar e inverter</translation>
+        <translation>Girar &amp;e inverter</translation>
     </message>
     <message>
         <source>Shows the desktop&apos;s own title bar and window frame instead of Patchy&apos;s window controls in the menu bar. On by default where the desktop shows application menus in a global menu bar. Takes effect the next time Patchy starts.</source>
@@ -34658,7 +35015,7 @@ A configuração própria de cada item no menu Visualizar continua valendo.</tra
     </message>
     <message>
         <source>Blac&amp;k &amp;&amp; White...</source>
-        <translation>P&amp;reto e branco...</translation>
+        <translation>Preto e &amp;branco...</translation>
     </message>
     <message>
         <source>Black &amp; White</source>
@@ -35509,10 +35866,6 @@ A configuração própria de cada item no menu Visualizar continua valendo.</tra
         <translation>Convertido de %1 para %2</translation>
     </message>
     <message>
-        <source>Convert to Color Pro&amp;file...</source>
-        <translation>Converter em per&amp;fil de cor...</translation>
-    </message>
-    <message>
         <source>Convert to Color Profile</source>
         <translation>Converter em perfil de cor</translation>
     </message>
@@ -35781,7 +36134,7 @@ A configuração própria de cada item no menu Visualizar continua valendo.</tra
     </message>
     <message>
         <source>S&amp;how</source>
-        <translation>Mo&amp;strar</translation>
+        <translation>&amp;Mostrar</translation>
     </message>
     <message>
         <source>&amp;Selection Edges</source>
@@ -35941,7 +36294,7 @@ A configuração própria de cada item no menu Visualizar continua valendo.</tra
     </message>
     <message>
         <source>Screen &amp;Mode</source>
-        <translation>Modo de &amp;tela</translation>
+        <translation>Modo &amp;de tela</translation>
     </message>
     <message>
         <source>&amp;Standard</source>
@@ -36484,10 +36837,6 @@ A configuração própria de cada item no menu Visualizar continua valendo.</tra
     <message>
         <source>Interface scale presets</source>
         <translation>Predefinições de escala de interface</translation>
-    </message>
-    <message>
-        <source>%1 will be replaced with %2.</source>
-        <translation>%1 será substituída por %2.</translation>
     </message>
     <message>
         <source>Bring to &amp;Front</source>
@@ -37427,10 +37776,6 @@ A configuração própria de cada item no menu Visualizar continua valendo.</tra
         <translation>Re&amp;verter</translation>
     </message>
     <message>
-        <source>&amp;Hide Panels</source>
-        <translation>&amp;Ocultar painéis</translation>
-    </message>
-    <message>
         <source>Scroll to Top-Left Corner</source>
         <translation>Rolar até o canto superior esquerdo</translation>
     </message>
@@ -37456,7 +37801,7 @@ A configuração própria de cada item no menu Visualizar continua valendo.</tra
     </message>
     <message>
         <source>Patchy &amp;Help</source>
-        <translation>&amp;Ajuda do Patchy</translation>
+        <translation>Ajuda do &amp;Patchy</translation>
     </message>
     <message>
         <source>%1 is no longer on disk</source>
@@ -38039,11 +38384,11 @@ A configuração própria de cada item no menu Visualizar continua valendo.</tra
     </message>
     <message>
         <source>U&amp;nlink Layers</source>
-        <translation>&amp;Desvincular camadas</translation>
+        <translation>Desvincular &amp;camadas</translation>
     </message>
     <message>
         <source>Select Lin&amp;ked Layers</source>
-        <translation>Selecionar ca&amp;madas vinculadas</translation>
+        <translation>&amp;Selecionar camadas vinculadas</translation>
     </message>
     <message>
         <source>Link Layers</source>
@@ -38486,7 +38831,7 @@ A configuração própria de cada item no menu Visualizar continua valendo.</tra
     </message>
     <message>
         <source>Color Ra&amp;nge...</source>
-        <translation>I&amp;ntervalo de cores...</translation>
+        <translation>Inter&amp;valo de cores...</translation>
     </message>
     <message>
         <source>Select by color: sampled colors, a hue, or highlights, midtones or shadows</source>
@@ -40374,10 +40719,6 @@ De qualquer forma, Patchy escreve uma cópia; o documento aberto mantém suas ca
         <translation>Excluir estilos de camada</translation>
     </message>
     <message>
-        <source>Artboard from &amp;Layers...</source>
-        <translation>Prancheta a partir das &amp;camadas...</translation>
-    </message>
-    <message>
         <source>Copy Shape Attributes</source>
         <translation>Copiar atributos da forma</translation>
     </message>
@@ -40395,7 +40736,7 @@ De qualquer forma, Patchy escreve uma cópia; o documento aberto mantém suas ca
     </message>
     <message>
         <source>Layer &amp;Styles</source>
-        <translation>E&amp;stilos de camada</translation>
+        <translation>Estilos de &amp;camada</translation>
     </message>
     <message>
         <source>Artboard from Layers</source>
@@ -40470,14 +40811,6 @@ De qualquer forma, Patchy escreve uma cópia; o documento aberto mantém suas ca
         <translation>Encontrar fonte correspondente</translation>
     </message>
     <message>
-        <source>Select one line of text in the image first, then choose Find Matching Font.</source>
-        <translation>Selecione primeiro uma linha de texto na imagem e depois escolha Encontrar fonte correspondente.</translation>
-    </message>
-    <message>
-        <source>Type tool font: %1</source>
-        <translation>Fonte da ferramenta Texto: %1</translation>
-    </message>
-    <message>
         <source>Proof</source>
         <translation>Prova</translation>
     </message>
@@ -40524,6 +40857,154 @@ De qualquer forma, Patchy escreve uma cópia; o documento aberto mantém suas ca
     <message>
         <source>Pan with middle drag or Space + left drag. Scroll to zoom.</source>
         <translation>Arraste com o botão do meio ou segure a barra de espaço e arraste com o botão esquerdo. Role para ajustar o zoom.</translation>
+        </message>
+    <message>
+        <source>Prefere&amp;nces...</source>
+        <translation>Pr&amp;eferências...</translation>
+    </message>
+    <message>
+        <source>Fr&amp;ee Transform...</source>
+        <translation>Transformação &amp;livre...</translation>
+    </message>
+    <message>
+        <source>D&amp;istribute</source>
+        <translation>&amp;Distribuir</translation>
+    </message>
+    <message>
+        <source>&amp;Link Layer Mask</source>
+        <translation>&amp;Vincular máscara de camada</translation>
+    </message>
+    <message>
+        <source>Di&amp;sable Layer Mask</source>
+        <translation>Desativar máscara de &amp;camada</translation>
+    </message>
+    <message>
+        <source>Color Balanc&amp;e...</source>
+        <translation>E&amp;quilíbrio de cores...</translation>
+    </message>
+    <message>
+        <source>Cro&amp;p to Selection</source>
+        <translation>&amp;Cortar para seleção</translation>
+    </message>
+    <message>
+        <source>G&amp;uides</source>
+        <translation>&amp;Guias</translation>
+    </message>
+    <message>
+        <source>Filte&amp;r</source>
+        <translation>&amp;Filtro</translation>
+    </message>
+    <message>
+        <source>Open from Clip&amp;board</source>
+        <translation>Abrir &amp;da área de transferência</translation>
+    </message>
+    <message>
+        <source>Con&amp;vert to Color Profile...</source>
+        <translation>Converter em per&amp;fil de cor...</translation>
+    </message>
+    <message>
+        <source>Artboard from Layer&amp;s...</source>
+        <translation>Prancheta a partir &amp;das camadas...</translation>
+    </message>
+    <message>
+        <source>Snap Image to Pal&amp;ette</source>
+        <translation>Ajustar imagem à &amp;paleta</translation>
+    </message>
+    <message>
+        <source>E&amp;xposure...</source>
+        <translation>E&amp;xposição...</translation>
+    </message>
+    <message>
+        <source>Auto Co&amp;ntrast</source>
+        <translation>Contrast&amp;e automático</translation>
+    </message>
+    <message>
+        <source>Fit Canvas to Art&amp;boards</source>
+        <translation>A&amp;justar tela às pranchetas</translation>
+    </message>
+    <message>
+        <source>Hide &amp;Panels</source>
+        <translation>O&amp;cultar painéis</translation>
+    </message>
+    <message>
+        <source>All fonts of this document are available now</source>
+        <translation>Todas as fontes deste documento já estão disponíveis</translation>
+    </message>
+    <message>
+        <source>Crop: drag the handles to crop or extend the canvas (%ALT% resizes about the center), drag inside to lay out a new box, drag outside it to rotate. Enter or a double-click inside the box crops, Esc resets the box.</source>
+        <translation>Corte: arraste as alças para cortar ou ampliar a tela (%ALT% redimensiona a partir do centro), arraste dentro para traçar uma nova caixa, arraste fora para girar. Enter ou um clique duplo dentro da caixa corta, Esc redefine a caixa.</translation>
+    </message>
+    <message>
+        <source>Perspective Crop: drag a box or click four corners, then drag the corners or sides onto the edges of the area. Drag inside to move it, just outside a corner to rotate it (Shift snaps to 15 degrees). The arrow marks the top of the result. Enter or a double-click inside crops and straightens, Esc clears the corners.</source>
+        <translation>Corte em perspectiva: arraste uma caixa ou clique em quatro cantos e depois arraste os cantos ou os lados até as bordas da área. Arraste dentro para movê-la e logo fora de um canto para girá-la (Shift ajusta em passos de 15 graus). A seta marca o topo do resultado. Enter ou um clique duplo dentro corta e endireita, Esc limpa os cantos.</translation>
+    </message>
+    <message>
+        <source>Type tool font: %1. It is under Recent in the font lists.</source>
+        <translation>Fonte da ferramenta Texto: %1. Ela está em Recentes nas listas de fontes.</translation>
+    </message>
+    <message>
+        <source>Downloads the list that lets Find Matching Font search Google Fonts for fonts this computer does not have.</source>
+        <translation>Baixa a lista com que Encontrar fonte correspondente pesquisa no Google Fonts fontes que este computador não tem.</translation>
+    </message>
+    <message>
+        <source>Deletes the downloaded Google Fonts list. Fonts you added stay.</source>
+        <translation>Exclui a lista do Google Fonts baixada. As fontes adicionadas permanecem.</translation>
+    </message>
+    <message>
+        <source>Google Fonts list: downloaded (%1 MB)</source>
+        <translation>Lista do Google Fonts: baixada (%1 MB)</translation>
+    </message>
+    <message>
+        <source>Google Fonts list: not downloaded (%1)</source>
+        <translation>Lista do Google Fonts: não baixada (%1)</translation>
+    </message>
+    <message>
+        <source>Downloaded the Google Fonts list</source>
+        <translation>Lista do Google Fonts baixada</translation>
+    </message>
+    <message>
+        <source>Drag a box around one line of text in the image.</source>
+        <translation>Arraste uma caixa em volta de uma linha de texto na imagem.</translation>
+    </message>
+    <message>
+        <source>Artboard &quot;%1&quot; is hidden. Show it to see this layer.</source>
+        <translation>A prancheta &quot;%1&quot; está oculta. Mostre-a para ver esta camada.</translation>
+    </message>
+    <message>
+        <source>Folder &quot;%1&quot; is hidden. Show it to see this layer.</source>
+        <translation>A pasta &quot;%1&quot; está oculta. Mostre-a para ver esta camada.</translation>
+    </message>
+    <message>
+        <source>Read Text fills in the text of the selection with this engine and language.</source>
+        <translation>Ler texto preenche o texto da seleção com este mecanismo e este idioma.</translation>
+    </message>
+    <message>
+        <source>Read Text uses %1.</source>
+        <translation>Ler texto usa %1.</translation>
+    </message>
+    <message>
+        <source>The text layer could not be started.</source>
+        <translation>Não foi possível iniciar a camada de texto.</translation>
+    </message>
+    <message>
+        <source>Type the line: the new text layer uses %1.</source>
+        <translation>Digite a linha: a nova camada de texto usa %1.</translation>
+    </message>
+    <message>
+        <source>No text layer was made: %1 draws none of this text.</source>
+        <translation>Nenhuma camada de texto foi criada: %1 não desenha nada deste texto.</translation>
+    </message>
+    <message>
+        <source>Create Text Layer</source>
+        <translation>Criar camada de texto</translation>
+    </message>
+    <message>
+        <source>Text layer made in %1. Click it with the Type tool to edit it.</source>
+        <translation>Camada de texto criada em %1. Clique nela com a ferramenta Texto para editá-la.</translation>
+    </message>
+    <message>
+        <source>Type the line: the new text layer uses %1. Read Text only helps find the font, so its text is not put into a layer. (Some limits to this feature are due to existing patents.)</source>
+        <translation>Digite a linha: a nova camada de texto usa %1. Ler texto só ajuda a encontrar a fonte, por isso o texto dele não é colocado em uma camada. (Alguns limites deste recurso se devem a patentes existentes.)</translation>
     </message>
 </context>
 <context>
@@ -44510,6 +44991,10 @@ Tracejada · referência</translation>
     <message>
         <source>Invalid findMatchingFonts option: %1.</source>
         <translation>Opção de findMatchingFonts inválida: %1.</translation>
+    </message>
+    <message>
+        <source>The Google Fonts list is not on this computer. Get it in Type &gt; Find Matching Font.</source>
+        <translation>A lista do Google Fonts não está neste computador. Baixe-a em Texto &gt; Encontrar fonte correspondente.</translation>
     </message>
 </context>
 <context>

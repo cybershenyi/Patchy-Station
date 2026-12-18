@@ -13,6 +13,7 @@
 #include "ui/canvas_types.hpp"
 #include "ui/canvas_widget_shared.hpp"
 #include "ui/ruler_tool.hpp"
+#include "ui/theme_script_host.hpp"
 #include "ui/tool_cursors.hpp"
 
 #include <QApplication>
@@ -512,6 +513,7 @@ void CanvasWidget::reset_crop_session_state() {
   crop_press_widget_point_ = QPoint();
   crop_rect_ = QRect();
   crop_drag_start_rect_ = QRect();
+  crop_clicked_rect_.reset();
   crop_drag_start_point_ = QPointF();
   crop_angle_ = 0.0;
   crop_rotate_start_angle_ = 0.0;
@@ -619,6 +621,7 @@ void CanvasWidget::set_crop_session_size(QSize size) {
   }
   crop_rect_ = rect;
   crop_box_is_default_ = false;
+  update_tool_cursor();
   update();
   notify_crop_session_changed();
 }
@@ -714,6 +717,53 @@ CanvasWidget::TransformHandle CanvasWidget::crop_handle_at(QPoint widget_point) 
   return handle == TransformHandle::Rotate ? TransformHandle::None : handle;
 }
 
+CanvasWidget::CropPressTarget CanvasWidget::crop_press_target_at(QPoint widget_point,
+                                                                 Qt::KeyboardModifiers modifiers) const {
+  if (crop_straighten_armed_ || modifiers.testFlag(Qt::ControlModifier)) {
+    // Straighten (GitHub issue 702): the press starts a line wherever it lands, the
+    // handles and the inside included. Ctrl held is the same gesture for one line.
+    return {CropPressGesture::Straighten, TransformHandle::None};
+  }
+  const auto handle = crop_handle_at(widget_point);
+  if (handle != TransformHandle::None && handle != TransformHandle::Move) {
+    return {CropPressGesture::Resize, handle};
+  }
+  if (crop_box_is_default_ && canvas_document_rect().contains(document_position(widget_point))) {
+    // The automatic canvas frame has no interior to move: a press on the canvas (inside
+    // the frame or beside a ratio-fitted one) lays out a new box; a mere click keeps the
+    // frame. The handles work as on any box.
+    return {CropPressGesture::DrawBox, TransformHandle::None};
+  }
+  if (handle == TransformHandle::None) {
+    return {CropPressGesture::Rotate, TransformHandle::None};
+  }
+  return {CropPressGesture::MoveBox, handle};
+}
+
+QCursor CanvasWidget::crop_draw_cursor() const {
+  return theme_tool_cursor(CanvasTool::Crop).value_or(QCursor(Qt::CrossCursor));
+}
+
+void CanvasWidget::apply_crop_hover_cursor(QPoint widget_point, Qt::KeyboardModifiers modifiers) {
+  const auto target = crop_press_target_at(widget_point, modifiers);
+  switch (target.gesture) {
+    case CropPressGesture::Straighten:
+      setCursor(Qt::CrossCursor);
+      return;
+    case CropPressGesture::DrawBox:
+      setCursor(crop_draw_cursor());
+      return;
+    case CropPressGesture::Rotate:
+      // Off the box a drag rotates it; hint that with the nearest corner's rotate cursor.
+      setCursor(transform_rotate_cursor_at(widget_point, QRectF(crop_rect_), crop_angle_, false));
+      return;
+    case CropPressGesture::MoveBox:
+    case CropPressGesture::Resize:
+      set_crop_handle_cursor(target.handle, false);
+      return;
+  }
+}
+
 void CanvasWidget::begin_crop_drag_out(QMouseEvent* event, QPoint document_point) {
   const auto snapped = snapped_document_point(document_point);
   crop_dragging_out_ = true;
@@ -726,27 +776,22 @@ void CanvasWidget::begin_crop_drag_out(QMouseEvent* event, QPoint document_point
   // Alt mirrors the box about the press point (Photoshop's draw-from-center);
   // moves and key events keep both latches current mid-drag (GitHub issue 78).
   crop_from_center_ = (event->modifiers() & Qt::AltModifier) != 0;
+  setCursor(crop_draw_cursor());
   update();
 }
 
 void CanvasWidget::handle_crop_session_press(QMouseEvent* event) {
-  if (crop_straighten_armed_ || event->modifiers().testFlag(Qt::ControlModifier)) {
-    // Straighten (GitHub issue 702): the press starts a line wherever it lands, the
-    // handles and the inside included. Ctrl held is the same gesture for one line.
+  crop_clicked_rect_.reset();
+  const auto [gesture, handle] = crop_press_target_at(event->pos(), event->modifiers());
+  if (gesture == CropPressGesture::Straighten) {
     begin_crop_straighten_line(event);
     return;
   }
-  const auto handle = crop_handle_at(event->pos());
-  const auto on_handle = handle != TransformHandle::None && handle != TransformHandle::Move;
-  if (crop_box_is_default_ && !on_handle &&
-      canvas_document_rect().contains(document_position(event->pos()))) {
-    // The automatic canvas frame has no interior to move: a press on the
-    // canvas (inside the frame or beside a ratio-fitted one) lays out a new
-    // box; a mere click keeps the frame. The handles work as on any box.
+  if (gesture == CropPressGesture::DrawBox) {
     begin_crop_drag_out(event, document_position(event->pos()));
     return;
   }
-  if (handle == TransformHandle::None) {
+  if (gesture == CropPressGesture::Rotate) {
     // A press off the box starts the rotate gesture (Photoshop's straighten):
     // the box pivots about its center to follow the drag. A plain click (no
     // travel) leaves the angle untouched. Esc resets to the canvas frame, where
@@ -780,6 +825,43 @@ void CanvasWidget::handle_crop_session_press(QMouseEvent* event) {
   crop_drag_start_point_ = document_position_f(event->position());
   crop_drag_grab_offset_ =
       transform_handle_grab_offset(handle, QRectF(crop_rect_), crop_angle_, crop_drag_start_point_);
+}
+
+bool CanvasWidget::commit_crop_on_double_click(QMouseEvent* event) {
+  if (event->button() != Qt::LeftButton || spacebar_panning_ || transient_read_callback_ ||
+      widget_position_in_ruler(event->pos())) {
+    return false;
+  }
+  if (tool_ == CanvasTool::PerspectiveCrop) {
+    if (!perspective_crop_session_active() || perspective_crop_part_at(event->pos()) != kPerspectiveCropPartMove) {
+      return false;
+    }
+    if (perspective_crop_clicked_quad_.has_value() && perspective_crop_clicked_quad_ == perspective_crop_quad()) {
+      perspective_crop_points_.assign(perspective_crop_drag_start_quad_.begin(),
+                                      perspective_crop_drag_start_quad_.end());
+      update();
+    }
+    commit_perspective_crop_session();
+    return true;
+  }
+  if (tool_ != CanvasTool::Crop || !crop_session_active_ ||
+      crop_press_target_at(event->pos(), event->modifiers()).gesture == CropPressGesture::Straighten ||
+      crop_handle_at(event->pos()) != TransformHandle::Move) {
+    return false;
+  }
+  if (crop_box_is_default_ && !crop_session_has_changes()) {
+    return false;  // the untouched canvas frame: nothing to apply, and a click keeps it
+  }
+  if (crop_clicked_rect_.has_value() && *crop_clicked_rect_ == crop_rect_ && crop_rect_ != crop_drag_start_rect_) {
+    // The first click's jitter: the box applied is the one the user saw.
+    if (!crop_view_follows_box() || !place_crop_box(crop_drag_start_rect_, crop_angle_, crop_hold_center_widget_)) {
+      crop_rect_ = crop_drag_start_rect_;
+      update();
+    }
+  }
+  crop_clicked_rect_.reset();
+  commit_crop_session();
+  return true;
 }
 
 void CanvasWidget::update_crop_rotate_drag(QPointF widget_point, Qt::KeyboardModifiers modifiers) {
@@ -1046,6 +1128,10 @@ void CanvasWidget::finish_crop_mouse_release(QMouseEvent* event) {
 
   if (crop_drag_handle_ != TransformHandle::None) {
     update_crop_adjust_drag(event->position(), event->modifiers());
+    if (crop_drag_handle_ == TransformHandle::Move &&
+        (event->pos() - crop_press_widget_point_).manhattanLength() < QApplication::startDragDistance()) {
+      crop_clicked_rect_ = crop_rect_;
+    }
     // A handle drag moved the box on screen: with the image moving under the box, the
     // view pans so the box is centered again. A pan only, at the zoom the user has
     // (docs/legal-constraints.md, "Crop interaction"). The inside drag held the box in
@@ -1187,6 +1273,7 @@ void CanvasWidget::nudge_crop_rect(QPoint delta) {
     crop_rect_.translate(delta);
   }
   crop_box_is_default_ = false;
+  update_tool_cursor();  // the frame is now a box whose inside moves, the pointer still
   update();
   notify_crop_session_changed();
 }
