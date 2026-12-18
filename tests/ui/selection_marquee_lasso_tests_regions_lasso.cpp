@@ -2601,12 +2601,17 @@ void ui_object_select_pasteboard_click_deselects() {
 
 void ui_selection_arrow_keys_nudge() {
   patchy::ui::MainWindow window;
+  patchy::Document document(400, 300, patchy::PixelFormat::rgba8());
+  document.add_pixel_layer("Photo", solid_pixels(400, 300, patchy::PixelFormat::rgba8(), Qt::blue));
+  window.add_document_session(std::move(document), QStringLiteral("Selection nudges"));
   show_window(window);
   auto* canvas = require_canvas(window);
   canvas->set_tool(patchy::ui::CanvasTool::Marquee);
-
-  drag(*canvas, canvas->widget_position_for_document_point(QPoint(50, 50)),
-       canvas->widget_position_for_document_point(QPoint(120, 110)));
+  patchy::ui::CanvasWidget::SelectionSnapshot snapshot;
+  snapshot.selection = QRegion(QRect(50, 50, 70, 60));
+  snapshot.display_region = snapshot.selection;
+  canvas->apply_selection_snapshot(snapshot);
+  QApplication::processEvents();
   const auto before = canvas->selected_document_rect();
   CHECK(before.has_value());
 
@@ -2637,13 +2642,13 @@ void ui_selection_arrow_keys_nudge() {
   }
   CHECK(canvas->selected_document_rect()->left() == left_before_hold + 3);
 
-  // With the Move tool active, arrow keys move the layer, not the selection.
+  // With the Move tool active, the selection now follows its pixels.
   canvas->set_tool(patchy::ui::CanvasTool::Move);
   const auto sel_before = canvas->selected_document_rect();
   send_key(*canvas, Qt::Key_Right);
   const auto sel_after = canvas->selected_document_rect();
   CHECK(sel_after.has_value());
-  CHECK(sel_after->left() == sel_before->left());
+  CHECK(sel_after->left() == sel_before->left() + 1);
   CHECK(sel_after->top() == sel_before->top());
 }
 

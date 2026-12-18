@@ -20,6 +20,7 @@
 #include <QApplication>
 #include <QColor>
 #include <QImage>
+#include <QKeyEvent>
 #include <QList>
 #include <QMouseEvent>
 #include <QPoint>
@@ -199,6 +200,54 @@ void ui_move_drag_inside_selection_moves_pixels() {
   check_drag_moves_selected_pixels(/*auto_select=*/false, /*transform_controls=*/false);
 }
 
+void ui_move_arrows_nudge_selected_pixels() {
+  patchy::ui::MainWindow window;
+  const auto id = prepare_photo_scene(window, true, true);
+  auto* canvas = require_canvas(window);
+  select_rect(*canvas, kSelection);
+  const auto original = layer_by_id(window, id).pixels();
+  const auto depth = MainWindowTestAccess::active_session_undo_depth(window);
+  send_key_press(*canvas, Qt::Key_Right);
+  QKeyEvent repeat(QEvent::KeyPress, Qt::Key_Right, Qt::NoModifier, QString(), true);
+  QApplication::sendEvent(canvas, &repeat);
+  send_key_release(*canvas, Qt::Key_Right);
+  CHECK(canvas->selected_document_rect() == std::optional<QRect>(kSelection.translated(2, 0)));
+  CHECK(MainWindowTestAccess::active_session_undo_depth(window) == depth + 1);
+  send_key(*canvas, Qt::Key_Down, Qt::ShiftModifier);
+  const auto& moved = layer_by_id(window, id);
+  CHECK(canvas->selected_document_rect() == std::optional<QRect>(kSelection.translated(2, 10)));
+  CHECK(is_photo_at(moved, QPoint(112, 100), QPoint(110, 90)));
+  CHECK(is_photo_at(moved, QPoint(221, 85), QPoint(221, 85)));
+  CHECK(layer_rgba(moved, 100, 80)[3] == 0U);
+  CHECK(layer_count(window) == 2);
+  MainWindowTestAccess::undo(window);
+  CHECK(canvas->selected_document_rect() == std::optional<QRect>(kSelection.translated(2, 0)));
+  MainWindowTestAccess::undo(window);
+  CHECK(same_bytes(layer_by_id(window, id).pixels(), original));
+
+  drag_document(*canvas, QPoint(150, 120), QPoint(190, 150));
+  send_key(*canvas, Qt::Key_Left);
+  send_key(*canvas, Qt::Key_Up, Qt::ShiftModifier);
+  CHECK(canvas->selected_document_rect() == std::optional<QRect>(kSelection.translated(39, 20)));
+  CHECK(is_photo_at(layer_by_id(window, id), QPoint(150, 190), QPoint(150, 190)));
+}
+
+void ui_move_held_arrow_stops_when_selection_leaves_canvas() {
+  patchy::ui::MainWindow window;
+  const auto id = prepare_photo_scene(window, false, false);
+  auto* canvas = require_canvas(window);
+  select_rect(*canvas, QRect(kWidth - 1, 20, 1, 20));
+  send_key_press(*canvas, Qt::Key_Right);
+  CHECK(!canvas->selected_document_rect().has_value());
+  const auto bounds = layer_by_id(window, id).bounds();
+  QKeyEvent repeat(QEvent::KeyPress, Qt::Key_Right, Qt::NoModifier, QString(), true);
+  QApplication::sendEvent(canvas, &repeat);
+  send_key_release(*canvas, Qt::Key_Right);
+  CHECK(layer_by_id(window, id).bounds() == bounds);
+  send_key(*canvas, Qt::Key_Right);
+  CHECK(layer_by_id(window, id).bounds().x == bounds.x + 1);
+}
+
 // A second drag moves the same floating pixels: what the first drop covered outside
 // the original selection comes back, and only the first hole stays. Two undo steps.
 void ui_move_second_drag_keeps_floating_pixels() {
@@ -329,6 +378,9 @@ void ui_move_selection_drag_on_background() {
   CHECK(is_photo_at(*layer, QPoint(150, 120), QPoint(110, 90)));
   CHECK(is_photo_at(*layer, QPoint(20, 20), QPoint(20, 20)));
   CHECK(canvas->selected_document_rect() == std::optional<QRect>(kSelection.translated(40, 30)));
+  send_key(*canvas, Qt::Key_Left);
+  CHECK(canvas->selected_document_rect() == std::optional<QRect>(kSelection.translated(39, 30)));
+  CHECK(is_photo_at(layer_by_id(window, background_id), QPoint(149, 120), QPoint(110, 90)));
 }
 
 // --- The selection tools' temporary Move (GitHub issue 753) ---
@@ -794,6 +846,8 @@ void ui_selection_tool_ctrl_drag_coalesces_queued_moves() {
 std::vector<patchy::test::TestCase> move_selected_pixels_tests() {
   return {
       {"ui_move_drag_inside_selection_moves_pixels", ui_move_drag_inside_selection_moves_pixels},
+      {"ui_move_held_arrow_stops_when_selection_leaves_canvas", ui_move_held_arrow_stops_when_selection_leaves_canvas},
+      {"ui_move_arrows_nudge_selected_pixels", ui_move_arrows_nudge_selected_pixels},
       {"ui_move_second_drag_keeps_floating_pixels", ui_move_second_drag_keeps_floating_pixels},
       {"ui_move_selection_drag_modifiers_and_outside_press", ui_move_selection_drag_modifiers_and_outside_press},
       {"ui_move_selection_drag_on_background", ui_move_selection_drag_on_background},

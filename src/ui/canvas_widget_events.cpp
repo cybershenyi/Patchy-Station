@@ -824,6 +824,7 @@ void CanvasWidget::resizeEvent(QResizeEvent* event) {
 }
 
 void CanvasWidget::mousePressEvent(QMouseEvent* event) {
+  end_layer_nudge_hold();
   if (processing_render_wait_active_) {
     // A blocking processing wait is live (undo snapshot or accurate-patch
     // render mid-commit). Desktop defers user input for the duration, but
@@ -5488,8 +5489,18 @@ void CanvasWidget::keyPressEvent(QKeyEvent* event) {
                                 dragging_transform_ || selecting_ || lassoing_ || magnetic_lassoing_ ||
                                 polygon_lassoing_ || moving_selection_ || quick_selecting_ || object_selecting_ ||
                                 selection_brushing_ || spot_healing_stroke_active_ || patch_tool_dragging_;
-    const auto movable_ids = gesture_active ? std::vector<LayerId>{} : movable_layer_ids();
-    if (!delta.isNull() && !movable_ids.empty()) {
+    // Once the selection leaves the canvas, repeats of this same press must
+    // not switch to moving the surrounding layer. A fresh press can move it.
+    if (tool_ == CanvasTool::Move && event->isAutoRepeat() && event->key() == layer_nudge_hold_key_ &&
+        selection_.isEmpty() && move_float_memory_ && move_float_memory_->selection.isEmpty()) {
+      event->accept();
+      return;
+    }
+    // A position-locked Background can still move selected pixels.
+    const bool move_pixels = !gesture_active && !delta.isNull() && tool_ == CanvasTool::Move &&
+                             !transforming_layer_ && !warping_layer_ && move_float_target_layer() != nullptr;
+    const auto movable_ids = gesture_active || move_pixels ? std::vector<LayerId>{} : movable_layer_ids();
+    if (!delta.isNull() && (move_pixels || !movable_ids.empty())) {
       if (!event->isAutoRepeat() || layer_nudge_hold_key_ != event->key() || layer_nudge_hold_token_ == 0) {
         static std::uint64_t next_layer_nudge_hold_token = 0;
         layer_nudge_hold_key_ = event->key();
@@ -5497,10 +5508,24 @@ void CanvasWidget::keyPressEvent(QKeyEvent* event) {
       }
       begin_processing_operation();
       tick_processing_operation();
-      const auto dirty = move_active_layer_by(delta, layer_nudge_hold_token_);
-      if (!dirty.isEmpty()) Q_EMIT layersTranslated(delta);
-      if (!dirty.isEmpty() && !defer_nudge_patches(dirty, movable_ids)) {
-        document_changed_effect_bounds(dirty);
+      if (move_pixels) {
+        // Reuse the drag's floating pixels and remainder without snapping to guides.
+        // A failed lift must never fall through to moving the entire layer.
+        select_only_layer_if_none_active();
+        transform_move_float_drag_ = true;
+        if (begin_free_transform() && transform_floating_ && prepare_free_transform_source()) {
+          transform_current_rect_.translate(delta);
+          commit_free_transform();
+        } else {
+          cancel_free_transform();
+          transform_move_float_drag_ = false;
+        }
+      } else {
+        const auto dirty = move_active_layer_by(delta, layer_nudge_hold_token_);
+        if (!dirty.isEmpty()) Q_EMIT layersTranslated(delta);
+        if (!dirty.isEmpty() && !defer_nudge_patches(dirty, movable_ids)) {
+          document_changed_effect_bounds(dirty);
+        }
       }
       end_processing_operation();
       // The pointer has not moved, but the layer beneath it has. Refresh the

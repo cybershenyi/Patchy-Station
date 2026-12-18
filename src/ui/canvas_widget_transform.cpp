@@ -1696,12 +1696,14 @@ const Layer* CanvasWidget::move_float_target_layer() const {
   if (layer == nullptr) {
     return nullptr;
   }
-  const auto rect = floating_selection_rect_for_layer(*layer);
-  return rect.has_value() && !rect->isEmpty() ? layer : nullptr;
+  // An empty intersection still targets the selection for keyboard nudges.
+  return floating_selection_rect_for_layer(*layer).has_value() ? layer : nullptr;
 }
 
 bool CanvasWidget::move_press_floats_selection(QPoint document_point) const {
-  return !selection_.isEmpty() && selection_alpha_at(document_point) > 0U && move_float_target_layer() != nullptr;
+  if (selection_.isEmpty() || selection_alpha_at(document_point) == 0U) return false;
+  const auto* layer = move_float_target_layer();
+  return layer && !floating_selection_rect_for_layer(*layer)->isEmpty();
 }
 
 bool CanvasWidget::begin_move_selected_pixels_drag(QPointF document_point, Qt::KeyboardModifiers modifiers) {
@@ -6511,13 +6513,10 @@ void CanvasWidget::commit_free_transform_floating() {
 
   const auto delta = transform_session_delta();
   const auto interpolation = transform_interpolation_;
-  if (before_edit_callback_) {
-    auto label = tr("Free Transform");
-    if (move_drag) {
-      // The Move tool's own name, as Photoshop's history names a Move drag.
-      label = QCoreApplication::translate("patchy::ui::MainWindow", "Move");
-    }
-    before_edit_callback_(label);
+  if (move_drag) {
+    notify_before_edit(QCoreApplication::translate("patchy::ui::MainWindow", "Move"), layer_nudge_hold_token_);
+  } else if (before_edit_callback_) {
+    before_edit_callback_(tr("Free Transform"));
   }
   const auto& floating = *transform_floating_;
   const auto old_bounds = layer->bounds();
