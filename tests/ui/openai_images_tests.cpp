@@ -1832,6 +1832,12 @@ void ui_canvas_compare_and_pin_clipboard() {
 }
 
 void ui_ai_expansion_and_remembered_key() {
+  const auto ark = qgetenv("ARK_API_KEY");
+  const auto resetArk = qScopeGuard([&] {
+    if (ark.isNull()) qunsetenv("ARK_API_KEY"); else qputenv("ARK_API_KEY", ark);
+  });
+  qputenv("ARK_API_KEY", "fixture-only");
+  SettingsGroupRestorer accountSettings(QStringLiteral("imageAccounts"));
   SettingsGroupRestorer settings(QStringLiteral("imageServices"));
   patchy::ui::app_settings().setValue("imageServices/provider", 0);
   const auto stored = std::make_shared<QString>(QStringLiteral("old"));
@@ -1964,6 +1970,10 @@ void ui_ai_expansion_and_remembered_key() {
   auto& theme = patchy::ui::ThemeManager::instance();
   const auto previousTheme = theme.preference();
   const auto restoreTheme = qScopeGuard([&] { theme.set_preference(previousTheme, false); });
+  auto* seatCount = board->findChild<QComboBox*>("dealerSeatCount");
+  CHECK(seatCount);
+  const int savedCount = seatCount->currentIndex();
+  const auto restoreSeats = qScopeGuard([&] { seatCount->setCurrentIndex(savedCount); });
   for (const auto scheme : {patchy::ui::ColorSchemePreference::Light, patchy::ui::ColorSchemePreference::Dark}) {
     theme.set_preference(scheme, false);
     QApplication::processEvents();
@@ -1973,6 +1983,18 @@ void ui_ai_expansion_and_remembered_key() {
     auto* title = sample->findChild<QLabel*>("dealerSelectionTitle");
     CHECK(title && title->width() >= title->sizeHint().width());
     checkExpansionRow();
+    seatCount->setCurrentIndex(7);
+    settle();
+    seatCount->setCurrentIndex(3);
+    settle();
+    int visibleSeats = 0;
+    for (auto* seat : sample->parentWidget()->findChildren<QWidget*>(QString(), Qt::FindDirectChildrenOnly)) {
+      if (!seat->isVisible() || !seat->property("dealerSeatId").isValid()) continue;
+      CHECK(seat->y() == sample->y());
+      ++visibleSeats;
+    }
+    CHECK(visibleSeats > 0 && visibleSeats <= 4);
+    save_widget_artifact(name + "_deck", *sample->parentWidget());
     save_widget_artifact(name, *sample);
     refresh->setAttribute(Qt::WA_UnderMouse, true);
     save_widget_artifact(name + "_hover", *sample);
@@ -1987,7 +2009,39 @@ void ui_ai_expansion_and_remembered_key() {
   CHECK(!preview->pixmap().isNull());
   CHECK(prompt->toPlainText() == QStringLiteral("Keep this prompt") && large->isChecked());
 
-
+  seatCount->setCurrentIndex(0);
+  board->hide();
+  for (auto* box : dock.findChildren<QCheckBox*>()) {
+    if (box->objectName().startsWith("imageAccountCheck"))
+      box->setChecked(box->objectName()=="imageAccountCheck0" || box->objectName()=="imageAccountCheck1");
+  }
+  for (int i : {0, 1}) {
+    auto* box = dock.findChild<QCheckBox*>(QString("imageAccountCheck%1").arg(i));
+    CHECK(box && !box->isHidden() && box->isChecked());
+    if (!box || box->isHidden() || !box->isChecked()) return;
+  }
+  dock.findChild<QPushButton*>("openAiImagesGenerateButton")->click();
+  CHECK(wait_until([&] { return board->isVisible(); }, 5000));
+  settle();
+  CHECK(seatCount->currentData().toInt() == 2);
+  int checkedCards = 0;
+  for (auto* card : board->findChildren<QWidget*>("dealerModel")) {
+    if (!card->isVisible()) continue;
+    auto* choice = card->findChild<QCheckBox*>();
+    CHECK(choice && choice->isChecked());
+    auto* status = card->findChild<QLabel*>("dealerResultStatus");
+    auto* cancel = card->findChild<QPushButton*>("dealerCancelTask");
+    CHECK(status && cancel);
+    cancel->show();
+    status->setText(QStringLiteral("等待返图…  3 s\n1088x1920\n提交时间 2026-12-19 15:17:23"));
+    ++checkedCards;
+  }
+  CHECK(checkedCards == 2);
+  QTest::qWait(550);
+  save_widget_artifact("dealer_panel_waiting", *deckScroll->widget());
+  for (auto* status : board->findChildren<QLabel*>("dealerResultStatus")) {
+    if (status->isVisible()) CHECK(status->height() >= status->heightForWidth(status->width()));
+  }
 }
 
 // Sample the real QSS subcontrols, not the template or Qt palette. A stale or overridden

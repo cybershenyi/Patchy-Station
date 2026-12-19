@@ -766,6 +766,8 @@ class DealerModelCard final : public QFrame {
   QPixmap dispatchArt() const { return cover_ ? cover_->back : QPixmap(); }
   bool hasOrnament() const { return outline_ != nullptr; }
 
+  void applyPanelFace(bool front) { showFace(front); }
+
   void demonstrateFace(bool front) {
     if (!activated_) showFace(front);
   }
@@ -6238,6 +6240,7 @@ void OpenAiImagesDialog::dispatch_models() {
   const auto arrangeDeck = [=] {
     const int limit = seatCount->currentData().toInt();
     const int modelsPerRow = columns();
+    const Qt::Alignment seatAlignment = limit <= 4 ? Qt::AlignTop : Qt::Alignment{};
     deck->removeWidget(sampleFrame);
     deck->addWidget(sampleFrame, 0, 0, limit > 4 ? 2 : 1, 1);
     for (const auto& row : *rows) {
@@ -6248,7 +6251,7 @@ void OpenAiImagesDialog::dispatch_models() {
     int index = 0;
     for (auto* card : *seats) {
       if (index >= limit) break;
-      deck->addWidget(card, index / modelsPerRow, 1 + index % modelsPerRow);
+      deck->addWidget(card, index / modelsPerRow, 1 + index % modelsPerRow, seatAlignment);
       // Show after seating: reparenting a widget during layout insertion hides it.
       card->show();
       ++index;
@@ -6259,7 +6262,7 @@ void OpenAiImagesDialog::dispatch_models() {
     });
     more->setVisible(canAdd);
     addModel->setEnabled(canAdd);
-    if (canAdd) deck->addWidget(more, index / modelsPerRow, 1 + index % modelsPerRow);
+    if (canAdd) deck->addWidget(more, index / modelsPerRow, 1 + index % modelsPerRow, seatAlignment);
   };
 
   more->setObjectName("dealerAddModel");
@@ -6573,6 +6576,52 @@ void OpenAiImagesDialog::dispatch_models() {
     ready();
     refreshPreview();
   });
+  connect(this, &OpenAiImagesDialog::dealer_panel_selection_requested, board, [=,this] {
+    if (busy() || board != dispatch_results_ || !board->isVisible()) return;
+    const auto accounts = generation_accounts();
+    QList<DealerModelCard*> requested;
+    for (auto* button : account_checks_->buttons()) {
+      if (button->isHidden() || !button->isChecked()) continue;
+      const int index = account_checks_->id(button);
+      if (index < 0 || index >= accounts.size()) continue;
+      for (const auto& row : *rows) {
+        if (row.provider == index && row.model == accounts[index].model) {
+          requested.append(row.card);
+          break;
+        }
+      }
+    }
+    if (requested.isEmpty()) return;
+    const int limit = std::max(seatCount->currentData().toInt(), int(requested.size()));
+    // Keep existing seats in place, swapping in missing models from the far end.
+    for (auto* card : requested) {
+      int pos = seats->indexOf(card);
+      if (pos >= 0 && pos < limit) continue;
+      if (seats->size() < limit) seats->append(card);
+      else {
+        int slot = limit - 1;
+        while (slot >= 0 && requested.contains(seats->at(slot))) --slot;
+        if (slot < 0) break;
+        if (pos >= 0) seats->swapItemsAt(slot, pos);
+        else (*seats)[slot] = card;
+      }
+    }
+    seatCount->setCurrentIndex(seatCount->findData(limit));
+    arrangeDeck();
+    for (const auto& row : *rows) {
+      const bool selected = requested.contains(row.card);
+      if (selected) {
+        auto* version = row.card->findChild<QPushButton*>("dealerVersion");
+        version->setText(row.model);
+        version->setToolTip(row.model);
+        row.check->setAccessibleName(row.model);
+      }
+      row.check->setChecked(selected && row.check->isEnabled());
+      if (!row.card->isHidden()) row.card->applyPanelFace(selected);
+    }
+    scroll->ensureWidgetVisible(requested.first(), 0, 0);
+    ready();
+  });
   board->setProperty("dealerOpened", true);
   const auto placement = settings.value("studio/popupPosition","remember").toString();
   QPoint pos = window_->frameGeometry().center() - QPoint(board->width()/2, board->height()/2);
@@ -6607,7 +6656,14 @@ void OpenAiImagesDialog::generate() {
   for (auto* button:account_checks_->buttons()) checked+=!button->isHidden() && button->isChecked();
   if (!checked) { show_status(panel_text("Choose an account first.","请先勾选一个账户。"),true); return; }
   if (checked>1) {
-    if (mode_tabs_->currentIndex()==CreateTab || mode_tabs_->currentIndex()==EditTab || mode_tabs_->currentIndex()==RemoveTab) dispatch_models();
+    if (mode_tabs_->currentIndex()==CreateTab || mode_tabs_->currentIndex()==EditTab || mode_tabs_->currentIndex()==RemoveTab) {
+      if (checked > 8) {
+        show_status(panel_text("Choose up to 8 accounts.", "最多可勾选 8 个账户。"), true);
+        return;
+      }
+      dispatch_models();
+      if (mode_tabs_->currentIndex() == EditTab) emit dealer_panel_selection_requested();
+    }
     else show_status(panel_text("Choose one account for this operation.","这项操作请勾选一个账户。"),true);
     return;
   }

@@ -95,6 +95,7 @@ class OpenAiImagesDialog final : public QDialog {
   void account_verification_changed();
   void account_configuration_saved();
   void account_catalog_changed();
+  void dealer_panel_selection_requested();
 
  public:
   struct GenerationAccount {
