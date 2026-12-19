@@ -66,6 +66,7 @@
 #include <QTcpServer>
 #include <QTcpSocket>
 #include <QTimer>
+#include <QScreen>
 #include <QFile>
 
 #include <chrono>
@@ -1831,6 +1832,44 @@ void ui_canvas_compare_and_pin_clipboard() {
   if (pinned) pinned->close();
 }
 
+void ui_ai_panel_scope_preview() {
+  using namespace patchy::ui;
+  SettingsGroupRestorer settings(QStringLiteral("imageServices"));
+  MainWindow window;
+  patchy::Document doc(320,200,patchy::PixelFormat::rgba8());
+  doc.add_pixel_layer("Base", solid_pixels(320,200,patchy::PixelFormat::rgba8(),Qt::blue));
+  window.add_document_session(std::move(doc),QStringLiteral("Scope"));
+  show_window(window);
+  auto* canvas = MainWindowTestAccess::canvas(window);
+  patchy::PixelBuffer mask(80,60,patchy::PixelFormat::gray8());
+  std::fill(mask.data().begin(), mask.data().end(), std::uint8_t{255});
+  canvas->set_selection_from_coverage({90,60,80,60},mask);
+  window.open_openai_images_dialog(true);
+  auto* preview = window.findChild<QLabel*>("aiSelectionPreview");
+  auto* ranges = window.findChild<QButtonGroup*>("aiReferenceRanges");
+  auto* include = window.findChild<QCheckBox*>("aiIncludeSurroundings");
+  CHECK(preview && ranges && include);
+  const auto image = [&] { return preview->pixmap().toImage(); };
+  CHECK(wait_until([&]{ return !image().isNull(); }));
+  const auto original = image();
+  auto& theme = ThemeManager::instance();
+  const auto previous = theme.preference();
+  const auto restore = qScopeGuard([&]{ theme.set_preference(previous,false); });
+  for (const auto scheme : {ColorSchemePreference::Light,ColorSchemePreference::Dark}) {
+    theme.set_preference(scheme,false);
+    for (int i=0; i<3; ++i) {
+      const auto before = image();
+      ranges->button(i)->click();
+      CHECK(include->isChecked());
+      CHECK(wait_until([&]{ return image()!=before; }));
+      save_widget_artifact(std::string(scheme==ColorSchemePreference::Light?"scope_light":"scope_dark")+std::to_string(i), *preview);
+    }
+    include->setChecked(false);
+    CHECK(wait_until([&]{ return image()==original; }));
+    CHECK(canvas->selected_document_rect()==QRect(90,60,80,60));
+  }
+}
+
 void ui_ai_expansion_and_remembered_key() {
   const auto ark = qgetenv("ARK_API_KEY");
   const auto resetArk = qScopeGuard([&] {
@@ -1950,7 +1989,7 @@ void ui_ai_expansion_and_remembered_key() {
   nextCanvas->set_selection_from_coverage({150,70,30,20},mask);
   refresh->click();
   CHECK(preview->pixmap().size() != fullPreview);
-  // Vary height across the scroll threshold without changing the deck width.
+  // Manual attempts to stretch the board cannot disturb the preview.
   auto* deckScroll = board->findChild<QScrollArea*>();
   CHECK(deckScroll);
   const auto originalSize = board->size();
@@ -1959,10 +1998,11 @@ void ui_ai_expansion_and_remembered_key() {
   board->resize(testWidth, 1400);
   settle();
   const auto tallPreview = preview->size();
-  CHECK(!deckScroll->verticalScrollBar()->isVisible());
+  CHECK(board->minimumHeight() == board->maximumHeight());
+  const int lockedHeight = board->height();
   board->resize(testWidth, 520);
   settle();
-  CHECK(deckScroll->verticalScrollBar()->isVisible());
+  CHECK(board->height() == lockedHeight);
   CHECK(preview->size() == tallPreview);
   board->resize(originalSize);
   settle();
@@ -1990,10 +2030,24 @@ void ui_ai_expansion_and_remembered_key() {
     int visibleSeats = 0;
     for (auto* seat : sample->parentWidget()->findChildren<QWidget*>(QString(), Qt::FindDirectChildrenOnly)) {
       if (!seat->isVisible() || !seat->property("dealerSeatId").isValid()) continue;
-      CHECK(seat->y() == sample->y());
+      CHECK(std::abs(seat->geometry().center().y() - sample->geometry().center().y()) <= 1);
       ++visibleSeats;
     }
     CHECK(visibleSeats > 0 && visibleSeats <= 4);
+    const int baseline = board->height();
+    const int deckHeight = deckScroll->height();
+    const auto savedPrompt = prompt->toPlainText();
+    prompt->setPlainText(QStringLiteral("Long prompt\n").repeated(30));
+    settle();
+    CHECK(board->height() >= baseline && board->height() <= baseline + 4 * prompt->fontMetrics().lineSpacing());
+    if (baseline + 4 * prompt->fontMetrics().lineSpacing() < board->screen()->availableGeometry().height() - 46)
+      CHECK(board->height() > baseline);
+    CHECK(deckScroll->height() == deckHeight);
+    save_widget_artifact(name + "_long", *board);
+    CHECK(board->minimumHeight() == board->maximumHeight());
+    prompt->setPlainText(savedPrompt);
+    settle();
+    CHECK(board->height() == baseline);
     auto* heading = board->findChild<QLabel*>("dealerHeading");
     auto* hint = board->findChild<QLabel*>("dealerHeadingHint");
     CHECK(heading && hint && heading->geometry().right() < hint->x());
@@ -2014,6 +2068,7 @@ void ui_ai_expansion_and_remembered_key() {
     QTest::mouseClick(preview, Qt::LeftButton);
     settle();
     CHECK(legendVisible);
+    save_widget_artifact(name + "_short", *board);
     save_widget_artifact(name + "_deck", *sample->parentWidget());
     save_widget_artifact(name, *sample);
     refresh->setAttribute(Qt::WA_UnderMouse, true);
@@ -2572,6 +2627,18 @@ void ui_dealer_small_avatars_use_model_ids_and_preserve_account_override() {
     CHECK(model_icon_filename(id) == QStringLiteral("icon-") + id + QStringLiteral(".png"));
     CHECK(model_app_icon_filename(id) == QStringLiteral("appicon-") + id + QStringLiteral(".png"));
     CHECK(!model_portrait(id).pixmap(32, 32).isNull());
+    if (id != "relay" && model_artwork_directory().exists()) {
+      const auto art = load_model_artwork(model_avatar_filename(id));
+      CHECK(!art.isNull());
+      const auto portrait = model_portrait(id).pixmap(96,96).toImage();
+      QPixmap expected(96,96);
+      expected.fill(Qt::transparent);
+      QPainter paint(&expected);
+      paint.setRenderHint(QPainter::SmoothPixmapTransform);
+      paint.drawPixmap(expected.rect(), art);
+      paint.end();
+      CHECK(portrait.copy(32,32,32,32) == expected.toImage().copy(32,32,32,32));
+    }
   }
   CHECK(model_avatar_filename(QStringLiteral("unknown model")).isEmpty());
   CHECK(model_icon_filename(QStringLiteral("unknown model")).isEmpty());
@@ -2779,6 +2846,7 @@ std::vector<patchy::test::TestCase> openai_images_tests() {
       {"ui_dealer_paste_routes_into_open_board_references", ui_dealer_paste_routes_into_open_board_references},
       {"ui_ai_first_submission_timestamp", ui_ai_first_submission_timestamp},
       {"ui_canvas_compare_and_pin_clipboard", ui_canvas_compare_and_pin_clipboard},
+      {"ui_ai_panel_scope_preview", ui_ai_panel_scope_preview},
       {"ui_ai_expansion_and_remembered_key", ui_ai_expansion_and_remembered_key},
       {"ui_panel_sliders_follow_every_builtin_theme", ui_panel_sliders_follow_every_builtin_theme},
       {"ui_openai_images_dialog_adds_generated_layers", ui_openai_images_dialog_adds_generated_layers},

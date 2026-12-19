@@ -896,11 +896,12 @@ void MainWindow::install_openai_selection_bar(CanvasWidget* canvas) {
 
 namespace {
 
-QImage selection_thumbnail(const CanvasWidget& canvas, const QImage& composite, QRect bounds, int expansion) {
+QImage selection_thumbnail(const CanvasWidget& canvas, const QImage& composite, QRect bounds, int expansion, int scope = -1) {
   const auto grow = openai::selection_expansion_pixels(bounds.size(), expansion);
   bounds = bounds.adjusted(-grow.width(), -grow.height(), grow.width(), grow.height()).intersected(composite.rect());
   const int padding = std::max(3, std::max(bounds.width(), bounds.height()) / 8);
-  const QRect crop = bounds.adjusted(-padding, -padding, padding, padding).intersected(composite.rect());
+  const auto reference = openai::surrounding_region(bounds, composite.size(), scope);
+  const QRect crop = reference.adjusted(-padding, -padding, padding, padding).intersected(composite.rect());
   if (crop.isEmpty()) return {};
   auto size = crop.size().scaled(210, 118, Qt::KeepAspectRatio).expandedTo(QSize(1, 1));
   QImage preview(size, QImage::Format_RGB32);
@@ -931,7 +932,7 @@ QImage selection_thumbnail(const CanvasWidget& canvas, const QImage& composite, 
       const auto alpha = mask.constScanLine(y)[x];
       if (edge(selected,x,y)) {
         row[x] = qRgb(39, 164, 255);
-      } else if (!grow.isNull() && edge(mask,x,y) && (x+y)%8 < 5) {
+      } else if (!grow.isNull() && edge(mask,x,y) && (x+y)%4 < 2) {
         row[x] = qRgb(255,255,255);
       } else {
         const int light = 128 + alpha / 2;
@@ -939,6 +940,18 @@ QImage selection_thumbnail(const CanvasWidget& canvas, const QImage& composite, 
         row[x] = qRgb(qRed(rgb)*light/255, qGreen(rgb)*light/255, qBlue(rgb)*light/255);
       }
     }
+  }
+  if (reference != bounds && size.width() > 2 && size.height() > 2) {
+    const auto sx = double(size.width()) / crop.width();
+    const auto sy = double(size.height()) / crop.height();
+    const QRectF area((reference.x()-crop.x())*sx, (reference.y()-crop.y())*sy,
+                      reference.width()*sx, reference.height()*sy);
+    const auto outline = area.intersected(QRectF(preview.rect()).adjusted(1,1,-1,-1));
+    QPainter overlay(&preview);
+    overlay.setPen(QPen(Qt::black, 1, Qt::SolidLine));  // color-literal-ok: contrast under reference outline
+    overlay.drawRect(outline);
+    overlay.setPen(QPen(Qt::white, 1, Qt::DashLine));  // color-literal-ok: visible over dark artwork
+    overlay.drawRect(outline);
   }
   return preview;
 }
@@ -1014,7 +1027,7 @@ void MainWindow::install_openai_docks() {
     auto* timer = new QTimer(dialog);
     connect(timer, &QTimer::timeout, dialog, [this, dialog, lastSession = std::int64_t{-1},
             lastLayer = LayerId{}, lastRegion = QRegion{}, lastMask = qint64{}, lastFrame = qint64{},
-            lastMaskBounds = QRect{}, lastExpansion = -1]() mutable {
+            lastMaskBounds = QRect{}, lastExpansion = -1, lastScope = -1]() mutable {
       if (shutting_down_) return;
       const auto* doc = has_active_document() ? &std::as_const(*this).document() : nullptr;
       const auto layer = doc ? doc->active_layer_id() : std::nullopt;
@@ -1026,10 +1039,12 @@ void MainWindow::install_openai_docks() {
         if (!frame.isNull() && !selection.selection.isEmpty()) {
           if (lastSession != session().session_id || lastLayer != layer.value_or(0) || lastRegion != selection.selection ||
               lastMask != selection.mask_alpha.cacheKey() || lastFrame != frame.cacheKey() ||
-              lastMaskBounds != selection.mask_bounds || lastExpansion != dialog->selection_expansion()) {
+              lastMaskBounds != selection.mask_bounds || lastExpansion != dialog->selection_expansion() ||
+              lastScope != dialog->reference_scope()) {
             const auto bounds = selection.selection.boundingRect();
             lastExpansion = dialog->selection_expansion();
-            dialog->set_selection_preview(selection_thumbnail(*canvas_, frame, bounds, lastExpansion), bounds.size());
+            lastScope = dialog->reference_scope();
+            dialog->set_selection_preview(selection_thumbnail(*canvas_, frame, bounds, lastExpansion, lastScope), bounds.size());
             lastSession = session().session_id;
             lastLayer = layer.value_or(0);
             lastRegion = selection.selection;

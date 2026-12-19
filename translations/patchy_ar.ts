@@ -407,18 +407,6 @@
         <translation>متابعة</translation>
     </message>
     <message>
-        <source>Use software icons for avatars</source>
-        <translation>استخدام أيقونات البرامج للصور الرمزية</translation>
-    </message>
-    <message>
-        <source>Avatar style</source>
-        <translation>نمط الصورة الرمزية</translation>
-    </message>
-    <message>
-        <source>Avatar style changed. Reopen the dealer board to see the update.</source>
-        <translation>تم تغيير نمط الصورة الرمزية. أعد فتح لوحة الموزع لرؤية التحديث.</translation>
-    </message>
-    <message>
         <source>%1
 
 Apply this artwork to this card only. Use it only if you have permission.</source>

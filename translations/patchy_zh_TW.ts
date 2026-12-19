@@ -407,18 +407,6 @@
         <translation>繼續</translation>
     </message>
     <message>
-        <source>Use software icons for avatars</source>
-        <translation>頭像使用軟體圖示</translation>
-    </message>
-    <message>
-        <source>Avatar style</source>
-        <translation>頭像樣式</translation>
-    </message>
-    <message>
-        <source>Avatar style changed. Reopen the dealer board to see the update.</source>
-        <translation>頭像樣式已變更。重新開啟發牌手即可看到更新。</translation>
-    </message>
-    <message>
         <source>%1
 
 Apply this artwork to this card only. Use it only if you have permission.</source>

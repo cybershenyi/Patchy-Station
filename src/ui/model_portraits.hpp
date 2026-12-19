@@ -90,26 +90,6 @@ inline QString model_app_icon_filename(const QString& identity) {
   return brand.id ? QStringLiteral("appicon-") + QString::fromLatin1(brand.id) + QStringLiteral(".png") : QString();
 }
 
-#include <atomic>
-
-// Character art stays opt-in: it shows only after the user imports a
-// supplemental artwork pack. Without one, a model shows its product icon.
-// Users can also force the product icons back at any time (even with a pack
-// installed) via the "Use software icons for avatars" toggle in Card themes.
-// The UI restores this flag from persistent settings at startup and writes it
-// back on toggle; this atomic is the in-process mirror that model_portrait()
-// consults. Default true keeps existing installs' anime avatars unchanged.
-inline std::atomic<bool>& portrait_use_artwork() {
-  static std::atomic<bool> enabled{true};
-  return enabled;
-}
-
-inline bool supplemental_artwork_installed() {
-  if (!portrait_use_artwork().load()) return false;
-  const auto path = dealer_card::library_path(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation));
-  return !path.isEmpty() && QFileInfo::exists(path);
-}
-
 inline QPixmap tinted_icon(const QPixmap& mask, const QColor& color) {
   QPixmap result(mask.size());
   result.fill(Qt::transparent);
@@ -126,17 +106,13 @@ inline QIcon model_portrait(const QString& identity) {
   QPixmap source;
   QPixmap icon;
   if (brand.id) {
-    if (supplemental_artwork_installed()) {
+    if (QLatin1String(brand.id) == QLatin1String("relay")) {
+      source = load_model_artwork(model_app_icon_filename(identity));
+      if (source.isNull()) icon = load_model_artwork(model_icon_filename(identity));
+    } else {
       const auto filename = model_avatar_filename(identity);
-      if (!filename.isEmpty()) source = load_model_artwork(filename);
-    }
-    if (source.isNull()) {
-      const auto app_icon = model_app_icon_filename(identity);
-      if (!app_icon.isEmpty()) source = load_model_artwork(app_icon);
-    }
-    if (source.isNull()) {
-      const auto filename = model_icon_filename(identity);
-      if (!filename.isEmpty()) icon = load_model_artwork(filename);
+      source = load_model_artwork(filename);
+      if (source.isNull()) source = load_model_artwork(QStringLiteral("avatar-") + filename);
     }
   }
   QPixmap result(96, 96);

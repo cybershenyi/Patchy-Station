@@ -407,18 +407,6 @@
         <translation>Continuer</translation>
     </message>
     <message>
-        <source>Use software icons for avatars</source>
-        <translation>Utiliser les icônes logicielles pour les avatars</translation>
-    </message>
-    <message>
-        <source>Avatar style</source>
-        <translation>Style de l&apos;avatar</translation>
-    </message>
-    <message>
-        <source>Avatar style changed. Reopen the dealer board to see the update.</source>
-        <translation>Style de l&apos;avatar modifié. Rouvrez le tableau du donneur pour voir la mise à jour.</translation>
-    </message>
-    <message>
         <source>%1
 
 Apply this artwork to this card only. Use it only if you have permission.</source>

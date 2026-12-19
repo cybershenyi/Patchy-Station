@@ -112,6 +112,7 @@ class OpenAiImagesDialog final : public QDialog {
   bool wants_selection_preview() const;
   void set_selection_preview(const QImage& image, QSize bounds = {});
   int selection_expansion() const;
+  int reference_scope() const;
   void selected_result_changed(std::int64_t session_id, std::uint64_t layer_id, int index, std::uint64_t revision);
   ~OpenAiImagesDialog() override;
 
@@ -352,7 +353,6 @@ class OpenAiImagesDialog final : public QDialog {
   QWidget* selection_row_{};
   QButtonGroup* expansion_group_{};
   QButtonGroup* reference_ranges_{};
-  int reference_scope() const;
   QLabel* expansion_hint_{};
   QLabel* selection_preview_{nullptr};
 

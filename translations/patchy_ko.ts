@@ -407,18 +407,6 @@
         <translation>계속</translation>
     </message>
     <message>
-        <source>Use software icons for avatars</source>
-        <translation>아바타에 소프트웨어 아이콘 사용</translation>
-    </message>
-    <message>
-        <source>Avatar style</source>
-        <translation>아바타 스타일</translation>
-    </message>
-    <message>
-        <source>Avatar style changed. Reopen the dealer board to see the update.</source>
-        <translation>아바타 스타일이 변경되었습니다. 딜러 보드를 다시 열면 업데이트가 표시됩니다.</translation>
-    </message>
-    <message>
         <source>%1
 
 Apply this artwork to this card only. Use it only if you have permission.</source>
