@@ -126,7 +126,7 @@ inline constexpr char kEditReferencesNote[] =
 inline constexpr char kEditWholeInstructions[] =
     "Change only what this asks for; keep everything else in the picture exactly as it is.";
 inline constexpr char kEditPromptWhenEmpty[] =
-    "Redraw the area outlined in red so it continues the surrounding image naturally, with matching lighting, "
+    "Remove the contents inside the red outline and reconstruct the background naturally, matching the lighting, "
     "texture and perspective. Keep everything outside it exactly as it is. Remove the red outline from the "
     "finished image.";
 inline constexpr char kRemovePrompt[] =

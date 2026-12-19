@@ -21,6 +21,7 @@
 #include <QByteArray>
 #include <QDir>
 #include <QFileInfo>
+#include <QFontDatabase>
 #include <QFontInfo>
 #include <QGuiApplication>
 #include <QHash>
@@ -1180,8 +1181,10 @@ QString substituted_text_family(const QString& family, const QString& demanded) 
   QFont probe;
   probe.setFamilies(render_text_families_for_display_family(family));
   const auto resolved = QFontInfo(probe).family().trimmed();
+  // macOS answers an unknown family with its hidden system face (.AppleSystemUIFont), which no
+  // font list shows: a picker asked to start there lands on its first row instead.
   if (!resolved.isEmpty() && resolved.compare(family.trimmed(), Qt::CaseInsensitive) != 0 &&
-      !cannot_draw(resolved)) {
+      !QFontDatabase::isPrivateFamily(resolved) && !cannot_draw(resolved)) {
     return resolved;
   }
   // Qt can echo the request back instead of naming its substitute; the UI font is always real.

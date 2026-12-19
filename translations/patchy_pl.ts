@@ -42003,8 +42003,8 @@ Tak czy inaczej, Patchy pisze kopię; otwarty dokument zachowuje swoje warstwy i
         <translation>Nie można połączyć się z OpenAI: %1</translation>
     </message>
     <message>
-        <source>Describe what the selection should become, or leave it empty to continue the surroundings</source>
-        <translation>Opisz, czym ma stać się zaznaczenie, lub zostaw puste, aby kontynuować otoczenie</translation>
+        <source>Describe your edit. With a selection, leave this blank to remove its contents and fill in the background.</source>
+        <translation>Opisz zmianę. Jeśli zaznaczono obszar, pozostaw pole puste, aby usunąć jego zawartość i odtworzyć tło.</translation>
     </message>
     <message>
         <source>Edit</source>
@@ -42325,10 +42325,6 @@ Tak czy inaczej, Patchy pisze kopię; otwarty dokument zachowuje swoje warstwy i
     <message>
         <source>Large area</source>
         <translation>Duży obszar</translation>
-    </message>
-    <message>
-        <source>Extra large area</source>
-        <translation>Bardzo duży obszar</translation>
     </message>
     <message>
         <source>Larger areas include more background but may leave fewer output pixels for the selection.</source>

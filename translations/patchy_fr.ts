@@ -41850,8 +41850,8 @@ Dans les deux cas, Patchy écrit une copie ; le document ouvert conserve ses cal
         <translation>Impossible de joindre OpenAI : %1</translation>
     </message>
     <message>
-        <source>Describe what the selection should become, or leave it empty to continue the surroundings</source>
-        <translation>Décrivez ce que la sélection doit devenir, ou laissez vide pour prolonger les alentours</translation>
+        <source>Describe your edit. With a selection, leave this blank to remove its contents and fill in the background.</source>
+        <translation>Décrivez la modification. Si une zone est sélectionnée, laissez ce champ vide pour en supprimer le contenu et reconstituer le fond.</translation>
     </message>
     <message>
         <source>Edit</source>
@@ -42172,10 +42172,6 @@ Dans les deux cas, Patchy écrit une copie ; le document ouvert conserve ses cal
     <message>
         <source>Large area</source>
         <translation>Grande zone</translation>
-    </message>
-    <message>
-        <source>Extra large area</source>
-        <translation>Très grande zone</translation>
     </message>
     <message>
         <source>Larger areas include more background but may leave fewer output pixels for the selection.</source>

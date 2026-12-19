@@ -2371,6 +2371,15 @@ void MainWindow::create_docks() {
   });
   connect(channel_cutout_button_, &QToolButton::clicked, this, [this] { one_click_channel_cutout(); });
   lock_controls->addWidget(channel_cutout_button_);
+  auto* exportPng = new QToolButton(layers_panel);
+  exportPng->setObjectName(QStringLiteral("layerQuickExportPngButton"));
+  exportPng->setAutoRaise(true);
+  exportPng->setToolButtonStyle(Qt::ToolButtonIconOnly);
+  exportPng->setFixedSize(24, 24);
+  exportPng->setIconSize(QSize(18, 18));
+  layer_quick_export_png_action_->setIcon(themed_svg_icon(QStringLiteral("studio-export-quick")));
+  exportPng->setDefaultAction(layer_quick_export_png_action_);
+  lock_controls->addWidget(exportPng);
   layer_name_filter_edit_ = new QLineEdit(layers_panel);
   layer_name_filter_edit_->setObjectName(QStringLiteral("layerNameFilterEdit"));
   layer_name_filter_edit_->setClearButtonEnabled(true);

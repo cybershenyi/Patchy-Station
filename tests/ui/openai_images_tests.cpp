@@ -1,3 +1,4 @@
+#include <QButtonGroup>
 // OpenAI Image Tools (docs/openai-images.md): request sizing and bodies, response parsing, the
 // reference file reader, and the dialog end to end against a local stand-in for the API.
 // Nothing here reaches the network or the system key store.
@@ -1850,7 +1851,7 @@ void ui_ai_expansion_and_remembered_key() {
   }
   patchy::ui::OpenAiImagesDialog dock(&window,nullptr,true);
   CHECK(dock.findChild<QLineEdit*>("openAiImagesKeyEdit")->text() == replacement);
-  CHECK(dock.selection_expansion() == 1);
+  CHECK(dock.selection_expansion() == 0);
   dock.resize(375,750);
   dock.show();
   QApplication::processEvents();
@@ -1895,8 +1896,13 @@ void ui_ai_expansion_and_remembered_key() {
   auto* preview = board->findChild<QLabel*>("dealerRangePreview");
   auto* small = board->findChild<QPushButton*>("dealerExpansion1");
   auto* large = board->findChild<QPushButton*>("dealerExpansion2");
-  CHECK(preview && small && large && small->isChecked());
+  auto* none = board->findChild<QPushButton*>("dealerExpansion0");
+  auto* scope = board->findChild<QButtonGroup*>("dealerReferenceScope");
+  CHECK(preview && small && large && none && none->isChecked());
+  CHECK(scope && scope->checkedId() == 0);
+  CHECK(none && scope && none->mapTo(board, QPoint()).y() < scope->button(0)->mapTo(board, QPoint()).y());
   if (!preview || !small || !large) return;
+  small->click();
   const auto smallImage = preview->pixmap().toImage();
   large->click();
   CHECK(!smallImage.isNull() && preview->pixmap().toImage()!=smallImage);

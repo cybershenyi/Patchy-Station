@@ -2545,7 +2545,7 @@ void OpenAiImagesDialog::build_ui() {
   edit_prompt_edit_ = new PromptEdit(edit_page, docked_);
   edit_prompt_edit_->setObjectName(QStringLiteral("openAiImagesEditPromptEdit"));
   edit_prompt_edit_->setPlaceholderText(
-      tr("Describe what the selection should become, or leave it empty to continue the surroundings"));
+      tr("Describe your edit. With a selection, leave this blank to remove its contents and fill in the background."));
   edit_prompt_edit_->setAccessibleName(tr("Prompt"));
   edit_prompt_edit_->setTabChangesFocus(true);
   set_themed_style(*edit_prompt_edit_, QStringLiteral(R"(
@@ -2915,7 +2915,11 @@ void OpenAiImagesDialog::build_ui() {
     expansion_group_->addButton(option,i);
     expansion->addWidget(option);
   }
-  expansion_group_->button(1)->setChecked(true);
+  const int expansionMode = app_settings().value("imageServices/selectionExpansion", 0).toInt();
+  expansion_group_->button(std::clamp(expansionMode, 0, 2))->setChecked(true);
+  connect(expansion_group_, &QButtonGroup::idClicked, this, [](int index) {
+    app_settings().setValue("imageServices/selectionExpansion", index);
+  });
   expansion_hint_ = new QLabel(selection_row_);
   expansion->addWidget(expansion_hint_);
   preview_row->addLayout(expansion);
@@ -3234,7 +3238,7 @@ void OpenAiImagesDialog::build_ui() {
   scopeRow->setContentsMargins(0,0,0,0);
   reference_ranges_ = new QButtonGroup(scope);
   auto* ranges = reference_ranges_;
-  for (const auto& label : {panel_text("Small area","小范围"), tr("Large area"), tr("Extra large area")}) {
+  for (const auto& label : {panel_text("Small area","小范围"), tr("Large area"), tr("Full")}) {
     auto* button = new QPushButton(label, scope);
     button->setCheckable(true);
     const int index = ranges->buttons().size();
@@ -3259,22 +3263,9 @@ void OpenAiImagesDialog::build_ui() {
     app_settings().setValue("imageServices/removeScope",index);
     include_surroundings_->setChecked(true);
   });
-  connect(edit_prompt_edit_, &QPlainTextEdit::textChanged, this, [this, previouslyMatched=false]() mutable {
-    const auto text = edit_prompt_edit_->toPlainText();
-    const bool matched = text.contains(QStringLiteral("移除")) ||
-        text.contains(QRegularExpression(QStringLiteral("\\bremove\\b"), QRegularExpression::CaseInsensitiveOption));
-    if (matched && !previouslyMatched && mode_tabs_->currentIndex() != RemoveTab) include_surroundings_->setChecked(true);
-    previouslyMatched = matched;
-  });
-  const auto restoreScope = [this](int tab) {
-    if (tab == RemoveTab)
-      include_surroundings_->setChecked(app_settings().value("imageServices/removeIncludeScope",true).toBool());
-  };
-  restoreScope(mode_tabs_->currentIndex());
-  connect(mode_tabs_, &QTabWidget::currentChanged, this, restoreScope);
-  connect(include_surroundings_, &QCheckBox::toggled, this, [this](bool enabled) {
-    if (mode_tabs_->currentIndex() == RemoveTab)
-      app_settings().setValue("imageServices/removeIncludeScope", enabled);
+  include_surroundings_->setChecked(app_settings().value("imageServices/removeIncludeScope", false).toBool());
+  connect(include_surroundings_, &QCheckBox::toggled, this, [](bool enabled) {
+    app_settings().setValue("imageServices/removeIncludeScope", enabled);
   });
   connect(ranges,&QButtonGroup::idClicked,this,updateScope);
   connect(include_surroundings_,&QCheckBox::toggled,this,updateScope);
@@ -4001,7 +3992,7 @@ void OpenAiImagesDialog::build_ui() {
     prompt_edit_->setPlaceholderText(tr("Describe the image to create. With reference images, refer to them by their numbers, for example: the cat "
          "from image 1 wearing the hat from image 2"));
     edit_prompt_edit_->setPlaceholderText(
-        tr("Describe what the selection should become, or leave it empty to continue the surroundings"));
+        tr("Describe your edit. With a selection, leave this blank to remove its contents and fill in the background."));
     expand_prompt_edit_->setPlaceholderText(tr("Optional: describe what the new area shows"));
     animate_prompt_edit_->setPlaceholderText(tr("Describe the motion, for example: the flag waves in the wind"));
     describe_text_edit_->setPlaceholderText(tr("The description appears here"));
@@ -4010,7 +4001,7 @@ void OpenAiImagesDialog::build_ui() {
     selection_preview_->setToolTip(tr("Current selection"));
     expansion_label->setText(tr("Selection expansion"));
     const QStringList expansions{tr("No expansion"), tr("Small expansion"), tr("Large expansion")};
-    const QStringList scopes{panel_text("Small area","小范围"), tr("Large area"), tr("Extra large area")};
+    const QStringList scopes{panel_text("Small area","小范围"), tr("Large area"), tr("Full")};
     for (int index = 0; index < expansions.size(); ++index) {
       expansion_group_->button(index)->setText(expansions[index]);
       reference_ranges_->button(index)->setText(scopes[index]);
@@ -5447,7 +5438,7 @@ void OpenAiImagesDialog::dispatch_models() {
     option->setCheckable(true);
     option->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Fixed);
     scope->addButton(option, i);
-    option->setChecked(i == reference_scope()+1);
+    option->setChecked(i == std::clamp(app_settings().value("imageServices/dealerScope", reference_scope()+1).toInt(), 0, 3));
     scopes->addWidget(option);
   }
   scopeLayout->addLayout(scopes);
@@ -5455,7 +5446,6 @@ void OpenAiImagesDialog::dispatch_models() {
   scopeHint->setWordWrap(true);
   scopeLayout->addWidget(scopeHint);
   scopeControls->setVisible(operation == EditTab || operation == RemoveTab);
-  sample->addWidget(scopeControls);
   auto* expand = new QButtonGroup(board);
   expand->setObjectName("dealerSelectionExpansion");
   auto* expandControls = new QWidget(board);
@@ -5471,13 +5461,20 @@ void OpenAiImagesDialog::dispatch_models() {
     choice->setObjectName(QStringLiteral("dealerExpansion%1").arg(i));
     expand->addButton(choice,i);
     expandLayout->addWidget(choice);
-    choice->setChecked(i == selection_expansion());
+    choice->setChecked(i == std::clamp(app_settings().value("imageServices/dealerExpansion", selection_expansion()).toInt(), 0, 2));
   }
   expandControls->setVisible(operation != CreateTab && !selection->isEmpty());
   expandControls->setProperty("dealerLock",true);
   auto* growHint = new QLabel(expandControls);
   expandLayout->addWidget(growHint);
   sample->addWidget(expandControls);
+  sample->addWidget(scopeControls);
+  connect(expand, &QButtonGroup::idClicked, board, [](int index) {
+    app_settings().setValue("imageServices/dealerExpansion", index);
+  });
+  connect(scope, &QButtonGroup::idClicked, board, [](int index) {
+    app_settings().setValue("imageServices/dealerScope", index);
+  });
   auto* legend = new QLabel(tr("Solid · selection\nDotted · edit bounds\nDashed · reference"));
   set_themed_style(*legend,QStringLiteral("QLabel {color:@text_secondary;}"));
   legend->setWordWrap(true);
@@ -5631,13 +5628,6 @@ void OpenAiImagesDialog::dispatch_models() {
   composerRow->addWidget(referenceBox, 1);
   composerRow->addLayout(promptColumn, 3);
   layout->addLayout(composerRow);
-  connect(sharedPrompt, &QPlainTextEdit::textChanged, scope, [scope, sharedPrompt, matched=false]() mutable {
-    const auto prompt = sharedPrompt->toPlainText();
-    const bool removes = prompt.contains(QStringLiteral("移除")) ||
-        prompt.contains(QRegularExpression(QStringLiteral("\\bremove\\b"), QRegularExpression::CaseInsensitiveOption));
-    if (removes && !matched && scope->checkedId() == 0) scope->button(1)->setChecked(true);
-    matched = removes;
-  });
   struct Row {
     int provider;
     QString model;

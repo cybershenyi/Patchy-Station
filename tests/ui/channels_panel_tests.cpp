@@ -1840,7 +1840,10 @@ void ui_channel_cutout_live_controls() {
     CHECK(group && view && zoom && preview);
     CHECK(!group->isCheckable() && group->title() == QStringLiteral("进阶"));
     CHECK(view->currentText() == QStringLiteral("透明结果"));
-    const auto levels = group->findChildren<QSlider*>();
+    CHECK(group->findChild<QWidget*>("levelsInputGraph"));
+    auto* png = window.findChild<QToolButton*>("layerQuickExportPngButton");
+    CHECK(png && png->defaultAction() == window.findChild<QAction*>("layerQuickExportPngAction"));
+    const auto levels = group->findChildren<QSpinBox*>();
     CHECK(levels.size() == 3 && levels.first()->isEnabled());
     const int initial = levels.first()->value();
     levels.first()->setValue(66);

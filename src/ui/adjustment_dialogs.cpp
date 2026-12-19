@@ -1,3 +1,4 @@
+#include "ui/levels_input_control.hpp"
 // Per-adjustment dialog half of filter_workflows.cpp, split out as a pure move:
 // the Levels dialog widgets (gamma spin box, histogram input graph, output range),
 // the request_levels/curves/hue_saturation/color_balance settings dialogs, and the
@@ -1059,6 +1060,19 @@ std::optional<Settings> request_adjustment_settings_dialog(
 }
 
 }  // namespace
+
+LevelsInputControl make_levels_input_control(QWidget* parent, QSpinBox* blackPoint, QSpinBox* whitePoint) {
+  auto* graph = new LevelsInputGraph(parent);
+  auto* gammaPoint = new LevelsGammaSpinBox(parent);
+  graph->set_values_changed_callback([blackPoint, whitePoint, gammaPoint](int black, int white, int gamma) {
+    blackPoint->setValue(black);
+    whitePoint->setValue(white);
+    gammaPoint->setValue(gamma);
+  });
+  return {graph, gammaPoint,
+          [graph](const std::array<int, 256>& bins) { graph->set_histogram(bins); },
+          [graph](int black, int white, int gamma) { graph->set_levels(black, white, gamma); }};
+}
 
 namespace {
 

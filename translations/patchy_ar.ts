@@ -42141,8 +42141,8 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
         <translation>حدد المنطقة المراد تغييرها (التحديد أو الأنشوطة أو تحديد الكائن)، أو لا تحدد شيئا لتغيير الصورة كلها. توضع النتيجة على طبقة جديدة مقنّعة بالتحديد؛ و&quot;مزج الحافة&quot; يحدد مدى نعومة التقائها بالباقي. تُرسل الصورة بوصفها الصورة 1، لذا تبدأ الصور المرجعية من الصورة 2.</translation>
     </message>
     <message>
-        <source>Describe what the selection should become, or leave it empty to continue the surroundings</source>
-        <translation>صف ما ينبغي أن يصير إليه التحديد، أو اتركه فارغا لاستكمال ما يحيط به</translation>
+        <source>Describe your edit. With a selection, leave this blank to remove its contents and fill in the background.</source>
+        <translation>صف التعديل. عند تحديد منطقة، اترك الحقل فارغًا لإزالة محتواها واستكمال الخلفية.</translation>
     </message>
     <message>
         <source>Edit</source>
@@ -42720,10 +42720,6 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
     <message>
         <source>Large area</source>
         <translation>Large area</translation>
-    </message>
-    <message>
-        <source>Extra large area</source>
-        <translation>Extra large area</translation>
     </message>
     <message>
         <source>Larger areas include more background but may leave fewer output pixels for the selection.</source>

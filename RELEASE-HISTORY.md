@@ -2,6 +2,28 @@
 
 [Patchy Super releases](https://github.com/cybershenyi/Patchy-Super/releases)
 
+## 1.56.96 - December 19, 2026
+
+#### 通道抠图与图层导出
+
+- 一键通道抠图改用当前通道的直方图。在同一条色阶上拖动黑、灰、白三个滑块，也能直接输入数值。
+- 图层面板新增“快速导出为 PNG”图标，点击即可调用原有的选中图层导出功能。
+
+#### AI 选区设置
+
+- 默认无扩展，不参考选区周围像素。AI 图像工具和发牌手会记住手动选择的范围，重启后继续使用。输入“移除”也不会自动开启参考。
+- 两处统一使用“全图”，发牌手将选区扩展放在参考范围上方。
+- 在“编辑”里选好区域后，留空提示词即可请求移除选区内容并补全背景。
+
+#### 启动布局恢复
+
+- **上次恢复布局时闪退？** 下次启动时，如果检测到同一套布局恢复中断，软件会先备份相关配置，再用默认布局打开。备份保存在 Patchy.ini 旁边。
+- **保留个人设置。** 恢复只处理当前工作区的布局和共用窗口位置、面板设置。其他工作区的独立布局、账号、画笔和快捷键都会保留。
+
+#### 缺失字体
+
+- 合并上游 Patchy 1.56。Mac 打开缺少字体的文档时，替换字体列表会从可见的候选字体开始，避免因选中隐藏的系统字体而跳到列表第一行。
+
 ## 1.55.95 - December 18, 2026
 
 #### 组智能滤镜与 OneStep 底部视图
@@ -358,6 +380,16 @@ I used to switch back and forth and hunt for the same spot every time I wanted t
 - Separate Quick Export from Export settings and report output color profiles.
 - Improve Regular font matching on macOS and remove dark fringes on text with group color overlays.
 - Merge Patchy 1.53 improvements to shapes, selection brushes, PSD compatibility and canvas navigation.
+
+## 1.55 - December 16, 2026
+
+- **Filter dialogs.** Built-in and GEGL filter dialogs, and new Smart Filters, open with the settings you last applied in them, kept across restarts; Reset returns to the defaults. From 100% up, the dialog's preview shows the result at real size. ([Issue 846](https://github.com/SethRobinson/Patchy/issues/846))
+- **Canvas under a filter dialog.** With a filter dialog open, Space pans the canvas and Ctrl+Space zooms as they do without the dialog, the status bar warning no longer flickers while a key is held, and a refused drag leaves no marquee behind. ([Issue 847](https://github.com/SethRobinson/Patchy/issues/847))
+- **JPEG, JPEG XL and JPEG 2000 options.** The options dialogs of Save As and Export get Quality with - and + buttons and quality presets. JPEG adds Progressive and Optimize coding (off until you choose them, then remembered), JPEG XL explains Effort under its field, and JPEG 2000 saves Lossless (the default) or a smaller lossy file at a quality you pick. ([Issue 845](https://github.com/SethRobinson/Patchy/issues/845))
+- **Layers panel.** A layer's right-click New menu has New Fill Layer above New Adjustment Layer, with the same entries as Layer > New Fill Layer. ([Issue 848](https://github.com/SethRobinson/Patchy/issues/848))
+- **View menu.** Proof Colors and Gamut Warning moved into a View > Proof submenu and the seamless tiling views into a View > Seamless Tiling submenu, so the menu fits a small screen. Their shortcuts stay the same. ([Issue 827](https://github.com/SethRobinson/Patchy/issues/827))
+- **PDF Options.** The dialog fits a short screen: its settings scroll when the screen is too short, the password fields show only once Security is ticked, and the file name line is gone (the Save dialog just showed it). The page choices list groups before artboards. ([Issue 831](https://github.com/SethRobinson/Patchy/issues/831))
+- **Move tool.** With Ctrl (Cmd on macOS) held to turn snapping off, the alignment guide still shows when an edge lines up exactly. After a file opens, the active text layer's path or frame outline stays hidden along with the Move box until you pick a layer. ([Issue 843](https://github.com/SethRobinson/Patchy/issues/843), [issue 785](https://github.com/SethRobinson/Patchy/issues/785))
 
 ## 1.54 - December 15, 2026
 

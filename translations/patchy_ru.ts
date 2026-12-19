@@ -42003,8 +42003,8 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
         <translation>Не удалось связаться с OpenAI: %1</translation>
     </message>
     <message>
-        <source>Describe what the selection should become, or leave it empty to continue the surroundings</source>
-        <translation>Опишите, чем должно стать выделение, или оставьте пустым, чтобы продолжить окружение</translation>
+        <source>Describe your edit. With a selection, leave this blank to remove its contents and fill in the background.</source>
+        <translation>Опишите правку. Если есть выделение, оставьте поле пустым, чтобы удалить содержимое выделенной области и восстановить фон.</translation>
     </message>
     <message>
         <source>Edit</source>
@@ -42325,10 +42325,6 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
     <message>
         <source>Large area</source>
         <translation>Большая область</translation>
-    </message>
-    <message>
-        <source>Extra large area</source>
-        <translation>Очень большая область</translation>
     </message>
     <message>
         <source>Larger areas include more background but may leave fewer output pixels for the selection.</source>

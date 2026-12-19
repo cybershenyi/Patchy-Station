@@ -41697,8 +41697,8 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
         <translation>OpenAI에 연결할 수 없습니다: %1</translation>
     </message>
     <message>
-        <source>Describe what the selection should become, or leave it empty to continue the surroundings</source>
-        <translation>선택 영역이 무엇이 될지 설명하거나, 비워 두면 주변을 이어 갑니다</translation>
+        <source>Describe your edit. With a selection, leave this blank to remove its contents and fill in the background.</source>
+        <translation>원하는 편집 내용을 입력하세요. 선택 영역이 있을 때 비워 두면 해당 영역의 내용을 지우고 배경을 채웁니다.</translation>
     </message>
     <message>
         <source>Edit</source>
@@ -42019,10 +42019,6 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
     <message>
         <source>Large area</source>
         <translation>넓은 범위</translation>
-    </message>
-    <message>
-        <source>Extra large area</source>
-        <translation>매우 넓은 범위</translation>
     </message>
     <message>
         <source>Larger areas include more background but may leave fewer output pixels for the selection.</source>

@@ -381,7 +381,7 @@ void check_native_dealer(const QString& temp) {
   auto* parent_scope=panel.findChild<QWidget*>("removeReferenceScope")->findChild<QButtonGroup*>();
   parent_expand->button(2)->click();
   parent_scope->button(2)->click();
-  panel.findChild<QPushButton*>("imageDispatchModels")->click();
+  panel.open_dealer();
   auto* board = panel.findChild<QDialog*>("studioDealer");
   if (!board) throw std::runtime_error("missing dealer");
   QEventLoop loop;

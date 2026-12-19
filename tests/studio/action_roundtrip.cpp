@@ -82,6 +82,7 @@
 #include "ui/zoomable_image_preview.hpp"
 #include <QApplication>
 #include <QBuffer>
+#include <QButtonGroup>
 #include <QCheckBox>
 #include <QClipboard>
 #include <QComboBox>
@@ -698,19 +699,35 @@ public:
     OpenAiImagesDialog tool(&w,&w,true);
     tool.show_operation(OpenAiImagesDialog::EditTab);
     tool.findChild<QLineEdit*>("openAiImagesKeyEdit")->setText("loopback-test");
+    auto* reference = tool.findChild<QCheckBox*>("aiIncludeSurroundings");
+    auto* expansion = tool.findChild<QButtonGroup*>("aiSelectionExpansion");
+    require(!reference->isChecked() && expansion->checkedId()==0,"selection defaults");
+    expansion->button(2)->click();
+    tool.findChild<QWidget*>("removeReferenceScope")->findChild<QButtonGroup*>()->button(2)->click();
+    {
+      OpenAiImagesDialog restored(&w,&w,true);
+      restored.show_operation(OpenAiImagesDialog::RemoveTab);
+      require(restored.selection_expansion()==2 && restored.findChild<QCheckBox*>("aiIncludeSurroundings")->isChecked()
+          && restored.findChild<QWidget*>("removeReferenceScope")->findChild<QButtonGroup*>()->checkedId()==2,"restore selection settings");
+    }
+    expansion->button(0)->click();
     tool.findChild<QCheckBox*>("aiIncludeSurroundings")->setChecked(false);
     auto* composer=tool.findChild<QPlainTextEdit*>("openAiImagesEditPromptEdit");
+    w.show();
+    tool.show();
     auto submit=[&](QPoint pos,const QString& prompt) {
       PixelBuffer mask(25,18,PixelFormat::gray8());
       std::fill(mask.data().begin(),mask.data().end(),std::uint8_t{255});
       mask.row(5)[5]=0;
       w.canvas_->set_selection_from_coverage(QRect(pos,QSize(25,18)),mask);
       composer->setPlainText(prompt);
-      tool.findChild<QPushButton*>("openAiImagesGenerateButton")->click();
+      auto* generate = tool.findChild<QPushButton*>("openAiImagesGenerateButton");
+      generate->click();
+      require(until([&]{ return generate->isEnabled(); }),"pass the cancellation countdown");
       require(!tool.busy(),"composer remains available");
     };
     composer->setPlainText("Please REMOVE this mark");
-    require(tool.findChild<QCheckBox*>("aiIncludeSurroundings")->isChecked(),"remove enables reference pixels");
+    require(!tool.findChild<QCheckBox*>("aiIncludeSurroundings")->isChecked(),"prompt preserves opt-out");
     tool.findChild<QCheckBox*>("aiIncludeSurroundings")->setChecked(false);
     submit({10,12},"first");
     submit({110,32},"second");

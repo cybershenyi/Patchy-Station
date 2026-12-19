@@ -1,3 +1,4 @@
+#include "ui/levels_input_control.hpp"
 #include "ui/channel_panel.hpp"
 #include "ui/brush_tip_library.hpp"
 #include "ui/brush_tip_picker.hpp"
@@ -1354,12 +1355,18 @@ void MainWindow::one_click_channel_cutout() {
 
   // Levels defaults: estimate from the recommended channel's histogram (1st/99th pct),
   // biased to keep faint strokes. Dark-stroke = invert, light-stroke = no invert.
+  std::array<int, 256> hist{};
+  int histogramChannel = -1;
   const auto auto_levels = [&](int channel) {
     const auto& g = choices[static_cast<std::size_t>(channel)].gray;
-    std::array<std::uint32_t, 256> hist{};
+
     const auto* data = g.data().data();
     const std::size_t count = g.data().size();
-    for (std::size_t i = 0; i < count; ++i) ++hist[data[i]];
+    if (histogramChannel != channel) {
+      histogramChannel = channel;
+      hist.fill(0);
+      for (std::size_t i = 0; i < count; ++i) ++hist[data[i]];
+    }
     const std::uint64_t total = count;
     std::uint64_t run = 0;
     int lo = 0, hi = 255;
@@ -1472,25 +1479,35 @@ void MainWindow::one_click_channel_cutout() {
   auto* advanced = new QGroupBox(tr("Advanced"), &dialog);
   advanced->setObjectName("channelCutoutAdvanced");
   auto* advanced_layout = new QVBoxLayout(advanced);
-  auto* black_slider = new QSlider(Qt::Horizontal, &dialog);
-  black_slider->setObjectName(QStringLiteral("channelCutoutAdvancedSlider"));
-  black_slider->setRange(0, 254);
-  auto* white_slider = new QSlider(Qt::Horizontal, &dialog);
-  white_slider->setObjectName(QStringLiteral("channelCutoutAdvancedSlider"));
-  white_slider->setRange(1, 255);
-  auto* gamma_slider = new QSlider(Qt::Horizontal, &dialog);
-  gamma_slider->setObjectName(QStringLiteral("channelCutoutAdvancedSlider"));
-  gamma_slider->setRange(20, 300);
-  gamma_slider->setValue(100);
-  auto* blackTitle = new QLabel(tr("Black point"), &dialog);
-  advanced_layout->addWidget(blackTitle);
-  advanced_layout->addWidget(black_slider);
-  auto* whiteTitle = new QLabel(tr("White point"), &dialog);
-  advanced_layout->addWidget(whiteTitle);
-  advanced_layout->addWidget(white_slider);
-  auto* gammaTitle = new QLabel(tr("Gamma"), &dialog);
-  advanced_layout->addWidget(gammaTitle);
-  advanced_layout->addWidget(gamma_slider);
+  auto* blackPoint = new QSpinBox(advanced);
+  auto* whitePoint = new QSpinBox(advanced);
+  const auto levelsControl = make_levels_input_control(advanced, blackPoint, whitePoint);
+  auto* gammaPoint = levelsControl.gamma;
+  blackPoint->setObjectName("cutoutBlack");
+  whitePoint->setObjectName("cutoutWhite");
+  gammaPoint->setObjectName("cutoutGamma");
+  blackPoint->setRange(0, 254);
+  whitePoint->setRange(1, 255);
+  gammaPoint->setRange(10, 999);
+  gammaPoint->setValue(100);
+  advanced_layout->addWidget(levelsControl.graph);
+  auto* points = new QHBoxLayout;
+  advanced_layout->addLayout(points);
+  auto addPoint = [&](QSpinBox* field, const QString& text) {
+    auto* column = new QVBoxLayout;
+    auto* label = new QLabel(text, advanced);
+    label->setBuddy(field);
+    label->setAlignment(Qt::AlignCenter);
+    field->setAlignment(Qt::AlignCenter);
+    field->setKeyboardTracking(false);
+    column->addWidget(label);
+    column->addWidget(field);
+    points->addLayout(column, 1);
+    return label;
+  };
+  auto* blackTitle = addPoint(blackPoint, tr("Black point"));
+  auto* gammaTitle = addPoint(gammaPoint, tr("Gamma"));
+  auto* whiteTitle = addPoint(whitePoint, tr("White point"));
   auto* auto_button = new QPushButton(tr("Restore automatic"), &dialog);
   advanced_layout->addWidget(auto_button);
   right->addWidget(advanced);
@@ -1535,15 +1552,16 @@ void MainWindow::one_click_channel_cutout() {
 
   // The visible black and white points are the values used by both preview and output.
   const auto compute_levels = [&] {
-    return CutoutLevels{black_slider->value(), white_slider->value(),
-                        gamma_slider->value() / 100.0, polarity_combo->currentIndex() == 0};
+    return CutoutLevels{blackPoint->value(), whitePoint->value(),
+                        gammaPoint->value() / 100.0, polarity_combo->currentIndex() == 0};
   };
   const auto sync_advanced = [&](bool black = true, bool white = true) {
-    QSignalBlocker b1(black_slider), b2(white_slider);
+    QSignalBlocker b1(blackPoint), b2(whitePoint);
     const auto bw = auto_levels(channel_group->checkedId());
-    if (black) black_slider->setValue(std::min(bw.first - ink_slider->value()/2,
-                                             white ? 254 : white_slider->value()-1));
-    if (white) white_slider->setValue(std::max(black_slider->value()+1, bw.second + bg_slider->value()));
+    levelsControl.set_histogram(hist);
+    if (black) blackPoint->setValue(std::min(bw.first - ink_slider->value()/2,
+                                             white ? 254 : whitePoint->value()-1));
+    if (white) whitePoint->setValue(std::max(blackPoint->value()+1, bw.second + bg_slider->value()));
   };
   // Store local repairs independently of the levels so changing channels never loses a stroke.
   auto* tools = new QHBoxLayout;
@@ -1625,6 +1643,7 @@ void MainWindow::one_click_channel_cutout() {
         previewAlpha,view,vp,zoom,offset,repaired ? std::nullopt : fill)));
   };
   const auto refresh = [&] {
+    levelsControl.set_levels(blackPoint->value(), whitePoint->value(), gammaPoint->value());
     const int channel = channel_group->checkedId() < 0 ? recommended : channel_group->checkedId();
     const auto levels = compute_levels();
     const auto lut = cutout_levels_lut(levels);
@@ -1655,20 +1674,20 @@ void MainWindow::one_click_channel_cutout() {
   connect(polarity_combo, QOverload<int>::of(&QComboBox::currentIndexChanged), &dialog, [&] { refresh(); });
   connect(ink_slider, &QSlider::valueChanged, &dialog, [&] { sync_advanced(true,false); refresh(); });
   connect(bg_slider, &QSlider::valueChanged, &dialog, [&] { sync_advanced(false,true); refresh(); });
-  connect(black_slider, &QSlider::valueChanged, &dialog, [&](int value) {
-    QSignalBlocker guard(white_slider);
-    if (white_slider->value() <= value) white_slider->setValue(value+1);
+  connect(blackPoint, &QSpinBox::valueChanged, &dialog, [&](int value) {
+    QSignalBlocker guard(whitePoint);
+    if (whitePoint->value() <= value) whitePoint->setValue(value+1);
     refresh();
   });
-  connect(white_slider, &QSlider::valueChanged, &dialog, [&](int value) {
-    QSignalBlocker guard(black_slider);
-    if (black_slider->value() >= value) black_slider->setValue(value-1);
+  connect(whitePoint, &QSpinBox::valueChanged, &dialog, [&](int value) {
+    QSignalBlocker guard(blackPoint);
+    if (blackPoint->value() >= value) blackPoint->setValue(value-1);
     refresh();
   });
-  connect(gamma_slider, &QSlider::valueChanged, &dialog, [&] { refresh(); });
+  connect(gammaPoint, &QSpinBox::valueChanged, &dialog, [&] { refresh(); });
   connect(auto_button, &QPushButton::clicked, &dialog, [&] {
-    QSignalBlocker b1(gamma_slider), b2(ink_slider), b3(bg_slider);
-    gamma_slider->setValue(100);
+    QSignalBlocker b1(gammaPoint), b2(ink_slider), b3(bg_slider);
+    gammaPoint->setValue(100);
     ink_slider->setValue(20);
     bg_slider->setValue(30);
     sync_advanced();

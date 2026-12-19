@@ -41756,7 +41756,7 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Describe what the selection should become, or leave it empty to continue the surroundings</source>
+        <source>Describe your edit. With a selection, leave this blank to remove its contents and fill in the background.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -42077,10 +42077,6 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
     </message>
     <message>
         <source>Large area</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Extra large area</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

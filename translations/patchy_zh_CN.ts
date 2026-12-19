@@ -41697,8 +41697,8 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
         <translation>无法连接到 OpenAI: %1</translation>
     </message>
     <message>
-        <source>Describe what the selection should become, or leave it empty to continue the surroundings</source>
-        <translation>描述选区应变成什么，或留空以延续周围内容</translation>
+        <source>Describe your edit. With a selection, leave this blank to remove its contents and fill in the background.</source>
+        <translation>描述想要的修改。已有选区时，留空即移除选区内容并补全背景。</translation>
     </message>
     <message>
         <source>Edit</source>
@@ -42019,10 +42019,6 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
     <message>
         <source>Large area</source>
         <translation>大范围</translation>
-    </message>
-    <message>
-        <source>Extra large area</source>
-        <translation>超大范围</translation>
     </message>
     <message>
         <source>Larger areas include more background but may leave fewer output pixels for the selection.</source>

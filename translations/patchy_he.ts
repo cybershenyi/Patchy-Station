@@ -41541,8 +41541,8 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
         <translation>יש לבחור את האזור לשינוי (מסגרת בחירה, לאסו או בחירת אובייקט), או לא לבחור דבר כדי לשנות את התמונה כולה. התוצאה מונחת בשכבה חדשה, עם מסכה לפי הבחירה; מיזוג קצוות קובע באיזו רכות היא משתלבת בשאר. התמונה נשלחת כתמונה 1, ולכן תמונות הייחוס מתחילות מתמונה 2.</translation>
     </message>
     <message>
-        <source>Describe what the selection should become, or leave it empty to continue the surroundings</source>
-        <translation>יש לתאר למה הבחירה אמורה להפוך, או להשאיר ריק כדי להמשיך את הסביבה</translation>
+        <source>Describe your edit. With a selection, leave this blank to remove its contents and fill in the background.</source>
+        <translation>תארו את השינוי. אם נבחר אזור, השאירו את השדה ריק כדי להסיר את תוכנו ולהשלים את הרקע.</translation>
     </message>
     <message>
         <source>Edit</source>
@@ -42108,10 +42108,6 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
     <message>
         <source>Large area</source>
         <translation>Large area</translation>
-    </message>
-    <message>
-        <source>Extra large area</source>
-        <translation>Extra large area</translation>
     </message>
     <message>
         <source>Larger areas include more background but may leave fewer output pixels for the selection.</source>
