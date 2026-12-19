@@ -41605,10 +41605,6 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
         <translation>正在显示结果 %1。</translation>
     </message>
     <message>
-        <source>Your prompt and any reference images are sent to OpenAI, and generations use your API key, so be careful as they cost real money.</source>
-        <translation>您的提示词和参考图像会发送到 OpenAI，生成会使用您的 API 密钥，请注意：这会花费真实的钱。</translation>
-    </message>
-    <message>
         <source>Checking...</source>
         <translation>正在检查...</translation>
     </message>
@@ -41897,10 +41893,6 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
         <translation>此服务的密钥仅在本次运行中保留。</translation>
     </message>
     <message>
-        <source>Images and prompts go to %1. Generation is billed by that service.</source>
-        <translation>图像和提示词将发往%1，生成费用由该服务收取。</translation>
-    </message>
-    <message>
         <source>Enter a valid HTTPS base URL and model ID.</source>
         <translation>请输入有效的 HTTPS 接口地址和模型 ID。</translation>
     </message>
@@ -42003,10 +41995,6 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
     <message>
         <source>Configure the service and API key first.</source>
         <translation>请先配置服务和 API 密钥。</translation>
-    </message>
-    <message>
-        <source>Model results</source>
-        <translation>模型返图</translation>
     </message>
     <message>
         <source>Result %1</source>

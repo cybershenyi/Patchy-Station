@@ -1998,6 +1998,8 @@ void ui_ai_expansion_and_remembered_key() {
     auto* hint = board->findChild<QLabel*>("dealerHeadingHint");
     CHECK(heading && hint && heading->geometry().right() < hint->x());
     CHECK(hint->geometry().right() < seatCount->x());
+    CHECK(!dock.findChild<QLabel*>("openAiImagesNoticeLabel"));
+    save_widget_artifact(name + "_panel", dock);
     save_widget_artifact(name + "_header", *heading->parentWidget());
     CHECK(!board->findChild<QLabel*>("dealerRangeLegend"));
     bool legendVisible = false;

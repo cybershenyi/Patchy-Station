@@ -41758,10 +41758,6 @@ In entrambi i casi Patchy scrive una copia; il documento aperto conserva i livel
         <translation>Variante %1 visualizzata.</translation>
     </message>
     <message>
-        <source>Your prompt and any reference images are sent to OpenAI, and generations use your API key, so be careful as they cost real money.</source>
-        <translation>La descrizione e le immagini di riferimento vengono inviate a OpenAI, e le generazioni usano la propria chiave API: attenzione, costano denaro reale.</translation>
-    </message>
-    <message>
         <source>Checking...</source>
         <translation>Verifica...</translation>
     </message>
@@ -42050,10 +42046,6 @@ In entrambi i casi Patchy scrive una copia; il documento aperto conserva i livel
         <translation>La chiave viene conservata per questa sessione.</translation>
     </message>
     <message>
-        <source>Images and prompts go to %1. Generation is billed by that service.</source>
-        <translation>Immagini e istruzioni vengono inviate a %1. Il servizio addebita la generazione.</translation>
-    </message>
-    <message>
         <source>Enter a valid HTTPS base URL and model ID.</source>
         <translation>Inserisci un URL HTTPS e un ID modello validi.</translation>
     </message>
@@ -42156,10 +42148,6 @@ In entrambi i casi Patchy scrive una copia; il documento aperto conserva i livel
     <message>
         <source>Configure the service and API key first.</source>
         <translation>Configura prima il servizio e la chiave API.</translation>
-    </message>
-    <message>
-        <source>Model results</source>
-        <translation>Risultati dei modelli</translation>
     </message>
     <message>
         <source>Result %1</source>

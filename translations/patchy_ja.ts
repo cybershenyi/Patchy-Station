@@ -41605,10 +41605,6 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
         <translation>バリエーション %1 を表示しています。</translation>
     </message>
     <message>
-        <source>Your prompt and any reference images are sent to OpenAI, and generations use your API key, so be careful as they cost real money.</source>
-        <translation>プロンプトと参照画像は OpenAI に送信され、生成にはあなたの API キーが使われます。実際に料金がかかるので注意してください。</translation>
-    </message>
-    <message>
         <source>Checking...</source>
         <translation>確認しています...</translation>
     </message>
@@ -41897,10 +41893,6 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
         <translation>キーはこのセッション中のみ保持します。</translation>
     </message>
     <message>
-        <source>Images and prompts go to %1. Generation is billed by that service.</source>
-        <translation>画像と指示は %1 に送信され、生成料金は同サービスから請求されます。</translation>
-    </message>
-    <message>
         <source>Enter a valid HTTPS base URL and model ID.</source>
         <translation>有効な HTTPS のベース URL とモデル ID を入力してください。</translation>
     </message>
@@ -42003,10 +41995,6 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
     <message>
         <source>Configure the service and API key first.</source>
         <translation>先にサービスと API キーを設定してください。</translation>
-    </message>
-    <message>
-        <source>Model results</source>
-        <translation>モデルの生成結果</translation>
     </message>
     <message>
         <source>Result %1</source>

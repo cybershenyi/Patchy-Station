@@ -41664,10 +41664,6 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Your prompt and any reference images are sent to OpenAI, and generations use your API key, so be careful as they cost real money.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Checking...</source>
         <translation type="unfinished"></translation>
     </message>
@@ -41956,10 +41952,6 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Images and prompts go to %1. Generation is billed by that service.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Enter a valid HTTPS base URL and model ID.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -42061,10 +42053,6 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
     </message>
     <message>
         <source>Configure the service and API key first.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Model results</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

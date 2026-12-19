@@ -41605,10 +41605,6 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
         <translation>변형 %1을(를) 표시합니다.</translation>
     </message>
     <message>
-        <source>Your prompt and any reference images are sent to OpenAI, and generations use your API key, so be careful as they cost real money.</source>
-        <translation>프롬프트와 참조 이미지는 OpenAI로 전송되며, 생성에는 사용자의 API 키가 쓰입니다. 실제 비용이 드니 주의하세요.</translation>
-    </message>
-    <message>
         <source>Checking...</source>
         <translation>확인 중...</translation>
     </message>
@@ -41897,10 +41893,6 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
         <translation>이 키는 현재 세션에서만 보관됩니다.</translation>
     </message>
     <message>
-        <source>Images and prompts go to %1. Generation is billed by that service.</source>
-        <translation>이미지와 프롬프트를 %1에 보냅니다. 생성 비용은 해당 서비스에서 청구합니다.</translation>
-    </message>
-    <message>
         <source>Enter a valid HTTPS base URL and model ID.</source>
         <translation>올바른 HTTPS 기본 URL과 모델 ID를 입력하세요.</translation>
     </message>
@@ -42003,10 +41995,6 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
     <message>
         <source>Configure the service and API key first.</source>
         <translation>먼저 서비스와 API 키를 설정하세요.</translation>
-    </message>
-    <message>
-        <source>Model results</source>
-        <translation>모델 결과</translation>
     </message>
     <message>
         <source>Result %1</source>

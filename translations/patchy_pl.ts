@@ -41911,10 +41911,6 @@ Tak czy inaczej, Patchy pisze kopię; otwarty dokument zachowuje swoje warstwy i
         <translation>Wyświetlany wariant %1.</translation>
     </message>
     <message>
-        <source>Your prompt and any reference images are sent to OpenAI, and generations use your API key, so be careful as they cost real money.</source>
-        <translation>Opis i obrazy referencyjne są wysyłane do OpenAI, a generowanie korzysta z Twojego klucza API, więc uważaj: kosztuje to prawdziwe pieniądze.</translation>
-    </message>
-    <message>
         <source>Checking...</source>
         <translation>Sprawdzanie...</translation>
     </message>
@@ -42203,10 +42199,6 @@ Tak czy inaczej, Patchy pisze kopię; otwarty dokument zachowuje swoje warstwy i
         <translation>Klucz jest przechowywany przez czas tej sesji.</translation>
     </message>
     <message>
-        <source>Images and prompts go to %1. Generation is billed by that service.</source>
-        <translation>Obrazy i polecenia są wysyłane do %1. Usługa nalicza opłaty za generowanie.</translation>
-    </message>
-    <message>
         <source>Enter a valid HTTPS base URL and model ID.</source>
         <translation>Podaj poprawny bazowy adres HTTPS i identyfikator modelu.</translation>
     </message>
@@ -42309,10 +42301,6 @@ Tak czy inaczej, Patchy pisze kopię; otwarty dokument zachowuje swoje warstwy i
     <message>
         <source>Configure the service and API key first.</source>
         <translation>Najpierw skonfiguruj usługę i klucz API.</translation>
-    </message>
-    <message>
-        <source>Model results</source>
-        <translation>Wyniki modeli</translation>
     </message>
     <message>
         <source>Result %1</source>

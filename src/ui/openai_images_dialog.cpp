@@ -3369,13 +3369,6 @@ void OpenAiImagesDialog::build_ui() {
     label->setMinimumWidth(label_width);
   }
 
-  auto* notice = new QLabel(tr("Your prompt and any reference images are sent to OpenAI, and generations use your API "
-                                "key, so be careful as they cost real money."),
-                             this);
-  notice->setObjectName(QStringLiteral("openAiImagesNoticeLabel"));
-  notice->setWordWrap(true);
-  content->addWidget(notice);
-
   status_label_ = new QLabel(this);
   status_label_->setObjectName(QStringLiteral("openAiImagesStatusLabel"));
   status_label_->setWordWrap(true);
@@ -3400,10 +3393,6 @@ void OpenAiImagesDialog::build_ui() {
   dispatch_status_->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
   dispatch_status_->setTextInteractionFlags(Qt::TextSelectableByMouse);
   content->addWidget(dispatch_status_); dispatch_status_->hide();
-  view_dispatch_results_ = new QPushButton(tr("Model results"), this);
-  view_dispatch_results_->hide();
-  content->addWidget(view_dispatch_results_);
-  connect(view_dispatch_results_, &QPushButton::clicked, this, [this] { dispatch_models(); });
 
   // The action button fills the row and is named after the operation.
   auto* buttons = new QHBoxLayout();
@@ -3619,7 +3608,6 @@ void OpenAiImagesDialog::build_ui() {
     }
     if (!original && (mode_tabs_->currentIndex()==AnimateTab || mode_tabs_->currentIndex()==DescribeTab)) mode_tabs_->setCurrentIndex(RemoveTab);
     refresh_pricing();
-    notice->setText(tr("Images and prompts go to %1. Generation is billed by that service.").arg(provider_combo_->currentText()));
     show_status({});
     settings.setValue("imageServices/provider", index);
   });
@@ -3981,7 +3969,6 @@ void OpenAiImagesDialog::build_ui() {
     pricing_toggle->setVisible(!on);
     pricing->setVisible(!on && pricing_toggle->isChecked());
     if (auto* hint=findChild<QLabel*>("openAiImagesConfigHint")) hint->setVisible(!on && original);
-    notice->setVisible(!on);
     last_task_label_->setVisible(!on && !last_task_label_->text().isEmpty());
     reveal_key->setChecked(false);
     update_roles();
@@ -4019,7 +4006,6 @@ void OpenAiImagesDialog::build_ui() {
     }
     stop_button_->setText(tr("Stop"));
     close_button->setText(tr("Close"));
-    view_dispatch_results_->setText(tr("Model results"));
     selection_history_->setText(tr("Selection tasks"));
     prompt_edit_->setPlaceholderText(tr("Describe the image to create. With reference images, refer to them by their numbers, for example: the cat "
          "from image 1 wearing the hat from image 2"));
@@ -4086,7 +4072,6 @@ void OpenAiImagesDialog::build_ui() {
     quality_label->setText(tr("Quality:"));
     const QStringList qualities{tr("Automatic"), tr("Low"), tr("Medium"), tr("High"), tr("Very high"), tr("Maximum")};
     for (int index = 0; index < qualities.size(); ++index) quality_combo_->setItemText(index, qualities[index]);
-    notice->setText(tr("Images and prompts go to %1. Generation is billed by that service.").arg(provider_combo_->currentText()));
     pricing_toggle->setText(panel_text("Reference prices", "参考价格"));
     resultToggle->setText(panel_text("Result layer settings", "返图图层设置"));
     refresh_pricing();
@@ -5101,7 +5086,6 @@ void OpenAiImagesDialog::cancel_lane(DispatchLane& lane) {
 }
 
 void OpenAiImagesDialog::update_dispatch() {
-  QStringList lines;
   bool waiting=false;
   for(const auto& lane:lanes_) {
     if (lane->progress) {
@@ -5129,11 +5113,8 @@ void OpenAiImagesDialog::update_dispatch() {
     }
     if (lane->cancel_button) lane->cancel_button->setVisible(!lane->finished);
     if (lane->preview_cancel) lane->preview_cancel->setVisible(!lane->finished);
-    lines << lane->model;
     waiting |= !lane->finished;
   }
-  view_dispatch_results_->setToolTip(lines.join(QStringLiteral("\n")));
-  view_dispatch_results_->show();
   if (dispatch_results_) {
     if (auto* cancel=dispatch_results_->findChild<QPushButton*>("dealerCancelAll")) cancel->setVisible(waiting);
   }
@@ -7125,6 +7106,10 @@ int OpenAiImagesDialog::shown_variation() const { return results_.has_value() ? 
 
 void OpenAiImagesDialog::report_added(int added, std::int64_t tokens, const QString& partialError, int count) {
   finish_task(partialError.isEmpty() && count == task_requested_ ? TaskOutcome::Completed : TaskOutcome::Partial, count);
+  if (docked_) {
+    show_status(partialError, !partialError.isEmpty());
+    return;
+  }
   auto message = added > 0 ? tr("Added %n layer(s).", nullptr, added) : tr("Wrote the result into the active layer.");
   if (result_count() > 1) {
     message += QLatin1Char(' ') + tr("Click a result to see another variation.");

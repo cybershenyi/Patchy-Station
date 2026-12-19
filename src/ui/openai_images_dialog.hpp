@@ -195,7 +195,6 @@ class OpenAiImagesDialog final : public QDialog {
     std::uint64_t result_layer{};
   };
   QDialog* dispatch_results_{};
-  QPushButton* view_dispatch_results_{};
 
   std::vector<std::unique_ptr<DispatchLane>> lanes_;
   bool dispatching_{};

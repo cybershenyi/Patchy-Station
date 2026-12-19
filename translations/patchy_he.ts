@@ -41777,10 +41777,6 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
         <translation>מיזוג קצוות:</translation>
     </message>
     <message>
-        <source>Your prompt and any reference images are sent to OpenAI, and generations use your API key, so be careful as they cost real money.</source>
-        <translation>הפרומפט וכל תמונות הייחוס נשלחים אל OpenAI, והיצירות משתמשות במפתח ה-API שלך, ולכן כדאי להיזהר: הן עולות כסף אמיתי.</translation>
-    </message>
-    <message>
         <source>Stop</source>
         <translation>עצירה</translation>
     </message>
@@ -42126,10 +42122,6 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
         <translation>References</translation>
     </message>
     <message>
-        <source>Model results</source>
-        <translation>Model results</translation>
-    </message>
-    <message>
         <source>Selection tasks</source>
         <translation>Selection tasks</translation>
     </message>
@@ -42144,10 +42136,6 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
     <message>
         <source>This service key is kept for this session.</source>
         <translation>This service key is kept for this session.</translation>
-    </message>
-    <message>
-        <source>Images and prompts go to %1. Generation is billed by that service.</source>
-        <translation>Images and prompts go to %1. Generation is billed by that service.</translation>
     </message>
     <message>
         <source>Enter a valid HTTPS base URL and model ID.</source>
