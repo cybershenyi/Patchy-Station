@@ -1600,7 +1600,7 @@ void MainWindow::build_options_bar(ActionBuildContext& ctx) {
   channel_cutout->setIconSize(toolbar->iconSize());
   register_retranslation([channel_cutout] {
     const bool zh = LocalizationManager::instance().current_language().startsWith("zh");
-    const auto label = zh ? QStringLiteral("一键通道抠图（拍照签名→选区）")
+    const auto label = zh ? QStringLiteral("一键通道抠图")
                           : QStringLiteral("One-Click Channel Cutout");
     channel_cutout->setToolTip(label);
     channel_cutout->setAccessibleName(label);

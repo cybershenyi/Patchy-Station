@@ -2365,7 +2365,7 @@ void MainWindow::create_docks() {
   register_document_widget(channel_cutout_button_);
   register_retranslation([this] {
     const bool zh = LocalizationManager::instance().current_language().startsWith("zh");
-    channel_cutout_button_->setToolTip(zh ? QStringLiteral("一键通道抠图（拍照签名→选区）")
+    channel_cutout_button_->setToolTip(zh ? QStringLiteral("一键通道抠图")
                                            : QStringLiteral("One-Click Channel Cutout"));
     channel_cutout_button_->setAccessibleName(channel_cutout_button_->toolTip());
   });
