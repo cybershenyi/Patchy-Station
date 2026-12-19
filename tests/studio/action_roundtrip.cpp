@@ -1,4 +1,5 @@
 #include "ui/text_render.hpp"
+#include "ui/startup_layout_guard.hpp"
 #include "ui/qt_paths.hpp"
 #include "ui/dealer_card_artwork.hpp"
 #include "../unicode_path_names.hpp"
@@ -3462,6 +3463,68 @@ public:
             "committed replacement keeps faux bold");
     w.commit_active_text_editor();
     std::cout << "PASS faux bold survives IME, keyboard and clipboard replacement" << std::endl;
+  }
+
+  static void check_layout_recovery() {
+    qputenv("PATCHY_PANEL_LAYOUT","1");
+    auto settings = app_settings();
+    const auto marker = settings.fileName() + ".layout-pending";
+    const QString active = "studio/workspaces/layouts/author";
+    const QString other = "studio/workspaces/layouts/painting";
+    const QByteArray bad("broken-dock-data");
+    settings.setValue(other, "keep-other");
+    settings.setValue("customActions/library", QVariantMap{});
+    settings.setValue("imageServices/customUrl", "https://example.invalid/v1");
+    settings.setValue(active, bad);
+    settings.setValue("studio/dockLayout5", bad);
+    settings.setValue("studio/fold5/test", "folded");
+    settings.sync();
+    QByteArray fingerprint;
+    {
+      StartupLayoutGuard first(settings, "author");
+      QFile file(marker);
+      require(file.open(QIODevice::ReadOnly), "layout guard armed");
+      fingerprint = file.readAll();
+      StartupLayoutGuard concurrent(settings, "author");
+      require(settings.contains(active), "parallel launch does not reset layout");
+    }
+    require(!QFile::exists(marker), "clean shutdown clears marker");
+    auto simulateFailure = [&] {
+      QFile file(marker);
+      require(file.open(QIODevice::WriteOnly) && file.write(fingerprint) == fingerprint.size(), "simulate interrupted launch");
+    };
+    simulateFailure();
+    settings.setValue(active, "different");
+    {
+      StartupLayoutGuard changed(settings, "author");
+      require(settings.value(active).toString() == "different", "ignore stale fingerprint");
+    }
+    settings.setValue(active, bad);
+    simulateFailure();
+    {
+      MainWindow window;
+      QApplication::processEvents();
+      settings.sync();
+      require(!settings.contains("studio/fold5/test") && settings.value(active).toByteArray() != bad,
+              "interrupted layout is isolated");
+      require(settings.value(other).toString() == "keep-other" && settings.contains("customActions/library") &&
+              settings.value("imageServices/customUrl").toString() == "https://example.invalid/v1", "unrelated settings survive");
+      QDir dir = QFileInfo(settings.fileName()).absoluteDir();
+      const auto files = dir.entryList({"*.layout-*.ini"});
+      require(files.size() == 1, "one layout backup");
+      QSettings backup(dir.filePath(files.front()), QSettings::IniFormat);
+      require(backup.value(active).toByteArray() == bad && backup.contains("studio/fold5/test") &&
+              !backup.contains("imageServices/customUrl"), "backup contains only layout");
+    }
+    settings.setValue(active, bad);
+    settings.setValue("studio/dockLayout5", bad);
+    settings.sync();
+    MainWindow second;
+    QApplication::processEvents();
+    settings.sync();
+    require(settings.value(active).toByteArray() != bad && settings.value("studio/dockLayout5").toByteArray() != bad,
+            "Qt rejects invalid dock state without a crash loop");
+    std::cout << "PASS startup layout recovery" << std::endl;
   }
 
   static void check_custom_key(const QString& dir) {
@@ -11491,6 +11554,7 @@ int main(int argc, char **argv) {
     if(argc==2 && QByteArray(argv[1])=="--check-picker-and-pin"){patchy::ui::StudioActionTest::check_picker_and_pin();return 0;}
     if(argc==2 && QByteArray(argv[1])=="--check-pin-crop"){patchy::ui::StudioActionTest::check_local_workspace(tmp.path(),true);return 0;}
     if (argc == 2 && QByteArray(argv[1]) == "--check-faux-bold-replacement") { patchy::ui::StudioActionTest::check_faux_bold_replacement(); return 0; }
+    if(argc==2 && QByteArray(argv[1])=="--check-layout-recovery"){patchy::ui::StudioActionTest::check_layout_recovery();return 0;}
     if(argc==2 && QByteArray(argv[1])=="--check-custom-key"){patchy::ui::StudioActionTest::check_custom_key(tmp.path());return 0;}
     if(argc==2 && QByteArray(argv[1])=="--check-hiapi"){patchy::ui::StudioActionTest::check_hiapi();return 0;}
     if(argc==2 && QByteArray(argv[1])=="--check-image-studio"){patchy::ui::StudioActionTest::check_image_studio();return 0;}

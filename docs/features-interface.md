@@ -103,9 +103,9 @@ Saved files use the current document name and a numbered suffix if needed.
 On a layer with both sections, the Layers panel lists Layer Styles and its effects above Smart Filters and its filters.
 Drag the Layer Styles heading or fx badge to transfer the effect stack to another layer. Hold Alt to copy it.
 Recorded actions can receive shortcuts in Preferences. Actions live in the Studio
-settings folder. Character is a dock with font and size controls. On macOS the
-title-bar language button switches between Simplified Chinese and English. The Studio main window
-displays “Patchy Pro 2026”. Each document tab shows its file name and an asterisk for unsaved edits.
+settings folder. Character controls font and size. On Mac the title bar switches languages. Tabs mark unsaved files with an asterisk.
+
+After an interrupted layout restore, the next interactive launch backs up the affected layout beside Patchy.ini and restores defaults. Other workspaces and personal settings stay intact.
 
 The right dock columns resize independently. Fold a column to keep its panel icons beside the canvas. Click an icon to edit in a temporary card. Click again, click outside or press Escape to close it. The double arrow restores the column. Layers opens first on launch. On startup a group of three visible tabs selects its first tab. AI Image Tools wraps prompts in a narrow dock and shows provider pricing under Config. On macOS the native title strip follows the tool options bar color above the welcome screen and document workspace.
 

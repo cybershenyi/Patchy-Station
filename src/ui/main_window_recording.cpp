@@ -1,6 +1,7 @@
 #include "core/layer_tree.hpp"
 #include "ui/studio_dock_columns.hpp"
 #include "ui/studio_workspace_backup.hpp"
+#include "ui/startup_layout_guard.hpp"
 #include <QSaveFile>
 #include <QDropEvent>
 #include <QPainter>
@@ -991,7 +992,7 @@ void MainWindow::create_action_panel() {
   size_default_studio_workspace();
   properties->raise();
   setProperty("studioDefaultDockLayout", saveState());
-  const auto settings = app_settings();
+  auto settings = app_settings();
   const QString preset = active_workspace();
   const auto state = settings.value("studio/workspaces/layouts/"+preset,
                                     settings.value("studio/dockLayout5")).toByteArray();
@@ -1011,7 +1012,17 @@ void MainWindow::create_action_panel() {
       workspaces->addAction(tr("Reset Workspace"),this,[this]{switch_studio_workspace(active_workspace(),true);});
     });
   }
-  if (!state.isEmpty() && restoreState(state)) {
+  const bool restored = !state.isEmpty() && restoreState(state);
+  if (!restored && !state.isEmpty()) {
+    restoreState(property("studioDefaultDockLayout").toByteArray());
+    if (panel_layout_persists()) {
+      QVariantMap bad;
+      for (const auto& key : QStringList{"studio/dockLayout5", "studio/workspaces/layouts/" + preset})
+        if (settings.value(key).toByteArray() == state) bad.insert(key, state);
+      StartupLayoutGuard::quarantine(settings, bad);
+    }
+  }
+  if (restored) {
     columns->restoreCollapsed();
   } else if (preset == "author") {
     setProperty("studioSizeOnDocumentOpen", true);

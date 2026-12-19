@@ -10,6 +10,7 @@
 #include "ui/hotkey_editor.hpp"
 #include "ui/scratch_location.hpp"
 #include "ui/studio_layout.hpp"
+#include "ui/startup_layout_guard.hpp"
 #include "ui/hotkey_sets.hpp"
 #include "ui/studio_corner_handles.hpp"
 #include "core/vector_live_shapes.hpp"
@@ -6173,12 +6174,18 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
   startup_trace::Scope layout_phase("mw.geometry_layout");
   refresh_document_window_title();
   setWindowIcon(patchy_app_icon());
+  std::shared_ptr<StartupLayoutGuard> layout_guard;
+  if (panel_layout_persists()) {
+    auto settings = app_settings();
+    layout_guard = std::make_shared<StartupLayoutGuard>(settings, active_workspace());
+  }
   if (!restore_window_geometry()) {
     resize(1280, 860);
     clamp_window_to_available_screen();
   }
   restore_panel_layout();
   create_action_panel();
+  if (layout_guard) QTimer::singleShot(0, this, [guard = std::move(layout_guard)]() mutable { guard.reset(); });
   layout_phase.end();
   startup_trace::Scope stylesheet_phase("mw.stylesheet");
   setStyleSheet(photoshop_style(tool_palette_factor_));
