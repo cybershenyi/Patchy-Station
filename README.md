@@ -12,7 +12,7 @@
 
 <div align="center">
 
-[![正式版](https://img.shields.io/badge/release-v1.56.96-208442)](https://github.com/cybershenyi/Patchy-Super/releases/tag/studio-v1.56.96) [![平台](https://img.shields.io/badge/platform-macOS%20%C2%B7%20Windows-626d78)](#兼容性) [![许可证](https://img.shields.io/badge/license-MIT-1976b9)](LICENSE)
+[![正式版](https://img.shields.io/badge/release-v1.56.97-208442)](https://github.com/cybershenyi/Patchy-Super/releases/tag/studio-v1.56.97) [![平台](https://img.shields.io/badge/platform-macOS%20%C2%B7%20Windows-626d78)](#兼容性) [![许可证](https://img.shields.io/badge/license-MIT-1976b9)](LICENSE)
 
 [兼容性](#兼容性) · [亮点](#亮点) · [25 项特色功能](#25-项特色功能) · [常见问题](#常见问题) · [项目来源](#项目来源) · [English](README.en.md)
 

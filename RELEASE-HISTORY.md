@@ -2,6 +2,30 @@
 
 [Patchy Super releases](https://github.com/cybershenyi/Patchy-Super/releases)
 
+## 1.56.97 - December 19, 2026
+
+#### AI 创作台与发牌手
+
+- 创作台支持连续勾选多个服务，点击列表外收起。已选列表可直接取消勾选。点开生成结果后可用滚轮缩放，按空格、Esc 或点击右上角关闭。
+- 在 AI 图像工具中勾选多个模型后点击「编辑」，发牌手会补齐并翻开对应卡牌。四席模式下卡牌与左侧设置垂直居中，长提示词可展开下方输入区。
+- 选区预览跟随参考范围更新，点击大图查看边界图例。精简重复提示，减少切换选区时的布局抖动。
+
+#### 通道抠图与导出
+
+- 「原图」「透明结果」「蒙版」改为一排按钮，一键切换。精简悬停提示，修正图层面板 PNG 导出图标的对齐。
+- 修改元数据时，机型预设扩充至 309 款，覆盖手机、运动相机、无人机和数码相机。
+
+#### AI Studio and Dealer
+
+- Select multiple services without reopening the menu. Uncheck services directly in the selected list. Zoom generated images with the mouse wheel and close with Space, Esc or the close button.
+- Editing with multiple models opens Dealer with their cards present and face up. Four-seat mode centers cards beside selection settings and allows more room for long prompts.
+- The preview follows the reference area. Open it to see the boundary legend. Reduced duplicate notices and layout jitter.
+
+#### Channel cutout and export
+
+- Switch between Original, Transparent result and Mask with three inline buttons. Shortened cutout tooltips and aligned the layer PNG export icon.
+- The metadata editor now offers 309 presets for phones, action cameras, drones and digital cameras.
+
 ## 1.56.96 - December 19, 2026
 
 #### 通道抠图与图层导出

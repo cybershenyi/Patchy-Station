@@ -6,10 +6,12 @@
   </qresource>
   <qresource prefix="/patchy/search"><file alias="pinyin">fonts-pinyin.txt</file></qresource>
   <qresource prefix="/patchy/release-notes">
+    <file alias="1.56.97.md">../../docs/releases/studio-v1.56.97-zh-CN.md</file>
     <file alias="1.56.96.md">../../docs/releases/studio-v1.56.96-zh-CN.md</file>
     <file alias="1.55.95.md">../../docs/releases/studio-v1.55.95-zh-CN.md</file>
     <file alias="1.55.95.001.md">../../docs/releases/studio-v1.55.95.001-zh-CN.md</file>
     <file alias="1.55.94.md">../../docs/releases/studio-v1.55.94-zh-CN.md</file>
+    <file alias="1.56.97-en.md">../../docs/releases/studio-v1.56.97-en.md</file>
     <file alias="1.56.96-en.md">../../docs/releases/studio-v1.56.96-en.md</file>
     <file alias="1.55.95-en.md">../../docs/releases/studio-v1.55.95-en.md</file>
     <file alias="1.55.95.001-en.md">../../docs/releases/studio-v1.55.95.001-en.md</file>
