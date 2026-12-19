@@ -11532,6 +11532,40 @@ int main(int argc, char **argv) {
   patchy::ui::openai::isolate_key_stores_for_testing(tmp.filePath("test-credentials"));
   patchy::ui::LocalizationManager::instance().set_language(qEnvironmentVariable("PATCHY_TEST_LANGUAGE", QStringLiteral("en")), false);
   try {
+    if (argc == 2 && QByteArray(argv[1]) == "--check-camera-presets") {
+      using namespace patchy;
+      using namespace patchy::ui;
+      MainWindow window;
+      window.show();
+      Document doc(320, 240, PixelFormat::rgba8());
+      QTimer::singleShot(0, [] {
+        auto* panel = qobject_cast<QDialog*>(QApplication::activeModalWidget());
+        auto* menu = panel->findChild<QToolButton*>("exportCameraPreset")->menu();
+        auto fields = panel->findChildren<QLineEdit*>(QString(), Qt::FindDirectChildrenOnly);
+        QSet<QString> models;
+        for (auto* group : menu->findChildren<QMenu*>()) {
+          for (auto* item : group->actions()) {
+            if (item->menu()) continue;
+            item->trigger();
+            if (fields[0]->text().isEmpty() || fields[1]->text()!=item->text() ||
+                models.contains(item->text())) qFatal("Invalid preset %s",qPrintable(item->text()));
+            models.insert(item->text());
+          }
+        }
+        qInfo() << "Camera presets" << models.size();
+        if (models.size()<300) qFatal("Missing presets");
+        const auto dir = qEnvironmentVariable("PATCHY_STUDIO_RENDER_DIR");
+        for (auto mode : {ColorSchemePreference::Light, ColorSchemePreference::Dark}) {
+          ThemeManager::instance().set_preference(mode,false);
+          QApplication::processEvents();
+          menu->setActiveAction(menu->actions().at(2));
+          if (!dir.isEmpty()) menu->grab().save(dir+(mode==ColorSchemePreference::Light?"/cam-light.png":"/cam-dark.png"));
+        }
+        panel->reject();
+      });
+      edit_export_metadata(&window,doc,{320,240},"1 KB");
+      return 0;
+    }
     if (argc == 3 && QByteArray(argv[1]) == "--read-saved-income") {
       using namespace patchy::ui;
       namespace ledger = patchy::ui::project_ledger;
