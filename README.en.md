@@ -100,7 +100,7 @@ Open the purple icon in the top toolbar. Select just the region you want to edit
 
 See the [source license](LICENSE) and [third-party notices](NOTICE-THIRD-PARTY.md).
 
-## All 101 improvements (Counted by AI)
+## All 100 improvements (Counted by AI)
 
 <details>
 <summary><strong>Workspace and files</strong> · 1–15</summary>
@@ -217,36 +217,35 @@ See the [source license](LICENSE) and [third-party notices](NOTICE-THIRD-PARTY.m
 </details>
 
 <details>
-<summary><strong>AI-assisted editing and typography</strong> · 79–91</summary>
+<summary><strong>AI-assisted editing and typography</strong> · 79–90</summary>
 
-79. Return AI results as Smart Objects with editable Gaussian Blur and Unsharp Mask filters.
-80. Paste the same text into multiple text layers while preserving manually assigned names.
-81. Restrict path picking to the current layer or select paths across layers.
-82. Set a shared delivery folder in Export Preview and drag the finished file after F10 closes the document.
-83. Mix solid, gradient and image fills or strokes, with six editable metallic gradients and adjustable image framing and tone.
-84. Use Ultimate Big Bang to detect editable text and recreate it as a positioned text layer.
-85. Configure independently named accounts for one image service and deal to each account.
-86. Generate from prompts and references in AI Studio, then export or insert into a document.
-87. Describe a canvas edit with text, voice or a screenshot and review the proposed changes.
-88. Ask the canvas assistant to analyze fonts and text areas.
-89. Get a photographic critique with a score, strengths and shooting suggestions.
-90. Adjust the baseline of selected characters.
-91. Find installed fonts using built-in or custom keyword associations.
+79. Paste the same text into multiple text layers while preserving manually assigned names.
+80. Restrict path picking to the current layer or select paths across layers.
+81. Set a shared delivery folder in Export Preview and drag the finished file after F10 closes the document.
+82. Mix solid, gradient and image fills or strokes, with six editable metallic gradients and adjustable image framing and tone.
+83. Use Ultimate Big Bang to detect editable text and recreate it as a positioned text layer.
+84. Configure independently named accounts for one image service and deal to each account.
+85. Generate from prompts and references in AI Studio, then export or insert into a document.
+86. Describe a canvas edit with text, voice or a screenshot and review the proposed changes.
+87. Ask the canvas assistant to analyze fonts and text areas.
+88. Get a photographic critique with a score, strengths and shooting suggestions.
+89. Adjust the baseline of selected characters.
+90. Find installed fonts using built-in or custom keyword associations.
 
 </details>
 
 <details>
-<summary><strong>Editing and media</strong> · 92–101</summary>
+<summary><strong>Editing and media</strong> · 91–100</summary>
 
-92. Reopen a rotated layer with its transform handles aligned to the layer’s angle.
-93. Track editing time for a PSD across current and previous sessions.
-94. Mix three ambient sounds and play online audio from the status bar.
-95. Apply Ripple or Directional Jitter to a Smart Object and double-click to adjust its settings later.
-96. Assign reusable custom colors to layers.
-97. Inspect duration and seek within the Mac online music player.
-98. Set and remember an independent online music volume on Mac.
-99. Generate names for open Mac documents from their contents, edit the proposals and apply them together.
-100. Preview content-based layer naming and grouping and undo the change in one step.
-101. Resume the last online radio station, track and position on Mac.
+91. Reopen a rotated layer with its transform handles aligned to the layer’s angle.
+92. Track editing time for a PSD across current and previous sessions.
+93. Mix three ambient sounds and play online audio from the status bar.
+94. Apply Ripple or Directional Jitter to a Smart Object and double-click to adjust its settings later.
+95. Assign reusable custom colors to layers.
+96. Inspect duration and seek within the Mac online music player.
+97. Set and remember an independent online music volume on Mac.
+98. Generate names for open Mac documents from their contents, edit the proposals and apply them together.
+99. Preview content-based layer naming and grouping and undo the change in one step.
+100. Resume the last online radio station, track and position on Mac.
 
 </details>
