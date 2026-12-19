@@ -38,6 +38,7 @@
 #include <QDropEvent>
 #include <QDockWidget>
 #include <QScrollArea>
+#include <QScrollBar>
 #include <QDragEnterEvent>
 #include <QImageWriter>
 #include <QInputDialog>
@@ -1943,6 +1944,22 @@ void ui_ai_expansion_and_remembered_key() {
   nextCanvas->set_selection_from_coverage({150,70,30,20},mask);
   refresh->click();
   CHECK(preview->pixmap().size() != fullPreview);
+  // Vary height across the scroll threshold without changing the deck width.
+  auto* deckScroll = board->findChild<QScrollArea*>();
+  CHECK(deckScroll);
+  const auto originalSize = board->size();
+  const int testWidth = board->minimumWidth() + 46;
+  const auto settle = [] { for (int i = 0; i < 6; ++i) QApplication::processEvents(); };
+  board->resize(testWidth, 1400);
+  settle();
+  const auto tallPreview = preview->size();
+  CHECK(!deckScroll->verticalScrollBar()->isVisible());
+  board->resize(testWidth, 520);
+  settle();
+  CHECK(deckScroll->verticalScrollBar()->isVisible());
+  CHECK(preview->size() == tallPreview);
+  board->resize(originalSize);
+  settle();
   CHECK(refresh->isVisible() && refresh->width() >= refresh->fontMetrics().horizontalAdvance(refresh->text()));
   auto& theme = patchy::ui::ThemeManager::instance();
   const auto previousTheme = theme.preference();

@@ -250,12 +250,17 @@ QString expansion_label_text(QSize bounds, int mode) {
 class DealerDeckScroll final : public QScrollArea {
  public:
   using QScrollArea::QScrollArea;
+  // The preview height depends on its width. Reserve the scrollbar even when
+  // hidden so crossing the scroll threshold cannot resize the preview again.
+  int stableDeckWidth() const {
+    return contentsRect().width() - style()->pixelMetric(QStyle::PM_ScrollBarExtent, nullptr, this);
+  }
   std::function<void(int)> widthChanged;
  protected:
   void resizeEvent(QResizeEvent* event) override {
     QScrollArea::resizeEvent(event);
     if (widthChanged && event->size().width() != event->oldSize().width())
-      widthChanged(viewport()->width());
+      widthChanged(stableDeckWidth());
   }
 };
 
@@ -6541,6 +6546,7 @@ void OpenAiImagesDialog::dispatch_models() {
   fit_dealer_board(board);
   const auto fitSeats = [=] {
     fitWidth();
+    if (board->isVisible()) scroll->widthChanged(scroll->stableDeckWidth());
     deck->activate();
     const int oldMinimum = scroll->minimumHeight();
     scroll->setMinimumHeight(deck->sizeHint().height() + 2);
