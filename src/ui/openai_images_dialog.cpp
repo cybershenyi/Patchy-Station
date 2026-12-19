@@ -1343,7 +1343,7 @@ class ClickLabel final : public QLabel {
 
 class SelectionZoomDialog final : public QDialog {
  public:
-  explicit SelectionZoomDialog(const QImage& image, QWidget* parent)
+  explicit SelectionZoomDialog(const QImage& image, QWidget* parent, QString legendText = {})
       : QDialog(parent), preview_(new ZoomableImagePreview(this)) {
     setObjectName(QStringLiteral("dealerSelectionZoom"));
     setWindowTitle(QCoreApplication::translate("patchy::ui::OpenAiImagesDialog", "Current selection"));
@@ -1355,6 +1355,14 @@ class SelectionZoomDialog final : public QDialog {
     preview_->set_image(image);
     preview_->setFocusPolicy(Qt::StrongFocus);
     layout->addWidget(preview_, 1);
+    if (!legendText.isEmpty()) {
+      auto* legend = new QLabel(legendText.replace(QLatin1Char('\n'), QStringLiteral("     ")), this);
+      legend->setObjectName("dealerRangeLegend");
+      legend->setAlignment(Qt::AlignCenter);
+      legend->setWordWrap(true);
+      set_themed_style(*legend, QStringLiteral("QLabel {color:@text_secondary;}"));
+      layout->addWidget(legend);
+    }
     auto* hint = new QLabel(
         QCoreApplication::translate("patchy::ui::OpenAiImagesDialog", "Click the image, or press Space / Esc to close"),
         this);
@@ -5291,7 +5299,6 @@ void OpenAiImagesDialog::dispatch_models() {
   dealerMark->setPixmap(QIcon(QStringLiteral(":/patchy/studio/poker-dealer.png")).pixmap(QSize(29,29),dialog.devicePixelRatioF()));
   titleRow->addWidget(dealerMark);
   titleRow->addWidget(heading);
-  titleRow->addStretch();
   auto* addModel = new QPushButton(QStringLiteral("＋ ") + tr("Add model"), board);
   addModel->setObjectName("dealerAddModelHeader");
   addModel->setAutoDefault(false);
@@ -5356,7 +5363,6 @@ void OpenAiImagesDialog::dispatch_models() {
   bind_window_drag_area(dialog,*titleArea);
   bind_window_drag_area(dialog,*heading);
   bind_window_drag_area(dialog,*dealerMark);
-  layout->addSpacing(5);
 #ifndef Q_OS_MACOS
   dialog.setAccessibleName(dialog.windowTitle());
   dialog.setWindowTitle({});
@@ -5364,10 +5370,11 @@ void OpenAiImagesDialog::dispatch_models() {
   auto* hint = new QLabel(
       tr("Each selected model receives the same prompt and input images and returns its own result layer."));
   hint->setWordWrap(true);
-  hint->setAlignment(Qt::AlignLeft);
-  hint->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Maximum);
+  hint->setObjectName("dealerHeadingHint");
+  hint->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
+  hint->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
   set_themed_style(*hint, QStringLiteral("QLabel {color:@text_secondary;}"));
-  layout->addWidget(hint);
+  titleRow->insertWidget(2, hint, 1);
   bind_window_drag_area(dialog,*hint);
   const auto room = board->screen()->availableGeometry();
   const int availableWidth = room.width() - 24;
@@ -5433,9 +5440,10 @@ void OpenAiImagesDialog::dispatch_models() {
   source->setObjectName("dealerRangePreview");
   source->setCursor(Qt::PointingHandCursor);
   source->setToolTip(tr("Click to view the selection at full size"));
-  source->on_click = [board, zoomImage] {
+  const auto legendText = operation == CreateTab ? QString{} : tr("Solid · selection\nDotted · edit bounds\nDashed · reference");
+  source->on_click = [board, zoomImage, legendText] {
     if (zoomImage->isNull()) return;
-    SelectionZoomDialog zoom(*zoomImage, board);
+    SelectionZoomDialog zoom(*zoomImage, board, legendText);
     zoom.exec();
   };
   sample->addWidget(source);
@@ -5506,11 +5514,6 @@ void OpenAiImagesDialog::dispatch_models() {
   connect(scope, &QButtonGroup::idClicked, board, [](int index) {
     app_settings().setValue("imageServices/dealerScope", index);
   });
-  auto* legend = new QLabel(tr("Solid · selection\nDotted · edit bounds\nDashed · reference"));
-  set_themed_style(*legend,QStringLiteral("QLabel {color:@text_secondary;}"));
-  legend->setWordWrap(true);
-  legend->setVisible(operation != CreateTab);
-  sample->addWidget(legend);
   if (operation != CreateTab) {
     const auto addBlend=[&](const QString& title,QSlider* source) {
       auto* label=new QLabel;

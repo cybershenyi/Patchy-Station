@@ -1994,6 +1994,24 @@ void ui_ai_expansion_and_remembered_key() {
       ++visibleSeats;
     }
     CHECK(visibleSeats > 0 && visibleSeats <= 4);
+    auto* heading = board->findChild<QLabel*>("dealerHeading");
+    auto* hint = board->findChild<QLabel*>("dealerHeadingHint");
+    CHECK(heading && hint && heading->geometry().right() < hint->x());
+    CHECK(hint->geometry().right() < seatCount->x());
+    save_widget_artifact(name + "_header", *heading->parentWidget());
+    CHECK(!board->findChild<QLabel*>("dealerRangeLegend"));
+    bool legendVisible = false;
+    QTimer::singleShot(0, board, [&] {
+      auto* zoom = board->findChild<QDialog*>("dealerSelectionZoom");
+      if (!zoom) return;
+      auto* legend = zoom->findChild<QLabel*>("dealerRangeLegend");
+      legendVisible = legend && legend->isVisible() && !legend->text().isEmpty();
+      save_widget_artifact(name + "_zoom", *zoom);
+      zoom->reject();
+    });
+    QTest::mouseClick(preview, Qt::LeftButton);
+    settle();
+    CHECK(legendVisible);
     save_widget_artifact(name + "_deck", *sample->parentWidget());
     save_widget_artifact(name, *sample);
     refresh->setAttribute(Qt::WA_UnderMouse, true);
