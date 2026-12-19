@@ -1833,6 +1833,31 @@ void ui_canvas_compare_and_pin_clipboard() {
   if (pinned) pinned->close();
 }
 
+void ui_layer_png_alignment() {
+  using namespace patchy::ui;
+  MainWindow window;
+  show_window(window);
+  auto* cut = window.findChild<QToolButton*>("channelCutoutButton");
+  auto* png = window.findChild<QToolButton*>("layerQuickExportPngButton");
+  CHECK(cut && png);
+  auto& theme = ThemeManager::instance();
+  const auto old = theme.preference();
+  const auto restore = qScopeGuard([&]{ theme.set_preference(old,false); });
+  for (const auto scheme : {ColorSchemePreference::Light,ColorSchemePreference::Dark}) {
+    theme.set_preference(scheme,false);
+    QApplication::processEvents();
+    const std::string name = scheme==ColorSchemePreference::Light ? "png_light" : "png_dark";
+    for(auto* btn : {cut,png}) btn->setEnabled(true);
+    save_widget_artifact(name,*png->parentWidget());
+    QTest::mouseMove(png);
+    save_widget_artifact(name+"_hover",*png);
+    png->setEnabled(false);
+    save_widget_artifact(name+"_disabled",*png);
+    CHECK(cut->geometry().center().y()==png->geometry().center().y());
+    CHECK(cut->size()==png->size());
+  }
+}
+
 void ui_studio_picker_preview() {
   using namespace patchy::ui;
   SettingsGroupRestorer settings(QStringLiteral("imageServices"));
@@ -2909,6 +2934,7 @@ std::vector<patchy::test::TestCase> openai_images_tests() {
       {"ui_dealer_paste_routes_into_open_board_references", ui_dealer_paste_routes_into_open_board_references},
       {"ui_ai_first_submission_timestamp", ui_ai_first_submission_timestamp},
       {"ui_canvas_compare_and_pin_clipboard", ui_canvas_compare_and_pin_clipboard},
+      {"ui_layer_png_alignment", ui_layer_png_alignment},
       {"ui_studio_picker_preview", ui_studio_picker_preview},
       {"ui_ai_panel_scope_preview", ui_ai_panel_scope_preview},
       {"ui_ai_expansion_and_remembered_key", ui_ai_expansion_and_remembered_key},

@@ -1088,7 +1088,7 @@ QString photoshop_style_template() {
     }
     QToolButton[layerLockControl="true"], QToolButton[layerLockControl="true"]:checked,
     QToolButton[layerLockControl="true"][mixed="true"], QToolButton#organizeLayersWithAI,
-    QToolButton#channelCutoutButton {
+    QToolButton#channelCutoutButton, QToolButton#layerQuickExportPngButton {
       background:transparent;border:0;padding:0;margin:0;
     }
     QToolButton#layerMaskLinkButton, QToolButton#layerVectorMaskLinkButton, QToolButton#layerFxBadgeButton,
