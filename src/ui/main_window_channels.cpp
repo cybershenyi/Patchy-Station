@@ -1390,11 +1390,26 @@ void MainWindow::one_click_channel_cutout() {
   auto* body = new QHBoxLayout();
   // ---- left: three-view preview ----
   auto* left = new QVBoxLayout();
-  auto* view_combo = new QComboBox(&dialog);
-  view_combo->setObjectName(QStringLiteral("channelCutoutView"));
-  view_combo->addItems({tr("Original"), tr("Transparent result"), tr("Mask")});
-  view_combo->setCurrentIndex(1);
-  left->addWidget(view_combo);
+  auto* views = new QButtonGroup(&dialog);
+  views->setObjectName(QStringLiteral("channelCutoutView"));
+  auto* viewRow = new QHBoxLayout();
+  viewRow->setSpacing(4);
+  for (int i = 0; i < 3; ++i) {
+    auto* button = new QPushButton(&dialog);
+    button->setCheckable(true);
+    button->setAutoDefault(false);
+    button->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Fixed);
+    views->addButton(button, i);
+    viewRow->addWidget(button, 1);
+  }
+  const auto translateViews = [views] {
+    views->button(0)->setText(tr("Original"));
+    views->button(1)->setText(tr("Transparent result"));
+    views->button(2)->setText(tr("Mask"));
+  };
+  translateViews();
+  views->button(1)->setChecked(true);
+  left->addLayout(viewRow);
   auto* preview = new QLabel(&dialog);
   preview->setObjectName(QStringLiteral("channelCutoutPreview"));
   preview->setAlignment(Qt::AlignCenter);
@@ -1597,7 +1612,7 @@ void MainWindow::one_click_channel_cutout() {
   });
   connect(repair,&QCheckBox::toggled,&dialog,[&](bool on){
     preview->setCursor(on?Qt::CrossCursor:Qt::ArrowCursor);
-    if(on && view_combo->currentIndex()==0)view_combo->setCurrentIndex(1);
+    if(on && views->checkedId()==0)views->button(1)->setChecked(true);
   });
   connect(mode,&QComboBox::currentIndexChanged,&dialog,[&]{repair->setChecked(true);});
   connect(picker,&BrushTipPicker::tip_selected,&dialog,[&](const QString& tip){
@@ -1632,7 +1647,7 @@ void MainWindow::one_click_channel_cutout() {
   const auto renderPreview = [&] {
     if (previewAlpha.empty()) return;
     const double zoom = zoomPercent() / 100.0;
-    const auto view = static_cast<CutoutView>(view_combo->currentIndex());
+    const auto view = static_cast<CutoutView>(views->checkedId());
     const QSize vp = preview->size() - QSize(4, 4);
     const std::optional<QColor> fill = fill_check->isChecked() ? std::optional<QColor>(fill_color) : std::nullopt;
     const int limitX=std::max(0,(vp.width()+qRound(src.width()*zoom))/2-32);
@@ -1649,7 +1664,7 @@ void MainWindow::one_click_channel_cutout() {
     const auto lut = cutout_levels_lut(levels);
     previewAlpha = cutout_alpha(choices[static_cast<std::size_t>(channel)].gray, lut, coverage);
     repaired.reset();
-    if(!strokes.isNull() && static_cast<CutoutView>(view_combo->currentIndex())!=CutoutView::Source){
+    if(!strokes.isNull() && static_cast<CutoutView>(views->checkedId())!=CutoutView::Source){
       repaired.emplace(compose(previewAlpha));
       auto& painted=*repaired;
       const std::optional<QColor> fill = fill_check->isChecked() ? std::optional<QColor>(fill_color) : std::nullopt;
@@ -1693,7 +1708,7 @@ void MainWindow::one_click_channel_cutout() {
     sync_advanced();
     refresh();
   });
-  connect(view_combo, QOverload<int>::of(&QComboBox::currentIndexChanged), &dialog, [&] { refresh(); });
+  connect(views, &QButtonGroup::idToggled, &dialog, [&](int, bool checked) { if (checked) refresh(); });
   int previousZoom=zoomPercent();
   connect(zoom_slider, &QSlider::valueChanged, &dialog, [&](int step) {
     const int value=percentAt(step);
@@ -1766,7 +1781,7 @@ void MainWindow::one_click_channel_cutout() {
     };
     dialog.setWindowTitle(tr("One-Click Channel Cutout"));
     scope->setText(has_selection ? tr("Source: current layer · selection only") : tr("Source: current layer · whole image"));
-    items(view_combo,{tr("Original"),tr("Transparent result"),tr("Mask")});
+    translateViews();
     zoomTitle->setText(tr("Zoom"));
     fit_button->setText(tr("Fit window"));
     channelsTitle->setText(tr("01  Choose channel"));
@@ -1865,7 +1880,7 @@ void MainWindow::one_click_channel_cutout() {
     const int size=diameter->value();
     if(begin){
       if(!QRectF(0,0,src.width(),src.height()).contains(point))return false;
-      if(view_combo->currentIndex()==0)view_combo->setCurrentIndex(1);
+      if(views->checkedId()==0)views->button(1)->setChecked(true);
       history.push_back(strokes);
       if(strokes.isNull()){
         strokes=QImage(src.width(),src.height(),QImage::Format_ARGB32);

@@ -1,3 +1,4 @@
+#include <QButtonGroup>
 #include <QDoubleSpinBox>
 #include <QLineEdit>
 #include <QStatusBar>
@@ -1834,12 +1835,20 @@ void ui_channel_cutout_live_controls() {
   when_dialog_visible("channelCutoutDialog", [&](QDialog& dialog) {
     seen = true;
     auto* group = dialog.findChild<QGroupBox*>("channelCutoutAdvanced");
-    auto* view = dialog.findChild<QComboBox*>("channelCutoutView");
+    auto* view = dialog.findChild<QButtonGroup*>("channelCutoutView");
     auto* zoom = dialog.findChild<QSlider*>("channelCutoutZoom");
     auto* preview = dialog.findChild<QLabel*>("channelCutoutPreview");
     CHECK(group && view && zoom && preview);
     CHECK(!group->isCheckable() && group->title() == QStringLiteral("进阶"));
-    CHECK(view->currentText() == QStringLiteral("透明结果"));
+    CHECK(view->checkedId() == 1 && view->buttons().size() == 3);
+    for (int id : {0, 2, 1}) {
+      auto* mode = view->button(id);
+      CHECK(mode && mode->isVisible() && mode->y() == view->button(0)->y());
+      CHECK(qAbs(mode->width() - view->button(0)->width()) <= 1);
+      mode->click();
+      CHECK(view->checkedId() == id);
+    }
+    CHECK(view->checkedButton()->text() == QStringLiteral("透明结果"));
     CHECK(group->findChild<QWidget*>("levelsInputGraph"));
     auto* png = window.findChild<QToolButton*>("layerQuickExportPngButton");
     CHECK(png && png->defaultAction() == window.findChild<QAction*>("layerQuickExportPngAction"));
@@ -1859,7 +1868,7 @@ void ui_channel_cutout_live_controls() {
     for (const auto& lang : manager.languages()) {
       CHECK(manager.set_language(lang.code, false));
       QApplication::processEvents();
-      CHECK(view->currentText() == patchy::ui::MainWindow::tr("Transparent result"));
+      CHECK(view->checkedButton()->text() == patchy::ui::MainWindow::tr("Transparent result"));
       CHECK(group->title() == patchy::ui::MainWindow::tr("Advanced"));
       CHECK(levels.first()->value()==66 && zoom->value()==zoom->maximum());
     }
