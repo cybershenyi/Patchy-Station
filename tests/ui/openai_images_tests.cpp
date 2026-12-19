@@ -1,4 +1,5 @@
 #include <QButtonGroup>
+#include "ui/studio_result_preview.hpp"
 // OpenAI Image Tools (docs/openai-images.md): request sizing and bodies, response parsing, the
 // reference file reader, and the dialog end to end against a local stand-in for the API.
 // Nothing here reaches the network or the system key store.
@@ -1832,6 +1833,68 @@ void ui_canvas_compare_and_pin_clipboard() {
   if (pinned) pinned->close();
 }
 
+void ui_studio_picker_preview() {
+  using namespace patchy::ui;
+  SettingsGroupRestorer settings(QStringLiteral("imageServices"));
+  MainWindow window;
+  show_window(window);
+  window.open_image_generation_studio();
+  auto* picker = window.findChild<QComboBox*>("imageStudioService");
+  CHECK(picker && picker->count() >= 2);
+  auto& theme = ThemeManager::instance();
+  const auto old = theme.preference();
+  const auto restore = qScopeGuard([&]{ theme.set_preference(old,false); });
+  for (const auto scheme : {ColorSchemePreference::Light,ColorSchemePreference::Dark}) {
+    theme.set_preference(scheme,false);
+    QApplication::processEvents();
+    const std::string name = scheme==ColorSchemePreference::Light ? "studio_light" : "studio_dark";
+    picker->showPopup();
+    QApplication::processEvents();
+    auto* menu = qobject_cast<QMenu*>(QApplication::activePopupWidget());
+    CHECK(menu && menu->actions().size() >= 2);
+    auto* second = menu->actions()[1];
+    QTest::mouseClick(menu,Qt::LeftButton,Qt::NoModifier,menu->actionGeometry(second).center());
+    CHECK(menu->isVisible() && second->isChecked());
+    menu->setActiveAction(second);
+    save_widget_artifact(name+"_menu",*menu);
+    QTest::mouseClick(menu,Qt::LeftButton,Qt::NoModifier,menu->actionGeometry(second).center());
+    CHECK(menu->isVisible());
+    CHECK(!second->isChecked());
+    QTest::mouseClick(menu,Qt::LeftButton,Qt::NoModifier,menu->actionGeometry(second).center());
+    QTest::keyClick(menu,Qt::Key_Escape);
+    CHECK(!menu->isVisible());
+    auto* rows = window.findChild<QWidget*>("imageStudioSelectedModels");
+    QApplication::processEvents();
+    save_widget_artifact(name+"_rows",*rows);
+    for (auto* check : rows->findChildren<QCheckBox*>()) {
+      if (check->isVisible() && check->property("accountId")==picker->itemData(1)) check->click();
+    }
+    CHECK(picker->itemData(1,Qt::CheckStateRole).toInt()==Qt::Unchecked);
+    QImage image(900,600,QImage::Format_RGB32);
+    image.fill(Qt::blue);
+    for (int i=0;i<3;++i) {
+      show_studio_result(picker,image);
+      QApplication::processEvents();
+      auto* popup = qobject_cast<QDialog*>(QApplication::activeWindow());
+      CHECK(popup && popup->objectName()=="imageStudioQuickLook");
+      auto* view = dynamic_cast<ZoomableImagePreview*>(popup->findChild<QWidget*>(QString(), Qt::FindDirectChildrenOnly));
+      CHECK(view);
+      const auto zoom = view->zoom();
+      QWheelEvent wheel(QPointF(50,50),QPointF(50,50),{},QPoint(0,120),Qt::NoButton,Qt::NoModifier,Qt::NoScrollPhase,false);
+      QApplication::sendEvent(view,&wheel);
+      CHECK(view->zoom() > zoom);
+      auto* close = popup->findChild<QToolButton*>("studioResultClose");
+      if (i==2) {
+        close->setAttribute(Qt::WA_UnderMouse,true);
+        save_widget_artifact(name+"_close",*close);
+        close->click();
+      } else QTest::keyClick(view,i ? Qt::Key_Escape : Qt::Key_Space);
+      CHECK(!popup->isVisible());
+      QApplication::sendPostedEvents(nullptr,QEvent::DeferredDelete);
+    }
+  }
+}
+
 void ui_ai_panel_scope_preview() {
   using namespace patchy::ui;
   SettingsGroupRestorer settings(QStringLiteral("imageServices"));
@@ -2846,6 +2909,7 @@ std::vector<patchy::test::TestCase> openai_images_tests() {
       {"ui_dealer_paste_routes_into_open_board_references", ui_dealer_paste_routes_into_open_board_references},
       {"ui_ai_first_submission_timestamp", ui_ai_first_submission_timestamp},
       {"ui_canvas_compare_and_pin_clipboard", ui_canvas_compare_and_pin_clipboard},
+      {"ui_studio_picker_preview", ui_studio_picker_preview},
       {"ui_ai_panel_scope_preview", ui_ai_panel_scope_preview},
       {"ui_ai_expansion_and_remembered_key", ui_ai_expansion_and_remembered_key},
       {"ui_panel_sliders_follow_every_builtin_theme", ui_panel_sliders_follow_every_builtin_theme},

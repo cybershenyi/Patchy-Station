@@ -3973,7 +3973,7 @@ public:
     require(placed && layer_is_smart_object(*placed) && placed->bounds().width==23 && placed->bounds().height==11,
             "smart insertion uses native pixel dimensions");
     require(panel->findChild<QListWidget*>("imageStudioBatchResults")->count() == 3 &&
-            panel->findChild<QLabel*>("imageStudioSelectedModels")->text().contains(services->itemText(1)),
+            panel->findChildren<QCheckBox*>("studioChoiceCheck").size() == 2,
             "all selected models and batch results remain available");
     services->setItemData(1, Qt::Unchecked, Qt::CheckStateRole);
     editor->setPlainText("First pending group");

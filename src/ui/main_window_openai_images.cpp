@@ -35,6 +35,8 @@
 #include <QJsonDocument>
 #include <QPaintEvent>
 #include <QMenu>
+#include <QCheckBox>
+#include "ui/studio_result_preview.hpp"
 #include <QWindow>
 #include "ui/localization.hpp"
 #include <QScreen>
@@ -107,12 +109,52 @@
 namespace patchy::ui {
 namespace {
 
+class StudioAccountMenu final : public QMenu {
+public:
+  using QMenu::QMenu;
+protected:
+  void mouseReleaseEvent(QMouseEvent* event) override {
+    if (event->button() == Qt::LeftButton && rect().contains(event->pos())) {
+      if (auto* action = actionAt(event->pos()); action && action->isEnabled()) {
+        action->trigger();
+        setActiveAction(action);
+      }
+      event->accept();
+      return;
+    }
+    QMenu::mouseReleaseEvent(event);
+  }
+  bool event(QEvent* event) override {
+    if (event->type() == QEvent::ShortcutOverride) {
+      const auto key = static_cast<QKeyEvent*>(event)->key();
+      if (key == Qt::Key_Space || key == Qt::Key_Return || key == Qt::Key_Enter) {
+        event->accept();
+        return true;
+      }
+    }
+    return QMenu::event(event);
+  }
+  void keyPressEvent(QKeyEvent* event) override {
+    if (activeAction() && (event->key()==Qt::Key_Space || event->key()==Qt::Key_Return || event->key()==Qt::Key_Enter)) {
+      if (!event->isAutoRepeat()) activeAction()->trigger();
+      event->accept();
+      return;
+    }
+    QMenu::keyPressEvent(event);
+  }
+};
+
 class StudioAccountPicker final : public QComboBox {
 public:
   using QComboBox::QComboBox;
 protected:
   void showPopup() override {
-    auto* menu = new QMenu(this);
+    auto* menu = new StudioAccountMenu(this);
+    menu->setObjectName("studioAccountMenu");
+    set_themed_style(*menu, QStringLiteral(
+        "QMenu::item {padding:8px 16px 8px 16px;}"
+        "QMenu::indicator {width:16px;height:16px;left:7px;border:1px solid @text_secondary;border-radius:3px;background:@checkbox_indicator_bg;}"
+        "QMenu::indicator:checked {background:@accent;border-color:@checkbox_accent_border;image:url(@icon(checkmark));}"));
     menu->setAttribute(Qt::WA_DeleteOnClose);
     menu->setMinimumWidth(width());
     for (int i = 0; i < count(); ++i) {
@@ -2216,25 +2258,6 @@ class StudioBatchGallery final : public QListWidget {
   }
 };
 
-void show_studio_result(QWidget* owner, const QImage& image) {
-  if (image.isNull()) return;
-  auto* viewer = new QDialog(owner, Qt::Dialog | Qt::FramelessWindowHint);
-  viewer->setAttribute(Qt::WA_DeleteOnClose);
-  viewer->setObjectName("imageStudioQuickLook");
-  const auto available = owner->screen()->availableGeometry();
-  const QSize extent = image.size().scaled(available.size() * 0.94, Qt::KeepAspectRatio);
-  auto* picture = new QLabel(viewer);
-  picture->setPixmap(QPixmap::fromImage(image.scaled(extent, Qt::KeepAspectRatio, Qt::SmoothTransformation)));
-  picture->resize(extent);
-  viewer->setFixedSize(extent);
-  viewer->move(available.center() - QPoint(extent.width()/2, extent.height()/2));
-  viewer->setWindowModality(Qt::NonModal);
-  viewer->setScreen(owner->screen());
-  viewer->show();
-  viewer->raise();
-  viewer->activateWindow();
-}
-
 class ImageStudioPreview final : public QWidget {
 public:
   explicit ImageStudioPreview(QWidget* parent) : QWidget(parent) {
@@ -2527,10 +2550,16 @@ void MainWindow::open_image_generation_studio() {
   top->addWidget(configure);
   layout->addLayout(top);
 
-  auto* selectedModels = new QLabel(composer);
+  auto* selectedModels = new QWidget(composer);
   selectedModels->setObjectName("imageStudioSelectedModels");
-  selectedModels->setWordWrap(true);
-  selectedModels->setTextFormat(Qt::RichText);
+  auto* selectedRows = new QVBoxLayout(selectedModels);
+  selectedRows->setContentsMargins(0,0,0,0);
+  selectedRows->setSpacing(4);
+  set_themed_style(*selectedModels, QStringLiteral(
+      "QFrame#studioChoice {background:@field_bg_large;border:1px solid @field_border;border-radius:5px;}"
+      "QFrame#studioChoice QLabel {background:transparent;color:@text_secondary;}"
+      "QFrame#studioChoice QCheckBox {font-weight:bold;background:transparent;spacing:7px;}"
+      "QFrame#studioChoice QCheckBox::indicator {width:16px;height:16px;border-radius:3px;}"));
   left->addWidget(selectedModels);
   auto* status = new QLabel(panel);
   status->setObjectName("imageStudioStatus");
@@ -2863,20 +2892,57 @@ void MainWindow::open_image_generation_studio() {
   };
   const auto showSelection = [=] {
     bool showUrl = false;
-    QStringList names;
+    int count = 0;
     for (int i = 0; i < service->count(); ++i) {
       if (service->itemData(i, Qt::CheckStateRole).toInt() != Qt::Checked) continue;
       const auto& account = state->accounts.at(i);
       const auto choice = i == service->currentIndex() ? model->currentText()
           : state->draftModels.value(account.id, account.model);
       showUrl |= acceptsReferenceUrl(account, choice);
-      names << QStringLiteral("<tr><td style='padding:3px 8px'>✓ &nbsp;<b>%1</b></td><td style='padding:3px 6px'>%2</td></tr>")
-          .arg(account.name.toHtmlEscaped(), choice.toHtmlEscaped());
+      QFrame* row;
+      if (count < selectedRows->count()) {
+        row = static_cast<QFrame*>(selectedRows->itemAt(count)->widget());
+      } else {
+        row = new QFrame(selectedModels);
+        row->setObjectName("studioChoice");
+        auto* column = new QVBoxLayout(row);
+        column->setContentsMargins(8,5,8,5);
+        column->setSpacing(2);
+        auto* box = new QCheckBox(row);
+        box->setObjectName("studioChoiceCheck");
+        box->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Fixed);
+        auto* detail = new QLabel(row);
+        detail->setTextFormat(Qt::PlainText);
+        detail->setWordWrap(true);
+        detail->setIndent(25);
+        detail->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);
+        column->addWidget(box);
+        column->addWidget(detail);
+        selectedRows->addWidget(row);
+        connect(box,&QCheckBox::clicked,service,[service,box](bool checked){
+          const auto index = service->findData(box->property("accountId"));
+          if (index >= 0) service->setItemData(index,checked ? Qt::Checked : Qt::Unchecked,Qt::CheckStateRole);
+        });
+      }
+      auto* box = row->findChild<QCheckBox*>();
+      box->setProperty("accountId",account.id);
+      box->setText(QString(account.name).replace("&","&&"));
+      box->setToolTip(account.name);
+      box->setChecked(true);
+      row->findChild<QLabel*>()->setText(choice);
+      row->setToolTip(choice);
+      row->show();
+      ++count;
+    }
+    while (selectedRows->count() > count) {
+      auto* item = selectedRows->takeAt(count);
+      item->widget()->hide();
+      item->widget()->deleteLater();
+      delete item;
     }
     referenceUrl->setVisible(showUrl);
-    selectedModels->setText(QStringLiteral("<table cellspacing='2'>%1</table>").arg(names.join(QString())));
-    generate->setEnabled(!names.isEmpty());
-    selectedModels->setVisible(!names.isEmpty());
+    generate->setEnabled(count > 0);
+    selectedModels->setVisible(count > 0);
   };
   connect(service->model(), &QAbstractItemModel::dataChanged, panel, showSelection);
   connect(model, &QComboBox::currentTextChanged, panel, showSelection);
