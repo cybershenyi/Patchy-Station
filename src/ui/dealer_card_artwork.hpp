@@ -132,16 +132,17 @@ inline bool save_library(const QString& path, const QByteArray& bytes) {
   return output.open(QIODevice::WriteOnly) && output.write(bytes) == bytes.size() && output.commit();
 }
 
-inline QString pack_group_model(const QString& name) {
-  // Exact groups confirmed in the supplied pack. No number-only, substring or filename matching.
-  static const std::pair<const char*, const char*> groups[] = {
+// Exact groups confirmed in the supplied pack. No number-only, substring or filename matching.
+inline constexpr std::pair<const char*, const char*> pack_groups[] = {
       {"01 豆包 Seedream", "seed"}, {"02 GPT", "openai"}, {"03 Grok", "grok"},
       {"04 Claude", "claude"}, {"05 DeepSeek", "deepseek"}, {"06 小米 MiMo", "mimo"},
       {"07 千问 Qwen", "qwen"}, {"08 腾讯混元", "hunyuan"}, {"09 Gemini", "gemini"},
       {"10 Kimi", "kimi"}, {"11 智谱 GLM", "glm"}, {"12 MiniMax", "minimax"},
       {"13 FLUX", "flux"}, {"14 百度文心 ERNIE", "baidu"}, {"15 自定义中转站", "relay"},
   };
-  for (const auto& [group, model] : groups)
+
+inline QString pack_group_model(const QString& name) {
+  for (const auto& [group, model] : pack_groups)
     if (name == QString::fromUtf8(group)) return QString::fromLatin1(model);
   return {};
 }

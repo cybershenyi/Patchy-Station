@@ -685,17 +685,19 @@ class DealerModelCard final : public QFrame {
   }
 
   void populateCardFaceMenu(QMenu& menu) {
-    const auto addPack = [this, &menu](const QString& source, bool directory, const QString& label) {
-      const auto pack = load_dealer_pack(source, directory);
+    const auto library = load_dealer_pack(dealer_card::library_path(dealer_app_data()), false);
+    const auto folderPack = load_dealer_pack(app_settings().value(dealer_theme_folder_key).toString(), true);
+    const auto addPack = [this](QMenu& target, const auto& pack, const QString& model, bool directory) {
       if (!pack) return false;
-      const auto paths = pack->paths_for(packModelId_);
+      const auto paths = pack->paths_for(model);
       if (paths.isEmpty()) return false;
-      menu.addSection(label);
+      target.addSection(directory ? dealer_card_text(QT_TRANSLATE_NOOP("DealerCards", "Local folder"), "本地文件夹")
+                                  : dealer_card_text(QT_TRANSLATE_NOOP("DealerCards", "Installed ZIP"), "已安装的 ZIP"));
       for (const auto& path : paths) {
         const auto name = pack->candidate_label(path);
         auto text = name;
         text.replace(u'&', QStringLiteral("&&"));
-        auto* action = menu.addAction(text + QChar(0x2026));
+        auto* action = target.addAction(text + QChar(0x2026));
         action->setToolTip(path);
         action->setObjectName(directory ? "dealerLocalCardCandidate" : "dealerInstalledCardCandidate");
         action->setData(path);
@@ -703,11 +705,26 @@ class DealerModelCard final : public QFrame {
       }
       return true;
     };
-    const auto appData = dealer_app_data();
-    const bool installed = addPack(dealer_card::library_path(appData), false, dealer_card_text(
-        QT_TRANSLATE_NOOP("DealerCards", "Installed ZIP"), "已安装的 ZIP"));
-    const bool localFolder = addPack(app_settings().value(dealer_theme_folder_key).toString(), true, dealer_card_text(
-        QT_TRANSLATE_NOOP("DealerCards", "Local folder"), "本地文件夹"));
+    if (artworkId_ == "relay") {
+      // Keep artwork overrides scoped to the seat, independent of the gateway and model.
+      for (const auto& [group, id] : dealer_card::pack_groups) {
+        const auto model = QString::fromLatin1(id);
+        if (model == artworkId_) continue;
+        const auto name = QString::fromUtf8(group).mid(3);
+        auto* brand = menu.addMenu(name);
+        brand->setObjectName("dealerArtworkBrand_" + model);
+        brand->setToolTipsVisible(true);
+        auto* original = brand->addAction(name + QChar(0x2026));
+        original->setObjectName("dealerBrandDefault");
+        connect(original, &QAction::triggered, this, [this, model, name] {
+          previewAndApply(normalizeDealerBack(load_model_artwork(dealer_card::default_filename(model))).toImage(), name);
+        });
+        addPack(*brand, library, model, false);
+        addPack(*brand, folderPack, model, true);
+      }
+    }
+    const bool installed = addPack(menu, library, packModelId_, false);
+    const bool localFolder = addPack(menu, folderPack, packModelId_, true);
     const auto seedPath = localCandidatePath();
     const QFileInfo seedFile(seedPath);
     const bool localSeed = !seedPath.isEmpty() && !seedFile.isSymLink() && seedFile.isFile();
@@ -721,7 +738,7 @@ class DealerModelCard final : public QFrame {
         previewAndApply(dealer_card::read_local(seedPath), name);
       });
     }
-    if (!installed && !localFolder && !localSeed) {
+    if (artworkId_ != "relay" && !installed && !localFolder && !localSeed) {
       menu.addAction(dealer_card_text(QT_TRANSLATE_NOOP("DealerCards", "No matching artwork. Add a pack in Card themes."),
                                      "没有匹配卡面。可在卡牌主题中添加素材包。"))->setEnabled(false);
     }
@@ -800,7 +817,7 @@ class DealerModelCard final : public QFrame {
   void choosePack(const QString& source, bool directory) {
     const auto pack = load_dealer_pack(source, directory);
     if (!pack) { warn_invalid_dealer_pack(this); return; }
-    const auto paths = pack->paths_for(packModelId_);
+    const auto paths = artworkId_ == "relay" ? pack->all_paths() : pack->paths_for(packModelId_);
     if (paths.isEmpty()) {
       QMessageBox::warning(this, dealer_card_title(), dealer_card_text(
           QT_TRANSLATE_NOOP("DealerCards", "This pack has no artwork for this card’s model."), "此素材包没有当前卡牌模型的图片。"));
@@ -5448,19 +5465,26 @@ void OpenAiImagesDialog::dispatch_models() {
   scopeControls->setVisible(operation == EditTab || operation == RemoveTab);
   auto* expand = new QButtonGroup(board);
   expand->setObjectName("dealerSelectionExpansion");
-  auto* expandControls = new QWidget(board);
+  auto* expandControls = new QWidget(sampleFrame);
   auto* expandLayout = new QVBoxLayout(expandControls);
   expandLayout->setContentsMargins(0,0,0,0);
   expandLayout->setSpacing(3);
   expandLayout->addWidget(new QLabel(tr("Selection expansion")));
   const QStringList expandModes{tr("No expansion"), tr("Small expansion"), tr("Large expansion")};
+  const QStringList shortModes{tr("None"), tr("Small"), tr("Large")};
+  auto* expandRow = new QHBoxLayout;
+  expandRow->setSpacing(2);
+  expandLayout->addLayout(expandRow);
   for (int i = 0; i < expandModes.size(); ++i) {
-    auto* choice = new QPushButton(expandModes[i], expandControls);
+    auto* choice = new QPushButton(shortModes[i], expandControls);
+    choice->setToolTip(expandModes[i]);
+    choice->setAccessibleName(expandModes[i]);
+    choice->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Fixed);
     choice->setCheckable(true);
     choice->setAutoDefault(false);
     choice->setObjectName(QStringLiteral("dealerExpansion%1").arg(i));
     expand->addButton(choice,i);
-    expandLayout->addWidget(choice);
+    expandRow->addWidget(choice, 1);
     choice->setChecked(i == std::clamp(app_settings().value("imageServices/dealerExpansion", selection_expansion()).toInt(), 0, 2));
   }
   expandControls->setVisible(operation != CreateTab && !selection->isEmpty());

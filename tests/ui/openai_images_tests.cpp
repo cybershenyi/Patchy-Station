@@ -1901,7 +1901,15 @@ void ui_ai_expansion_and_remembered_key() {
   CHECK(preview && small && large && none && none->isChecked());
   CHECK(scope && scope->checkedId() == 0);
   CHECK(none && scope && none->mapTo(board, QPoint()).y() < scope->button(0)->mapTo(board, QPoint()).y());
-  if (!preview || !small || !large) return;
+  if (!preview || !small || !large || !none || !scope) return;
+  const auto checkExpansionRow = [&] {
+    CHECK(none->y() == small->y() && small->y() == large->y());
+    CHECK(none->geometry().right() < small->x() && small->geometry().right() < large->x());
+    CHECK(large->geometry().right() < large->parentWidget()->width());
+    CHECK(large->mapTo(board, large->rect().bottomLeft()).y() < scope->button(0)->mapTo(board, QPoint()).y());
+    CHECK(!none->toolTip().isEmpty() && !small->toolTip().isEmpty() && !large->toolTip().isEmpty());
+  };
+  checkExpansionRow();
   small->click();
   const auto smallImage = preview->pixmap().toImage();
   large->click();
@@ -1947,6 +1955,7 @@ void ui_ai_expansion_and_remembered_key() {
     CHECK(sample->rect().contains(refresh->geometry()));
     auto* title = sample->findChild<QLabel*>("dealerSelectionTitle");
     CHECK(title && title->width() >= title->sizeHint().width());
+    checkExpansionRow();
     save_widget_artifact(name, *sample);
     refresh->setAttribute(Qt::WA_UnderMouse, true);
     save_widget_artifact(name + "_hover", *sample);
@@ -2432,6 +2441,19 @@ void ui_dealer_refreshes_live_board_after_compatible_account_save() {
   if (!added) return;
   CHECK(!replace->isVisible());
   CHECK(added->isVisible());
+  int brands = 0;
+  QTimer::singleShot(0, board.data(), [&] {
+    auto* menu = qobject_cast<QMenu*>(QApplication::activePopupWidget());
+    if (!menu) return;
+    if (auto* faces = menu->findChild<QMenu*>("dealerReplaceCardFace")) {
+      faces->popup(menu->mapToGlobal(menu->rect().topRight()));
+      brands = faces->findChildren<QAction*>("dealerBrandDefault").size();
+      faces->close();
+    }
+    menu->close();
+  });
+  added->customContextMenuRequested(added->rect().center());
+  CHECK(brands == 14 && added->property("dealerSeatId").toString() == seatId);
   QCheckBox* configured = nullptr;
   for (auto* check : added->findChildren<QCheckBox*>())
     if (check->accessibleName() == modelId) { configured = check; break; }
