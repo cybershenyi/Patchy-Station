@@ -1710,7 +1710,7 @@ void Client::generate_now(const GenerateRequest& request, std::function<void(Gen
       },failed);
     };
     rpc(1,"initialize",{{"protocolVersion","2025-03-26"},{"capabilities",QJsonObject{}},
-        {"clientInfo",QJsonObject{{"name","Patchy Super"},{"version","1"}}}},[=, this](QJsonObject) {
+        {"clientInfo",QJsonObject{{"name","Patchy Station"},{"version","1"}}}},[=, this](QJsonObject) {
       rpc(0,"notifications/initialized",{},[=, this](QJsonObject) {
         rpc(2,"tools/list",{},[=, this](QJsonObject result) {
           QJsonObject props;

@@ -3292,6 +3292,8 @@ private:
   // actions, a separator, then Duplicate Layer (or Group) to Document..., which it returns
   // (main_window_layer_ops.cpp; the row menu and the Background's menu, #657).
   QAction* add_layer_context_export_menu(QMenu* menu, bool group_target);
+  void export_selection_external_ai();
+  QString quick_layer_png(const QImage& image, const QString& stem, bool gray);
   void export_selected_layers(bool choose_format, LayerExportSource source = LayerExportSource::Layer);
   bool handle_layer_action_button_drag_event(QObject* watched, QEvent* event);
   // Deletes the nested entry described by a Layers-footer trash drop: one/all Smart

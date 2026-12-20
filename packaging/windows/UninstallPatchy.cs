@@ -16,7 +16,7 @@ internal static class UninstallPatchy
     // Matches $PatchyOpenWithProgId in InstallPatchy.ps1.
     private const string OpenWithProgId = "Patchy.Image";
     private const string ShortcutRelativePath = @"Microsoft\Windows\Start Menu\Programs\Patchy.lnk";
-    private const string DesktopShortcutName = "Patchy.lnk";
+    private const string DesktopShortcutName = "Patchy Station.lnk";
     // Object Selection's downloaded High Quality model (docs/ai-selection-models.md), the
     // watermark models (docs/watermarks.md) and the text recognition models
     // (docs/ocr-engines.md): Qt's AppLocalDataLocation for organization
@@ -116,7 +116,7 @@ internal static class UninstallPatchy
             {
                 DialogResult result = MessageBox.Show(
                     "Remove Patchy from this computer?",
-                    "Patchy Setup",
+                    "Patchy Station Setup",
                     MessageBoxButtons.YesNo,
                     MessageBoxIcon.Question,
                     MessageBoxDefaultButton.Button2);
@@ -143,7 +143,7 @@ internal static class UninstallPatchy
         {
             if (!quiet)
             {
-                MessageBox.Show(ex.Message, "Patchy Setup", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show(ex.Message, "Patchy Station Setup", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
             return 1;
         }
@@ -218,7 +218,7 @@ internal static class UninstallPatchy
             {
                 DialogResult result = MessageBox.Show(
                     "Patchy is currently running. Setup needs to close it before uninstalling.",
-                    "Patchy Setup",
+                    "Patchy Station Setup",
                     MessageBoxButtons.OKCancel,
                     MessageBoxIcon.Warning);
                 if (result != DialogResult.OK)
@@ -246,7 +246,7 @@ internal static class UninstallPatchy
                 {
                     MessageBox.Show(
                         "Patchy could not be closed. Close it manually and run uninstall again.",
-                        "Patchy Setup",
+                        "Patchy Station Setup",
                         MessageBoxButtons.OK,
                         MessageBoxIcon.Error);
                 }

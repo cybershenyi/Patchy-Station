@@ -65,7 +65,7 @@ directional_jitter: direction=both amount=65 size=1 seed=1
 
 A `FilterInvocation` stores filter ID, schema version, named parameters, and captured foreground/background colors. Parameter keys are stable within a schema; unknown keys are ignored. An unknown filter ID or schema version makes the invocation and its containing recipe unsupported; never run the newest schema instead or fall back to another filter. Values normalize through the catalog before execution: declared types kept, numerics clamped to range; a wrong-typed known key or unknown option token is invalid, not coerced.
 
-Ripple shares the [native Ripple kernel](smart-filters-distort-stylize.md) with Smart Objects. Directional Jitter uses the same renderer for raster layers and editable Smart Objects. Patchy Super writes its full filter descriptor in private image resource 4222, preserving native entries in the placed layer. A standalone jitter stack also stores its cache and mask there. Reopen in Patchy Super to edit jitter. Other applications may ignore it or discard the resource on save. Each horizontal band shifts sideways, each vertical band shifts down, or both offsets sample the original in one pass. Strength 100% sets a one-pixel displacement limit per axis. The seed fixes the pattern across repeated renders.
+Ripple shares the [native Ripple kernel](smart-filters-distort-stylize.md) with Smart Objects. Directional Jitter uses the same renderer for raster layers and editable Smart Objects. Patchy Station writes its full filter descriptor in private image resource 4222, preserving native entries in the placed layer. A standalone jitter stack also stores its cache and mask there. Reopen in Patchy Station to edit jitter. Other applications may ignore it or discard the resource on save. Each horizontal band shifts sideways, each vertical band shifts down, or both offsets sample the original in one pass. Strength 100% sets a one-pixel displacement limit per axis. The seed fixes the pattern across repeated renders.
 
 ## Categories and UI contracts
 
@@ -160,6 +160,6 @@ Keep separate coverage for: wrapper output per built-in ID; defaults and explici
 
 Never re-pin an output canary as part of a structural refactor. Capture the contact-sheet SHA-256 from a full pre-refactor suite run of the same tree, then show the refactored path reproduces the old focused outputs and that SHA. Never compare against a SHA from an older commit: the sheet changes whenever filters are added.
 
-## Patchy Super bitmap Smart Filters
+## Patchy Station bitmap Smart Filters
 
 The Filter menu routes mapped effects on ordinary RGB8 and RGBA8 pixel layers to the editable stack. The brush writes source pixels. The compositor evaluates enabled entries within the bitmap extent before layer styles and masking. The PSD stores the source and PTF1 recipe separately (flag bit 4 indicates bitmap ownership). Other readers can display the source without these effects. Use a flattened export for delivery. The existing 64 MP editable mask limit applies.

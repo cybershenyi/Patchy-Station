@@ -551,7 +551,7 @@ int main(int argc, char* argv[]) {
   app.setApplicationVersion(QStringLiteral(PATCHY_VERSION));
   // Keep the internal app identity for settings without letting Qt append " - Patchy" to every native window title.
 #ifdef Q_OS_MACOS
-  app.setApplicationDisplayName(QStringLiteral("Patchy Super"));
+  app.setApplicationDisplayName(QStringLiteral("Patchy Station"));
 #else
   app.setApplicationDisplayName(QString());
 #endif

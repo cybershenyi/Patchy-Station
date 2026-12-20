@@ -18,6 +18,8 @@
 #include <QScrollArea>
 #include <QSignalBlocker>
 #include <QMenu>
+#include <QRubberBand>
+#include <QMap>
 #include <QMouseEvent>
 #include <QStyle>
 #include <QToolButton>
@@ -64,7 +66,7 @@ public:
   using QTabBar::QTabBar;
   std::function<void(int)> activateTab;
   std::function<void()> finishedGesture;
-  std::function<void(QString,QPoint)> droppedOutside;
+  std::function<void(QString,QPoint)> droppedOutside, previewDrop;
   [[nodiscard]] bool pressed() const noexcept { return pressed_; }
 
 protected:
@@ -80,6 +82,7 @@ protected:
   void mouseMoveEvent(QMouseEvent* event) override {
     if (pressed_ && (event->globalPosition().toPoint()-press_).manhattanLength()>=QApplication::startDragDistance())
       moved_=true;
+    if (pressed_ && moved_ && previewDrop) previewDrop(draggedPanel_,event->globalPosition().toPoint());
     QTabBar::mouseMoveEvent(event);
   }
   void mouseReleaseEvent(QMouseEvent* event) override {
@@ -88,7 +91,7 @@ protected:
     QTabBar::mouseReleaseEvent(event);
     if (!completed) return;
     const int index=tabAt(event->position().toPoint());
-    if (moved_ && droppedOutside && !rect().adjusted(-8,-8,8,8).contains(event->position().toPoint()))
+    if (moved_ && droppedOutside && !rect().contains(mapFromGlobal(event->globalPosition().toPoint())))
       droppedOutside(draggedPanel_,event->globalPosition().toPoint());
     if (!moved_ && index>=0 && activateTab) activateTab(index);
     if (finishedGesture) finishedGesture();
@@ -152,6 +155,8 @@ public:
 
 protected:
   bool eventFilter(QObject *watched, QEvent *e) override {
+    if (watched->objectName()=="studioPanelIcon" && reorderIcon(static_cast<QToolButton*>(watched),e)) return true;
+    if (titleDrag(watched,e)) return true;
     if (watched == window_ && e->type() == QEvent::ChildAdded) {
       // A canvas creates its assistant dock on demand, after workspace setup.
       discoverAssistantDocks_ = true;
@@ -178,40 +183,309 @@ protected:
   }
 
 private:
+  struct Landing {
+    QDockWidget *target = nullptr;
+    bool column = false;
+    bool below = false;
+  };
+  QPointer<QDockWidget> heldPanel_;
+  QPoint heldAt_, heldOffset_;
+  bool draggingPanel_ = false;
+  QPointer<QRubberBand> guide_;
+
+  Landing landing(QDockWidget *moving, QPoint global) const {
+    const QPoint p = window_->mapFromGlobal(global);
+    if (!window_->rect().contains(p)) return {};
+    Landing inside;
+    for (auto *d : panels_) {
+      if (d == moving || !onScreen(d) || window_->dockWidgetArea(d) != Qt::RightDockWidgetArea) continue;
+      const auto r = d->geometry();
+      if (p.y()<r.top() || p.y()>r.bottom()+6) continue;
+      if (p.x()>=r.left()+12 && p.x()<=r.right() &&
+          p.y()>=r.bottom()-std::clamp(r.height()/5,12,48)) return {d,false,true};
+      if (p.y()>r.bottom()) continue;
+      if (p.x()>=r.left()-24 && p.x()<=r.left()+qMin(24,r.width()/3))
+        return {d,true};
+      if (r.contains(p)) inside = {d,false};
+    }
+    return inside;
+  }
+  void preview(QDockWidget *moving, QPoint global) {
+    const auto place = landing(moving,global);
+    if (!place.target) {
+      if (guide_) guide_->hide();
+      return;
+    }
+    if (!guide_) guide_ = new QRubberBand(QRubberBand::Rectangle,window_);
+    auto r = place.target->geometry();
+    if (place.below) r.setTop(r.bottom()-std::min(50,r.height()/3));
+    else if (place.column) {
+      for (auto *d:panels_)
+        if (onScreen(d) && sameColumn(place.target,d)) r=r.united(d->geometry());
+      r.setLeft(r.left()-12);
+      r.setWidth(16);
+    }
+    guide_->setGeometry(r);
+    guide_->show();
+    guide_->raise();
+  }
+  // QMainWindow only splits after a dock and tabifies when the anchor
+  // has tabs. Reassemble the right-hand columns from their visible rows.
+  void insertBefore(QDockWidget* moving,QDockWidget* anchor,bool below=false) {
+    struct Row { QDockWidget* active; QList<QDockWidget*> tabs; int height; };
+    QMap<int,QMap<int,Row>> columns;
+    for (auto* d:panels_) {
+      if (d==moving || !onScreen(d) || window_->dockWidgetArea(d)!=Qt::RightDockWidgetArea) continue;
+      auto tabs=window_->tabifiedDockWidgets(d);
+      tabs.removeAll(moving);
+      tabs.removeIf([](auto* t){return t->isFloating();});
+      columns[d->x()].insert(d->y(),{d,tabs,d->height()});
+    }
+    const int left=anchor->x();
+    if (below) {
+      auto& rows=columns[left];
+      if (!rows.contains(anchor->y())) return;
+      auto& row=rows[anchor->y()];
+      row.height=std::max(1,row.height/2);
+      rows.insert(anchor->y()+1,{moving,{},row.height});
+    }
+    const bool enabled=window_->updatesEnabled();
+    window_->setUpdatesEnabled(false);
+    moving->setFloating(false);
+    window_->removeDockWidget(moving);
+    for (const auto& col:std::as_const(columns)) for (const auto& row:col) {
+      for (auto* t:row.tabs) window_->removeDockWidget(t);
+      window_->removeDockWidget(row.active);
+    }
+    QDockWidget* previous=nullptr;
+    auto append=[&](QDockWidget* d) {
+      if (previous) window_->splitDockWidget(previous,d,Qt::Horizontal);
+      else window_->addDockWidget(Qt::RightDockWidgetArea,d);
+      d->show();
+      previous=d;
+    };
+    moving->setFloating(false);
+    for (auto it=columns.cbegin();it!=columns.cend();++it) {
+      if (!below && it.key()==left) append(moving);
+      append(it.value().first().active);
+    }
+    for (const auto& col:std::as_const(columns)) {
+      QDockWidget* above=nullptr;
+      for (const auto& row:col) {
+        if (above) window_->splitDockWidget(above,row.active,Qt::Vertical);
+        row.active->show();
+        above=row.active;
+      }
+      QList<QDockWidget*> rows;
+      QList<int> heights;
+      for (const auto& row:col) {
+        for (auto* t:row.tabs) {
+          window_->tabifyDockWidget(row.active,t);
+          t->show();
+        }
+        row.active->raise();
+        rows<<row.active;
+        heights<<row.height;
+      }
+      window_->resizeDocks(rows,heights,Qt::Vertical);
+    }
+    moving->show();
+    if (!below) window_->resizeDocks({moving},{preferredWidth},Qt::Horizontal);
+    window_->setUpdatesEnabled(enabled);
+  }
+  QMainWindow* groupHost(QDockWidget* d) const {
+    auto* host=qobject_cast<QMainWindow*>(d->parentWidget());
+    return host && host->objectName()=="studioFloatingGroup" ? host : nullptr;
+  }
+  QList<QDockWidget*> groupOf(QDockWidget* dock) const {
+    auto* host=groupHost(dock);
+    auto members=(host?host:window_)->tabifiedDockWidgets(dock);
+    members.removeIf([](auto* p){return p->isHidden() || p->isFloating();});
+    return members;
+  }
+  void placePanel(QDockWidget* moving,QPoint point,QPoint offset,bool whole=false) {
+    if (guide_) guide_->hide();
+    if (!moving) return;
+    const auto place=landing(moving,point);
+    auto* source=groupHost(moving);
+    if (whole && source && !place.target) {
+      source->move(point-offset);
+      return;
+    }
+    if (card_) card_->dismiss();
+    const auto size=moving->size();
+    const auto peers=whole ? groupOf(moving) : QList<QDockWidget*>{};
+    if (!source && peers.isEmpty() && !place.target) {
+      moving->setFloating(true);
+      moving->move(point-offset);
+      moving->show();
+      moving->raise();
+      return;
+    }
+    const bool updates=window_->updatesEnabled();
+    window_->setUpdatesEnabled(false);
+    auto* from=source?source:window_;
+    auto detach=[&](QDockWidget* d) {
+      if (d->isFloating()) d->setFloating(false);
+      from->removeDockWidget(d);
+      if (source) d->setParent(window_);
+    };
+    for (auto* tab:peers) detach(tab);
+    detach(moving);
+    if (source && source->findChildren<QDockWidget*>(QString(),Qt::FindDirectChildrenOnly).isEmpty()) {
+      source->hide();
+      source->deleteLater();
+    }
+    auto* dest=window_;
+    if (place.target) {
+      if (place.column) insertBefore(moving,place.target);
+      else {
+        if (collapsed(place.target)) toggle(place.target);
+        if (place.below) insertBefore(moving,place.target,true);
+        else window_->tabifyDockWidget(place.target,moving);
+      }
+    } else if (!peers.isEmpty()) {
+      dest=new QMainWindow(window_,Qt::Tool|Qt::FramelessWindowHint);
+      dest->setObjectName("studioFloatingGroup");
+      dest->setWindowTitle(moving->windowTitle());
+      dest->addDockWidget(Qt::RightDockWidgetArea,moving);
+      dest->resize(size);
+      dest->move(point-offset);
+    } else {
+      window_->addDockWidget(Qt::RightDockWidgetArea,moving);
+      moving->setFloating(true);
+      moving->move(point-offset);
+    }
+    moving->show();
+    for (auto* tab:peers) {
+      dest->tabifyDockWidget(moving,tab);
+      tab->show();
+    }
+    if (dest!=window_) dest->show();
+    moving->raise();
+    window_->setUpdatesEnabled(updates);
+    refresh_.start(0);
+  }
+  QPointer<QToolButton> heldIcon_;
+  QPoint iconOrigin_;
+  bool movedIcon_ = false;
+  bool reorderIcon(QToolButton* icon,QEvent* event) {
+    if (event->type()==QEvent::MouseButtonPress) {
+      auto* mouse=static_cast<QMouseEvent*>(event);
+      if (mouse->button()!=Qt::LeftButton) return false;
+      heldIcon_=icon;
+      iconOrigin_=mouse->globalPosition().toPoint();
+      movedIcon_=false;
+      return false;
+    }
+    if (heldIcon_!=icon) return false;
+    if (event->type()==QEvent::MouseButtonRelease || event->type()==QEvent::UngrabMouse ||
+        event->type()==QEvent::Hide) {
+      heldIcon_.clear();
+      if (movedIcon_) icon->setDown(false);
+      return movedIcon_ && event->type()==QEvent::MouseButtonRelease;
+    }
+    if (event->type()!=QEvent::MouseMove) return false;
+    auto* mouse=static_cast<QMouseEvent*>(event);
+    const auto pos=mouse->globalPosition().toPoint();
+    if (!mouse->buttons().testFlag(Qt::LeftButton) ||
+        (!movedIcon_ && (pos-iconOrigin_).manhattanLength()<QApplication::startDragDistance())) return false;
+    movedIcon_=true;
+    auto* body=icon->parentWidget();
+    auto* layout=static_cast<QVBoxLayout*>(body->layout());
+    auto* dock=body->parentWidget();
+    while (dock && !qobject_cast<QDockWidget*>(dock)) dock=dock->parentWidget();
+    if (!dock) return true;
+    auto* owner=static_cast<QDockWidget*>(dock);
+    const int y=body->mapFromGlobal(pos).y();
+    int dest=layout->indexOf(icon);
+    for (int i=0;i<layout->count();++i) {
+      auto* other=layout->itemAt(i)->widget();
+      if (!other || other==icon || other->objectName()!="studioPanelIcon") continue;
+      if ((i<dest && y<other->geometry().center().y()) ||
+          (i>dest && y>other->geometry().center().y())) dest=i;
+    }
+    if (dest!=layout->indexOf(icon)) {
+      layout->removeWidget(icon);
+      layout->insertWidget(dest,icon);
+      QStringList order;
+      for (int i=0;i<layout->count();++i)
+        if (auto* item=layout->itemAt(i)->widget(); item && item->objectName()=="studioPanelIcon")
+          order.append(item->property("panelId").toString());
+      owner->setProperty("foldMembers",order);
+      app_settings().setValue(key(owner),order);
+    }
+    return true;
+  }
+  bool titleDrag(QObject* watched,QEvent* event) {
+    auto* title=watched;
+    if (watched->objectName()=="studioTitleTabs") {
+      auto* tabs=static_cast<StudioTitleTabBar*>(watched);
+      if (event->type()==QEvent::MouseButtonPress &&
+          tabs->tabAt(static_cast<QMouseEvent*>(event)->position().toPoint())>=0) return false;
+      if (tabs->pressed()) return false;
+      title=tabs->parent();
+    }
+    if (!title || title->objectName()!="studioPanelTitle") return false;
+    auto *d=qobject_cast<QDockWidget*>(title->parent());
+    if (!d || collapsed(d)) return false;
+    if (event->type()==QEvent::UngrabMouse || event->type()==QEvent::Hide) {
+      if (heldPanel_==d) {heldPanel_.clear(); if (guide_) guide_->hide();}
+      return false;
+    }
+    if (event->type()!=QEvent::MouseButtonPress && event->type()!=QEvent::MouseMove && event->type()!=QEvent::MouseButtonRelease) return false;
+    auto *mouse=static_cast<QMouseEvent*>(event);
+    const auto pos=mouse->globalPosition().toPoint();
+    if (event->type()==QEvent::MouseButtonPress && mouse->button()==Qt::LeftButton) {
+      heldPanel_=d;
+      heldAt_=pos;
+      heldOffset_=pos-d->mapToGlobal(QPoint());
+      draggingPanel_=false;
+      return true;
+    }
+    if (heldPanel_!=d) return false;
+    if (event->type()==QEvent::MouseMove && mouse->buttons().testFlag(Qt::LeftButton)) {
+      if ((pos-heldAt_).manhattanLength()>=QApplication::startDragDistance()) draggingPanel_=true;
+      if (draggingPanel_) {
+        if (auto* host=groupHost(d)) host->move(pos-heldOffset_);
+        else if (d->isFloating()) d->move(pos-heldOffset_);
+        preview(d,pos);
+      }
+      return true;
+    }
+    if (event->type()==QEvent::MouseButtonRelease && mouse->button()==Qt::LeftButton) {
+      heldPanel_.clear();
+      if (draggingPanel_ && (groupHost(d) || d->isFloating() || !d->rect().contains(d->mapFromGlobal(pos)))) placePanel(d,pos,heldOffset_,true);
+      if (guide_) guide_->hide();
+      return true;
+    }
+    return false;
+  }
   void installPanel(QDockWidget* d) {
     panels_.append(d);
     d->setAcceptDrops(true);
     auto *title = new QWidget(d);
     title->setObjectName("studioPanelTitle");
+    title->installEventFilter(this);
     if (d->objectName()=="studio.bigBangDock") title->setProperty("bigBangTitle",true);
     auto *row = new QHBoxLayout(title);
     row->setContentsMargins(4, 0, 4, 0);
     row->setSpacing(0);
     auto* tabs = new StudioTitleTabBar(title);
     tabs->setObjectName("studioTitleTabs");
+    tabs->installEventFilter(this);
     tabs->setMovable(true);
     tabs->setDrawBase(false);
     tabs->setExpanding(false);
     tabs->setLayoutDirection(Qt::LeftToRight);
     tabs->setUsesScrollButtons(true);
     tabs->setContextMenuPolicy(Qt::CustomContextMenu);
-    tabs->finishedGesture=[this]{refresh_.start(0);};
+    tabs->finishedGesture=[this]{if (guide_) guide_->hide(); refresh_.start(0);};
     tabs->droppedOutside=[this](const QString& id,QPoint point) {
-      auto* moving=window_->findChild<QDockWidget*>(id);
-      if (!moving) return;
-      QWidget* hit=QApplication::widgetAt(point);
-      while(hit && !qobject_cast<QDockWidget*>(hit)) hit=hit->parentWidget();
-      auto* target=qobject_cast<QDockWidget*>(hit);
-      if(target==moving) return;
-      if(target && panels_.contains(target) && !target->isFloating()) {
-        moving->setFloating(false);
-        window_->tabifyDockWidget(target,moving);
-      } else {
-        moving->setFloating(true);
-        moving->move(point-QPoint(25,12));
-      }
-      moving->show();
-      moving->raise();
+      placePanel(window_->findChild<QDockWidget*>(id),point,QPoint(25,12));
+    };
+    tabs->previewDrop=[this](const QString& id,QPoint point){
+      preview(window_->findChild<QDockWidget*>(id),point);
     };
     tabs->activateTab=[this,tabs](int index) {
       const auto id=tabs->tabData(index).toString();
@@ -294,7 +568,7 @@ private:
               if (area == Qt::LeftDockWidgetArea ||
                   area == Qt::RightDockWidgetArea)
                 QTimer::singleShot(0, d, [this, d] {
-                  if (!d->isHidden() && !d->isFloating() && !collapsed(d))
+                  if (!groupHost(d) && !d->isHidden() && !d->isFloating() && !collapsed(d))
                     window_->resizeDocks({d}, {preferredWidth},
                                          Qt::Horizontal);
                 });
@@ -389,7 +663,7 @@ private:
     if (dock->maximumHeight() != QWIDGETSIZE_MAX) dock->setMaximumHeight(QWIDGETSIZE_MAX);
   }
   bool onScreen(QDockWidget *d) const {
-    return d->isVisible() && !d->isFloating() &&
+    return d->parentWidget()==window_ && d->isVisible() && !d->isFloating() &&
            d->geometry().intersects(window_->rect());
   }
   bool sameColumn(QDockWidget *a, QDockWidget *b) const {
@@ -414,7 +688,7 @@ private:
       const int gap = window_->style()->pixelMetric(QStyle::PM_DockWidgetSeparatorExtent, nullptr, window_);
       QDockWidget* target = nullptr;
       for (auto* dock : panels_) {
-        if (!onScreen(dock) || collapsed(dock) || window_->dockWidgetArea(dock) != Qt::RightDockWidgetArea) continue;
+        if (!onScreen(dock) || window_->dockWidgetArea(dock) != Qt::RightDockWidgetArea) continue;
         const auto r = dock->geometry();
         if (pos.x() >= r.left()-gap && pos.x() < r.left() && pos.y() >= r.top() && pos.y() <= r.bottom()) {
           target = dock;
@@ -433,9 +707,9 @@ private:
         const bool resizing = sameColumn(target, dock);
         drag_.append({dock, dock->width(), dock->minimumWidth(), dock->maximumWidth(), resizing});
         if (resizing) {
-          const int floor = std::max(dock->minimumWidth(), dock->minimumSizeHint().width());
+          const int floor = collapsed(dock) ? 34 : std::max(dock->minimumWidth(), dock->minimumSizeHint().width());
           minimumDelta_ = std::max(minimumDelta_, std::min(0, floor-dock->width()));
-          maximumDelta_ = std::min(maximumDelta_, dock->maximumWidth()-dock->width());
+          maximumDelta_ = std::min(maximumDelta_, (collapsed(dock)?240:dock->maximumWidth())-dock->width());
         }
       }
       return true;
@@ -463,6 +737,10 @@ private:
         columns.append(item.dock);
         widths.append(item.dock->width());
       }
+      if (item.resizing && collapsed(item.dock)) {
+        app_settings().setValue(key(item.dock)+"-railWidth",item.dock->width());
+        continue;
+      }
       item.dock->setProperty("dividerWidth",item.dock->width());
       item.dock->setMinimumWidth(item.minimum);
       item.dock->setMaximumWidth(item.maximum);
@@ -476,7 +754,7 @@ private:
     auto* label = title->findChild<QLabel*>("studioPanelName");
     if (collapsed(dock) || tabs->pressed()) return;
 
-    auto members=window_->tabifiedDockWidgets(dock);
+    auto members=groupOf(dock);
     members.removeIf([](auto* member) { return member->isHidden(); });
     if (members.isEmpty() || dock->isFloating()) {
       tabs->hide();
@@ -567,6 +845,12 @@ private:
         bar->setFixedHeight(0);
         bar->setFocusPolicy(Qt::NoFocus);
       }
+    for (auto* host:window_->findChildren<QMainWindow*>("studioFloatingGroup",Qt::FindDirectChildrenOnly)) {
+      for (auto* bar:host->findChildren<QTabBar*>(QString(),Qt::FindDirectChildrenOnly))
+        if (bar->maximumHeight()!=0) bar->setFixedHeight(0);
+      const auto docks=host->findChildren<QDockWidget*>(QString(),Qt::FindDirectChildrenOnly);
+      if (std::ranges::none_of(docks,[](auto* dock){return !dock->isHidden();})) host->hide();
+    }
     for (auto *d : panels_) {
       if (!d->isVisible())
         continue;
@@ -622,7 +906,8 @@ private:
         layout->addWidget(line);
       }
       auto* icon = new StudioPanelIcon(panel,body);
-      layout->addWidget(icon,0,Qt::AlignHCenter);
+      icon->installEventFilter(this);
+      layout->addWidget(icon);
       connect(icon,&QToolButton::clicked,this,[this,d,icon,p=QPointer<QDockWidget>(panel)] {
         if (!card_) card_ = new StudioPanelCard(window_);
         card_->activate(d,p,icon,collapsedBodies_.value(d));
@@ -636,10 +921,11 @@ private:
     rail->show();
     // Resize only after the new content is visible. Otherwise Qt caches the
     // title-only maximum height and clips the entire strip.
-    d->setFixedWidth(34);
+    const int railWidth=std::clamp(app_settings().value(key(d)+"-railWidth",34).toInt(),34,240);
+    d->setFixedWidth(railWidth);
     d->setMinimumHeight(stripHeight+bar->sizeHint().height());
     d->updateGeometry();
-    window_->resizeDocks({d}, {34}, Qt::Horizontal);
+    window_->resizeDocks({d}, {railWidth}, Qt::Horizontal);
     window_->resizeDocks({d}, {window_->height()}, Qt::Vertical);
   }
   QHash<QDockWidget*, QPointer<QWidget>> collapsedBodies_;

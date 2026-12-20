@@ -1,6 +1,6 @@
 <!-- date: 2026 年 12 月 13 日 -->
 
-# Patchy Super 1.52.85
+# Patchy Station 1.52.85
 
 ## 抠图与蒙版
 

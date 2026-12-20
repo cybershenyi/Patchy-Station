@@ -68,7 +68,10 @@ class EditSessionClock final : public QObject {
   // Call these only for an actual open/save/rename path, not a path read from metadata.
   static QString localDocumentId(const QString& path) { return idForVersion(versionId(path)); }
   static void followRename(const QString& old_id, const QString& new_path) {
-    if (!old_id.isEmpty()) bindVersion(versionId(new_path), old_id);
+    if (!old_id.isEmpty()) {
+      auto settings = app_settings();
+      bindVersion(settings, versionId(new_path), old_id);
+    }
   }
   static bool isInPlaceSave(const QString& old_path, const QString& new_path) {
     if (old_path.isEmpty()) return false;
@@ -79,22 +82,25 @@ class EditSessionClock final : public QObject {
   }
   void savedTo(const QString& path, bool in_place) {
     const auto version = versionId(path);
+    auto settings = app_settings();
     if (in_place && !document_id_.isEmpty() && !version.isEmpty()) {
       // The writer atomically replaces the file. Only a known in-place save may carry
       // history across that replacement; Save As is a different document identity.
-      bindVersion(version, document_id_);
+      bindVersion(settings, version, document_id_);
     } else {
-      switchDocument(idForVersion(version));
+      switchDocument(settings, idForVersion(version));
     }
-    checkpoint();
+    writeCheckpoint(settings);
   }
-  void reloadedFrom(const QString& path) { switchDocument(localDocumentId(path)); }
+  void reloadedFrom(const QString& path) {
+    auto settings = app_settings();
+    switchDocument(settings, localDocumentId(path));
+  }
 
   void checkpoint() const {
     if (document_id_.isEmpty()) return;
     auto settings = app_settings();
-    settings.setValue(sessionGroup(document_id_) + QLatin1Char('/') + session_id_,
-                      QVariantList{segment_start_.toUTC().toString(Qt::ISODateWithMs), documentElapsed()});
+    writeCheckpoint(settings);
   }
   History history() const {
     History result;
@@ -127,6 +133,11 @@ class EditSessionClock final : public QObject {
   QVector<qint64> laps;
 
  private:
+  void writeCheckpoint(QSettings& settings) const {
+    if (document_id_.isEmpty()) return;
+    settings.setValue(sessionGroup(document_id_) + QLatin1Char('/') + session_id_,
+                      QVariantList{segment_start_.toUTC().toString(Qt::ISODateWithMs), documentElapsed()});
+  }
   static QString digest(const QString& text) {
     return QString::fromLatin1(QCryptographicHash::hash(text.toUtf8(), QCryptographicHash::Sha256).toHex());
   }
@@ -152,9 +163,8 @@ class EditSessionClock final : public QObject {
     auto settings = app_settings();
     return settings.value(aliasKey(version), version).toString();
   }
-  static void bindVersion(const QString& version, const QString& document_id) {
+  static void bindVersion(QSettings& settings, const QString& version, const QString& document_id) {
     if (version.isEmpty() || version == document_id) return;
-    auto settings = app_settings();
     // Don't shadow an existing version's history or replace its binding.
     if (settings.contains(aliasKey(version))) return;
     settings.beginGroup(sessionGroup(version));
@@ -162,10 +172,10 @@ class EditSessionClock final : public QObject {
     settings.endGroup();
     if (!already_recorded) settings.setValue(aliasKey(version), document_id);
   }
-  void switchDocument(QString document_id) {
+  void switchDocument(QSettings& settings, QString document_id) {
     if (document_id == document_id_) return;
     if (!document_id_.isEmpty()) {
-      checkpoint();
+      writeCheckpoint(settings);
       segment_offset_ = elapsed();
       segment_start_ = QDateTime::currentDateTime();
       session_id_ = QUuid::createUuid().toString(QUuid::WithoutBraces);

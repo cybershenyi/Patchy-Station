@@ -148,9 +148,9 @@ inline constexpr int kReleaseNotesTimeoutMs = 6000;
 inline constexpr qint64 kReleaseNotesMaxBytes = qint64{1024} * 1024;
 // The notes file, relative to the folder of latest_version.json. Permanent.
 inline constexpr char kReleaseNotesFilePath[] = "packaging/update_info.json";
-inline constexpr char kAllReleaseNotesUrl[] = "https://github.com/cybershenyi/Patchy-Super/releases";
+inline constexpr char kAllReleaseNotesUrl[] = "https://github.com/cybershenyi/Patchy-Station/releases";
 // Relative links inside the notes resolve against the repository's files on GitHub.
-inline constexpr char kReleaseNotesLinkBaseUrl[] = "https://github.com/cybershenyi/Patchy-Super/blob/studio/";
+inline constexpr char kReleaseNotesLinkBaseUrl[] = "https://github.com/cybershenyi/Patchy-Station/blob/studio/";
 
 // The usable releases in an update_info.json body, in file order, the first of a repeated
 // version only. `language` is the UI language ("pt_BR", "pt-BR", "de"): each release takes its

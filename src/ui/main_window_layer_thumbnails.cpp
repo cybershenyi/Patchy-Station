@@ -190,13 +190,20 @@ bool MainWindow::show_layer_thumbnail_context_menu(QListWidgetItem* item, QPoint
     export_menu->setObjectName(QStringLiteral("layerThumbnailExportMenu"));
     if (!raster_mask && !vector_mask) {
       if (layer_quick_export_png_action_) menu.insertAction(menu.actions().value(1), layer_quick_export_png_action_);
+      if (canvas_ && canvas_->has_selection()) {
+        if (auto* external = findChild<QAction*>("externalAiSelectionAction")) menu.insertAction(menu.actions().value(2), external);
+      }
       if (layer_export_as_action_) export_menu->addAction(layer_export_as_action_);
       return;
     }
     const auto source = vector_mask ? LayerExportSource::VectorMask : LayerExportSource::LayerMask;
     auto* quick = export_menu->addAction(tr("Quick Export as PNG"));
     quick->setObjectName(QStringLiteral("layerMaskQuickExportPngAction"));
-    connect(quick, &QAction::triggered, this, [this, source] { export_selected_layers(false, source); });
+    if (auto* bound = findChild<QAction*>(vector_mask ? "quickVectorMaskAction" : "quickRasterMaskAction")) {
+      quick->setShortcut(bound->shortcut());
+      quick->setShortcutVisibleInContextMenu(true);
+      connect(quick, &QAction::triggered, bound, &QAction::trigger);
+    }
     auto* export_as = export_menu->addAction(tr("Export As..."));
     export_as->setObjectName(QStringLiteral("layerMaskExportAsAction"));
     connect(export_as, &QAction::triggered, this, [this, source] { export_selected_layers(true, source); });

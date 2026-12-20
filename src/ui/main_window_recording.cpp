@@ -919,9 +919,9 @@ void MainWindow::create_action_panel() {
   auto* toolOptions = findChild<QToolBar*>("Options");
   if (toolOptions) toolOptions->show();
   auto* columns = new StudioDockColumns(this, character_dock_, paragraph_dock_);
-  const QString backupFilter = QStringLiteral("Patchy Super (*.patchyworkspace)");
+  const QString backupFilter = QStringLiteral("Patchy Station (*.patchyworkspace)");
   connect(exportWorkspace, &QAction::triggered, this, [this,backupFilter,exportWorkspace] {
-    const auto path = get_save_file_name(this, exportWorkspace->text(), "Patchy Super.patchyworkspace", backupFilter);
+    const auto path = get_save_file_name(this, exportWorkspace->text(), "Patchy Station.patchyworkspace", backupFilter);
     if (path.isEmpty()) return;
     write_panel_layout();
     auto settings = app_settings();

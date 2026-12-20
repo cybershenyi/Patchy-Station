@@ -11,7 +11,7 @@
 
 ## Startup layout recovery
 
-- **Interrupted layout restore.** If Patchy Super detects that the previous launch stopped while restoring the same layout, it backs up the affected settings next to Patchy.ini and opens with the default layout.
+- **Interrupted layout restore.** If Patchy Station detects that the previous launch stopped while restoring the same layout, it backs up the affected settings next to Patchy.ini and opens with the default layout.
 - **Personal settings stay intact.** Recovery covers the current workspace layout and shared window and panel settings. It preserves other saved workspace layouts, accounts, brushes and keyboard shortcuts.
 
 ## Missing fonts

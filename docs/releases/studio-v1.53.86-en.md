@@ -1,6 +1,6 @@
 <!-- date: December 13, 2026 -->
 
-# Patchy Super 1.53.86
+# Patchy Station 1.53.86
 
 ## Panel icon strip and welcome screen
 

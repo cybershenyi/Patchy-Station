@@ -1,4 +1,4 @@
-# Patchy Super 1.49.78
+# Patchy Station 1.49.78
 
 > Local trial build for Apple silicon Mac and 64-bit Windows. This is an icon and interface polish release.
 

@@ -367,8 +367,8 @@
     <file alias="tool-flyout-corner.svg">icons/tool-flyout-corner.svg</file>
   </qresource>
   <qresource prefix="/studio/loading">
-    <file alias="openai.gif">../../resources/dealer-default-cards/loading/openai.gif</file>
-    <file alias="seed.gif">../../resources/dealer-default-cards/loading/seed.gif</file>
-    <file alias="grok.gif">../../resources/dealer-default-cards/loading/grok.gif</file>
+    <file alias="openai.gif">../../resources/model-portraits/loading/openai.gif</file>
+    <file alias="seed.gif">../../resources/model-portraits/loading/seed.gif</file>
+    <file alias="grok.gif">../../resources/model-portraits/loading/grok.gif</file>
   </qresource>
 </RCC>

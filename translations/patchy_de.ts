@@ -17875,7 +17875,7 @@ Die eigene Ansicht-Einstellung jedes Elements gilt weiterhin.</translation>
     <message>
         <source>Bottom row, small thumbnails</source>
         <translation>Untere Reihe, kleine Miniaturen</translation>
-        </message>
+    </message>
     <message>
         <source>Frame delay presets</source>
         <translation>Vorgaben für die Bilddauer</translation>
@@ -25105,6 +25105,14 @@ Die eigene Ansicht-Einstellung jedes Elements gilt weiterhin.</translation>
     <message>
         <source>List installed typefaces that look like the selected text</source>
         <translation>Installierte Schriften auflisten, die wie der ausgewählte Text aussehen</translation>
+    </message>
+    <message>
+        <source>Save the selection as PNG and open a masked Smart Object</source>
+        <translation>Auswahl als PNG speichern und maskiertes Smartobjekt öffnen</translation>
+    </message>
+    <message>
+        <source>Save the mask as a grayscale PNG</source>
+        <translation>Maske als Graustufen-PNG speichern</translation>
     </message>
 </context>
 <context>
@@ -36779,6 +36787,18 @@ Die eigene Ansicht-Einstellung jedes Elements gilt weiterhin.</translation>
         <translation>Kopierquellen-Einstellungen: Quellen, Versatz, Skalierung, Drehung, Spiegelung und Überlagerung</translation>
     </message>
     <message>
+        <source>Export Selection for External AI Editing</source>
+        <translation>Auswahl für externe KI-Bearbeitung exportieren</translation>
+    </message>
+    <message>
+        <source>Quick Export Layer Mask as PNG</source>
+        <translation>Ebenenmaske schnell als PNG exportieren</translation>
+    </message>
+    <message>
+        <source>Quick Export Vector Mask as PNG</source>
+        <translation>Vektormaske schnell als PNG exportieren</translation>
+    </message>
+    <message>
         <source>Quick Export as PNG</source>
         <translation>Schnellexport als PNG</translation>
     </message>
@@ -39948,8 +39968,8 @@ Die eigene Ansicht-Einstellung jedes Elements gilt weiterhin.</translation>
         <translation>Frühere Sitzungen (auf diesem Gerät)</translation>
     </message>
     <message>
-        <source>Restart Patchy Super to finish restoring the backup.</source>
-        <translation>Starten Sie Patchy Super neu, um die Wiederherstellung abzuschließen.</translation>
+        <source>Restart Patchy Station to finish restoring the backup.</source>
+        <translation>Starten Sie Patchy Station neu, um die Wiederherstellung abzuschließen.</translation>
     </message>
     <message numerus="yes">
         <source>Placed %n file(s) as linked smart objects</source>
@@ -40837,7 +40857,7 @@ In beiden Fällen schreibt Patchy eine Kopie; das geöffnete Dokument behält se
     <message>
         <source>Pan with middle drag or Space + left drag. Scroll to zoom.</source>
         <translation>Zum Verschieben mit der mittleren Maustaste oder bei gedrückter Leertaste mit der linken Maustaste ziehen. Zum Zoomen scrollen.</translation>
-        </message>
+    </message>
     <message>
         <source>Prefere&amp;nces...</source>
         <translation>&amp;Voreinstellungen...</translation>

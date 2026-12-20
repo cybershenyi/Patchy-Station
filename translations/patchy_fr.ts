@@ -17875,7 +17875,7 @@ Le réglage propre de chaque élément dans le menu Affichage s&apos;applique to
     <message>
         <source>Bottom row, small thumbnails</source>
         <translation>Rangée du bas, petites vignettes</translation>
-        </message>
+    </message>
     <message>
         <source>Frame delay presets</source>
         <translation>Préréglages de durée d&apos;image</translation>
@@ -25105,6 +25105,14 @@ Le réglage propre de chaque élément dans le menu Affichage s&apos;applique to
     <message>
         <source>List installed typefaces that look like the selected text</source>
         <translation>Lister les polices installées qui ressemblent au texte sélectionné</translation>
+    </message>
+    <message>
+        <source>Save the selection as PNG and open a masked Smart Object</source>
+        <translation>Enregistrer la sélection en PNG et ouvrir un objet dynamique avec masque</translation>
+    </message>
+    <message>
+        <source>Save the mask as a grayscale PNG</source>
+        <translation>Enregistrer le masque en PNG en niveaux de gris</translation>
     </message>
 </context>
 <context>
@@ -36779,6 +36787,18 @@ Le réglage propre de chaque élément dans le menu Affichage s&apos;applique to
         <translation>Réglages de la source de duplication : sources, décalage, échelle, rotation, symétrie et superposition</translation>
     </message>
     <message>
+        <source>Export Selection for External AI Editing</source>
+        <translation>Exporter la sélection pour une IA externe</translation>
+    </message>
+    <message>
+        <source>Quick Export Layer Mask as PNG</source>
+        <translation>Exportation rapide du masque de fusion en PNG</translation>
+    </message>
+    <message>
+        <source>Quick Export Vector Mask as PNG</source>
+        <translation>Exportation rapide du masque vectoriel en PNG</translation>
+    </message>
+    <message>
         <source>Quick Export as PNG</source>
         <translation>Exportation rapide au format PNG</translation>
     </message>
@@ -39948,8 +39968,8 @@ Le réglage propre de chaque élément dans le menu Affichage s&apos;applique to
         <translation>Sessions précédentes (sur cet appareil)</translation>
     </message>
     <message>
-        <source>Restart Patchy Super to finish restoring the backup.</source>
-        <translation>Redémarrez Patchy Super pour terminer la restauration de la sauvegarde.</translation>
+        <source>Restart Patchy Station to finish restoring the backup.</source>
+        <translation>Redémarrez Patchy Station pour terminer la restauration de la sauvegarde.</translation>
     </message>
     <message numerus="yes">
         <source>Placed %n file(s) as linked smart objects</source>
@@ -40837,7 +40857,7 @@ Dans les deux cas, Patchy écrit une copie ; le document ouvert conserve ses cal
     <message>
         <source>Pan with middle drag or Space + left drag. Scroll to zoom.</source>
         <translation>Faites glisser avec le bouton du milieu ou avec le bouton gauche en maintenant la barre d’espace. Utilisez la molette pour zoomer.</translation>
-        </message>
+    </message>
     <message>
         <source>Prefere&amp;nces...</source>
         <translation>&amp;Préférences...</translation>

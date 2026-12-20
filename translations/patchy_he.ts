@@ -17875,7 +17875,7 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Bottom row, small thumbnails</source>
         <translation>שורה תחתונה, תמונות ממוזערות קטנות</translation>
-        </message>
+    </message>
     <message>
         <source>Frame delay presets</source>
         <translation>ערכות השהיית מסגרת</translation>
@@ -25106,6 +25106,14 @@ Each item&apos;s own View setting still applies.</source>
         <source>List installed typefaces that look like the selected text</source>
         <translation>הצגת גופנים מותקנים שנראים כמו הטקסט הנבחר</translation>
     </message>
+    <message>
+        <source>Save the selection as PNG and open a masked Smart Object</source>
+        <translation>שמירת הבחירה כקובץ PNG ופתיחת עצם חכם עם מסכה</translation>
+    </message>
+    <message>
+        <source>Save the mask as a grayscale PNG</source>
+        <translation>שמירת המסכה כקובץ PNG בגוני אפור</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CompanionMenu</name>
@@ -27932,6 +27940,18 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Replace the smart object with a folder holding the layers of its contents</source>
         <translation>החלפת האובייקט החכם בתיקייה שמכילה את שכבות התוכן שלו</translation>
+    </message>
+    <message>
+        <source>Export Selection for External AI Editing</source>
+        <translation>ייצוא הבחירה לעריכה בבינה מלאכותית חיצונית</translation>
+    </message>
+    <message>
+        <source>Quick Export Layer Mask as PNG</source>
+        <translation>ייצוא מהיר של מסכת שכבה כקובץ PNG</translation>
+    </message>
+    <message>
+        <source>Quick Export Vector Mask as PNG</source>
+        <translation>ייצוא מהיר של מסכה וקטורית כקובץ PNG</translation>
     </message>
     <message>
         <source>Quick Export as PNG</source>
@@ -40052,8 +40072,8 @@ Each item&apos;s own View setting still applies.</source>
         <translation>מפגשים קודמים (במכשיר זה)</translation>
     </message>
     <message>
-        <source>Restart Patchy Super to finish restoring the backup.</source>
-        <translation>הפעילו מחדש את Patchy Super כדי לסיים את שחזור הגיבוי.</translation>
+        <source>Restart Patchy Station to finish restoring the backup.</source>
+        <translation>הפעילו מחדש את Patchy Station כדי לסיים את שחזור הגיבוי.</translation>
     </message>
     <message numerus="yes">
         <source>Placed %n file(s) as linked smart objects</source>
@@ -40837,7 +40857,7 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
     <message>
         <source>Pan with middle drag or Space + left drag. Scroll to zoom.</source>
         <translation>להזזה יש לגרור בלחצן האמצעי או ללחוץ על מקש הרווח ולגרור בלחצן השמאלי. גלילה משנה את התצוגה.</translation>
-        </message>
+    </message>
     <message>
         <source>Prefere&amp;nces...</source>
         <translation>העדפות (&amp;N)...</translation>

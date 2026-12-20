@@ -1009,6 +1009,7 @@ void CanvasWidget::mousePressEvent(QMouseEvent* event) {
       return;
     }
     // PanCanvas: the configured pen button pans, whichever button it is.
+    pan_pointer_position_ = event->position();
     panning_ = true;
     setCursor(Qt::ClosedHandCursor);
     event->accept();
@@ -1039,6 +1040,7 @@ void CanvasWidget::mousePressEvent(QMouseEvent* event) {
       event->accept();
       return;
     }
+    pan_pointer_position_ = event->position();
     panning_ = true;
     setCursor(Qt::ClosedHandCursor);
     return;
@@ -2509,14 +2511,15 @@ void CanvasWidget::mouseMoveEvent(QMouseEvent* event) {
   }
   if (panning_) {
     clear_move_hover_outline();
-    const auto delta = event->pos() - last_mouse_position_;
+    // Keep fractional pointer motion on high-DPI displays, including slow drags.
     const auto old_pan = pan_;
-    pan_ += QPointF(delta);
+    pan_ += event->position() - pan_pointer_position_;
+    pan_pointer_position_ = event->position();
     constrain_pan();
     last_mouse_position_ = event->pos();
     if (pan_ != old_pan) {
       update();
-      notify_view_changed();
+      notify_view_changed(true);
     }
     return;
   }

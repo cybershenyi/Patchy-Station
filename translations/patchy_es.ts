@@ -17875,7 +17875,7 @@ El ajuste propio de cada elemento en el menú Vista sigue aplicándose.</transla
     <message>
         <source>Bottom row, small thumbnails</source>
         <translation>Fila inferior, miniaturas pequeñas</translation>
-        </message>
+    </message>
     <message>
         <source>Frame delay presets</source>
         <translation>Valores predefinidos de duración de fotograma</translation>
@@ -25105,6 +25105,14 @@ El ajuste propio de cada elemento en el menú Vista sigue aplicándose.</transla
     <message>
         <source>List installed typefaces that look like the selected text</source>
         <translation>Mostrar las fuentes instaladas que se parecen al texto seleccionado</translation>
+    </message>
+    <message>
+        <source>Save the selection as PNG and open a masked Smart Object</source>
+        <translation>Guardar selección como PNG y abrir un objeto inteligente con máscara</translation>
+    </message>
+    <message>
+        <source>Save the mask as a grayscale PNG</source>
+        <translation>Guardar máscara como PNG en escala de grises</translation>
     </message>
 </context>
 <context>
@@ -36779,6 +36787,18 @@ El ajuste propio de cada elemento en el menú Vista sigue aplicándose.</transla
         <translation>Ajustes del origen de clonación: orígenes, desplazamiento, escala, rotación, volteo y superposición</translation>
     </message>
     <message>
+        <source>Export Selection for External AI Editing</source>
+        <translation>Exportar selección para editar con IA externa</translation>
+    </message>
+    <message>
+        <source>Quick Export Layer Mask as PNG</source>
+        <translation>Exportación rápida de máscara de capa como PNG</translation>
+    </message>
+    <message>
+        <source>Quick Export Vector Mask as PNG</source>
+        <translation>Exportación rápida de máscara vectorial como PNG</translation>
+    </message>
+    <message>
         <source>Quick Export as PNG</source>
         <translation>Exportación rápida como PNG</translation>
     </message>
@@ -39948,8 +39968,8 @@ El ajuste propio de cada elemento en el menú Vista sigue aplicándose.</transla
         <translation>Sesiones anteriores (en este dispositivo)</translation>
     </message>
     <message>
-        <source>Restart Patchy Super to finish restoring the backup.</source>
-        <translation>Reinicia Patchy Super para terminar de restaurar la copia de seguridad.</translation>
+        <source>Restart Patchy Station to finish restoring the backup.</source>
+        <translation>Reinicia Patchy Station para terminar de restaurar la copia de seguridad.</translation>
     </message>
     <message numerus="yes">
         <source>Placed %n file(s) as linked smart objects</source>
@@ -40837,7 +40857,7 @@ En ambos casos Patchy escribe una copia; el documento abierto conserva sus capas
     <message>
         <source>Pan with middle drag or Space + left drag. Scroll to zoom.</source>
         <translation>Arrastra con el botón central o mantén pulsada la barra espaciadora y arrastra con el botón izquierdo. Usa la rueda para cambiar el zoom.</translation>
-        </message>
+    </message>
     <message>
         <source>Prefere&amp;nces...</source>
         <translation>Pr&amp;eferencias...</translation>

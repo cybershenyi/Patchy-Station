@@ -6523,6 +6523,23 @@ void ui_canvas_resize_keeps_document_centered_and_view_center_stable() {
 
   canvas.set_zoom_centered(1.0);
   CHECK(close_to(offset_from_center({100.0, 75.0}), {0.0, 0.0}));
+  // A slow high-DPI hand drag may cross only half a logical point.
+  // Direction changes must not discard motion or leave a drift on release.
+  const QPointF grip(180.25, 135.25);
+  const auto hand = [&](QEvent::Type type, QPointF point) {
+    QMouseEvent event(type, point, canvas.mapToGlobal(point),
+                      type == QEvent::MouseMove ? Qt::NoButton : Qt::MiddleButton,
+                      type == QEvent::MouseButtonRelease ? Qt::NoButton : Qt::MiddleButton, Qt::NoModifier);
+    QApplication::sendEvent(&canvas, &event);
+  };
+  const auto before = canvas.widget_position_f(QPointF(100, 75));
+  hand(QEvent::MouseButtonPress, grip);
+  const QPointF shift(0.5, -0.5);
+  hand(QEvent::MouseMove, grip + shift);
+  CHECK((canvas.widget_position_f(QPointF(100, 75)) - before - shift).manhattanLength() < 0.001);
+  hand(QEvent::MouseMove, grip);
+  hand(QEvent::MouseButtonRelease, grip);
+  CHECK((canvas.widget_position_f(QPointF(100, 75)) - before).manhattanLength() < 0.001);
   canvas.resize(700, 520);
   QApplication::processEvents();
   CHECK(close_to(offset_from_center({100.0, 75.0}), {0.0, 0.0}));

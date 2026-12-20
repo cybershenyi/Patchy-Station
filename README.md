@@ -1,18 +1,20 @@
 <div align="center">
 
-<img src="packaging/branding/patchy-pro.png" alt="Patchy Super" width="94">
+<img src="packaging/branding/patchy-pro.png" alt="Patchy Station" width="94">
 
-# Patchy Super
+# Patchy Station
 
 </div>
 
-**Patchy Super 是基于 Seth A. Robinson 的 Patchy 深度改进的开源 PSD 图像编辑器，由我独立维护，适用于 macOS 和 Windows。**
+**1.57.98** · Patchy Super 现更名为 Patchy Station，启用新版黄色玻璃 P 图标。面板可以整组拖放，也可以将单个标签直接拖入另一组。
+
+**Patchy Station 是基于 Seth A. Robinson 的 Patchy 深度改进的开源 PSD 图像编辑器，由我独立维护，适用于 macOS 和 Windows。**
 
 我在 Patchy 原版基础上做了 **数十项改进**，解决了不少修图时反复碰到的痛点，也加了不少我自己用着特别爽的功能。很多优化藏在操作细节里，有些功能则有了它的名字，比如「发牌手」「大爆炸」和 OneStep（没错，大量灵感来源于 SmartisanOS）。
 
 <div align="center">
 
-[![正式版](https://img.shields.io/badge/release-v1.56.97-208442)](https://github.com/cybershenyi/Patchy-Super/releases/tag/studio-v1.56.97) [![平台](https://img.shields.io/badge/platform-macOS%20%C2%B7%20Windows-626d78)](#兼容性) [![许可证](https://img.shields.io/badge/license-MIT-1976b9)](LICENSE)
+[![正式版](https://img.shields.io/badge/release-v1.57.98-208442)](https://github.com/cybershenyi/Patchy-Station/releases/tag/studio-v1.57.98) [![平台](https://img.shields.io/badge/platform-macOS%20%C2%B7%20Windows-626d78)](#兼容性) [![许可证](https://img.shields.io/badge/license-MIT-1976b9)](LICENSE)
 
 [兼容性](#兼容性) · [亮点](#亮点) · [25 项特色功能](#25-项特色功能) · [常见问题](#常见问题) · [项目来源](#项目来源) · [English](README.en.md)
 
@@ -45,7 +47,7 @@
   - **原位重绘**　我用常见 App 的截图做了专项训练，让软件自动分析字体、颜色和字号，把文字放回原位。目前样本还不够多，后面我会继续扩充训练库，让识别越来越准。
 
 - **图钉**　拖入参考图就能置顶，修图时随时对照。
-- **按日期归档**　选好归档目录后，Patchy Super 每天会自动创建日期文件夹，把当天的 PSD 存进去。
+- **按日期归档**　选好归档目录后，Patchy Station 每天会自动创建日期文件夹，把当天的 PSD 存进去。
 - ⭐️ **导出悬浮窗**　按 <kbd>F12</kbd> 快速导出，图片会在右上角悬浮几秒。直接拖进聊天窗口就能发出去，不用再去文件夹里找图了！
 - **自动布局**　按 <kbd>Shift+A</kbd> 将选中的图层排成一行或一列，自动推断方向和间距。选中文字和圆角矩形，还能创建随文案伸缩的按钮。文字排版、形状属性、拾色器和组件都融入了 Figma 式交互。
 - **字体联想搜索**　我给字体加了很多关联规则。搜「米」能找到 MiSans，搜「绿厂」或「黑厂」能找到 OPPO Sans。
@@ -95,7 +97,7 @@
 ### 局部修图
 
 - **组智能滤镜**　在 8 位 RGB 文档中直接给组加滤镜，组内图层照常编辑。按住 Option 或 Alt 拖动滤镜或整组滤镜，就能把效果复制到另一组。
-- **位图智能滤镜**　在 8 位 RGB 文档中，普通位图也能挂上高斯模糊、波纹等智能滤镜。直接画在底图上，效果跟着更新。点小眼睛看底图，双击滤镜改参数。用 Patchy Super 重开 PSD 后仍可编辑。
+- **位图智能滤镜**　在 8 位 RGB 文档中，普通位图也能挂上高斯模糊、波纹等智能滤镜。直接画在底图上，效果跟着更新。点小眼睛看底图，双击滤镜改参数。用 Patchy Station 重开 PSD 后仍可编辑。
 - **调色大师**　在同一调整层中控制白平衡、自然饱和度、色相／饱和度和亮度／对比度，四组调整共用一张蒙版。
 - **AI 参考范围**　可单独发送选区，或按三档范围附带周围画面。提交前可预览选区。
 - **多选区并行处理**　每个任务独立保留选区、提示词和历次结果。点击缩略图可恢复原选区，修改提示词后重新提交。
@@ -132,12 +134,12 @@
 
 ## 项目来源
 
-希望大家能看到我对 Patchy Super 的热爱。
+希望大家能看到我对 Patchy Station 的热爱。
 
 这些痛点优化和爽点功能融入，都是我在接单 P 图几年来，接了无数单子，见过形形色色的需求，做了几万个 PSD 文件后总结出来的痛点中的痛点。不是这几天一拍脑袋想出来的。
 
-我已经把 Patchy Super 当成主力工具来日常使用，接下来我会持续迭代更新，直到我退休～
+我已经把 Patchy Station 当成主力工具来日常使用，接下来我会持续迭代更新，直到我退休～
 
 这个分支由我独立维护，基于 Seth A. Robinson 的 [Patchy](https://github.com/SethRobinson/Patchy)。OneStep、大爆炸、发牌手、图钉的灵感来自锤子科技的 SmartisanOS，自动布局参考了 Figma。再次感谢原作者和所有开源贡献者。
 
-[MIT 许可证](LICENSE) · [第三方组件声明](NOTICE-THIRD-PARTY.md) · [回到顶部](#patchy-super)
+[MIT 许可证](LICENSE) · [第三方组件声明](NOTICE-THIRD-PARTY.md) · [回到顶部](#patchy-station)

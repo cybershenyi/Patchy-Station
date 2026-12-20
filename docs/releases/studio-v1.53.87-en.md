@@ -1,6 +1,6 @@
 <!-- date: December 14, 2026 -->
 
-# Patchy Super 1.53.87
+# Patchy Station 1.53.87
 
 ## Auto layout
 

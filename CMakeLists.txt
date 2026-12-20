@@ -1,9 +1,9 @@
 cmake_minimum_required(VERSION 3.26)
 
 project(
-  Patchy
-  VERSION 1.56.97
-  DESCRIPTION "A native, PSD-oriented image editor foundation"
+  PatchyStation
+  VERSION 1.57.98
+  DESCRIPTION "Patchy Station PSD image editor"
   LANGUAGES CXX
 )
 
@@ -2635,7 +2635,7 @@ exec \"$(dirname \"$(readlink -f \"$0\")\")/patchy\" --mcp-connector \"$@\"
       set_target_properties(patchy PROPERTIES
         OUTPUT_NAME "Patchy"
         MACOSX_BUNDLE_INFO_PLIST "${PROJECT_SOURCE_DIR}/packaging/macos/Info.plist.in"
-        MACOSX_BUNDLE_BUNDLE_NAME "Patchy Super"
+        MACOSX_BUNDLE_BUNDLE_NAME "Patchy Station"
         MACOSX_BUNDLE_GUI_IDENTIFIER "local.patchy.studio"
         MACOSX_BUNDLE_BUNDLE_VERSION "${PROJECT_VERSION}"
         MACOSX_BUNDLE_SHORT_VERSION_STRING "${PROJECT_VERSION}"

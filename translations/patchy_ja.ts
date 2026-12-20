@@ -17814,7 +17814,7 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Bottom row, small thumbnails</source>
         <translation>下部に小さいサムネイルを横一列で表示</translation>
-        </message>
+    </message>
     <message>
         <source>Frame delay presets</source>
         <translation>フレーム表示時間のプリセット</translation>
@@ -25019,6 +25019,14 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>List installed typefaces that look like the selected text</source>
         <translation>選択した文字に似たインストール済みの書体を一覧表示</translation>
+    </message>
+    <message>
+        <source>Save the selection as PNG and open a masked Smart Object</source>
+        <translation>選択範囲を PNG で保存し、マスク付きスマートオブジェクトを開く</translation>
+    </message>
+    <message>
+        <source>Save the mask as a grayscale PNG</source>
+        <translation>マスクをグレースケール PNG で保存</translation>
     </message>
 </context>
 <context>
@@ -36653,6 +36661,18 @@ Each item&apos;s own View setting still applies.</source>
         <translation>クローン元の設定: ソース、オフセット、スケール、回転、反転、オーバーレイ</translation>
     </message>
     <message>
+        <source>Export Selection for External AI Editing</source>
+        <translation>外部 AI で編集するために選択範囲を書き出す</translation>
+    </message>
+    <message>
+        <source>Quick Export Layer Mask as PNG</source>
+        <translation>レイヤーマスクを PNG としてクイック書き出し</translation>
+    </message>
+    <message>
+        <source>Quick Export Vector Mask as PNG</source>
+        <translation>ベクトルマスクを PNG としてクイック書き出し</translation>
+    </message>
+    <message>
         <source>Quick Export as PNG</source>
         <translation>PNG としてクイック書き出し</translation>
     </message>
@@ -39803,8 +39823,8 @@ Each item&apos;s own View setting still applies.</source>
         <translation>過去のセッション（この端末）</translation>
     </message>
     <message>
-        <source>Restart Patchy Super to finish restoring the backup.</source>
-        <translation>Patchy Super を再起動してバックアップの復元を完了してください。</translation>
+        <source>Restart Patchy Station to finish restoring the backup.</source>
+        <translation>Patchy Station を再起動してバックアップの復元を完了してください。</translation>
     </message>
     <message numerus="yes">
         <source>Placed %n file(s) as linked smart objects</source>
@@ -40687,7 +40707,7 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
     <message>
         <source>Pan with middle drag or Space + left drag. Scroll to zoom.</source>
         <translation>中ボタンでドラッグするか、スペースキーを押しながら左ボタンでドラッグして移動します。ホイールで拡大・縮小します。</translation>
-        </message>
+    </message>
     <message>
         <source>Prefere&amp;nces...</source>
         <translation>環境設定(&amp;N)...</translation>

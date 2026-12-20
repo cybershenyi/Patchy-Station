@@ -4381,8 +4381,8 @@ private:
   // Re-anchors the view after the viewport changed from old_size (GitHub issue 241); true
   // when the pan moved. See docs/view-navigation.md, "Viewport resizes".
   bool keep_view_centered_across_resize(QSize old_size) noexcept;
-  void notify_view_changed();
-  void sync_scroll_bars();
+  void notify_view_changed(bool translation_only = false);
+  void sync_scroll_bars(bool translation_only = false);
   void apply_view_clip(QWidget& child) const;
   void reclip_children_to_view() const;
   void handle_scroll_bar_value_changed(Qt::Orientation orientation, int value);
@@ -4581,6 +4581,7 @@ private:
   std::vector<QImage> display_mip_cache_{};
   QSize display_mip_source_size_{};
   QPoint last_mouse_position_{};
+  QPointF pan_pointer_position_{};
   // The pointer's last move was over the rulers or their corner (GitHub issue 472).
   bool ruler_hover_{false};
   // The pointer is over the canvas: a move or an enter arrived and no leave since.

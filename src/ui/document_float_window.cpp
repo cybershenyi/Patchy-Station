@@ -72,7 +72,9 @@ void DocumentFloatWindow::closeEvent(QCloseEvent* event) {
 }
 
 bool DocumentFloatWindow::event(QEvent* event) {
-  if (event->type() == QEvent::WindowActivate && owner_ != nullptr && canvas_ != nullptr) {
+  // A tiled child receives the host's activation too. Only an independent
+  // window owns that event. Tile clicks and title presses activate explicitly.
+  if (event->type() == QEvent::WindowActivate && isWindow() && owner_ != nullptr && canvas_ != nullptr) {
     owner_->handle_float_window_activated(this);
   }
   return QWidget::event(event);

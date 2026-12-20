@@ -1,6 +1,6 @@
 <!-- date: 2026-12-16 -->
 
-# Patchy Super 1.54.92
+# Patchy Station 1.54.92
 
 ## 对比视图
 

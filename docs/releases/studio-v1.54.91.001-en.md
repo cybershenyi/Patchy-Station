@@ -1,6 +1,6 @@
 <!-- date: 2026-12-15 -->
 
-# Patchy Super 1.54.91.001
+# Patchy Station 1.54.91.001
 
 ## Mac test build
 

@@ -1,4 +1,4 @@
-# Patchy Super 1.49.79
+# Patchy Station 1.49.79
 
 > Local trial build for Apple silicon Mac and 64-bit Windows. This release fixes several issues with pinned references, Smart Objects, the Layers panel, Poker Dealer and brushes.
 

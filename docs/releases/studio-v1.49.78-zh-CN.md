@@ -1,4 +1,4 @@
-# Patchy Super 1.49.78
+# Patchy Station 1.49.78
 
 > Apple 芯片 Mac 与 64 位 Windows 本地试用版。本版为图标与界面优化小版本。
 

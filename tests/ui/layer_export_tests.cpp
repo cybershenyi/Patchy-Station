@@ -743,15 +743,21 @@ void ui_layer_quick_export_png_writes_trimmed_named_files() {
   const auto ids = add_export_document(window, patchy::test::utf8_string(kUnicodePathStems[0]) + " red");
   show_window(window);
 
-  // Several layers: one folder pick, a file per layer named after it.
+  SettingsValueRestorer restore_export(QStringLiteral("studio/imageExportRoot"));
+  patchy::ui::app_settings().setValue(QStringLiteral("studio/imageExportRoot"), folder);
+
   patchy::ui::MainWindowTestAccess::select_layers(window, {ids.red, ids.red_again, ids.slashed, ids.group, ids.empty},
                                                   ids.red);
   QApplication::processEvents();
-  bool saw_folder_dialog = false;
-  accept_file_dialog_later(QStringLiteral("layerQuickExportFolderDialog"), folder, saw_folder_dialog);
+  QTimer::singleShot(0, guarded([] {
+    if (auto* dialog = find_top_level_dialog(QStringLiteral("layerQuickExportFolderDialog"))) {
+      dialog->reject();
+      CHECK(false);
+    }
+  }));
   require_action(window, "layerQuickExportPngAction")->trigger();
   QApplication::processEvents();
-  CHECK(saw_folder_dialog);
+  CHECK(find_top_level_dialog(QStringLiteral("layerQuickExportFolderDialog")) == nullptr);
 
   const QDir directory(folder);
   // Files follow the panel order, top first: the upper of the two same-named layers keeps the
@@ -775,27 +781,11 @@ void ui_layer_quick_export_png_writes_trimmed_named_files() {
   CHECK(directory.entryList(QDir::Files).size() == 4);
   const auto message = window.statusBar()->currentMessage();
   CHECK(message.contains(QStringLiteral("Exported 4 layers")) && message.contains(QStringLiteral("skipped")));
-  CHECK(QDir(patchy::ui::app_settings().value(QStringLiteral("layerExport/lastFolder")).toString()) == directory);
-
-  // One layer: a save dialog in the remembered folder with the layer's name filled in.
   patchy::ui::MainWindowTestAccess::select_layers(window, {ids.group}, ids.group);
-  QApplication::processEvents();
-  bool saw_save_dialog = false;
-  QString suggested;
-  QString suggested_folder;
-  const auto single = directory.filePath(stem + QStringLiteral(" single.png"));
-  accept_file_dialog_later(QStringLiteral("layerQuickExportFileDialog"), single, saw_save_dialog,
-                           [&](QFileDialog& dialog) {
-                             const auto selected = dialog.selectedFiles();
-                             suggested = selected.isEmpty() ? QString() : QFileInfo(selected.front()).fileName();
-                             suggested_folder = dialog.directory().absolutePath();
-                           });
   require_action(window, "layerQuickExportPngAction")->trigger();
   QApplication::processEvents();
-  CHECK(saw_save_dialog);
-  CHECK(suggested == QStringLiteral("Dots.png"));
-  CHECK(QDir(suggested_folder) == directory);
-  CHECK(read_png(single).size() == QSize(14, 8));
+  CHECK(read_png(directory.filePath(QStringLiteral("Dots (2).png"))).size() == QSize(14, 8));
+  CHECK(window.findChild<QWidget*>("quickExportCard") != nullptr);
 
   // An empty layer alone asks nothing and writes nothing.
   patchy::ui::MainWindowTestAccess::select_layers(window, {ids.empty}, ids.empty);
@@ -899,6 +889,14 @@ void pick_thumbnail_export_entry(QListWidget& layers, const QString& row_name, c
         continue;
       }
       auto* export_menu = menu->findChild<QMenu*>(QStringLiteral("layerThumbnailExportMenu"));
+      for (auto* action : menu->actions()) {
+        if (action->objectName() == action_name) {
+          picked = true;
+          menu->setActiveAction(action);
+          QTest::keyClick(menu, Qt::Key_Return);
+          return;
+        }
+      }
       QAction* entry = nullptr;
       for (auto* action : export_menu != nullptr ? export_menu->actions() : QList<QAction*>{}) {
         if (action->objectName() == action_name) {
@@ -1018,19 +1016,20 @@ void ui_layer_mask_thumbnail_export_writes_the_mask() {
     return;
   }
 
-  // One layer: the save dialog suggests "<layer> mask"; the PNG is the whole mask.
+  SettingsValueRestorer restore_export(QStringLiteral("studio/imageExportRoot"));
+  patchy::ui::app_settings().setValue(QStringLiteral("studio/imageExportRoot"), folder);
+
   patchy::ui::MainWindowTestAccess::select_layers(window, {masked_id}, masked_id);
   QApplication::processEvents();
-  const auto single = directory.filePath(stem + QStringLiteral(" single.png"));
+  const auto single = directory.filePath(stem + QStringLiteral(" mask.png"));
   {
     FileDialogAcceptor accept(QStringLiteral("layerQuickExportFileDialog"), single);
     bool picked = false;
     pick_thumbnail_export_entry(*layers, stem, QStringLiteral("layerMaskThumbnail"),
                                 QStringLiteral("layerMaskQuickExportPngAction"), picked);
-    process_events_until([&] { return accept.seen && QFileInfo::exists(single); });
+    process_events_until([&] { return QFileInfo::exists(single); });
     CHECK(picked);
-    CHECK(accept.seen);
-    CHECK(accept.suggested == stem + QStringLiteral(" mask.png"));
+    CHECK(!accept.seen);
   }
   const QImage raster(single, "PNG");
   CHECK(raster.size() == QSize(64, 48));
@@ -1055,10 +1054,10 @@ void ui_layer_mask_thumbnail_export_writes_the_mask() {
     pick_thumbnail_export_entry(*layers, QStringLiteral("Shaped"), QStringLiteral("layerVectorMaskThumbnail"),
                                 QStringLiteral("layerMaskQuickExportPngAction"), picked);
     process_events_until([&] {
-      return accept.seen && QFileInfo::exists(directory.filePath(QStringLiteral("Shaped vector mask.png")));
+      return QFileInfo::exists(directory.filePath(QStringLiteral("Shaped vector mask.png")));
     });
     CHECK(picked);
-    CHECK(accept.seen);
+    CHECK(!accept.seen);
   }
   const QImage vector(directory.filePath(QStringLiteral("Shaped vector mask.png")), "PNG");
   CHECK(vector.size() == QSize(64, 48));
@@ -1077,13 +1076,13 @@ void ui_layer_mask_thumbnail_export_writes_the_mask() {
   // patch at (20, 10), only the two columns over the mask's 200 half show.
   patchy::ui::MainWindowTestAccess::select_layers(window, {masked_id}, masked_id);
   QApplication::processEvents();
-  const auto layer_file = directory.filePath(QStringLiteral("layer.png"));
+  const auto layer_file = directory.filePath(stem + QStringLiteral(".png"));
   {
     FileDialogAcceptor accept(QStringLiteral("layerQuickExportFileDialog"), layer_file);
     bool picked = false;
     pick_thumbnail_export_entry(*layers, stem, QStringLiteral("layerContentThumbnail"),
                                 QStringLiteral("layerQuickExportPngAction"), picked);
-    process_events_until([&] { return accept.seen && QFileInfo::exists(layer_file); });
+    process_events_until([&] { return QFileInfo::exists(layer_file); });
     CHECK(picked);
   }
   const auto composited = read_png(layer_file);

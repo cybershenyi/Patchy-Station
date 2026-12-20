@@ -17849,7 +17849,7 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Bottom row, small thumbnails</source>
         <translation type="unfinished"></translation>
-        </message>
+    </message>
     <message>
         <source>Frame delay presets</source>
         <translation type="unfinished"></translation>
@@ -25078,6 +25078,14 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>List installed typefaces that look like the selected text</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Save the selection as PNG and open a masked Smart Object</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Save the mask as a grayscale PNG</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -36753,6 +36761,18 @@ Each item&apos;s own View setting still applies.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Export Selection for External AI Editing</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Quick Export Layer Mask as PNG</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Quick Export Vector Mask as PNG</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Quick Export as PNG</source>
         <translation type="unfinished"></translation>
     </message>
@@ -39922,7 +39942,7 @@ Each item&apos;s own View setting still applies.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Restart Patchy Super to finish restoring the backup.</source>
+        <source>Restart Patchy Station to finish restoring the backup.</source>
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
@@ -40743,7 +40763,7 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
     <message>
         <source>Pan with middle drag or Space + left drag. Scroll to zoom.</source>
         <translation type="unfinished"></translation>
-        </message>
+    </message>
     <message>
         <source>Prefere&amp;nces...</source>
         <translation type="unfinished"></translation>

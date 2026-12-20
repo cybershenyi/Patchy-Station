@@ -1,6 +1,6 @@
-# Patchy Super 1.49.77
+# Patchy Station 1.49.77
 
-> Local trial build for Apple silicon Mac and 64-bit Windows. This release consolidates everything from 1.49.75–1.49.77. The brand is renamed from Patchy Pro to Patchy Super and the GitHub repository is now cybershenyi/Patchy-Super.
+> Local trial build for Apple silicon Mac and 64-bit Windows. This release consolidates everything from 1.49.75–1.49.77. The brand is renamed from Patchy Pro to Patchy Station and the GitHub repository is now cybershenyi/Patchy-Super.
 
 ## Image creation and Poker Dealer
 

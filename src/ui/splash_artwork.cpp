@@ -6,7 +6,6 @@
 #include <QApplication>
 #include <QPainter>
 #include <QStyle>
-#include <QSvgRenderer>
 #include <QTimer>
 
 #if QT_VERSION >= QT_VERSION_CHECK(6, 12, 0)
@@ -18,7 +17,6 @@
 
 #include <algorithm>
 #include <cmath>
-#include <numbers>
 
 namespace patchy::ui {
 namespace {
@@ -58,7 +56,7 @@ class LogoIntro final : public QAbstractAnimation {
   void paint(QPainter& painter, const QRect& area, const QIcon& logo) {
     const int ms = currentTime();
     if (ms >= 820) {
-      // Work on an isolated icon-sized pixmap. SourceAtop preserves the SVG's
+      // Work on an isolated icon-sized pixmap. SourceAtop preserves the icon's
       // alpha, including the rounded edges and the cutaway above the patch.
       QPixmap frame = logo.pixmap(area.size(), painter.device()->devicePixelRatioF());
       if (ms >= 900 && !frame.isNull()) {
@@ -76,41 +74,10 @@ class LogoIntro final : public QAbstractAnimation {
       return;
     }
 
-    const QRectF view = svg_.viewBoxF();
-    painter.translate(area.topLeft());
-    painter.scale(area.width() / view.width(), area.height() / view.height());
-    // Rendering an SVG element in isolation omits its ancestors' transforms.
-    // Restore its authored bounds, including the letter group's offset.
-    auto draw = [&](const QString& id) {
-      const QRectF bounds = svg_.transformForElement(id).mapRect(svg_.boundsOnElement(id));
-      svg_.render(&painter, id, bounds);
-    };
-    draw(QStringLiteral("tile"));
-    draw(QStringLiteral("corner-fold"));
-    if (ms < 160) {
-      return;
-    }
-    painter.setOpacity(progress(ms, 160, 340));
-    draw(QStringLiteral("p"));
-    draw(QStringLiteral("folds"));
-    if (ms < 380) {
-      return;
-    }
-
-    const QString patch = QStringLiteral("patch");
-    const QRectF bounds = svg_.transformForElement(patch).mapRect(svg_.boundsOnElement(patch));
-    const double turn = progress(ms, 380, 820);
-    painter.setOpacity(progress(ms, 640, 820));
-    draw(QStringLiteral("patch-shadow"));
-    // Flip around the paper's left edge. The free edge lifts as it passes
-    // edge-on, then settles exactly onto the authored face.
-    painter.setOpacity(progress(ms, 380, 475));
-    painter.translate(bounds.left(), bounds.center().y());
-    const double angle = std::numbers::pi * turn;
-    painter.shear(0, -0.20 * std::sin(angle));
-    painter.scale(-std::cos(angle), 1);
-    painter.translate(-bounds.left(), -bounds.center().y());
-    draw(patch);
+    painter.save();
+    painter.setOpacity(progress(ms, 0, 260));
+    logo.paint(&painter, area);
+    painter.restore();
   }
 
  protected:
@@ -118,7 +85,6 @@ class LogoIntro final : public QAbstractAnimation {
 
  private:
   SplashArtwork* widget_;
-  QSvgRenderer svg_{QStringLiteral(":/patchy/branding/logo.svg")};
 };
 
 SplashArtwork::SplashArtwork(QWidget* parent, Playback playback)

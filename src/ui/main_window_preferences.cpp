@@ -2844,7 +2844,7 @@ void MainWindow::show_preferences(PreferencesPage page, const QString& hotkey_se
   for (auto* check : backupChecks)
     connect(check,&QCheckBox::toggled,backupPage,[=]{exportSelected->setEnabled(selected_categories()!=0);});
   const auto export_backup=[this,&dialog,filter,backupStatus](int categories) {
-    auto path=get_save_file_name(&dialog,tr("Back Up Settings"),QStringLiteral("Patchy Super.patchybackup"),filter);
+    auto path=get_save_file_name(&dialog,tr("Back Up Settings"),QStringLiteral("Patchy Station.patchybackup"),filter);
     if (path.isEmpty()) return;
     if (!path.endsWith(".patchybackup",Qt::CaseInsensitive)) path+=QStringLiteral(".patchybackup");
     if (categories & (1 << static_cast<int>(BackupCategory::Workspace))) {
@@ -2893,7 +2893,7 @@ void MainWindow::show_preferences(PreferencesPage page, const QString& hotkey_se
     destination.setValue(pending_backup_key,data);
     destination.sync();
     backupStatus->setText(destination.status()==QSettings::NoError
-                           ? tr("Restart Patchy Super to finish restoring the backup.")
+                           ? tr("Restart Patchy Station to finish restoring the backup.")
                            : tr("The restore could not be scheduled."));
   });
   add_page(backupHost,tr("Backup and Migration"),QStringLiteral("backupMigration"));

@@ -1390,6 +1390,17 @@ bool draw_pan_region(Cache& cache, QRect viewport, QPainter& painter, const QRec
     pixels.fill(Qt::transparent);
     QPainter sample(&pixels);
     sample.setCompositionMode(QPainter::CompositionMode_Source);
+    // Keep one sampling transform for the entire document. On a cache
+    // miss due to translation, copy filtered pixels 1:1 and sample only
+    // the newly exposed strips. Never resample the previous preview.
+    if (cache.source_key == source.cacheKey() && cache.extent == extent && !cache.pixels.isNull()) {
+      const auto overlap = cache.region.intersected(region);
+      if (!overlap.isEmpty()) {
+        const auto reused = overlap.translated(-region.topLeft());
+        sample.drawImage(reused.topLeft(), cache.pixels, overlap.translated(-cache.region.topLeft()));
+        sample.setClipRegion(QRegion(pixels.rect()).subtracted(QRegion(reused)));
+      }
+    }
     sample.setRenderHint(QPainter::SmoothPixmapTransform);
     const double sx = source.width() / extent.width();
     const double sy = source.height() / extent.height();
@@ -1446,7 +1457,18 @@ void CanvasWidget::paintEvent(QPaintEvent* event) {
     return;
   }
   const auto exposed_rect = event != nullptr ? event->rect() : rect();
-  fill_pasteboard(painter, QRectF(exposed_rect));
+  // While panning, the opaque checkerboard already fills the document
+  // interior. Keep a one-point guard along fractional document edges.
+  if (panning_ && document_ && view_axis_aligned() && !property("studioPaintHold").toBool() &&
+      !document_has_artboards(std::as_const(*document_))) {
+    const QRectF area(widget_position_f(QPointF()), widget_position_f(QPointF(document_->width(), document_->height())));
+    painter.save();
+    painter.setClipRegion(QRegion(exposed_rect).subtracted(QRegion(area.toAlignedRect().adjusted(1, 1, -1, -1))));
+    fill_pasteboard(painter, QRectF(exposed_rect));
+    painter.restore();
+  } else {
+    fill_pasteboard(painter, QRectF(exposed_rect));
+  }
 
   // "studioPaintHold" is set by the open path (activate_document_canvas) for the
   // length of its layer-row pump. That pump runs the event loop, so the canvas is

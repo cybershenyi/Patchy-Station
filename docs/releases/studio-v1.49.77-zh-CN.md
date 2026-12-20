@@ -1,6 +1,6 @@
-# Patchy Super 1.49.77
+# Patchy Station 1.49.77
 
-> Apple 芯片 Mac 与 64 位 Windows 本地试用版。本版整合 1.49.75–1.49.77 的全部改动，品牌名由 Patchy Pro 更名为 Patchy Super，GitHub 仓库更名为 cybershenyi/Patchy-Super。
+> Apple 芯片 Mac 与 64 位 Windows 本地试用版。本版整合 1.49.75–1.49.77 的全部改动，品牌名由 Patchy Pro 更名为 Patchy Station，GitHub 仓库更名为 cybershenyi/Patchy-Super。
 
 ## 图像创作与发牌手
 

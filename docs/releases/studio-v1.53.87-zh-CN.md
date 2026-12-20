@@ -1,6 +1,6 @@
 <!-- date: 2026 年 12 月 14 日 -->
 
-# Patchy Super 1.53.87
+# Patchy Station 1.53.87
 
 ## 自动布局
 

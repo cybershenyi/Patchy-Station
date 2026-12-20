@@ -3259,13 +3259,24 @@ void ui_layer_via_copy_and_cut_match_photoshop_shortcuts() {
   CHECK(color_close(canvas_pixel(*canvas, QPoint(110, 80)), QColor(245, 30, 30), 45));
 
   require_action_by_text(window, QStringLiteral("Marquee"))->trigger();
-  drag(*canvas, canvas->widget_position_for_document_point(QPoint(52, 58)),
-       canvas->widget_position_for_document_point(QPoint(150, 112)));
+  select_document_rect(*canvas, QSize(1024, 768), QRect(52, 58, 99, 55));
 
+  const auto original_selection = canvas->selected_document_rect();
+  CHECK(original_selection.has_value());
   const auto initial_layers = layer_list->count();
   require_action(window, "layerViaCopyAction")->trigger();
   QApplication::processEvents();
   CHECK(layer_list->count() == initial_layers + 1);
+  CHECK(!canvas->has_selection());
+  using Access = patchy::ui::MainWindowTestAccess;
+  Access::undo(window);
+  QApplication::processEvents();
+  CHECK(layer_list->count() == initial_layers);
+  CHECK(canvas->selected_document_rect() == original_selection);
+  Access::redo(window);
+  QApplication::processEvents();
+  CHECK(layer_list->count() == initial_layers + 1);
+  CHECK(!canvas->has_selection());
   // Named after its source, as Duplicate Layer names a copy (GitHub issue 752).
   CHECK(layer_list->item(0)->text() == QStringLiteral("Paint Layer copy"));
   layer_list->item(0)->setCheckState(Qt::Unchecked);
@@ -3277,6 +3288,9 @@ void ui_layer_via_copy_and_cut_match_photoshop_shortcuts() {
   layer_list->setCurrentItem(paint_layer);
   paint_layer->setSelected(true);
   QApplication::processEvents();
+  // Copy now deselects. Select the same area for the separate cut command.
+  select_document_rect(*canvas, QSize(1024, 768), QRect(52, 58, 99, 55));
+  CHECK(canvas->selected_document_rect() == original_selection);
   require_action(window, "layerViaCutAction")->trigger();
   QApplication::processEvents();
   // Directly above its source, as in Photoshop: under the hidden copy.

@@ -256,7 +256,7 @@ public:
       "QDialog#canvasAssistantPanel QPushButton#assistantApiSettings {background:transparent;border:1px solid transparent;padding:3px;}"
       "QDialog#canvasAssistantPanel QPushButton#assistantApiSettings:hover {background:@button_hover_bg;border-color:transparent;}"
       "QDialog#canvasAssistantPanel QPushButton#assistantApiSettings:focus {border-color:@icon_accent;}"));
-    setWindowTitle(QStringLiteral("Patchy Super   |   AI"));
+    setWindowTitle(QStringLiteral("Patchy Station   |   AI"));
     studio_dialog_title(this);
     setAcceptDrops(true);
     auto* root=new QVBoxLayout(this);root->setContentsMargins(0,0,0,0);pages=new QStackedWidget;root->addWidget(pages);auto* main=new QWidget;pages->addWidget(main);
@@ -459,7 +459,7 @@ public:
     imageRow->setContentsMargins(0,0,0,0);
     imageRow->addStretch();
     for (const bool dealer : {false,true}) {
-      auto* stage = new QPushButton(dealer ? assistant_text("去发牌手", "Open Poker Dealer") : assistant_text("去 AI 图像工具", "Open AI Image Tools"), imageActions);
+      auto* stage = new QPushButton(dealer ? assistant_text("去AI发牌手", "Open Poker Dealer") : assistant_text("去 AI 图像工具", "Open AI Image Tools"), imageActions);
       stage->setObjectName(dealer ? "assistantStageDealer" : "assistantStageImage");
       imageRow->addWidget(stage);
       connect(stage,&QPushButton::clicked,this,[this,dealer]{stageImage(dealer);});
@@ -495,9 +495,8 @@ public:
       autoAnalyze->setVisible(!chat && n==3);
     };
     connect(mode,&QComboBox::currentIndexChanged,this,[=,this](int n){
-      provider->setCurrentIndex(app_settings().value(route(),0).toInt());
-      app_settings().setValue("assistant/lastTask",n);
-      if (n==1 || n==2) app_settings().setValue("assistant/lastPhotoTask",n);
+      auto settings = app_settings();
+      provider->setCurrentIndex(settings.value(route(),0).toInt());
       if (n==ask_mode_) photoScope->setCurrentIndex(0);
       updateMode(n);
       invalidate();
@@ -508,9 +507,16 @@ public:
       scheduleIntent();
     });
     mode->setCurrentIndex(ask_mode_);
+    // Setting the initial mode for a new canvas must not replace the last chosen task.
+    connect(mode,&QComboBox::currentIndexChanged,this,[](int n){
+      auto settings = app_settings();
+      if (settings.value("assistant/lastTask",-1).toInt()!=n) settings.setValue("assistant/lastTask",n);
+      if ((n==1 || n==2) && settings.value("assistant/lastPhotoTask",-1).toInt()!=n)
+        settings.setValue("assistant/lastPhotoTask",n);
+    });
     updateMode(mode->currentIndex());
     retranslate_panel_ = [=, this] {
-      setWindowTitle(QStringLiteral("Patchy Super   |   AI"));
+      setWindowTitle(QStringLiteral("Patchy Station   |   AI"));
       mode->setItemText(0, assistant_text("指令编辑", "Edit by instruction"));
       mode->setItemText(1, assistant_text("夸夸这张照片", "Praise this photo"));
       mode->setItemText(2, assistant_text("锐评当前照片", "Critique this photo"));
@@ -544,7 +550,7 @@ public:
       new_chat_->setText(assistant_text("新对话", "New chat"));
       apply->setText(undoMode ? assistant_text("撤销本次修改", "Undo these edits") : assistant_text("执行修改", "Apply edits"));
       cancelMic->setText(assistant_text("取消录音", "Cancel recording"));
-      imageActions->findChild<QPushButton*>("assistantStageDealer")->setText(assistant_text("去发牌手", "Open Poker Dealer"));
+      imageActions->findChild<QPushButton*>("assistantStageDealer")->setText(assistant_text("去AI发牌手", "Open Poker Dealer"));
       imageActions->findChild<QPushButton*>("assistantStageImage")->setText(assistant_text("去 AI 图像工具", "Open AI Image Tools"));
       updateMode(mode->currentIndex());
       if (mode->currentIndex() == ask_mode_ && !chat_history_.isEmpty()) show_chat_history();
@@ -2289,7 +2295,7 @@ QWidget* make_ai_settings_page(QWidget* parent, bool chatOnly){
     outer->setContentsMargins(0,0,0,0);
     outer->addWidget(editor);
   }
-  auto* category=new QComboBox;category->addItems({assistant_text("画布 AI 助手", "Canvas AI Assistant"),assistant_text("AI 图像工具与发牌手", "AI Image Tools and Poker Dealer")});layout->addWidget(category);
+  auto* category=new QComboBox;category->addItems({assistant_text("画布 AI 助手", "Canvas AI Assistant"),assistant_text("AI 图像工具与AI发牌手", "AI Image Tools and Poker Dealer")});layout->addWidget(category);
   auto* milestone=new QCheckBox(assistant_text("编辑里程碑夸夸与催更", "Editing milestone reminders"));
   milestone->setChecked(app_settings().value("assistant/editMilestones",true).toBool());
   milestone->setToolTip(assistant_text("配置接口后，编辑里程碑会自动把当前画板预览发送给所选 AI。", "When an account is configured, milestone reminders send a canvas preview to the selected AI."));
@@ -2363,7 +2369,7 @@ QWidget* make_ai_settings_page(QWidget* parent, bool chatOnly){
     const bool image = category->currentIndex() == 1;
     const QStringList labels = image ?
         QStringList{assistant_text("图像编辑", "Image editing"), assistant_text("AI 移除", "AI removal"),
-                    assistant_text("发牌手", "Poker Dealer")} :
+                    assistant_text("AI发牌手", "Poker Dealer")} :
         QStringList{assistant_text("编辑指令", "Edit by instruction"), assistant_text("分析画布", "Analyze canvas"),
                     assistant_text("锐评照片", "Photo critique"), assistant_text("普通问答", "Chat")};
     for (int i=0; i<checks.size(); ++i) {
@@ -2468,7 +2474,7 @@ QWidget* make_ai_settings_page(QWidget* parent, bool chatOnly){
   });
   page->retranslate = [=] {
     category->setItemText(0, assistant_text("画布 AI 助手", "Canvas AI Assistant"));
-    category->setItemText(1, assistant_text("AI 图像工具与发牌手", "AI Image Tools and Poker Dealer"));
+    category->setItemText(1, assistant_text("AI 图像工具与AI发牌手", "AI Image Tools and Poker Dealer"));
     milestone->setText(assistant_text("编辑里程碑夸夸与催更", "Editing milestone reminders"));
     milestone->setToolTip(assistant_text("配置接口后，编辑里程碑会自动把当前画板预览发送给所选 AI。",
                                         "When an account is configured, milestone reminders send a canvas preview to the selected AI."));

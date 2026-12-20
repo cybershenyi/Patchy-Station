@@ -1,6 +1,6 @@
 <!-- date: December 12, 2026 -->
 
-# Patchy Super 1.51.84
+# Patchy Station 1.51.84
 
 > The first two version numbers follow the merged upstream 1.51; the last number 84 is this project's own revision.
 

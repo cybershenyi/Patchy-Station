@@ -17875,7 +17875,7 @@ L&apos;impostazione propria di ogni elemento nel menu Visualizza resta valida.</
     <message>
         <source>Bottom row, small thumbnails</source>
         <translation>Riga inferiore, miniature piccole</translation>
-        </message>
+    </message>
     <message>
         <source>Frame delay presets</source>
         <translation>Valori predefiniti della durata del fotogramma</translation>
@@ -25105,6 +25105,14 @@ L&apos;impostazione propria di ogni elemento nel menu Visualizza resta valida.</
     <message>
         <source>List installed typefaces that look like the selected text</source>
         <translation>Elenca i font installati simili al testo selezionato</translation>
+    </message>
+    <message>
+        <source>Save the selection as PNG and open a masked Smart Object</source>
+        <translation>Salva selezione come PNG e apri un oggetto avanzato con maschera</translation>
+    </message>
+    <message>
+        <source>Save the mask as a grayscale PNG</source>
+        <translation>Salva maschera come PNG in scala di grigi</translation>
     </message>
 </context>
 <context>
@@ -36779,6 +36787,18 @@ L&apos;impostazione propria di ogni elemento nel menu Visualizza resta valida.</
         <translation>Impostazioni della sorgente di clonazione: sorgenti, spostamento, scala, rotazione, riflesso e sovrapposizione</translation>
     </message>
     <message>
+        <source>Export Selection for External AI Editing</source>
+        <translation>Esporta selezione per modifica con IA esterna</translation>
+    </message>
+    <message>
+        <source>Quick Export Layer Mask as PNG</source>
+        <translation>Esportazione rapida maschera di livello come PNG</translation>
+    </message>
+    <message>
+        <source>Quick Export Vector Mask as PNG</source>
+        <translation>Esportazione rapida maschera vettoriale come PNG</translation>
+    </message>
+    <message>
         <source>Quick Export as PNG</source>
         <translation>Esportazione rapida come PNG</translation>
     </message>
@@ -39948,8 +39968,8 @@ L&apos;impostazione propria di ogni elemento nel menu Visualizza resta valida.</
         <translation>Sessioni precedenti (su questo dispositivo)</translation>
     </message>
     <message>
-        <source>Restart Patchy Super to finish restoring the backup.</source>
-        <translation>Riavvia Patchy Super per completare il ripristino del backup.</translation>
+        <source>Restart Patchy Station to finish restoring the backup.</source>
+        <translation>Riavvia Patchy Station per completare il ripristino del backup.</translation>
     </message>
     <message numerus="yes">
         <source>Placed %n file(s) as linked smart objects</source>
@@ -40837,7 +40857,7 @@ In entrambi i casi Patchy scrive una copia; il documento aperto conserva i livel
     <message>
         <source>Pan with middle drag or Space + left drag. Scroll to zoom.</source>
         <translation>Trascina con il pulsante centrale o tieni premuta la barra spaziatrice e trascina con il pulsante sinistro. Scorri per regolare lo zoom.</translation>
-        </message>
+    </message>
     <message>
         <source>Prefere&amp;nces...</source>
         <translation>&amp;Preferenze...</translation>

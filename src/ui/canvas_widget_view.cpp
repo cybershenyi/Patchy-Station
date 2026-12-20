@@ -809,6 +809,7 @@ bool CanvasWidget::begin_pan_at_global_position(QPoint global_position) {
   }
   clear_move_hover_outline();
   last_mouse_position_ = mapFromGlobal(global_position);
+  pan_pointer_position_ = last_mouse_position_;
   panning_ = true;
   setCursor(Qt::ClosedHandCursor);
   return true;
@@ -820,14 +821,14 @@ bool CanvasWidget::pan_to_global_position(QPoint global_position) {
   }
   clear_move_hover_outline();
   const auto position = mapFromGlobal(global_position);
-  const auto delta = position - last_mouse_position_;
   const auto old_pan = pan_;
-  pan_ += QPointF(delta);
+  pan_ += QPointF(position) - pan_pointer_position_;
+  pan_pointer_position_ = position;
   constrain_pan();
   last_mouse_position_ = position;
   if (pan_ != old_pan) {
     update();
-    notify_view_changed();
+    notify_view_changed(true);
   }
   return true;
 }
@@ -921,10 +922,11 @@ void CanvasWidget::shift_view_for_document_offset(QPoint document_shift) {
   notify_view_changed();
 }
 
-void CanvasWidget::notify_view_changed() {
+void CanvasWidget::notify_view_changed(bool translation_only) {
   ZoomTraceScope trace("view_changed", zoom_);
+  translation_only = translation_only && view_size_ == size();
   view_size_ = size();
-  sync_scroll_bars();  // before the callback so observers see consistent bars
+  sync_scroll_bars(translation_only);  // before the callback so observers see consistent bars
   // The warp preview covers only the area on screen at the view's level.
   schedule_warp_preview_view_refresh();
   refresh_type_tool_cursor();  // another part of the document is under the pointer now
@@ -933,11 +935,23 @@ void CanvasWidget::notify_view_changed() {
   }
 }
 
-void CanvasWidget::sync_scroll_bars() {
+void CanvasWidget::sync_scroll_bars(bool translation_only) {
   if (horizontal_scroll_bar_ == nullptr || vertical_scroll_bar_ == nullptr) {
     return;
   }
   syncing_scroll_bars_ = true;
+
+  // A hand drag changes only the thumb positions. Raising both bars here
+  // would reorder two child widgets on every pointer event.
+  if (translation_only && document_ && !horizontal_scroll_bar_->isHidden() && !vertical_scroll_bar_->isHidden()) {
+    const auto view = view_transform();
+    const auto extent = view.extent();
+    const auto offset = view.bounds_offset();
+    horizontal_scroll_bar_->setValue(qRound(pan_axis_range(width(), extent.width()).maximum - (pan_.x() + offset.x())));
+    vertical_scroll_bar_->setValue(qRound(pan_axis_range(height(), extent.height()).maximum - (pan_.y() + offset.y())));
+    syncing_scroll_bars_ = false;
+    return;
+  }
 
   // Right and bottom edges, each shortened so the corner square stays free
   // (Photoshop layout). setGeometry no-ops when unchanged.

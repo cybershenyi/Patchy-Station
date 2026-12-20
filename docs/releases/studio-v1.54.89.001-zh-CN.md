@@ -1,6 +1,6 @@
 <!-- date: 2026-12-15 -->
 
-# Patchy Super 1.54.89.001
+# Patchy Station 1.54.89.001
 
 ## macOS 测试版
 

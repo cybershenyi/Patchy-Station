@@ -1,6 +1,6 @@
 <!-- date: 2026-12-15 -->
 
-# Patchy Super 1.53.88
+# Patchy Station 1.53.88
 
 ## 图层样式与画布流畅度
 

@@ -1,6 +1,6 @@
 <!-- date: December 13, 2026 -->
 
-# Patchy Super 1.52.86.001
+# Patchy Station 1.52.86.001
 
 ## Welcome screen
 

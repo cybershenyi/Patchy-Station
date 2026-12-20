@@ -17814,7 +17814,7 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Bottom row, small thumbnails</source>
         <translation>하단 한 줄, 작은 썸네일</translation>
-        </message>
+    </message>
     <message>
         <source>Frame delay presets</source>
         <translation>프레임 지연 사전 설정</translation>
@@ -25019,6 +25019,14 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>List installed typefaces that look like the selected text</source>
         <translation>선택한 텍스트와 비슷한 설치된 서체 나열</translation>
+    </message>
+    <message>
+        <source>Save the selection as PNG and open a masked Smart Object</source>
+        <translation>선택 영역을 PNG로 저장하고 마스크가 있는 고급 개체 열기</translation>
+    </message>
+    <message>
+        <source>Save the mask as a grayscale PNG</source>
+        <translation>마스크를 회색 음영 PNG로 저장</translation>
     </message>
 </context>
 <context>
@@ -36653,6 +36661,18 @@ Each item&apos;s own View setting still applies.</source>
         <translation>복제 소스 설정: 소스, 오프셋, 비율, 회전, 뒤집기, 오버레이</translation>
     </message>
     <message>
+        <source>Export Selection for External AI Editing</source>
+        <translation>외부 AI 편집용 선택 영역 내보내기</translation>
+    </message>
+    <message>
+        <source>Quick Export Layer Mask as PNG</source>
+        <translation>레이어 마스크를 PNG로 빠르게 내보내기</translation>
+    </message>
+    <message>
+        <source>Quick Export Vector Mask as PNG</source>
+        <translation>벡터 마스크를 PNG로 빠르게 내보내기</translation>
+    </message>
+    <message>
         <source>Quick Export as PNG</source>
         <translation>PNG로 빠른 내보내기</translation>
     </message>
@@ -39803,8 +39823,8 @@ Each item&apos;s own View setting still applies.</source>
         <translation>이전 세션(이 기기)</translation>
     </message>
     <message>
-        <source>Restart Patchy Super to finish restoring the backup.</source>
-        <translation>백업 복원을 완료하려면 Patchy Super를 다시 시작하세요.</translation>
+        <source>Restart Patchy Station to finish restoring the backup.</source>
+        <translation>백업 복원을 완료하려면 Patchy Station를 다시 시작하세요.</translation>
     </message>
     <message numerus="yes">
         <source>Placed %n file(s) as linked smart objects</source>
@@ -40687,7 +40707,7 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
     <message>
         <source>Pan with middle drag or Space + left drag. Scroll to zoom.</source>
         <translation>가운데 버튼으로 드래그하거나 스페이스바를 누른 채 왼쪽 버튼으로 드래그하여 이동합니다. 스크롤하여 확대하거나 축소합니다.</translation>
-        </message>
+    </message>
     <message>
         <source>Prefere&amp;nces...</source>
         <translation>환경설정(&amp;N)...</translation>

@@ -1,7 +1,7 @@
 ## Group Smart Filters and a horizontal OneStep view
 
 - **Filter a group.** Apply Smart Filters directly to regular groups in 8-bit RGB documents. Option-drag or Alt-drag a filter or stack onto a group to copy it. Edits inside the group update the result.
-- **Nest Smart Objects.** Wrap Smart Objects with supported, re-renderable filters inside another Smart Object. Reopen PSDs in Patchy Super to edit group filters.
+- **Nest Smart Objects.** Wrap Smart Objects with supported, re-renderable filters inside another Smart Object. Reopen PSDs in Patchy Station to edit group filters.
 - **Dock OneStep at the bottom.** Right-click a thumbnail to choose a single row of large or small previews. Drag the divider to adjust its height or switch back to the sidebar.
 - **Two optional themes.** Choose Obsidian Gold or Moonlight Violet in Preferences. The default and system settings keep the classic colors.
 

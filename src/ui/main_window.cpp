@@ -855,14 +855,14 @@ void trace_text_alignment(QTextEdit& editor, const char* stage, const QRect& ink
     int rows = 0;
     Trace() {
       clock.start();
-      const auto dir = QDir::homePath() + QStringLiteral("/Library/Logs/Patchy-Super-Text-Diagnostics");
+      const auto dir = QDir::homePath() + QStringLiteral("/Library/Logs/Patchy-Station-Text-Diagnostics");
       if (!QDir().mkpath(dir)) return;
       file.setFileName(dir + QStringLiteral("/alignment-%1-%2.log")
           .arg(QDateTime::currentDateTimeUtc().toString(QStringLiteral("yyyyMMdd-HHmmss-zzz")))
           .arg(QCoreApplication::applicationPid()));
       if (file.open(QIODevice::WriteOnly | QIODevice::NewOnly | QIODevice::Unbuffered)) {
         file.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner);
-        file.write("Patchy Super text alignment diagnostic v1; geometry only. Qt alignment flags; "
+        file.write("Patchy Station text alignment diagnostic v1; geometry only. Qt alignment flags; "
                    "ui_alignment: 0=left, 1=center, 2=right, 3=justify, -1=not sampled.\n");
       }
     }
@@ -948,6 +948,10 @@ protected:
         inserted.setCharFormat(*composition_format_);
       }
     }
+    // Qt can collapse the selection onto the preceding run before the IME
+    // commits. Keep the marked-text preview and subsequent typing in sync.
+    if (composition_format_ && !textCursor().hasSelection() && (!preedit.isEmpty() || formatCommit))
+      setCurrentCharFormat(*composition_format_);
     if (replaceSelection || formatCommit) editCursor.endEditBlock();
     if (preedit.isEmpty()) composition_format_.reset();
     int cursor = static_cast<int>(preedit.size());
@@ -1116,8 +1120,10 @@ protected:
         (text.front().isPrint() || text.front().isHighSurrogate()) &&
         !(modifiers & (Qt::ControlModifier | Qt::MetaModifier))) {
       auto cursor = textCursor();
-      cursor.insertText(text, insertionFormat());
+      const auto format = insertionFormat();
+      cursor.insertText(text, format);
       setTextCursor(cursor);
+      setCurrentCharFormat(format);
       ensureCursorVisible();
       event->accept();
       return;
@@ -1128,9 +1134,15 @@ protected:
   QTextCharFormat insertionFormat() const {
     auto cursor = textCursor();
     if (!cursor.hasSelection()) return currentCharFormat();
-    cursor.setPosition(cursor.selectionStart());
-    if (!cursor.movePosition(QTextCursor::NextCharacter)) return currentCharFormat();
-    return cursor.charFormat();
+    // Read the actual run at the logical start, independent of drag direction,
+    // cursor affinity and grapheme boundaries.
+    const int start = cursor.selectionStart();
+    const auto block = document()->findBlock(start);
+    for (auto it = block.begin(); !it.atEnd(); ++it) {
+      const auto run = it.fragment();
+      if (run.contains(start)) return run.charFormat();
+    }
+    return block.charFormat();
   }
 
   bool canInsertFromMimeData(const QMimeData* source) const override {
@@ -1160,8 +1172,11 @@ protected:
       return;
     }
     auto cursor = textCursor();
-    cursor.insertText(source->text(), insertionFormat());
+    const bool replacing = cursor.hasSelection();
+    const auto format = insertionFormat();
+    cursor.insertText(source->text(), format);
     setTextCursor(cursor);
+    if (replacing) setCurrentCharFormat(format);
     ensureCursorVisible();
   }
 
@@ -8196,6 +8211,13 @@ MainWindow::~MainWindow() {
   // down; the commit path must see this flag and bail before touching any member
   // container (observed as an uncaught "No active document" on macOS teardown).
   shutting_down_ = true;
+  // Floating panels can deliver hide events to their controls after child timers
+  // are gone. Dismiss them while the preview callbacks still have a live owner.
+  for (auto* host : findChildren<QMainWindow*>("studioFloatingGroup"))
+    host->hide();
+  for (auto* dock : findChildren<QDockWidget*>())
+    if (dock->isFloating()) dock->hide();
+
   // The frameless edges' resize cursor is an application override: it would outlive the window.
   clear_window_resize_cursor();
   // Delete the Edit in Default App temp copies (best effort: a bounded quit can skip this).

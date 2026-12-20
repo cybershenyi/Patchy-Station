@@ -17936,7 +17936,7 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Bottom row, small thumbnails</source>
         <translation>Нижний ряд, мелкие миниатюры</translation>
-        </message>
+    </message>
     <message>
         <source>Frame delay presets</source>
         <translation>Готовые значения длительности кадра</translation>
@@ -25191,6 +25191,14 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>List installed typefaces that look like the selected text</source>
         <translation>Показать установленные гарнитуры, похожие на выделенный текст</translation>
+    </message>
+    <message>
+        <source>Save the selection as PNG and open a masked Smart Object</source>
+        <translation>Сохранить выделение в PNG и открыть смарт-объект с маской</translation>
+    </message>
+    <message>
+        <source>Save the mask as a grayscale PNG</source>
+        <translation>Сохранить маску в PNG в градациях серого</translation>
     </message>
 </context>
 <context>
@@ -36905,6 +36913,18 @@ Each item&apos;s own View setting still applies.</source>
         <translation>Параметры источника клонирования: источники, сдвиг, масштаб, поворот, отражение и наложение</translation>
     </message>
     <message>
+        <source>Export Selection for External AI Editing</source>
+        <translation>Экспорт выделения для обработки во внешнем ИИ</translation>
+    </message>
+    <message>
+        <source>Quick Export Layer Mask as PNG</source>
+        <translation>Быстрый экспорт маски слоя в PNG</translation>
+    </message>
+    <message>
+        <source>Quick Export Vector Mask as PNG</source>
+        <translation>Быстрый экспорт векторной маски в PNG</translation>
+    </message>
+    <message>
         <source>Quick Export as PNG</source>
         <translation>Быстрый экспорт в PNG</translation>
     </message>
@@ -40093,8 +40113,8 @@ Each item&apos;s own View setting still applies.</source>
         <translation>Предыдущие сеансы (на этом устройстве)</translation>
     </message>
     <message>
-        <source>Restart Patchy Super to finish restoring the backup.</source>
-        <translation>Перезапустите Patchy Super, чтобы завершить восстановление из резервной копии.</translation>
+        <source>Restart Patchy Station to finish restoring the backup.</source>
+        <translation>Перезапустите Patchy Station, чтобы завершить восстановление из резервной копии.</translation>
     </message>
     <message numerus="yes">
         <source>Placed %n file(s) as linked smart objects</source>
@@ -40987,7 +41007,7 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
     <message>
         <source>Pan with middle drag or Space + left drag. Scroll to zoom.</source>
         <translation>Для перемещения перетаскивайте средней кнопкой мыши или левой кнопкой с зажатым пробелом. Меняйте масштаб колёсиком.</translation>
-        </message>
+    </message>
     <message>
         <source>Prefere&amp;nces...</source>
         <translation>&amp;Настройки...</translation>

@@ -1828,7 +1828,7 @@ void ui_channel_cutout_live_controls() {
   CHECK(manager.set_language("zh_CN", false));
   patchy::ui::MainWindow window;
   show_window(window);
-  CHECK(window.windowTitle().startsWith("Patchy Super · "));
+  CHECK(window.windowTitle().startsWith("Patchy Station · "));
   auto* button = window.findChild<QToolButton*>("toolbarChannelCutout");
   CHECK(button && button->isEnabled());
   bool seen = false;

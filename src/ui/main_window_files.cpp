@@ -116,8 +116,10 @@
 #include <QDesktopServices>
 #include <QFrame>
 #include <QStyle>
+#include <QScopedValueRollback>
 #include <QTextLayout>
 #include "ui/export_card_motion.hpp"
+#include "ui/openai_images.hpp"
 #include "ui/action_icons.hpp"
 #include <QPainterPath>
 #include <QGraphicsOpacityEffect>
@@ -271,10 +273,10 @@
 // Icon resources live in the static patchy_ui library; force registration before first use.
 int qInitResources_icons();
 
-namespace patchy::ui {
 #ifdef Q_OS_MACOS
-bool begin_export_drag(const QList<QUrl>& urls, const QImage& thumbnail, std::function<void(bool)> finish);
+#include "ui/export_drag_mac.hpp"
 #endif
+namespace patchy::ui {
 
 namespace {
 
@@ -308,8 +310,7 @@ void trim_recent_files(QStringList& recent_files) {
 // QSettings merges different keys, but a recent list is one value. Serialize the
 // complete read/modify/write so simultaneous GUI, headless and MCP saves cannot
 // replace each other's entries. Use a separate lock from QSettings' own .lock.
-QStringList update_recent_history(const QString& key, int limit,
-                                  const std::function<void(QStringList&)>& update) {
+void edit_recent_history(const std::function<void(QSettings&, bool)>& edit) {
   auto settings = recent_history_settings();
   std::unique_ptr<QLockFile> lock;
   if (settings.format() == QSettings::IniFormat) {
@@ -318,17 +319,34 @@ QStringList update_recent_history(const QString& key, int limit,
     if (!lock->tryLock(1000)) {
       qWarning("Could not lock recent history for update");
       settings.sync();
-      return settings.value(key).toStringList();
+      edit(settings, false);
+      return;
     }
   }
   settings.sync();
-  auto paths = settings.value(key).toStringList();
+  edit(settings, true);
+  settings.sync();
+}
+
+QStringList edit_recent_list(QSettings& settings, bool writable, const QString& key, int limit,
+                             const std::function<void(QStringList&)>& update) {
+  const auto stored = settings.value(key).toStringList();
+  if (!writable) return stored;
+  auto paths = stored;
   while (paths.size() > limit) paths.removeLast();
   update(paths);
   paths.removeDuplicates();
   while (paths.size() > limit) paths.removeLast();
-  settings.setValue(key, paths);
-  settings.sync();
+  if (paths != stored) settings.setValue(key, paths);
+  return paths;
+}
+
+QStringList update_recent_history(const QString& key, int limit,
+                                  const std::function<void(QStringList&)>& update) {
+  QStringList paths;
+  edit_recent_history([&](QSettings& settings, bool writable) {
+    paths = edit_recent_list(settings, writable, key, limit, update);
+  });
   return paths;
 }
 
@@ -6632,27 +6650,16 @@ void MainWindow::export_selected_layers(bool choose_format, LayerExportSource so
       return;
     }
     options = std::move(*picked);
-  } else if (layers.size() == 1U) {
-    const auto png_filter = save_file_filter_for_path(first_file_name);
-    QString selected_filter = png_filter;
-    chosen_path = get_save_file_name(this, caption, QDir(folder).filePath(first_file_name), png_filter,
-                                     &selected_filter, QStringLiteral("layerQuickExportFileDialog"));
-    if (chosen_path.isEmpty()) {
-      return;
-    }
-    chosen_path = path_with_default_extension(chosen_path, png_filter);
-    folder = QFileInfo(chosen_path).absolutePath();
   } else {
-    folder = get_existing_directory(this, caption, folder, QStringLiteral("layerQuickExportFolderDialog"));
-    if (folder.isEmpty()) {
-      return;
-    }
+    folder = studio_export_folder();
   }
 
   // One layer writes the confirmed file; several write one file per layer into the folder,
   // named after the layers (sanitized, duplicates numbered).
   QStringList paths;
-  if (layers.size() == 1U) {
+  if (!choose_format) {
+    paths = image_sequence_file_names(layer_names, by_layer_name, extension);
+  } else if (layers.size() == 1U) {
     paths.push_back(chosen_path);
   } else {
     const QDir directory(folder);
@@ -6681,7 +6688,7 @@ void MainWindow::export_selected_layers(bool choose_format, LayerExportSource so
     int written = 0;
     int skipped = mask_export ? without_mask : 0;
     for (std::size_t index = 0; index < layers.size(); ++index) {
-      const auto& path = paths[static_cast<qsizetype>(index)];
+      auto& path = paths[static_cast<qsizetype>(index)];
       if (mask_export) {
         // The mask at canvas size, never trimmed: its black is content too.
         const auto mask = layer_mask_export_image(*layers[index], source, doc.width(), doc.height());
@@ -6690,7 +6697,8 @@ void MainWindow::export_selected_layers(bool choose_format, LayerExportSource so
           mask_document.print_settings() = doc.print_settings();
           write_flat_image_file(mask_document, path, extension, options);
         } else {
-          write_grayscale_png_atomically(mask, path);
+          path = quick_layer_png(mask, QFileInfo(path).completeBaseName(), true);
+          if (path.isEmpty()) return;
         }
         offer_browser_download_for_saved_file(path);
         ++written;
@@ -6704,15 +6712,19 @@ void MainWindow::export_selected_layers(bool choose_format, LayerExportSource so
       }
       // Quick Export trims to the layer's pixels; Export As keeps the canvas so the dialog's
       // Trim and Resize choices apply the way they do to a document export.
-      auto layer_document =
-          document_from_qimage(choose_format ? image : image.copy(bounds), layers[index]->name());
-      layer_document.print_settings() = doc.print_settings();
-      write_flat_image_file(layer_document, path, extension, options);
+      if (choose_format) {
+        auto layer_document = document_from_qimage(image, layers[index]->name());
+        layer_document.print_settings() = doc.print_settings();
+        write_flat_image_file(layer_document, path, extension, options);
+      } else {
+        path = quick_layer_png(image.copy(bounds), QFileInfo(path).completeBaseName(), false);
+        if (path.isEmpty()) return;
+      }
       offer_browser_download_for_saved_file(path);
       ++written;
     }
     auto settings = app_settings();
-    settings.setValue(QLatin1String(kLayerExportFolderSettingsKey), QDir(folder).absolutePath());
+    if (choose_format) settings.setValue(QLatin1String(kLayerExportFolderSettingsKey), QDir(folder).absolutePath());
     if (written == 0) {
       show_status_error(tr("Nothing was exported: the selected layers have no visible pixels"));
       return;
@@ -6742,7 +6754,13 @@ void MainWindow::export_selected_layers(bool choose_format, LayerExportSource so
                     .arg(where)
                     .arg(skipped);
     }
-    finish_file_export(message, options.export_reveal_in_file_explorer, paths.size() == 1 ? paths.front() : folder,
+    if (!choose_format && !recording_name_.isEmpty()) {
+      const auto key = source == LayerExportSource::VectorMask ? "layer.quick_vector_mask_png" :
+                       source == LayerExportSource::LayerMask ? "layer.quick_mask_png" : "layer.quick_export_png";
+      if (const auto* cmd = hotkey_registry_.find_command(key); cmd && cmd->action)
+        record_step("command", {{"id", key}, {"label", cmd->action->text()}});
+    }
+    finish_file_export(message, choose_format && options.export_reveal_in_file_explorer, paths.size() == 1 ? paths.front() : folder,
                        /*reveal_is_file*/ paths.size() == 1);
   } catch (const std::exception& error) {
     show_critical_message(this, tr("Export failed"), translated_file_message(error.what()),
@@ -8067,6 +8085,12 @@ class QuickExportCard final : public QFrame {
       if (!pressed_ && !dragging_ && !hovered_) dissolve();
     });
     window->installEventFilter(this);
+#ifdef Q_OS_MACOS
+    connect(qApp, &QGuiApplication::applicationStateChanged, this, [this] {
+      if (!dragging_ && !pressed_) setHover(false);
+      syncBackground();
+    });
+#endif
     controls_->hide();
     arrangePhoto();
     reposition();
@@ -8206,6 +8230,9 @@ class QuickExportCard final : public QFrame {
   void mouseMoveEvent(QMouseEvent* e) override {
     if (!pressed_ || !(e->buttons() & Qt::LeftButton) ||
         (e->position().toPoint()-origin_).manhattanLength() < QApplication::startDragDistance()) return;
+    startDrag();
+  }
+  void startDrag() {
     pressed_ = false;
     if (!QFileInfo::exists(path_)) { deleteLater(); return; }
     dragging_ = true;
@@ -8354,7 +8381,46 @@ class QuickExportCard final : public QFrame {
     const int y = std::min(48 + 16 * stack_index_,
                            std::max(0, parentWidget()->height() - height() - 8));
     move(x, y);
+#ifdef Q_OS_MACOS
+    syncBackground();
+#endif
   }
+#ifdef Q_OS_MACOS
+  std::shared_ptr<void> background_;
+  QRect backgroundBox_;
+  void hideEvent(QHideEvent* event) override {
+    background_.reset();
+    QFrame::hideEvent(event);
+  }
+  void showEvent(QShowEvent* event) override {
+    QFrame::showEvent(event);
+    syncBackground();
+  }
+  void syncBackground() {
+    if (dragging_ || pressed_) return;
+    if (!ready_ || !isVisible() || retired_ || dissolving_ || renaming_ ||
+        QGuiApplication::applicationState() != Qt::ApplicationInactive ||
+        QGuiApplication::platformName() != "cocoa") {
+      background_.reset();
+      return;
+    }
+    const QRect box(image_->mapTo(window(), QPoint()), image_->size());
+    if (background_ && backgroundBox_ == box) return;
+    backgroundBox_ = box;
+    background_ = background_receipt(image_, [self=QPointer(this)](ReceiptMouse action) {
+      if (!self || self->retired_ || self->dissolving_ || self->dragging_) return;
+      if (action == ReceiptMouse::Press) {
+        self->pressed_ = true;
+        self->expiry_.stop();
+      } else if (action == ReceiptMouse::Drag && self->pressed_) {
+        self->startDrag();
+      } else {
+        self->pressed_ = false;
+        self->setHover(false);
+      }
+    });
+  }
+#endif
   QString path_;
   QString psd_path_;
   QString source_key_;
@@ -8465,6 +8531,88 @@ QString studio_source_format(const Document& doc, const QString& content, const 
   return format;
 }
 }  // namespace
+
+QString MainWindow::quick_layer_png(const QImage& image, const QString& stem, bool gray) {
+  QFile file;
+  const auto folder = studio_export_folder();
+  if (folder.isEmpty() || !QDir().mkpath(folder)) {
+    show_status_error(QCoreApplication::translate("ThemeFile", "Could not create the folder \"%1\".").arg(folder));
+    return {};
+  }
+  if (!reserve_studio_file(file, folder, stem, "png")) {
+    show_status_error(file.fileName() + ": " + file.errorString());
+    return {};
+  }
+  const auto path = file.fileName();
+  try {
+    if (gray) {
+      write_grayscale_png_atomically(image, path);
+    } else {
+      auto output = document_from_qimage(image, stem.toStdString());
+      output.print_settings() = document().print_settings();
+      write_flat_image_file(output, path, QStringLiteral("png"), ImageSaveOptions{});
+    }
+  } catch (const std::exception& error) {
+    if (!file.size()) file.remove();
+    show_status_error(translated_file_message(error.what()));
+    return {};
+  }
+  const auto preview = image.scaled(960, 720, Qt::KeepAspectRatio, Qt::SmoothTransformation);
+  const QRect bounds(canvas_->mapTo(this, QPoint()), canvas_->size());
+  auto* card = new QuickExportCard(this, path, QPixmap::fromImage(preview), bounds, bounds, {},
+      [this](const QString& from, const QString& to) { adopt_renamed_document_path(from, to); });
+  card->set_source_key(path);
+  card->restack();
+  card->raise();
+  card->complete(image, -1);
+  return path;
+}
+
+void MainWindow::export_selection_external_ai() {
+  if (!has_active_document() || preview_dialog_edit_locked() || !canvas_) return;
+  canvas_->finish_free_transform();
+  finish_active_text_editor();
+  std::int64_t owner{};
+  QRect region;
+  QImage image, selection;
+  QString error;
+  if (!openai_masked_source(&owner, &region, &image, &selection, &error)) {
+    show_status_error(error);
+    return;
+  }
+  if (visible_alpha_rect(image).isEmpty()) {
+    show_status_error(tr("The layer has no visible pixels to export"));
+    return;
+  }
+  // Finish the local file first so a failed write leaves the document untouched.
+  const auto path = quick_layer_png(image, QStringLiteral("AI-Selection"), false);
+  if (path.isEmpty()) return;
+  // Record one handoff instead of replaying conversion against the original layer.
+  {
+    QScopedValueRollback<QString> pause(recording_name_, QString{});
+    LayerId id{};
+    if (!add_openai_masked_layers(owner, {image}, region, {}, QFileInfo(path).completeBaseName(), 0, &id)
+        || !convert_layers_to_smart_object({id})) return;
+    const auto smart = selected_ai_layer();
+    const auto revision = openai_layer_revision(owner, smart);
+    if (!revision) return;
+    const int band = openai::seam_band(region.size());
+    const int value = std::clamp(app_settings().value("openAiImages/edgeBlend", 80).toInt(), 0, 100);
+    const auto mask = openai::inward_edge_coverage(selection, band, (value ? value : 80) / 100.0);
+    std::uint64_t updated{};
+    if (!openai_set_layer_mask(owner, smart, *revision, region, mask, 0, &updated)) return;
+    AiResultBlend blend{};
+    blend.selection = selection;
+    blend.region = region;
+    blend.band = band;
+    blend.selection_only = true;
+    blend.revision = updated;
+    remember_ai_blend(owner, smart, std::move(blend));
+    open_smart_object_contents();
+  }
+  if (has_active_document() && session().smart_object_link && session().smart_object_link->parent_session_id == owner)
+    record_step("command", {{"id", "layer.external_ai_selection"}, {"label", tr("Export Selection for External AI Editing")}});
+}
 
 void MainWindow::studio_quick_export(bool save_psd_and_close) {
   if (!has_active_document() || preview_dialog_edit_locked() || property("studioExportSaving").toBool() ||
@@ -9719,8 +9867,20 @@ void MainWindow::add_recent_file(QString path) {
   }
   recent_missing_files_.remove(path);
   recent_confirmed_paths_.insert(path);
-  set_recent_files_from_stored(update_recent_history(QStringLiteral("recentFiles"), kMaxRecentFiles,
-      [&path](QStringList& paths) { paths.removeAll(path); paths.prepend(path); }));
+  const auto dir = QFileInfo(path).absolutePath();
+  recent_missing_folders_.remove(dir);
+  recent_confirmed_paths_.insert(dir);
+  // File and containing folder belong to one operation. Commit them together under
+  // the same cross-process lock, then refresh widgets after releasing it.
+  QStringList files, folders;
+  edit_recent_history([&](QSettings& settings, bool writable) {
+    files = edit_recent_list(settings, writable, QStringLiteral("recentFiles"), kMaxRecentFiles,
+        [&path](QStringList& paths) { paths.removeAll(path); paths.prepend(path); });
+    folders = edit_recent_list(settings, writable, QStringLiteral("recentFolders"), kMaxRecentFolders,
+        [&dir](QStringList& paths) { paths.removeAll(dir); paths.prepend(dir); });
+  });
+  set_recent_files_from_stored(files);
+  set_recent_folders_from_stored(folders);
   rebuild_recent_files_menu();
   if (start_panel_ != nullptr) {
     // The Home screen shows the file first: a PDF opens in its viewer with the panel
@@ -9731,7 +9891,7 @@ void MainWindow::add_recent_file(QString path) {
       schedule_recent_history_check(true);
     }
   }
-  add_recent_folder(QFileInfo(path).absolutePath());
+  rebuild_recent_folders_menu();
   capture_recent_thumbnail(path);
 }
 

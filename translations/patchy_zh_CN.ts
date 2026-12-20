@@ -17308,7 +17308,7 @@ Download only artwork you have permission to use. Continuing downloads, validate
     </message>
     <message>
         <source>OneStep</source>
-        <translation>OneStep</translation>
+        <translation>一步</translation>
     </message>
     <message>
         <source>Drag layers between PSDs</source>
@@ -17320,7 +17320,7 @@ Download only artwork you have permission to use. Continuing downloads, validate
     </message>
     <message>
         <source>Remove from OneStep</source>
-        <translation>从 OneStep 移除</translation>
+        <translation>从「一步」移除</translation>
     </message>
     <message>
         <source>Some PDF text used a font with no Unicode mapping and could not be recovered as text (%1).</source>
@@ -17814,7 +17814,7 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Bottom row, small thumbnails</source>
         <translation>底部小图单行</translation>
-        </message>
+    </message>
     <message>
         <source>Frame delay presets</source>
         <translation>帧间隔预设</translation>
@@ -25019,6 +25019,14 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>List installed typefaces that look like the selected text</source>
         <translation>列出与所选文字相似的已安装字体</translation>
+    </message>
+    <message>
+        <source>Save the selection as PNG and open a masked Smart Object</source>
+        <translation>将选区保存为 PNG 并打开带蒙版的智能对象</translation>
+    </message>
+    <message>
+        <source>Save the mask as a grayscale PNG</source>
+        <translation>将蒙版保存为灰度 PNG</translation>
     </message>
 </context>
 <context>
@@ -36653,6 +36661,18 @@ Each item&apos;s own View setting still applies.</source>
         <translation>仿制源设置: 源、位移、缩放、旋转、翻转和叠加</translation>
     </message>
     <message>
+        <source>Export Selection for External AI Editing</source>
+        <translation>导出选区供外部AI编辑</translation>
+    </message>
+    <message>
+        <source>Quick Export Layer Mask as PNG</source>
+        <translation>快速导出图层蒙版为 PNG</translation>
+    </message>
+    <message>
+        <source>Quick Export Vector Mask as PNG</source>
+        <translation>快速导出矢量蒙版为 PNG</translation>
+    </message>
+    <message>
         <source>Quick Export as PNG</source>
         <translation>快速导出为 PNG</translation>
     </message>
@@ -39803,8 +39823,8 @@ Each item&apos;s own View setting still applies.</source>
         <translation>历次会话（本机）</translation>
     </message>
     <message>
-        <source>Restart Patchy Super to finish restoring the backup.</source>
-        <translation>重启 Patchy Super 以完成备份恢复。</translation>
+        <source>Restart Patchy Station to finish restoring the backup.</source>
+        <translation>重启 Patchy Station 以完成备份恢复。</translation>
     </message>
     <message numerus="yes">
         <source>Placed %n file(s) as linked smart objects</source>
@@ -40687,7 +40707,7 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
     <message>
         <source>Pan with middle drag or Space + left drag. Scroll to zoom.</source>
         <translation>按住中键拖动，或按住空格键并用左键拖动。滚轮缩放。</translation>
-        </message>
+    </message>
     <message>
         <source>Prefere&amp;nces...</source>
         <translation>首选项(&amp;N)...</translation>
@@ -41974,7 +41994,7 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
     </message>
     <message>
         <source>Poker Dealer</source>
-        <translation>发牌手</translation>
+        <translation>AI发牌手</translation>
     </message>
     <message>
         <source>Each selected model receives the same prompt and input images and returns its own result layer.</source>

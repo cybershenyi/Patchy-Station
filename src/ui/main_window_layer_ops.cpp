@@ -2258,6 +2258,7 @@ void MainWindow::layer_via_copy() {
   const auto copied_id = copied.id();
   insert_layer_after_anchor(doc, std::move(copied), payload->source_layer_ids.back());
   doc.set_active_layer(copied_id);
+  canvas_->clear_selection();  // Part of the copy step, so Undo restores the original selection.
   refresh_layer_list();
   refresh_layer_controls();
   canvas_->document_changed(to_qrect(payload->document_rect));
@@ -6291,6 +6292,9 @@ QAction* MainWindow::add_layer_context_export_menu(QMenu* menu, bool group_targe
   if (layer_quick_export_png_action_) {
     auto* anchor = menu->actions().value(1);
     menu->insertAction(anchor, layer_quick_export_png_action_);
+    if (canvas_ && canvas_->has_selection()) {
+      if (auto* external = findChild<QAction*>("externalAiSelectionAction")) menu->insertAction(anchor, external);
+    }
   }
   if (!group_target && ids.size() == 1 && canvas_) {
     const auto id = ids.front();
@@ -6669,7 +6673,7 @@ void MainWindow::refresh_smart_object_action_states() {
   // stack, so the filters are discarded as part of the conversion.
   const bool convertible_to_layers =
       is_smart_object && has_embedded_bytes &&
-      (smart_lock.empty() || smart_lock == "filters");
+      (smart_lock.empty() || smart_lock == "filters" || smart_lock == "non_affine");
   set_enabled(layer_smart_object_to_layers_action_, convertible_to_layers);
   set_enabled(layer_smart_object_to_normal_action_, is_smart_object && has_rasterizable_layer);
 }

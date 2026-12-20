@@ -45,6 +45,7 @@
 #include "ui/hotkey_sets.hpp"
 #include "ui/appearance_properties.hpp"
 #include "ui/canvas_widget.hpp"
+#include "ui/document_float_window.hpp"
 #include "ui/document_file_rename.hpp"
 #include "ui/dialog_utils.hpp"
 #include "ui/document_recovery.hpp"
@@ -223,6 +224,93 @@ public:
     require(first>=0 && landing>=0,"observed native flight and landing");
     std::cout<<"First observed flight "<<first<<" ms, landed "<<landing<<" ms, export returned "<<written<<" ms\n";
   }
+  static void verify_tile_target(MainWindow& window, CanvasWidget* originalCanvas, CanvasWidget* currentCanvas) {
+    {
+      auto* first = window.session_for_canvas(originalCanvas);
+      auto* chosen = window.session_for_canvas(currentCanvas);
+      require(first && chosen && first->float_window && chosen->float_window, "AI tile sessions exist");
+      const auto firstCount = first->document.layers().size();
+      const auto chosenCount = chosen->document.layers().size();
+      window.activate_document_session(*chosen);
+      currentCanvas->select_all();
+      QEvent focusReturn(QEvent::WindowActivate);
+      QApplication::sendEvent(first->float_window, &focusReturn);
+      require(window.canvas_ == currentCanvas, "AI panel focus return preserves selected tile");
+      window.activate_document_tab(window.document_tabs_->currentIndex());
+      std::int64_t owner = -1;
+      QRect area;
+      QImage pixels, coverage;
+      QString error;
+      require(window.openai_masked_source(&owner, &area, &pixels, &coverage, &error) &&
+              owner == chosen->session_id && area == QRect(0, 0, 48, 30), "AI reads the selected tile");
+      window.activate_document_session(*first);
+      pixels.fill(Qt::red);
+      require(window.add_openai_masked_layers(owner, {pixels}, area, coverage, "Tile result") == 1 &&
+              first->document.layers().size() == firstCount && chosen->document.layers().size() == chosenCount + 1,
+              "AI result follows submission even after changing tiles");
+    }
+  }
+
+  static void check_tile_ai() {
+    MainWindow window;
+    window.show();
+    Document first(80,60,PixelFormat::rgba8());
+    first.add_pixel_layer("Base", PixelBuffer(80,60,PixelFormat::rgba8()));
+    window.add_document_session(std::move(first),"First");
+    auto* originalCanvas = window.canvas_;
+    Document second(48,30,PixelFormat::rgba8());
+    second.add_pixel_layer("Unsaved", PixelBuffer(48,30,PixelFormat::rgba8()));
+    window.add_document_session(std::move(second),"Second");
+    auto* currentCanvas = window.canvas_;
+    window.tile_float_windows();
+    verify_tile_target(window, originalCanvas, currentCanvas);
+    std::cout << "PASS tiled AI submission and return" << std::endl;
+  }
+
+  static void check_external_ai(const QString& dir) {
+    MainWindow w;
+    w.show();
+    app_settings().setValue("studio/imageExportRoot", dir);
+    QImage sample(100,80,QImage::Format_RGB32);
+    sample.fill(Qt::red);
+    require(sample.save(dir+"/source.png"), "save fixture");
+    w.open_document_path(dir+"/source.png");
+    PixelBuffer mask(40,30,PixelFormat::gray8());
+    std::fill(mask.data().begin(),mask.data().end(),std::uint8_t{255});
+    mask.row(5)[5]=0;
+    w.canvas_->set_selection_from_coverage(QRect(10,12,40,30),mask);
+    const auto owner=w.session().session_id;
+    auto* cmd=w.hotkey_registry_.find_command("layer.external_ai_selection");
+    require(cmd && cmd->action, "external AI shortcut");
+    w.recording_name_ = "Handoff";
+    cmd->action->trigger();
+    w.recording_name_.clear();
+    const auto steps = w.recorded_actions_.value("Handoff").toList();
+    require(steps.size()==1 && steps.front().toMap().value("id")=="layer.external_ai_selection", "record one handoff command");
+    QImage png(dir+"/AI-Selection.png");
+    require(png.size()==QSize(40,30) && png.pixelColor(0,0)==QColor(Qt::red)
+        && png.pixelColor(5,5).alpha()==0, "unblended selection PNG");
+    require(w.session().session_id!=owner && w.session().smart_object_link
+        && w.document().width()==40 && w.document().height()==30, "open smart contents");
+    auto* card = w.findChild<QWidget*>("quickExportCard");
+    require(card != nullptr, "show quick export card");
+    for (auto theme : {ColorSchemePreference::Light, ColorSchemePreference::Dark}) {
+      ThemeManager::instance().set_preference(theme, false);
+      QApplication::processEvents();
+      require(!card->grab().isNull(), "render export card");
+      auto dirPath = qEnvironmentVariable("PATCHY_STUDIO_RENDER_DIR");
+      if (!dirPath.isEmpty()) card->grab().save(dirPath + (theme == ColorSchemePreference::Light ? "/light.png" : "/dark.png"));
+    }
+    require(w.save_document() && w.close_active_document() && w.session().session_id == owner, "return from smart contents");
+    const auto& doc = std::as_const(w.document());
+    require(doc.layers().size()==2 && doc.active_layer_id().has_value(), "retain original layer");
+    auto* result = doc.find_layer(*doc.active_layer_id());
+    require(result && result->mask().has_value(), "keep outer blend mask");
+    const auto& m = *result->mask();
+    const auto alpha = [&](int x,int y) { return *m.pixels.pixel(x-m.bounds.x,y-m.bounds.y); };
+    require(alpha(10,24)<alpha(30,24) && alpha(30,24)==255, "fade perimeter only");
+  }
+
   static void check_quick_export_settings(const QString& dir) {
     MainWindow window;
     window.resize(1960, 850);
@@ -909,6 +997,30 @@ public:
       if (i->property("panelId").toString()==w.character_dock_->objectName()) other=i;
     }
     require(icon && other && icon->isVisible() && w.character_dock_->width()<=35,"rail icons");
+    auto drag=[&](QWidget* handle,QPoint start,QPoint end) {
+      for (auto type:{QEvent::MouseButtonPress,QEvent::MouseMove,QEvent::MouseButtonRelease}) {
+        const auto point=type==QEvent::MouseButtonPress ? start:end;
+        QMouseEvent e(type,handle->mapFromGlobal(point),point,type==QEvent::MouseMove?Qt::NoButton:Qt::LeftButton,
+                      type==QEvent::MouseButtonRelease?Qt::NoButton:Qt::LeftButton,Qt::NoModifier);
+        QApplication::sendEvent(handle,&e);
+      }
+      settle();
+    };
+    auto* rail=w.character_dock_;
+    const auto edge=rail->mapToGlobal(QPoint(-1,50));
+    drag(&w,edge,edge-QPoint(90,0));
+    require(rail->width()>105 && icon->width()>95,"resize the folded column independently");
+    for (auto* i:w.findChildren<QToolButton*>("studioPanelIcon")) {
+      if (i->property("panelId").toString()=="studioParagraphDock") {
+        i->click();
+        settle();
+        auto* popup=w.findChild<QFrame*>("studioPanelCard");
+        require(popup && popup->findChild<QLabel*>("studioCardHeading"),"distinct heading");
+        auto* scroller=popup->findChild<QScrollArea*>();
+        require(scroller && scroller->verticalScrollBar()->maximum()==0,"paragraph fits");
+        i->click();
+      }
+    }
     const bool hit = w.childAt(icon->mapTo(&w,icon->rect().center()))==icon;
     if (!hit) {
       for (QWidget* v=icon; v && v!=&w; v=v->parentWidget())
@@ -942,6 +1054,45 @@ public:
     fold->click();
     settle();
     require(original->isVisible() && layers->widget()==original && layers->width()>100,"restore column");
+    fold->click();
+    settle();
+    require(rail->width()>105,"remember folded width after expanding");
+    fold->click();
+    settle();
+    auto* channels=w.findChild<QDockWidget*>("studio.channelsDock");
+    auto* paths=w.findChild<QDockWidget*>("studio.pathsDock");
+    auto* props=w.findChild<QDockWidget*>("studio.propertiesDock");
+    layers->raise();props->raise();settle();
+    auto* tabs=layers->findChild<QTabBar*>("studioTitleTabs");
+    auto grip=[](QTabBar* bar){return bar->mapToGlobal(QPoint(bar->width()-4,bar->height()/2));};
+    require(tabs && tabs->isVisible() && tabs->tabAt(tabs->mapFromGlobal(grip(tabs)))<0,"blank title grip");
+    drag(tabs,grip(tabs),w.centralWidget()->mapToGlobal(w.centralWidget()->rect().center()));
+    auto* host=w.findChild<QMainWindow*>("studioFloatingGroup");
+    require(host && host->isVisible() && host->tabifiedDockWidgets(layers).contains(channels),"float whole group");
+    drag(tabs,grip(tabs),props->mapToGlobal(QPoint(props->width()/2,props->height()-6)));
+    require(layers->parentWidget()==&w && layers->y()>props->y() && w.tabifiedDockWidgets(layers).contains(paths),"dock group below");
+    int index=-1;
+    for (int n=0;n<tabs->count();++n) if (tabs->tabData(n).toString()==layers->objectName()) index=n;
+    require(index>=0,"active tab retained");
+    drag(tabs,tabs->mapToGlobal(tabs->tabRect(index).center()),props->mapToGlobal(props->rect().center()));
+    require(w.tabifiedDockWidgets(props).contains(layers) && w.tabifiedDockWidgets(paths).contains(channels),"direct tab drag");
+    channels->raise();
+    layers->raise();
+    settle();
+    auto* pair=channels->findChild<QTabBar*>("studioTitleTabs");
+    require(pair && pair->isVisible(),"source tabs visible");
+    drag(pair,grip(pair),layers->mapToGlobal(layers->rect().center()));
+    require(w.tabifiedDockWidgets(layers).contains(paths) && w.tabifiedDockWidgets(layers).contains(channels),"merge full tab group");
+    auto* single=w.findChild<QDockWidget*>("studio.openAiToolsDock");
+    require(single && single->isVisible() && w.tabifiedDockWidgets(single).isEmpty(),"standalone AI panel");
+    {
+      channels->raise();
+      settle();
+      require(channels->geometry().intersects(w.rect()),"drop target visible");
+      auto* title=single->titleBarWidget();
+      drag(title,title->mapToGlobal(title->rect().center()),channels->mapToGlobal(channels->rect().center()));
+      require(w.tabifiedDockWidgets(channels).contains(single),"direct standalone drag");
+    }
   }
   static void check_studio_preview() {
     MainWindow w;
@@ -1786,6 +1937,41 @@ public:
     require(edge!=family.pixelColor(0,(boundary-2)*dpr) && edge==family.pixelColor(3*dpr,(boundary+2)*dpr),"family outline spans row boundaries continuously");
     if(!capture.isEmpty())strip->viewport()->grab().save(capture+"/one-step-family.png");
   }
+  static void check_welcome_stability(const QString& dir) {
+    app_settings().setValue("studio/archiveDaily",true);
+    app_settings().setValue("studio/archiveRoot",dir);
+    StartPanel panel;
+    QStringList files;
+    for (int i=0;i<46;++i) files << dir+QString("/file-%1.png").arg(i);
+    panel.set_recent_files(files);
+    panel.set_recent_grid_view(true);
+    panel.show();
+    auto* list=panel.findChild<QListWidget*>("startPanelRecentList");
+    auto* scroll=panel.findChild<QScrollArea*>("startPanelWebScroll");
+    require(list && scroll, "welcome gallery");
+    for(auto theme : {ColorSchemePreference::Light,ColorSchemePreference::Dark}) {
+      ThemeManager::instance().set_preference(theme,false);
+      for(int w : {1722,1718,1710, 1696, 1440, 1120, 850, 714, 720}) {
+        panel.resize(w,620);
+        for(int t=0;t<20;++t) QApplication::processEvents();
+        const int h=scroll->widget()->height()+panel.height()-scroll->height();
+        for(int offset : {-15,-3,-1,0,1,2,3,4,5,6,7,8,9,10,15,100}) {
+          panel.resize(w,h+offset);
+          for(int t=0;t<25;++t) QApplication::processEvents();
+          const QRect before(list->mapTo(&panel,QPoint()),list->size());
+          for(int t=0;t<12;++t) {
+            QApplication::processEvents();
+            const QRect after(list->mapTo(&panel,QPoint()),list->size());
+            if(before!=after) qWarning()<<"unstable"<<panel.size()<<before<<after<<scroll->viewport()->size()<<list->gridSize();
+            require(before==after,"stationary recent grid");
+          }
+        }
+      }
+      const auto out=qEnvironmentVariable("PATCHY_STUDIO_RENDER_DIR");
+      if(!out.isEmpty()) panel.grab().scaledToWidth(600).save(out+(theme==ColorSchemePreference::Light?"/welcome-light.png":"/welcome-dark.png"));
+    }
+  }
+
   static void check_welcome_profiles(bool header_only = false) {
     MainWindow window;
     window.resize(1100, 750);
@@ -1805,7 +1991,7 @@ public:
       }
       auto* fork = window.findChild<QLabel*>("startPanelFork");
       require(fork && fork->isVisible() && fork->text().contains("Seth A. Robinson") &&
-              fork->text().contains("cybershenyi/Patchy-Super"), "both credits below tagline");
+              fork->text().contains("Patchy Station"), "both credits below tagline");
       auto* artwork = window.findChild<QWidget*>("startPanelArtwork");
       auto* title = window.findChild<QLabel*>("startPanelTitle");
       require(artwork && title && !window.findChild<QLabel*>("startPanelFeatureCounts") &&
@@ -3431,6 +3617,87 @@ public:
     std::cout << "PASS picker HSB/HEX/opacity, repeated sampling, undo, themes and floating pin" << std::endl;
   }
 
+  static void check_perspective_unpack() {
+    MainWindow w;
+    w.show();
+    Document d(200,180,PixelFormat::rgba8());
+    PixelBuffer pixels(200,180,PixelFormat::rgba8());
+    std::fill(pixels.data().begin(),pixels.data().end(),std::uint8_t{255});
+    const auto id=d.add_pixel_layer("test", std::move(pixels)).id();
+    w.add_document_session(std::move(d),"Perspective");
+    w.select_layers_in_layer_list({id},id);
+    require(w.convert_layers_to_smart_object({id}),"convert");
+    auto* layer=w.document().find_layer(id);
+    auto p=smart_object_placement_from_layer(*layer);
+    require(p.has_value(),"placement");
+    p->non_affine_transform=std::array<double,8>{40,20,100,20,130,100,10,100};
+    store_smart_object_placement(*layer,*p);
+    layer->metadata()[kLayerMetadataSmartObjectLock]="non_affine";
+    w.convert_smart_object_to_layers();
+    const auto& group=std::as_const(w).document().layers().back();
+    require(group.kind()==LayerKind::Group && !group.children().empty(),"unpack");
+    const auto& child=group.children().front();
+    const auto r=child.bounds();
+    auto alpha=[&](int x,int y){return r.contains(x,y) ? child.pixels().pixel(x-r.x,y-r.y)[3] : 0;};
+    require(!alpha(20,30) && alpha(20,96) && alpha(60,50),"perspective footprint");
+  }
+
+  static void check_mixed_font() {
+    MainWindow w;
+    w.show();
+    w.add_document_session(Document(640,200,PixelFormat::rgba8()),"Mixed font");
+    w.activate_tool(CanvasTool::Text);
+    w.add_text_at({24,60});
+    auto* ed=w.canvas_->findChild<QTextEdit*>("inlineTextEditor");
+    require(ed,"editor opens");
+    auto cursor=ed->textCursor();
+    auto left=cursor.charFormat();
+    w.apply_text_family_to_format(left, QStringLiteral("Helvetica"));
+    auto right=left;
+    w.apply_text_family_to_format(right, QStringLiteral("Courier"));
+    cursor.insertText("LIU, ",left);
+    cursor.insertText("YUHAN",right);
+    cursor.insertText("!",left);
+    const auto family=[&](int pos) {
+      auto c=ed->textCursor();
+      c.setPosition(pos+1);
+      return c.charFormat().font().family();
+    };
+    const auto key=[&](QString text) {
+      QKeyEvent e(QEvent::KeyPress,0,Qt::NoModifier,text);
+      QApplication::sendEvent(ed,&e);
+    };
+    for(int method : {0,1,2}) {
+      auto c=ed->textCursor();
+      const int end=ed->toPlainText().size()-1;
+      c.setPosition(method==1 ? end : 5);
+      c.setPosition(method==1 ? 5 : end,QTextCursor::KeepAnchor);
+      ed->setTextCursor(c);
+      if(method==0) key("A");
+      if(method==1) {
+        QApplication::clipboard()->setText("TEST");
+        ed->paste();
+      }
+      if(method==2) {
+        QInputMethodEvent preedit("ma",{});
+        QApplication::sendEvent(ed,&preedit);
+        require(ed->currentCharFormat().font().family()=="Courier","preedit keeps selected font");
+        QInputMethodEvent commit;
+        commit.setCommitString("MA");
+        QApplication::sendEvent(ed,&commit);
+      }
+      key("X");
+      const auto value=ed->toPlainText();
+      require(value.startsWith("LIU, ") && value.endsWith("X!"),"replace only selected text");
+      require(family(4)=="Helvetica" && family(value.size()-1)=="Helvetica","neighbors unchanged");
+      for(int i=5;i<value.size()-1;++i) require(family(i)=="Courier","selected run preserved");
+    }
+    w.commit_active_text_editor();
+    w.edit_text_layer(*std::as_const(w).document().active_layer_id());
+    ed=w.canvas_->findChild<QTextEdit*>("inlineTextEditor");
+    require(ed && ed->toPlainText()=="LIU, MAX!" && family(5)=="Courier","reopen mixed text");
+  }
+
   static void check_faux_bold_replacement() {
     MainWindow w;
     w.show();
@@ -4723,7 +4990,9 @@ public:
       QApplication::processEvents();
       auto* panel=window.findChild<QFrame*>("studioFocusPopup");
       require(panel && panel->isVisible() && panel->findChild<QSlider*>(),"sound picker has volume control");
-      require(panel->findChild<QMenu*>(), "ambience panel offers the online station menu");
+      require(std::ranges::any_of(online->menu()->actions(), [](auto* action) {
+        return action->text().contains("冒险岛") || action->text().contains("MapleStory");
+      }), "online music menu includes MapleStory");
       auto* wind=panel->findChild<QPushButton*>("focusScene1");
       auto* surf=panel->findChild<QPushButton*>("focusScene2");
       auto* chime=panel->findChild<QPushButton*>("focusScene11");
@@ -4817,10 +5086,11 @@ public:
     window.add_document_session(std::move(second),"Unsaved");
     auto* currentCanvas = window.canvas_;
     window.tile_float_windows();
+    verify_tile_target(window, originalCanvas, currentCanvas);
     auto* tileClose = window.findChild<QToolButton*>("documentTileClose");
     require(tileClose && tileClose->isVisible(), "tiled workspace exposes a close control");
     for (auto* button : window.findChildren<QToolButton*>("tiledDocumentClose"))
-      require(button->isVisible() && !button->text().isEmpty(),"each tiled document keeps its close button");
+      require(button->isVisible() && !button->icon().isNull() && !button->accessibleName().isEmpty(),"each tiled document keeps its close button");
     const auto tiledRenames = window.findChildren<QToolButton*>("tiledDocumentRename");
     require(tiledRenames.size()==2 && std::ranges::all_of(tiledRenames, [](auto* button) {
       return button->isVisible() && !button->icon().isNull();
@@ -11575,6 +11845,7 @@ int main(int argc, char **argv) {
       return text.contains(ledger::label("今日收入 ","Today's income ")+ledger::money(5000,"CNY")) &&
              text.contains(ledger::label("本月收入 ","This month ")+ledger::money(7300,"CNY")) ? 0 : 1;
     }
+    if(argc==2 && QByteArray(argv[1])=="--check-welcome-stability"){patchy::ui::StudioActionTest::check_welcome_stability(tmp.path());return 0;}
     if(argc==2 && QByteArray(argv[1])=="--check-welcome-header"){patchy::ui::StudioActionTest::check_welcome_profiles(true);return 0;}
     if(argc==2 && QByteArray(argv[1])=="--check-welcome-profiles"){patchy::ui::StudioActionTest::check_welcome_profiles();return 0;}
     if(argc==2 && QByteArray(argv[1])=="--check-image-tools-language"){patchy::ui::StudioActionTest::check_image_tools_language();return 0;}
@@ -11604,6 +11875,8 @@ int main(int argc, char **argv) {
     if(argc==2 && QByteArray(argv[1])=="--check-character-font-weights"){patchy::ui::StudioActionTest::check_character_font_weights();return 0;}
     if(argc==2 && QByteArray(argv[1])=="--check-picker-and-pin"){patchy::ui::StudioActionTest::check_picker_and_pin();return 0;}
     if(argc==2 && QByteArray(argv[1])=="--check-pin-crop"){patchy::ui::StudioActionTest::check_local_workspace(tmp.path(),true);return 0;}
+    if (argc == 2 && QByteArray(argv[1]) == "--check-perspective-unpack") { patchy::ui::StudioActionTest::check_perspective_unpack(); return 0; }
+    if (argc == 2 && QByteArray(argv[1]) == "--check-mixed-font") { patchy::ui::StudioActionTest::check_mixed_font(); return 0; }
     if (argc == 2 && QByteArray(argv[1]) == "--check-faux-bold-replacement") { patchy::ui::StudioActionTest::check_faux_bold_replacement(); return 0; }
     if(argc==2 && QByteArray(argv[1])=="--check-layout-recovery"){patchy::ui::StudioActionTest::check_layout_recovery();return 0;}
     if(argc==2 && QByteArray(argv[1])=="--check-custom-key"){patchy::ui::StudioActionTest::check_custom_key(tmp.path());return 0;}
@@ -11889,6 +12162,14 @@ int main(int argc, char **argv) {
     if (argc == 2 && QByteArray(argv[1]) == "--check-action-gestures") {
       patchy::ui::StudioActionTest::check_action_gestures();
       patchy::ui::StudioActionTest::check_composition();
+      return 0;
+    }
+    if (argc == 2 && QByteArray(argv[1]) == "--check-tile-ai") {
+      patchy::ui::StudioActionTest::check_tile_ai();
+      return 0;
+    }
+    if (argc == 2 && QByteArray(argv[1]) == "--check-external-ai") {
+      patchy::ui::StudioActionTest::check_external_ai(tmp.path());
       return 0;
     }
     if (argc == 2 && QByteArray(argv[1]) == "--check-quick-export-settings") {

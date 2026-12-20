@@ -142,11 +142,31 @@ PixelFormat format_from_header(const Header& header) {
 }
 
 std::vector<std::uint8_t> read_file_bytes(const std::filesystem::path& path) {
-  std::ifstream file(path, std::ios::binary);
+  // libc++ can otherwise refill the filebuf in small blocks even for a large read().
+  constexpr std::streamsize chunk = 1 << 20;
+  auto stream_buffer = std::make_unique_for_overwrite<char[]>(chunk);
+  std::ifstream file;
+  file.rdbuf()->pubsetbuf(stream_buffer.get(), chunk);
+  file.open(path, std::ios::binary);
   if (!file) {
     throw std::runtime_error(PATCHY_TRANSLATE_NOOP("QObject", "Could not open PSD file for reading"));
   }
-  return std::vector<std::uint8_t>(std::istreambuf_iterator<char>(file), {});
+  // Bulk reads avoid a stream iterator and repeated reallocations for every channel byte.
+  // The size is only a hint. Bound speculative allocation and use the opened stream
+  // as the source of truth even if the file is replaced while it is being read.
+  std::vector<std::uint8_t> bytes;
+  std::error_code ec;
+  const auto size = std::filesystem::file_size(path, ec);
+  if (!ec) bytes.reserve(static_cast<std::size_t>(std::min<std::uintmax_t>(size, 256U << 20)));
+  auto buffer = std::make_unique_for_overwrite<char[]>(chunk);
+  do {
+    file.read(buffer.get(), chunk);
+    bytes.insert(bytes.end(), buffer.get(), buffer.get() + file.gcount());
+  } while (file);
+  if (file.bad() || !file.eof()) {
+    throw std::runtime_error(PATCHY_TRANSLATE_NOOP("QObject", "Could not open PSD file for reading"));
+  }
+  return bytes;
 }
 
 void write_file_bytes(const std::filesystem::path& path, std::span<const std::uint8_t> bytes) {

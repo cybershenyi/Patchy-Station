@@ -433,7 +433,7 @@ function Request-ClosePatchyRetry {
         $result = [System.Windows.Forms.MessageBox]::Show(
             $Owner,
             $message,
-            "Patchy Setup",
+            "Patchy Station Setup",
             [System.Windows.Forms.MessageBoxButtons]::RetryCancel,
             [System.Windows.Forms.MessageBoxIcon]::Warning,
             [System.Windows.Forms.MessageBoxDefaultButton]::Button1,
@@ -442,7 +442,7 @@ function Request-ClosePatchyRetry {
     } else {
         $result = [System.Windows.Forms.MessageBox]::Show(
             $message,
-            "Patchy Setup",
+            "Patchy Station Setup",
             [System.Windows.Forms.MessageBoxButtons]::RetryCancel,
             [System.Windows.Forms.MessageBoxIcon]::Warning,
             [System.Windows.Forms.MessageBoxDefaultButton]::Button1,
@@ -1185,7 +1185,7 @@ function Register-PatchyOpenWith {
         Set-ItemProperty -Path $commandKey -Name "(default)" -Value $command
     }
     New-Item -Path $supportedTypesKey -Force | Out-Null
-    New-ItemProperty -Path $applicationKey -Name "FriendlyAppName" -Value "Patchy Image Editor" -PropertyType String -Force | Out-Null
+    New-ItemProperty -Path $applicationKey -Name "FriendlyAppName" -Value "Patchy Station Image Editor" -PropertyType String -Force | Out-Null
     foreach ($extension in $PatchyOpenWithExtensions) {
         New-ItemProperty -Path $supportedTypesKey -Name ".$extension" -Value "" -PropertyType String -Force | Out-Null
         $progIdsKey = Join-Path $ClassesRoot ".$extension\OpenWithProgids"
@@ -1382,7 +1382,7 @@ function Invoke-PatchyInstall {
         )
 
         New-Item -Path $UninstallKey -Force | Out-Null
-        New-ItemProperty -Path $UninstallKey -Name "DisplayName" -Value "Patchy" -PropertyType String -Force | Out-Null
+        New-ItemProperty -Path $UninstallKey -Name "DisplayName" -Value "Patchy Station" -PropertyType String -Force | Out-Null
         New-ItemProperty -Path $UninstallKey -Name "DisplayVersion" -Value $Version -PropertyType String -Force | Out-Null
         New-ItemProperty -Path $UninstallKey -Name "Publisher" -Value "Seth A. Robinson" -PropertyType String -Force | Out-Null
         New-ItemProperty -Path $UninstallKey -Name "DisplayIcon" -Value $installedIcon -PropertyType String -Force | Out-Null
@@ -1492,7 +1492,7 @@ function Show-PatchyUpdateProgress {
     [System.Windows.Forms.Application]::EnableVisualStyles()
 
     $form = New-Object System.Windows.Forms.Form
-    $form.Text = "Patchy Setup"
+    $form.Text = "Patchy Station Setup"
     $form.StartPosition = "CenterScreen"
     $form.FormBorderStyle = "FixedDialog"
     $form.ControlBox = $false
@@ -1611,7 +1611,7 @@ function Show-PatchyInstallerWizard {
     }
 
     $form = New-Object System.Windows.Forms.Form
-    $form.Text = "Patchy Setup"
+    $form.Text = "Patchy Station Setup"
     $form.StartPosition = "CenterScreen"
     $form.FormBorderStyle = "FixedDialog"
     $form.MaximizeBox = $false
@@ -1786,7 +1786,7 @@ function Show-PatchyInstallerWizard {
             [System.Windows.Forms.MessageBox]::Show(
                 $form,
                 $locationProblem,
-                "Patchy Setup",
+                "Patchy Station Setup",
                 [System.Windows.Forms.MessageBoxButtons]::OK,
                 [System.Windows.Forms.MessageBoxIcon]::Warning,
                 [System.Windows.Forms.MessageBoxDefaultButton]::Button1,
@@ -1840,7 +1840,7 @@ function Show-PatchyInstallerWizard {
             [System.Windows.Forms.MessageBox]::Show(
                 $form,
                 $_.Exception.Message,
-                "Patchy Setup",
+                "Patchy Station Setup",
                 [System.Windows.Forms.MessageBoxButtons]::OK,
                 [System.Windows.Forms.MessageBoxIcon]::Error,
                 [System.Windows.Forms.MessageBoxDefaultButton]::Button1,
@@ -1902,8 +1902,8 @@ function Show-PatchyInstallerWizard {
 }
 
 $startMenuDirectory = Join-Path $env:APPDATA "Microsoft\Windows\Start Menu\Programs"
-$startMenuShortcut = Join-Path $startMenuDirectory "Patchy.lnk"
-$desktopShortcut = Join-Path ([System.Environment]::GetFolderPath([System.Environment+SpecialFolder]::DesktopDirectory)) "Patchy.lnk"
+$startMenuShortcut = Join-Path $startMenuDirectory "Patchy Station.lnk"
+$desktopShortcut = Join-Path ([System.Environment]::GetFolderPath([System.Environment+SpecialFolder]::DesktopDirectory)) "Patchy Station.lnk"
 $uninstallKey = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Patchy"
 $installRoot = Get-PatchyDefaultInstallRoot -InstallDir $InstallDir -UninstallKey $uninstallKey
 
@@ -2373,7 +2373,7 @@ try {
             Add-Type -AssemblyName System.Windows.Forms
             [System.Windows.Forms.MessageBox]::Show(
                 $_.Exception.Message,
-                "Patchy Setup",
+                "Patchy Station Setup",
                 [System.Windows.Forms.MessageBoxButtons]::OK,
                 [System.Windows.Forms.MessageBoxIcon]::Error,
                 [System.Windows.Forms.MessageBoxDefaultButton]::Button1,

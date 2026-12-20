@@ -303,7 +303,7 @@ void ui_text_anti_alias_default_survives_without_the_bar_list() {
   }
   CHECK(editor->property("patchy.documentTextAntiAlias").toInt() == patchy::kTextAntiAliasSharp);
 
-  // Patchy Super hosts Character in a persistent dock.
+  // Patchy Station hosts Character in a persistent dock.
   auto* list = window.findChild<QComboBox*>(QStringLiteral("textCharacterAntiAliasCombo"));
   CHECK(list != nullptr);
   CHECK(list->count() == 9);

@@ -1,11 +1,11 @@
-# Patchy Super 1.49.76
+# Patchy Station 1.49.76
 
-> Apple 芯片 Mac 本地试用版。本版起品牌名由 Patchy Pro 更名为 Patchy Super。
+> Apple 芯片 Mac 本地试用版。本版起品牌名由 Patchy Pro 更名为 Patchy Station。
 
-- 软件名称、窗口标题、欢迎页与更新日志统一更名为 Patchy Super。
+- 软件名称、窗口标题、欢迎页与更新日志统一更名为 Patchy Station。
 - 补充素材弹窗的地址改为可直接输入的高输入框，方便粘贴自己的 HTTPS 链接。
 - 素材包下载增加真实进度条并放宽超时，下载更稳定。
 - 卡牌主题菜单新增「头像使用软件图标」，导入素材包后也可随时切回软件图标头像。
 - 修复关闭参考图放大预览后发牌手面板被一并关闭的问题。
-- 欢迎页隐藏哔哩哔哩入口，简介文案更新为 Patchy Super。
+- 欢迎页隐藏哔哩哔哩入口，简介文案更新为 Patchy Station。
 - 欢迎页 GitHub 仓库与更新日志链接指向 Patchy-Pro 项目。

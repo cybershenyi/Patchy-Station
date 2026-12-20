@@ -1,4 +1,4 @@
-# Patchy Super 1.49.79
+# Patchy Station 1.49.79
 
 > Apple 芯片 Mac 与 64 位 Windows 本地试用版。本版修复图钉参考图、智能对象、图层面板、发牌手和画笔的若干问题。
 

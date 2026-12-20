@@ -236,7 +236,7 @@ QUrl update_manifest_url() {
   if (!override_url.isEmpty()) {
     return QUrl(override_url);
   }
-  return QUrl(QStringLiteral("https://api.github.com/repos/cybershenyi/Patchy-Super/releases/latest"));
+  return QUrl(QStringLiteral("https://api.github.com/repos/cybershenyi/Patchy-Station/releases/latest"));
 }
 
 bool update_version_is_newer(const QString& latest_version, const QString& current_version) {
@@ -398,7 +398,7 @@ void start_manifest_request(const QPointer<QObject>& owner_guard, const QUrl& ur
   QNetworkRequest request(url);
   request.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy);
   request.setAttribute(QNetworkRequest::CacheLoadControlAttribute, QNetworkRequest::AlwaysNetwork);
-  request.setRawHeader("User-Agent", "Patchy-Super");
+  request.setRawHeader("User-Agent", "Patchy-Station");
   request.setRawHeader("Cache-Control", "no-cache");
   request.setRawHeader("Pragma", "no-cache");
   request.setTransferTimeout(10000);

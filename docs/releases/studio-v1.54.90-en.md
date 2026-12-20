@@ -1,6 +1,6 @@
 <!-- date: 2026-12-15 -->
 
-# Patchy Super 1.54.90
+# Patchy Station 1.54.90
 
 ## Stable release
 

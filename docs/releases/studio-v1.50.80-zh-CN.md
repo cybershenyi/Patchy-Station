@@ -1,4 +1,4 @@
-# Patchy Super 1.50.80
+# Patchy Station 1.50.80
 
 > Apple 芯片 Mac 与 64 位 Windows 本地试用版。基于 1.49.79 的稳定性更新，累积 1.50 的界面与功能改进。
 

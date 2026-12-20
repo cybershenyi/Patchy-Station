@@ -19,7 +19,7 @@ internal static class InstallPatchyLauncher
 
         if (!File.Exists(scriptPath) || !File.Exists(payloadZip) || !File.Exists(uninstallerExe))
         {
-            MessageBox.Show("The Patchy installer payload is incomplete.", "Patchy Setup",
+            MessageBox.Show("The Patchy installer payload is incomplete.", "Patchy Station Setup",
                 MessageBoxButtons.OK, MessageBoxIcon.Error);
             return 1;
         }
@@ -80,7 +80,7 @@ internal static class InstallPatchyLauncher
         }
         catch (Exception ex)
         {
-            MessageBox.Show(ex.Message, "Patchy Setup", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            MessageBox.Show(ex.Message, "Patchy Station Setup", MessageBoxButtons.OK, MessageBoxIcon.Error);
             if (updating)
             {
                 RecoverFromFailedUpdate(updateDirectory);
@@ -117,7 +117,7 @@ internal static class InstallPatchyLauncher
         MessageBox.Show(
             "Patchy could not be updated. Download the installer from " +
             "https://github.com/SethRobinson/Patchy/releases/latest and run it.",
-            "Patchy Setup", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            "Patchy Station Setup", MessageBoxButtons.OK, MessageBoxIcon.Error);
     }
 
     private static string Quote(string value)

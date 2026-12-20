@@ -2016,6 +2016,22 @@ void MainWindow::build_menu_bar_actions(ActionBuildContext& ctx) {
   connect(layer_quick_export_png_action_, &QAction::triggered, this, [this] { export_selected_layers(false); });
   addAction(layer_quick_export_png_action_);
   register_document_action(layer_quick_export_png_action_);
+  const auto exportCommand = [this](const char* object, const char* key, const char* label, auto run) {
+    auto* action = new QAction(this);
+    action->setObjectName(QString::fromLatin1(object));
+    bind_action_text(action, label);
+    action->setMenuRole(QAction::NoRole);
+    register_hotkey(action, QString::fromLatin1(key));
+    connect(action, &QAction::triggered, this, run);
+    addAction(action);
+    register_document_action(action);
+  };
+  exportCommand("externalAiSelectionAction", "layer.external_ai_selection",
+                QT_TR_NOOP("Export Selection for External AI Editing"), [this] { export_selection_external_ai(); });
+  exportCommand("quickRasterMaskAction", "layer.quick_mask_png", QT_TR_NOOP("Quick Export Layer Mask as PNG"),
+                [this] { export_selected_layers(false, LayerExportSource::LayerMask); });
+  exportCommand("quickVectorMaskAction", "layer.quick_vector_mask_png", QT_TR_NOOP("Quick Export Vector Mask as PNG"),
+                [this] { export_selected_layers(false, LayerExportSource::VectorMask); });
   layer_export_as_action_ = new QAction(tr("Export As..."), this);
   layer_export_as_action_->setObjectName(QStringLiteral("layerExportAsAction"));
   bind_action_text(layer_export_as_action_, QT_TR_NOOP("Export As..."));

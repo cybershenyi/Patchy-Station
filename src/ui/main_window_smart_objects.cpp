@@ -152,6 +152,8 @@ LayerAffineTransform unpacked_text_transform(const Layer& layer) {
 
 void map_unpacked_layer_tree(Document& document, Layer& layer, const QTransform& mapping,
                              CanvasWidget::TransformInterpolation interpolation) {
+  const std::array<double, 9> projective{mapping.m11(), mapping.m21(), mapping.dx(),
+      mapping.m12(), mapping.m22(), mapping.dy(), mapping.m13(), mapping.m23(), mapping.m33()};
   const std::array<double, 6> matrix{mapping.m11(), mapping.m12(), mapping.m21(),
                                      mapping.m22(), mapping.dx(),  mapping.dy()};
   if (const auto& mask = std::as_const(layer).mask(); mask.has_value() && !mask->pixels.empty()) {
@@ -180,7 +182,12 @@ void map_unpacked_layer_tree(Document& document, Layer& layer, const QTransform&
         QTransform::fromTranslate(old_bounds.x, old_bounds.y) * mapping, interpolation);
     layer.set_pixels(pixels_from_image_native(resampled.image));
     layer.set_bounds(resampled.bounds);
-    if (text_layer) {
+    if (text_layer && (!mapping.isAffine() || type_perspective(layer))) {
+      transform_type_perspective(layer, old_bounds, mapping);
+      auto p = type_perspective(layer).value_or(TypePerspective{});
+      p.offset += QPointF(resampled.bounds.x-old_bounds.x, resampled.bounds.y-old_bounds.y);
+      store_type_perspective(layer, p);
+    } else if (text_layer) {
       const LayerAffineTransform outer{matrix[0], matrix[1], matrix[2], matrix[3], matrix[4], matrix[5]};
       layer.metadata()[kLayerMetadataTextTransform] =
           serialize_layer_affine_transform(compose_layer_affine_transform(outer, original_text_transform));
@@ -190,11 +197,13 @@ void map_unpacked_layer_tree(Document& document, Layer& layer, const QTransform&
     }
   }
   if (vector_shape || std::as_const(layer).vector_mask() != nullptr) {
-    transform_layer_vector_data(document, layer, matrix, Rect::from_size(document.width(), document.height()));
+    if (!mapping.isAffine())
+      transform_layer_vector_data_projective(document, layer, projective, Rect::from_size(document.width(), document.height()));
+    else transform_layer_vector_data(document, layer, matrix, Rect::from_size(document.width(), document.height()));
   }
   if (layer_is_smart_object(std::as_const(layer))) {
     if (const auto placement = smart_object_placement_from_layer(std::as_const(layer)); placement.has_value()) {
-      store_smart_object_placement(layer, transformed_smart_object_placement(*placement, matrix));
+      store_smart_object_placement(layer, map_smart_object_placement(*placement, projective));
       mark_layer_smart_object_block_dirty(layer);
       layer.metadata()[kLayerMetadataSmartObjectRasterStatus] = kSmartObjectRasterStatusPatchy;
       if (smart_object_lock_reason(std::as_const(layer)).empty()) {
@@ -2086,14 +2095,14 @@ void MainWindow::convert_smart_object_to_layers() {
     show_status_error(tr("Embed the linked Smart Object before converting it to layers"));
     return;
   }
-  if (lock_reason == "warp" || lock_reason == "non_affine") {
+  if (lock_reason == "warp") {
     show_status_error(tr("A warped or perspective Smart Object can't be converted to layers; rasterize it instead"));
     return;
   }
   const auto placement = smart_object_placement_from_layer(*layer);
   // A "filters" lock is a preview lock: the embedded contents are still intact and the
   // single text child can inherit supported filters. Other locks stay non-convertible.
-  if ((!lock_reason.empty() && lock_reason != "filters") || !placement.has_value()) {
+  if ((!lock_reason.empty() && lock_reason != "filters" && lock_reason != "non_affine") || !placement.has_value()) {
     show_status_error(tr("This smart object can only be preserved, not edited"));
     return;
   }
@@ -2122,21 +2131,24 @@ void MainWindow::convert_smart_object_to_layers() {
   // placement quad.
   const auto content_width = static_cast<qreal>(contents->width());
   const auto content_height = static_cast<qreal>(contents->height());
-  const auto& quad = placement->transform;
+  const auto& quad = smart_object_render_quad(*placement);
   QTransform mapping;
   if (!QTransform::quadToQuad(QPolygonF({QPointF(0.0, 0.0), QPointF(content_width, 0.0),
                                          QPointF(content_width, content_height), QPointF(0.0, content_height)}),
                               QPolygonF({QPointF(quad[0], quad[1]), QPointF(quad[2], quad[3]),
                                          QPointF(quad[4], quad[5]), QPointF(quad[6], quad[7])}),
                               mapping) ||
-      !mapping.isAffine()) {
+      !mapping.isInvertible() || !(mapping.m33() + std::min(0.0, mapping.m13()*content_width)
+          + std::min(0.0, mapping.m23()*content_height) > 1e-9)) {
     show_status_error(tr("A warped or perspective Smart Object can't be converted to layers; rasterize it instead"));
     return;
   }
   // An unscaled, unrotated placement moves the layers exactly, rounded onto the
   // pixel grid; anything else resamples through the mapping.
   constexpr double kLinearTolerance = 1e-6;
-  const bool translation_only =
+  const bool translation_only = mapping.isAffine() &&
+      std::abs(mapping.dx()-std::round(mapping.dx())) < kLinearTolerance &&
+      std::abs(mapping.dy()-std::round(mapping.dy())) < kLinearTolerance &&
       std::abs(mapping.m11() - 1.0) < kLinearTolerance && std::abs(mapping.m22() - 1.0) < kLinearTolerance &&
       std::abs(mapping.m12()) < kLinearTolerance && std::abs(mapping.m21()) < kLinearTolerance;
   const QPoint offset = translation_only ? QPoint(static_cast<int>(std::lround(mapping.dx())),

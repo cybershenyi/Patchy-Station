@@ -12,6 +12,8 @@
 #include <QPointer>
 #include <QScrollArea>
 #include <QToolButton>
+#include <QTimer>
+#include <QScrollBar>
 #include <QVBoxLayout>
 
 namespace patchy::ui {
@@ -22,7 +24,9 @@ class StudioPanelIcon final : public QToolButton {
   StudioPanelIcon(QDockWidget* panel, QWidget* parent) : QToolButton(parent), id_(panel->objectName()) {
     setObjectName("studioPanelIcon");
     setProperty("panelId", id_);
-    setFixedSize(30, 32);
+    setFixedHeight(32);
+    setMinimumWidth(30);
+    setSizePolicy(QSizePolicy::Expanding,QSizePolicy::Fixed);
     setCheckable(true);
     setAutoRaise(true);
     setCursor(Qt::PointingHandCursor);
@@ -41,13 +45,20 @@ class StudioPanelIcon final : public QToolButton {
     QToolButton::paintEvent(event);
     QPainter p(this);
     p.setRenderHint(QPainter::Antialiasing);
-    p.translate(QRectF(rect()).center());
+    const bool names = width() >= 62;
+    const qreal cx = names ? 16. : width()/2.;
+    p.translate(cx,height()/2.);
     const auto ink = palette().color(isEnabled() ? QPalette::Active : QPalette::Disabled,
                                      isChecked() ? QPalette::HighlightedText : QPalette::ButtonText);
     if (isChecked()) {
       p.setBrush(palette().highlight());
       p.setPen(Qt::NoPen);
-      p.drawRoundedRect(QRectF(-14,-14,28,28),4,4);
+      p.drawRoundedRect(QRectF(2-cx,-14,width()-4.,28),4,4);
+    }
+    if (names) {
+      p.setPen(ink);
+      p.drawText(QRect(16,-15,width()-36,30),Qt::AlignVCenter|Qt::AlignLeft,
+                 fontMetrics().elidedText(accessibleName(),Qt::ElideRight,width()-36));
     }
     p.setBrush(Qt::NoBrush);
     p.setPen(QPen(ink,1.5,Qt::SolidLine,Qt::RoundCap,Qt::RoundJoin));
@@ -104,12 +115,18 @@ class StudioPanelCard final : public QFrame {
     setObjectName("studioPanelCard");
     setAutoFillBackground(true);
     set_themed_style(*this, QStringLiteral(
-        "QFrame#studioPanelCard {background:@panel_bg;border:1px solid @field_border;border-radius:5px;}"));
+        "QFrame#studioPanelCard {background:@panel_bg;border:1px solid @field_border;border-radius:5px;}"
+        "QWidget#studioCardHeader {background:@panel_title_bg;border-bottom:1px solid @panel_border_strong;}"
+        "QLabel#studioCardHeading {font-size:14px;font-weight:600;color:@text_primary;background:transparent;}"));
     auto* layout = new QVBoxLayout(this);
-    layout->setContentsMargins(5,4,5,5);
+    layout->setContentsMargins(2,2,2,4);
     layout->setSpacing(4);
-    auto* row = new QHBoxLayout;
+    auto* header = new QWidget(this);
+    header->setObjectName("studioCardHeader");
+    auto* row = new QHBoxLayout(header);
+    row->setContentsMargins(9,3,4,3);
     title_ = new QLabel(this);
+    title_->setObjectName("studioCardHeading");
     title_->setTextFormat(Qt::PlainText);
     row->addWidget(title_,1);
     auto* close = new QToolButton(this);
@@ -118,7 +135,7 @@ class StudioPanelCard final : public QFrame {
     close->setAccessibleName(QObject::tr("Close"));
     connect(close,&QToolButton::clicked,this,[this] { dismiss(); });
     row->addWidget(close);
-    layout->addLayout(row);
+    layout->addWidget(header);
     scroll_ = new QScrollArea(this);
     scroll_->setFrameShape(QFrame::NoFrame);
     scroll_->setWidgetResizable(true);
@@ -161,8 +178,20 @@ class StudioPanelCard final : public QFrame {
     const int room = left ? rail.left()-area.left() : area.right()-rail.right();
     const int width = std::min(std::max(1,room-4), std::max(310,owner_->property("expandedWidth").toInt()+12));
     const int top = std::max(area.top(),rail.top());
-    const int desired = panel_->objectName()=="studio.layersDock" ? 520 : scroll_->widget()->sizeHint().height()+48;
-    const int height = std::min(std::max(1,area.bottom()-top),std::clamp(desired,260,640));
+    auto* body=scroll_->widget();
+    const auto margins=layout()->contentsMargins();
+    const int inner=std::max(1,width-margins.left()-margins.right()-2*scroll_->frameWidth());
+    int needed=std::max({body->minimumHeight(),body->minimumSizeHint().height(),
+                         body->hasHeightForWidth()?body->heightForWidth(inner):body->sizeHint().height()});
+    if (auto* nested=qobject_cast<QScrollArea*>(body); nested && nested->widget()) {
+      auto* content=nested->widget();
+      const int innerWidth=std::max(1,inner-2*nested->frameWidth());
+      needed=std::max(needed,(content->hasHeightForWidth()?content->heightForWidth(innerWidth):content->sizeHint().height())+2*nested->frameWidth());
+    }
+    if (panel_->objectName()=="studio.layersDock") needed=std::max(needed,470);
+    const int desired=needed+layout()->itemAt(0)->sizeHint().height()+layout()->spacing()
+                      +margins.top()+margins.bottom()+2*scroll_->frameWidth()+8;
+    const int height=std::min(std::max(1,area.bottom()-top),std::max(100,desired));
     const int y = std::clamp(button_->mapTo(parentWidget(),QPoint()).y(),top,std::max(top,area.bottom()-height));
     setGeometry(left ? rail.left()-width-3 : rail.right()+4,y,width,height);
   }
@@ -190,6 +219,8 @@ class StudioPanelCard final : public QFrame {
 
  protected:
   bool eventFilter(QObject* object, QEvent* event) override {
+    if (event->type()==QEvent::LayoutRequest && (object==scroll_->widget() || object==this))
+      QTimer::singleShot(0,this,[this]{if (isVisible()) position();});
     if ((object == owner_ && event->type() == QEvent::Hide) ||
         (object == parentWidget() && event->type() == QEvent::Close)) {
       dismiss();

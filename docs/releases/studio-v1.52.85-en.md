@@ -1,6 +1,6 @@
 <!-- date: December 13, 2026 -->
 
-# Patchy Super 1.52.85
+# Patchy Station 1.52.85
 
 ## Cutout and masks
 

@@ -1155,7 +1155,7 @@ void MainWindow::build_options_bar(ActionBuildContext& ctx) {
   hint->hide();
   register_retranslation([hint] {
       const bool zh = LocalizationManager::instance().current_language().startsWith("zh");
-      hint->setText(zh ? QStringLiteral("AI创作台和发牌手需要模型服务。可在「API 配置」中接入自己的密钥。")
+      hint->setText(zh ? QStringLiteral("AI创作台和AI发牌手需要模型服务。可在「API 配置」中接入自己的密钥。")
                        : QStringLiteral("AI Image and Poker Dealer use AI models. Connect your own API key in API settings."));
   });
   if (!cli_automation_mode_ && !app_settings().value("studio/editorAiHintSeen", false).toBool()) {

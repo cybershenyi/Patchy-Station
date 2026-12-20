@@ -18119,7 +18119,7 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Bottom row, small thumbnails</source>
         <translation>الصف السفلي، صور مصغرة صغيرة</translation>
-        </message>
+    </message>
     <message>
         <source>Frame delay presets</source>
         <translation>الإعدادات المسبقة لتأخير الإطار</translation>
@@ -25450,6 +25450,14 @@ Each item&apos;s own View setting still applies.</source>
         <source>List installed typefaces that look like the selected text</source>
         <translation>عرض الخطوط المثبتة التي تشبه النص المحدد</translation>
     </message>
+    <message>
+        <source>Save the selection as PNG and open a masked Smart Object</source>
+        <translation>حفظ التحديد بصيغة PNG وفتح كائن ذكي بقناع</translation>
+    </message>
+    <message>
+        <source>Save the mask as a grayscale PNG</source>
+        <translation>حفظ القناع بصيغة PNG بتدرج رمادي</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CompanionMenu</name>
@@ -28288,6 +28296,18 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Replace the smart object with a folder holding the layers of its contents</source>
         <translation>استبدال الكائن الذكي بمجلد يحتوي على طبقات محتواه</translation>
+    </message>
+    <message>
+        <source>Export Selection for External AI Editing</source>
+        <translation>تصدير التحديد للتحرير بالذكاء الاصطناعي الخارجي</translation>
+    </message>
+    <message>
+        <source>Quick Export Layer Mask as PNG</source>
+        <translation>تصدير سريع لقناع الطبقة بصيغة PNG</translation>
+    </message>
+    <message>
+        <source>Quick Export Vector Mask as PNG</source>
+        <translation>تصدير سريع للقناع المتجهي بصيغة PNG</translation>
     </message>
     <message>
         <source>Quick Export as PNG</source>
@@ -40632,8 +40652,8 @@ Each item&apos;s own View setting still applies.</source>
         <translation>الجلسات السابقة (على هذا الجهاز)</translation>
     </message>
     <message>
-        <source>Restart Patchy Super to finish restoring the backup.</source>
-        <translation>أعد تشغيل Patchy Super لإكمال استعادة النسخة الاحتياطية.</translation>
+        <source>Restart Patchy Station to finish restoring the backup.</source>
+        <translation>أعد تشغيل Patchy Station لإكمال استعادة النسخة الاحتياطية.</translation>
     </message>
     <message numerus="yes">
         <source>Placed %n file(s) as linked smart objects</source>
@@ -41437,7 +41457,7 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
     <message>
         <source>Pan with middle drag or Space + left drag. Scroll to zoom.</source>
         <translation>اسحب بالزر الأوسط أو اضغط على مفتاح المسافة واسحب بالزر الأيسر للتحريك. مرّر للتكبير والتصغير.</translation>
-        </message>
+    </message>
     <message>
         <source>Prefere&amp;nces...</source>
         <translation>التفضيلات (&amp;N)...</translation>

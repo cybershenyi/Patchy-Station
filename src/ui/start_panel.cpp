@@ -552,6 +552,12 @@ StartPanel::StartPanel(QWidget* parent) : QWidget(parent) {
   scroll->setWidgetResizable(true);
   scroll->setFrameShape(QFrame::NoFrame);
   scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+#ifndef Q_OS_WASM
+  // The recent grid gets taller as its cells widen. At the overflow boundary,
+  // hiding the bar can make the grid tall enough to bring the bar straight back.
+  // Reserve its gutter so both the grid and the folder columns use one width.
+  scroll->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOn);
+#endif
   auto* scroll_content = new QWidget(scroll);
   scroll_content->setObjectName(QStringLiteral("startPanelWebContent"));
   content_layout = new QVBoxLayout(scroll_content);
@@ -776,7 +782,7 @@ StartPanel::StartPanel(QWidget* parent) : QWidget(parent) {
   auto* title = new OneLineFirstLabel(tr("Patchy Image Editor"), column);
   bind_translated_text(title, QT_TR_NOOP("Patchy Image Editor"), "patchy::ui::StartPanel");
   retranslation_callbacks_.push_back([title] {
-    title->setText(project_ledger::label("Patchy Super 图像编辑器","Patchy Super Image Editor"));
+    title->setText(project_ledger::label("Patchy Station 图像编辑器","Patchy Station Image Editor"));
   });
   title->setObjectName(QStringLiteral("startPanelTitle"));
   title->installEventFilter(this);
@@ -850,7 +856,7 @@ StartPanel::StartPanel(QWidget* parent) : QWidget(parent) {
   header_text->addSpacing(4);
   header_text->addWidget(home_row);
   const auto fork_link = QStringLiteral("<a style=\"color:@link_text; text-decoration:none;\" "
-                                        "href=\"https://github.com/cybershenyi/Patchy-Super\">cybershenyi/Patchy-Super</a>");
+                                        "href=\"https://github.com/cybershenyi/Patchy-Station\">Patchy Station</a>");
   const auto fork_credit = make_credit_label("startPanelFork", QT_TR_NOOP("Studio fork: %1"),
                                               fork_link);
   retranslation_callbacks_.push_back([fork_credit, fork_link] {

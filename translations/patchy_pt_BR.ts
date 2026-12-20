@@ -17875,7 +17875,7 @@ A configuração própria de cada item no menu Visualizar continua valendo.</tra
     <message>
         <source>Bottom row, small thumbnails</source>
         <translation>Linha inferior, miniaturas pequenas</translation>
-        </message>
+    </message>
     <message>
         <source>Frame delay presets</source>
         <translation>Predefinições de duração do quadro</translation>
@@ -25105,6 +25105,14 @@ A configuração própria de cada item no menu Visualizar continua valendo.</tra
     <message>
         <source>List installed typefaces that look like the selected text</source>
         <translation>Listar as fontes instaladas parecidas com o texto selecionado</translation>
+    </message>
+    <message>
+        <source>Save the selection as PNG and open a masked Smart Object</source>
+        <translation>Salvar seleção como PNG e abrir objeto inteligente com máscara</translation>
+    </message>
+    <message>
+        <source>Save the mask as a grayscale PNG</source>
+        <translation>Salvar máscara como PNG em tons de cinza</translation>
     </message>
 </context>
 <context>
@@ -36779,6 +36787,18 @@ A configuração própria de cada item no menu Visualizar continua valendo.</tra
         <translation>Configurações da origem do clone: origens, deslocamento, escala, rotação, inversão e sobreposição</translation>
     </message>
     <message>
+        <source>Export Selection for External AI Editing</source>
+        <translation>Exportar seleção para edição com IA externa</translation>
+    </message>
+    <message>
+        <source>Quick Export Layer Mask as PNG</source>
+        <translation>Exportação rápida de máscara de camada como PNG</translation>
+    </message>
+    <message>
+        <source>Quick Export Vector Mask as PNG</source>
+        <translation>Exportação rápida de máscara vetorial como PNG</translation>
+    </message>
+    <message>
         <source>Quick Export as PNG</source>
         <translation>Exportação rápida como PNG</translation>
     </message>
@@ -39948,8 +39968,8 @@ A configuração própria de cada item no menu Visualizar continua valendo.</tra
         <translation>Sessões anteriores (neste dispositivo)</translation>
     </message>
     <message>
-        <source>Restart Patchy Super to finish restoring the backup.</source>
-        <translation>Reinicie o Patchy Super para concluir a restauração do backup.</translation>
+        <source>Restart Patchy Station to finish restoring the backup.</source>
+        <translation>Reinicie o Patchy Station para concluir a restauração do backup.</translation>
     </message>
     <message numerus="yes">
         <source>Placed %n file(s) as linked smart objects</source>
@@ -40837,7 +40857,7 @@ De qualquer forma, Patchy escreve uma cópia; o documento aberto mantém suas ca
     <message>
         <source>Pan with middle drag or Space + left drag. Scroll to zoom.</source>
         <translation>Arraste com o botão do meio ou segure a barra de espaço e arraste com o botão esquerdo. Role para ajustar o zoom.</translation>
-        </message>
+    </message>
     <message>
         <source>Prefere&amp;nces...</source>
         <translation>Pr&amp;eferências...</translation>

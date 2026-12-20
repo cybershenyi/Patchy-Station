@@ -1,4 +1,4 @@
-# Patchy Super 1.50.80
+# Patchy Station 1.50.80
 
 > Local trial build for Apple silicon Mac and 64-bit Windows. A maintenance release based on 1.49.79, carrying forward the 1.50 interface and feature improvements.
 

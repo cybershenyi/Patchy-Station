@@ -320,8 +320,9 @@ void ToolPaletteFooter::configure_archive(std::function<void(const QString&)> op
 void ToolPaletteFooter::remember_saved_psd(const QString& path) {
   if (QFileInfo(path).suffix().compare("psd", Qt::CaseInsensitive) != 0 || !QFileInfo(path).isFile()) return;
   auto settings = app_settings();
-  settings.setValue("studio/recentF10Path", path);
-  settings.remove("studio/recentF10Thumbnail");
+  if (settings.value("studio/recentF10Path").toString() != path)
+    settings.setValue("studio/recentF10Path", path);
+  if (settings.contains("studio/recentF10Thumbnail")) settings.remove("studio/recentF10Thumbnail");
   refresh_archive();
 }
 

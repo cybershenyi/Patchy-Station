@@ -1,3 +1,4 @@
+#include "ui/studio_prompt_menu.hpp"
 #include <QSplitter>
 #include <QMessageBox>
 #include <QShortcut>
@@ -1553,8 +1554,10 @@ int MainWindow::add_openai_generated_layers(std::int64_t session_id, const std::
   if (target != active_session()) {
     activate_document_session(*target);
   }
+  if (openai_target_session_id() != session_id) return 0;
   canvas_->finish_free_transform();
   finish_active_text_editor();
+  if (openai_target_session_id() != session_id) return 0;
   auto& doc = document();
   const QSize canvas(doc.width(), doc.height());
   const auto depth = std::as_const(doc).color_state().bit_depth;
@@ -1692,8 +1695,10 @@ int MainWindow::add_openai_masked_layers(std::int64_t session_id, const std::vec
   if (target != active_session()) {
     activate_document_session(*target);
   }
+  if (openai_target_session_id() != session_id) return 0;
   canvas_->finish_free_transform();
   finish_active_text_editor();
+  if (openai_target_session_id() != session_id) return 0;
   auto& doc = document();
   const auto depth = std::as_const(doc).color_state().bit_depth;
   const Rect canvas = Rect::from_size(doc.width(), doc.height());
@@ -1789,8 +1794,10 @@ int MainWindow::add_openai_expanded_layers(std::int64_t session_id, const std::v
   if (target != active_session()) {
     activate_document_session(*target);
   }
+  if (openai_target_session_id() != session_id) return 0;
   canvas_->finish_free_transform();
   finish_active_text_editor();
+  if (openai_target_session_id() != session_id) return 0;
   if (refuse_document_geometry_change()) {
     return 0;
   }
@@ -1913,6 +1920,7 @@ bool MainWindow::openai_replace_layer_pixels(std::int64_t session_id, LayerId la
   if (target != active_session()) {
     activate_document_session(*target);
   }
+  if (openai_target_session_id() != session_id) return false;
   auto& doc = document();
   auto* layer = doc.find_layer(layer_id);
   if (layer == nullptr || std::as_const(*layer).kind() != LayerKind::Pixel) {
@@ -1958,6 +1966,7 @@ bool MainWindow::openai_set_layer_mask(std::int64_t session_id, LayerId layer_id
   if (target != active_session()) {
     activate_document_session(*target);
   }
+  if (openai_target_session_id() != session_id) return false;
   auto& doc = document();
   auto* layer = doc.find_layer(layer_id);
   if (layer == nullptr) {
@@ -2106,8 +2115,10 @@ bool MainWindow::openai_write_into_layer(std::int64_t session_id, LayerId layer_
   if (target != active_session()) {
     activate_document_session(*target);
   }
+  if (openai_target_session_id() != session_id) return false;
   canvas_->finish_free_transform();
   finish_active_text_editor();
+  if (openai_target_session_id() != session_id) return false;
   auto& doc = document();
   auto* layer = doc.find_layer(layer_id);
   if (layer == nullptr || std::as_const(*layer).kind() != LayerKind::Pixel ||
@@ -2676,6 +2687,7 @@ void MainWindow::open_image_generation_studio() {
     QString hint;
   };
   auto* prompt = new StudioPrompt(panel);
+  install_prompt_menu(prompt);
   prompt->setObjectName("imageStudioPrompt");
   prompt->setPlaceholderText(l("输入提示词", "Enter a prompt"));
   prompt->setMinimumHeight(110);

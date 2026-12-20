@@ -508,7 +508,21 @@ void MainWindow::activate_document_tab(int index) {
   if (!canvas && index >= 0 && document_tabs_) {
     auto* page = document_tabs_->widget(index);
     if (page && page->objectName() == QStringLiteral("documentTilePage")) {
-      if (auto* tile = page->findChild<DocumentFloatWindow*>()) canvas = tile->canvas();
+      const auto remembered = page->property("activeTileSession");
+      auto* active = active_session();
+      if (active && active->float_window && active->float_window->parentWidget() == page) {
+        canvas = active->canvas;
+      } else if (auto* last = remembered.isValid() ? session_with_id(remembered.toLongLong()) : nullptr;
+                 last && last->float_window && last->float_window->parentWidget() == page) {
+        canvas = last->canvas;
+      } else {
+        for (const auto& entry : sessions_) {
+          if (entry->float_window && entry->float_window->parentWidget() == page) {
+            canvas = entry->canvas;
+            break;
+          }
+        }
+      }
     }
   }
   activate_document_canvas(canvas);
@@ -615,6 +629,11 @@ void MainWindow::activate_document_canvas(CanvasWidget* canvas, const std::funct
     if (auto* clock = EditSessionClock::forCanvas(canvas_)) clock->setActive(false);
   }
   canvas_ = canvas;
+  if (auto* current = active_session(); current && current->float_window && !current->float_window->isWindow()) {
+    if (auto* page = current->float_window->parentWidget(); page && page->objectName() == QStringLiteral("documentTilePage")) {
+      page->setProperty("activeTileSession", QVariant::fromValue<qlonglong>(current->session_id));
+    }
+  }
   if (tool_palette_footer_) tool_palette_footer_->refresh_ledger(true,canvas_changed);
   if (auto* clock = EditSessionClock::forCanvas(canvas_)) clock->setActive(qApp->applicationState() == Qt::ApplicationActive);
   if(auto* mode=findChild<QAction*>("studioUltimateBigBang"))mode->setChecked(canvas && canvas->findChild<QWidget*>("ultimateBigBangGuides"));
@@ -2554,7 +2573,7 @@ void MainWindow::refresh_document_window_title() {
   setWindowFilePath(active ? active->path : QString());
   setWindowModified(active && session_is_modified(*active));
 #endif
-  setWindowTitle(QStringLiteral("Patchy Super · " PATCHY_VERSION));
+  setWindowTitle(QStringLiteral("Patchy Station · " PATCHY_VERSION));
 }
 
 void MainWindow::set_session_saved(DocumentSession& target_session) {

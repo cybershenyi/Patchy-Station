@@ -17308,7 +17308,7 @@ Download only artwork you have permission to use. Continuing downloads, validate
     </message>
     <message>
         <source>OneStep</source>
-        <translation>OneStep</translation>
+        <translation>一步</translation>
     </message>
     <message>
         <source>Drag layers between PSDs</source>
@@ -17320,7 +17320,7 @@ Download only artwork you have permission to use. Continuing downloads, validate
     </message>
     <message>
         <source>Remove from OneStep</source>
-        <translation>從 OneStep 移除</translation>
+        <translation>從「一步」移除</translation>
     </message>
     <message>
         <source>Some PDF text used a font with no Unicode mapping and could not be recovered as text (%1).</source>
@@ -17814,7 +17814,7 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Bottom row, small thumbnails</source>
         <translation>底部小圖單列</translation>
-        </message>
+    </message>
     <message>
         <source>Frame delay presets</source>
         <translation>影格間隔預設值</translation>
@@ -25019,6 +25019,14 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>List installed typefaces that look like the selected text</source>
         <translation>列出與所選文字相似的已安裝字型</translation>
+    </message>
+    <message>
+        <source>Save the selection as PNG and open a masked Smart Object</source>
+        <translation>將選取範圍儲存為 PNG 並開啟帶遮色片的智慧型物件</translation>
+    </message>
+    <message>
+        <source>Save the mask as a grayscale PNG</source>
+        <translation>將遮色片儲存為灰階 PNG</translation>
     </message>
 </context>
 <context>
@@ -36653,6 +36661,18 @@ Each item&apos;s own View setting still applies.</source>
         <translation>仿製來源設定: 來源、偏移量、縮放、旋轉、翻轉和疊加</translation>
     </message>
     <message>
+        <source>Export Selection for External AI Editing</source>
+        <translation>匯出選區供外部AI編輯</translation>
+    </message>
+    <message>
+        <source>Quick Export Layer Mask as PNG</source>
+        <translation>快速匯出圖層遮色片為 PNG</translation>
+    </message>
+    <message>
+        <source>Quick Export Vector Mask as PNG</source>
+        <translation>快速匯出向量遮色片為 PNG</translation>
+    </message>
+    <message>
         <source>Quick Export as PNG</source>
         <translation>快速匯出為 PNG</translation>
     </message>
@@ -39803,8 +39823,8 @@ Each item&apos;s own View setting still applies.</source>
         <translation>歷次工作階段（本機）</translation>
     </message>
     <message>
-        <source>Restart Patchy Super to finish restoring the backup.</source>
-        <translation>重新啟動 Patchy Super 以完成備份還原。</translation>
+        <source>Restart Patchy Station to finish restoring the backup.</source>
+        <translation>重新啟動 Patchy Station 以完成備份還原。</translation>
     </message>
     <message numerus="yes">
         <source>Placed %n file(s) as linked smart objects</source>
@@ -40687,7 +40707,7 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
     <message>
         <source>Pan with middle drag or Space + left drag. Scroll to zoom.</source>
         <translation>按住滑鼠中鍵拖曳，或按住空白鍵並用左鍵拖曳。捲動滾輪即可縮放。</translation>
-        </message>
+    </message>
     <message>
         <source>Prefere&amp;nces...</source>
         <translation>偏好設定(&amp;N)...</translation>
@@ -41974,7 +41994,7 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
     </message>
     <message>
         <source>Poker Dealer</source>
-        <translation>發牌手</translation>
+        <translation>AI發牌手</translation>
     </message>
     <message>
         <source>Each selected model receives the same prompt and input images and returns its own result layer.</source>
@@ -42098,7 +42118,7 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
     </message>
     <message>
         <source>All dealers share this reference area.</source>
-        <translation>所有發牌手共用此參考範圍。</translation>
+        <translation>所有AI發牌手共用此參考範圍。</translation>
     </message>
     <message>
         <source>Small</source>

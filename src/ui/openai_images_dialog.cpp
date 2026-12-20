@@ -1,3 +1,4 @@
+#include "ui/studio_prompt_menu.hpp"
 #include <QInputDialog>
 #include <limits>
 #include "ui/dealer_card_artwork.hpp"
@@ -1266,6 +1267,7 @@ class PromptEdit final : public QPlainTextEdit {
  public:
   PromptEdit(QWidget* parent, bool compact, std::function<void()> paste_images = {})
       : QPlainTextEdit(parent), paste_images_(std::move(paste_images)), compact_(compact) {
+    install_prompt_menu(this);
     if (!compact_) return;
     setLineWrapMode(QPlainTextEdit::WidgetWidth);
     setWordWrapMode(QTextOption::WrapAtWordBoundaryOrAnywhere);
@@ -1423,7 +1425,7 @@ class SelectionZoomDialog final : public QDialog {
 
 void show_dealer_supplemental_assets(QWidget* parent) {
   const auto title = dealer_card_text(QT_TRANSLATE_NOOP("DealerCards", "Supplemental assets"), "补充素材");
-  const auto studio_pack = QStringLiteral("https://github.com/cybershenyi/Patchy-Super/releases/download/studio-v1.49.74/studio-assets-02.zip");
+  const auto studio_pack = QStringLiteral("https://github.com/cybershenyi/Patchy-Station/releases/download/studio-v1.49.74/studio-assets-02.zip");
   // The address field must be freely editable: the official pack is only a
   // suggestion, and users routinely need to paste their own HTTPS link. Use a
   // real dialog with an editable combo box instead of a read-only getItem list,
@@ -3026,7 +3028,7 @@ void OpenAiImagesDialog::build_ui() {
   auto* studio_use = new QCheckBox(purposes);
   bindText([studio_use] { studio_use->setText(panel_text("Image generation","生图")); });
   auto* dealer_use = new QCheckBox(purposes);
-  bindText([dealer_use] { dealer_use->setText(panel_text("Poker Dealer","发牌手")); });
+  bindText([dealer_use] { dealer_use->setText(panel_text("Poker Dealer","AI发牌手")); });
   auto* assistant_use = new QCheckBox(purposes);
   bindText([assistant_use] { assistant_use->setText(panel_text("Assistant image tasks","助手")); });
   bindText([assistant_use] { assistant_use->setToolTip(panel_text("Default image account for tasks prepared by the assistant.",
@@ -3799,7 +3801,7 @@ void OpenAiImagesDialog::build_ui() {
     if (const auto* choice = menu.exec(list->viewport()->mapToGlobal(pos))) {
       if (choice == remove) {
         QMessageBox confirm(QMessageBox::Warning,panel_text("Delete account","删除账户"),
-            panel_text("Delete “%1” from Patchy Super?","从 Patchy Super 删除账户「%1」？").arg(name),
+            panel_text("Delete “%1” from Patchy Station?","从 Patchy Station 删除账户「%1」？").arg(name),
             QMessageBox::Cancel,list);
         confirm.setTextFormat(Qt::PlainText);
         confirm.setInformativeText(panel_text(

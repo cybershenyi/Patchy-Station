@@ -1,4 +1,4 @@
-# Patchy Super 历史验收记录
+# Patchy Station 历史验收记录
 
 ## 1.47.63 后续验证记录（历史快照）
 

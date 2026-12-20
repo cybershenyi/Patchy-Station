@@ -17936,7 +17936,7 @@ Własne ustawienie każdego elementu w menu Widok nadal obowiązuje.</translatio
     <message>
         <source>Bottom row, small thumbnails</source>
         <translation>Dolny rząd, małe miniatury</translation>
-        </message>
+    </message>
     <message>
         <source>Frame delay presets</source>
         <translation>Ustawienia czasu klatki</translation>
@@ -25191,6 +25191,14 @@ Własne ustawienie każdego elementu w menu Widok nadal obowiązuje.</translatio
     <message>
         <source>List installed typefaces that look like the selected text</source>
         <translation>Wyświetl zainstalowane kroje podobne do zaznaczonego tekstu</translation>
+    </message>
+    <message>
+        <source>Save the selection as PNG and open a masked Smart Object</source>
+        <translation>Zapisz zaznaczenie w PNG i otwórz obiekt inteligentny z maską</translation>
+    </message>
+    <message>
+        <source>Save the mask as a grayscale PNG</source>
+        <translation>Zapisz maskę w PNG w skali szarości</translation>
     </message>
 </context>
 <context>
@@ -36905,6 +36913,18 @@ Własne ustawienie każdego elementu w menu Widok nadal obowiązuje.</translatio
         <translation>Ustawienia źródła klonowania: źródła, przesunięcie, skala, obrót, odbicie i nakładka</translation>
     </message>
     <message>
+        <source>Export Selection for External AI Editing</source>
+        <translation>Eksportuj zaznaczenie do edycji w zewnętrznej AI</translation>
+    </message>
+    <message>
+        <source>Quick Export Layer Mask as PNG</source>
+        <translation>Szybki eksport maski warstwy jako PNG</translation>
+    </message>
+    <message>
+        <source>Quick Export Vector Mask as PNG</source>
+        <translation>Szybki eksport maski wektorowej jako PNG</translation>
+    </message>
+    <message>
         <source>Quick Export as PNG</source>
         <translation>Szybki eksport do PNG</translation>
     </message>
@@ -40093,8 +40113,8 @@ Własne ustawienie każdego elementu w menu Widok nadal obowiązuje.</translatio
         <translation>Poprzednie sesje (na tym urządzeniu)</translation>
     </message>
     <message>
-        <source>Restart Patchy Super to finish restoring the backup.</source>
-        <translation>Uruchom ponownie Patchy Super, aby zakończyć przywracanie kopii zapasowej.</translation>
+        <source>Restart Patchy Station to finish restoring the backup.</source>
+        <translation>Uruchom ponownie Patchy Station, aby zakończyć przywracanie kopii zapasowej.</translation>
     </message>
     <message numerus="yes">
         <source>Placed %n file(s) as linked smart objects</source>
@@ -40987,7 +41007,7 @@ Tak czy inaczej, Patchy pisze kopię; otwarty dokument zachowuje swoje warstwy i
     <message>
         <source>Pan with middle drag or Space + left drag. Scroll to zoom.</source>
         <translation>Przeciągnij środkowym przyciskiem lub przytrzymaj spację i przeciągnij lewym przyciskiem. Przewiń, aby zmienić powiększenie.</translation>
-        </message>
+    </message>
     <message>
         <source>Prefere&amp;nces...</source>
         <translation>P&amp;referencje...</translation>
