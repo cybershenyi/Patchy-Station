@@ -22,6 +22,7 @@ namespace patchy::ui {
 struct BrushContextPreviewState {
   int size{25};
   int softness{0};
+  double spacing{};
   int roundness{100};
   double angle_degrees{0.0};
   bool tip_shape{true};

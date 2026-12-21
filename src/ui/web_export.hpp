@@ -305,6 +305,8 @@ private:
 [[nodiscard]] bool web_export_has_non_srgb_profile(const Document& document);
 
 struct WebExportDialogResult {
+  QString directory;
+  QString file_stem;
   bool pdf_copy{false};
   WebExportSettings settings;
   WebExportJob job;
@@ -328,6 +330,6 @@ struct WebExportOpening {
 // are saved on Save, the window size (exportForWeb/dialogSize) and the compare mode on any close.
 [[nodiscard]] std::optional<WebExportDialogResult> request_web_export(
     QWidget* parent, std::shared_ptr<const Document> document,
-    const std::optional<WebExportOpening>& opening = std::nullopt);
+    const std::optional<WebExportOpening>& opening = std::nullopt, const QString& suggested_name = {});
 
 }  // namespace patchy::ui

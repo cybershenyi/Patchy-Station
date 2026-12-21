@@ -3,6 +3,9 @@
 // behavior must stay identical.
 
 #include "ui/canvas_widget_shared.hpp"
+#ifdef Q_OS_MACOS
+#include "ui/display_mip_metal.hpp"
+#endif
 #include "ui/localization.hpp"
 
 #include "core/blend_math.hpp"
@@ -955,6 +958,9 @@ QImage halved_display_mip(const QImage& source) {
   if (target.isNull()) {
     return {};
   }
+#ifdef Q_OS_MACOS
+  if (try_metal_display_mip(source, target, target.rect())) return target;
+#endif
   halve_display_mip_rows(source, target.bits(), target.bytesPerLine(), target.rect(), *layout);
   return target;
 }
@@ -970,6 +976,9 @@ QImage halved_display_mip(const QImage& source, int workers) {
   if (target.isNull()) {
     return {};
   }
+#ifdef Q_OS_MACOS
+  if (try_metal_display_mip(source, target, target.rect())) return target;
+#endif
   // Detach here, on the launching thread; the bands only write their rows.
   auto* bits = target.bits();
   const auto bytes_per_line = target.bytesPerLine();
@@ -1003,6 +1012,9 @@ void refresh_halved_display_mip(const QImage& source, QImage& target, QRect targ
   }
   if (const auto layout = display_mip_layout(source.format());
       layout.has_value() && target.format() == source.format()) {
+#ifdef Q_OS_MACOS
+    if (try_metal_display_mip(source, target, target_rect)) return;
+#endif
     halve_display_mip_rows(source, target.bits(), target.bytesPerLine(), target_rect, *layout);
     return;
   }

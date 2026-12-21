@@ -4,21 +4,12 @@
 #include "ui/dialog_utils.hpp"
 #include "ui/project_ledger.hpp"
 #include "ui/qt_paths.hpp"
-#include "ui/export_card_motion.hpp"
+#include "ui/document_session.hpp"
 #include "ui/theme_qss.hpp"
 
 #include <QAction>
 #include <QCheckBox>
 #include <QCoreApplication>
-#include <QGraphicsOpacityEffect>
-#include <QImageReader>
-#include <QPointer>
-#include <QPropertyAnimation>
-#include <QRegularExpression>
-#include <QTabBar>
-#include <QTabWidget>
-#include <QToolButton>
-#include "ui/localization.hpp"
 #include <QDialog>
 #include <QThread>
 #include <QTimer>
@@ -51,6 +42,11 @@
 #endif
 
 namespace patchy::ui {
+
+bool uses_imported_page_title(const DocumentSession& session) {
+  return session.import_requires_save_as && session.title.endsWith(".pdf", Qt::CaseInsensitive);
+}
+
 namespace {
 
 bool is_windows_device_name(const QString& name) {
@@ -253,7 +249,7 @@ QString save_rename_copy(const QString& folder, const QString& stem, const std::
 
 static bool request_file_rename_impl(QWidget* parent, const QString& current_path,
                                     const std::function<QString(const FileRenameChanges&)>& attempt,
-                                    QRect tab_anchor, std::function<QImage()> source_image, bool start_image_naming,
+                                    QRect tab_anchor, std::function<QImage()> source_image,
                                     const QString& proposed_stem, const QString& paired_path, bool document_rename) {
   const QFileInfo current(current_path);
   const auto current_name = current.fileName();
@@ -394,11 +390,9 @@ static bool request_file_rename_impl(QWidget* parent, const QString& current_pat
       QObject::connect(worker, &QThread::finished, worker, &QObject::deleteLater);
       worker->start();
     });
-    if (start_image_naming) QTimer::singleShot(0, suggest, &QPushButton::click);
   }
 #else
   Q_UNUSED(source_image);
-  Q_UNUSED(start_image_naming);
 #endif
   if (tab_anchor.isValid()) dialog.setProperty("documentTabAnchor", tab_anchor);
   bool renamed = false;
@@ -434,147 +428,18 @@ static bool request_file_rename_impl(QWidget* parent, const QString& current_pat
 
 bool request_file_rename(QWidget* parent, const QString& current_path,
                          const std::function<QString(const QString& new_path)>& attempt,
-                         QRect tab_anchor, std::function<QImage()> source_image, bool start_image_naming,
+                         QRect tab_anchor, std::function<QImage()> source_image,
                          const QString& proposed_stem) {
   return request_file_rename_impl(parent, current_path, [&](const FileRenameChanges& changes) {
     return attempt(changes.front().second);
-  }, tab_anchor, std::move(source_image), start_image_naming, proposed_stem, {}, true);
+  }, tab_anchor, std::move(source_image), proposed_stem, {}, true);
 }
 
 bool request_export_file_rename(QWidget* parent, const QString& image_path, const QString& psd_path,
                                 const std::function<QString(const FileRenameChanges&)>& attempt,
                                 QRect anchor, QImage image) {
   return request_file_rename_impl(parent, image_path, attempt, anchor,
-                                  [image = std::move(image)] { return image; }, true, {}, psd_path, false);
+                                  [image = std::move(image)] { return image; }, {}, psd_path, false);
 }
-
-#ifdef Q_OS_MACOS
-void show_dropped_image_name_suggestion(QTabWidget* tabs, QWidget* canvas, const QString& path,
-                                        const QString& stem, std::function<void(const QString&)> accept) {
-  const QFileInfo info(path);
-  const auto ext = split_file_name(info.fileName()).extension;
-  if (canvas->property("imageNamingSource").toString() != path || stem.isEmpty() ||
-      !file_name_problem(stem, ext).isEmpty() || tabs->indexOf(canvas) < 0) return;
-  const auto proposed = stem + ext;
-  auto* card=new QFrame(tabs);
-  card->setObjectName("droppedImageNameSuggestion");
-  card->setProperty("imageNamingSource",path);
-  card->setAutoFillBackground(true);
-  card->setFrameShape(QFrame::StyledPanel);
-  card->setFocusPolicy(Qt::NoFocus);
-  card->hide();
-  QObject::connect(canvas,&QObject::destroyed,card,&QObject::deleteLater);
-  const bool zh=LocalizationManager::instance().current_language().startsWith("zh");
-  auto* row=new QHBoxLayout(card);
-  row->setContentsMargins(8,5,6,5);
-  row->setSpacing(6);
-  set_themed_style(*card,QStringLiteral(
-      "QFrame#droppedImageNameSuggestion {background:@panel_bg; border:1px solid @panel_border_strong; border-radius:6px;}"
-      "QToolButton {border:1px solid @button_border; border-radius:4px; padding:3px 7px; background:@button_bg; color:@text_primary;}"
-      "QToolButton:hover {border-color:@accent;}"
-      "QToolButton#applyDroppedImageName {background:@accent; color:@text_on_accent; border:1px solid @accent;}"
-      "QToolButton#applyDroppedImageName:hover {background:@accent_pressed_bg;}"));
-  auto* preview=new QLabel(card);
-  preview->setTextFormat(Qt::PlainText);
-  preview->setText(preview->fontMetrics().elidedText(proposed,Qt::ElideMiddle,std::clamp(tabs->width()-220,140,380)));
-  preview->setToolTip(proposed);
-  row->addWidget(preview);
-  auto* apply=new QToolButton(card);
-  apply->setObjectName("applyDroppedImageName");
-  apply->setText(zh ? QStringLiteral("重命名") : QStringLiteral("Rename"));
-  const QString target = QDir(info.absolutePath()).filePath(proposed);
-  apply->setToolTip(target);
-  auto* skip=new QToolButton(card);
-  skip->setText(zh ? QStringLiteral("忽略") : QStringLiteral("Dismiss"));
-  for(auto* button:{apply,skip}) { button->setFocusPolicy(Qt::NoFocus); row->addWidget(button); }
-  QObject::connect(skip,&QToolButton::clicked,card,&QWidget::deleteLater);
-  const QPointer<QTabWidget> tabs_guard(tabs);
-  const QPointer<QWidget> canvas_guard(canvas);
-  QObject::connect(apply, &QToolButton::clicked, card,
-                   [card, tabs_guard, canvas_guard, path, target, accept = std::move(accept),
-                    accepted = false]() mutable {
-    if (std::exchange(accepted, true)) return;
-    // The rename can pump events and delete the card. Dismiss it and let the
-    // click unwind before running a job that owns its arguments independently.
-    const auto context = canvas_guard;
-    auto rename = [tabs_guard, canvas_guard, path, target, accept] {
-      if (!tabs_guard || !canvas_guard || tabs_guard->indexOf(canvas_guard.data()) < 0 ||
-          canvas_guard->property("imageNamingSource").toString() != path) return;
-      accept(target);
-    };
-    const QPointer<QFrame> card_guard(card);
-    card->hide();
-    if (card_guard) card_guard->deleteLater();
-    if (context) QMetaObject::invokeMethod(context.data(), std::move(rename), Qt::QueuedConnection);
-  });
-  auto* opacity=new QGraphicsOpacityEffect(card);
-  card->setGraphicsEffect(opacity);
-  auto* fade=new QPropertyAnimation(opacity,"opacity",card);
-  auto present=[=] {
-    if (!canvas_guard || tabs->currentWidget()!=canvas_guard.data()) {
-      if (card->property("presented").toBool()) card->deleteLater();
-      return;
-    }
-    if(card->property("presented").toBool()) return;
-    card->setProperty("presented",true);
-    card->adjustSize();
-    auto* bar=tabs->tabBar();
-    const auto anchor=bar->mapTo(tabs,bar->tabRect(tabs->indexOf(canvas_guard.data())).bottomLeft());
-    const QPoint resting(std::clamp(anchor.x(),0,std::max(0,tabs->width()-card->width())),anchor.y()+4);
-    auto* arrival=new QPropertyAnimation(card,"pos",card);
-    arrival->setDuration(680);
-    arrival->setStartValue(resting+QPoint(4,9));
-    arrival->setKeyValueAt(.68,resting+QPoint(0,-2));
-    arrival->setEndValue(resting);
-    arrival->setEasingCurve(QEasingCurve::OutCubic);
-    arrival->start(QAbstractAnimation::DeleteWhenStopped);
-    opacity->setOpacity(0);
-    card->show(); card->raise();
-    fade->setDuration(340); fade->setStartValue(0.); fade->setEndValue(1.); fade->start();
-    QTimer::singleShot(5680,card,[=] {
-      if (card->isHidden()) return;
-      QPixmap snapshot(card->size());
-      snapshot.fill(Qt::transparent);
-      card->render(&snapshot);
-      const QRect origin=card->geometry();
-      card->hide();
-      new ExportCardMotion(tabs,std::move(snapshot),origin,{},{},ExportCardEffect::Dust,{});
-      card->deleteLater();
-    });
-  };
-  QObject::connect(tabs,&QTabWidget::currentChanged,card,present);
-  present();
-}
-
-void suggest_dropped_image_name(QTabWidget* tabs, QWidget* canvas, const QString& path,
-                                std::function<void(const QString&)> accept) {
-  const QFileInfo info(path);
-  static const QRegularExpression opaque(QStringLiteral(
-      "^(?:(?:mmexport|wx_camera)[_-]?[0-9]{10,}|(?:(?:wx|img)[_-]?)?(?:[a-f0-9]{16,}|[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}|(?=[a-z0-9]*[0-9])(?=[a-z0-9]*[a-z])[a-z0-9]{26,}))$"),
-      QRegularExpression::CaseInsensitiveOption);
-  if (!opaque.match(info.completeBaseName()).hasMatch() ||
-      !QImageReader::supportedImageFormats().contains(info.suffix().toLower().toLatin1())) return;
-  canvas->setProperty("imageNamingSource",path);
-  const QPointer<QTabWidget> tabs_guard(tabs);
-  QTimer::singleShot(2200,canvas,[=] {
-    if (!tabs_guard || tabs_guard->indexOf(canvas)<0 || canvas->property("imageNamingSource").toString()!=path) return;
-    auto result = std::make_shared<QString>();
-    auto* worker = QThread::create([path,result] {
-      QImageReader file(path);
-      file.setAutoTransform(true);
-      const auto size=file.size();
-      if (size.isValid() && std::max(size.width(),size.height())>1700)
-        file.setScaledSize(size.scaled(1700,1700,Qt::KeepAspectRatio));
-      const auto image=file.read();
-      if (!image.isNull()) *result=suggested_image_stem(image);
-    });
-    QObject::connect(worker,&QThread::finished,canvas,[=] {
-      if (tabs_guard) show_dropped_image_name_suggestion(tabs_guard.data(), canvas, path, *result, accept);
-    });
-    QObject::connect(worker,&QThread::finished,worker,&QObject::deleteLater);
-    worker->start();
-  });
-}
-#endif
 
 }  // namespace patchy::ui

@@ -326,7 +326,7 @@ void ui_document_tab_rename_file_updates_path_title_recent_and_recovery() {
   CHECK(MainWindowTestAccess::active_session_title(window) == QStringLiteral("holiday final.psd"));
   CHECK(MainWindowTestAccess::active_session_is_modified(window));
   CHECK(tab_text(window, tab) == QStringLiteral("holiday final.psd*"));
-  CHECK(window.windowTitle() == QStringLiteral("Patchy Pro 2026 · " PATCHY_VERSION " Beta"));
+  CHECK(window.windowTitle() == QStringLiteral("Patchy Station · " PATCHY_VERSION));
   CHECK(stored_recent_files() == QStringList({before, new_path, after}));
 
   const auto new_sidecar = sidecar_for_session();

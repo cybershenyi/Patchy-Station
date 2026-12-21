@@ -26,7 +26,7 @@ struct AssistantCanvas {
   std::function<QList<AssistantLayerPreview>(bool)> layers;
   std::function<int(const QJsonArray&)> rename;
   std::function<QJsonObject()> milestoneContext;
-  std::function<QImage()> milestoneImage;
+  std::function<QImage(bool baselineOnly)> milestoneImage;
   std::function<bool(const QJsonObject&)> importOrder;
   std::function<bool(const AssistantImagePlan&, const QList<QImage>&, bool)> stageImage;
   std::function<QRegion()> photoRegion;

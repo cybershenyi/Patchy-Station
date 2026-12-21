@@ -17,6 +17,16 @@ feature's doc, never "the change log, <date>", so a rollover breaks nothing.
 
 Every entry below is API 1.
 
+2026-12-20 (addition): `patchy.ui.flipVertical`, View > Rotate View > Flip Vertical for the active document (a view
+mirror, never the pixels; [view-navigation-rotation.md](view-navigation-rotation.md)). Permanent identifier.
+Pinned by `ui_script_ui_view_flip_horizontal`.
+2026-12-20 (addition): `patchy.ui.flipHorizontal`, View > Flip Horizontal for the active document (a view
+mirror, never the pixels; [view-navigation-rotation.md](view-navigation-rotation.md)). Permanent identifier.
+Pinned by `ui_script_ui_view_flip_horizontal`.
+2026-12-19 (addition): `app.listBuiltinLuts()` lists Patchy's built-in Color Lookup tables as `{id, name, path}`:
+the permanent id, the translated display name and the absolute path of the shipped `.cube` file
+([builtin-luts.md](builtin-luts.md)). Permanent identifiers. Pinned by `ui_script_list_builtin_luts`.
+
 2026-12-12 (addition): `layer.textRuns` exposes read-only `tracking` (thousandths of an em),
 `trackingPx` (local pixels before glyph scaling) and `baselineShift` (local pixels, positive up).
 These permanent fields default to zero. Pinned by `ui_script_text_runs_create_and_read_back`.

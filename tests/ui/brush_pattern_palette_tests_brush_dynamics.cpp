@@ -2646,6 +2646,7 @@ void ui_brush_outline_overlay_tracks_large_brushes() {
   require_action_by_text(window, QStringLiteral("Brush"))->trigger();
 
   // Large procedural brush: the OS cursor gives way to the center cross + canvas overlay.
+  canvas->set_brush_softness(0);  // Hard tip: ring at the full nominal diameter.
   canvas->set_brush_size(400);
   CHECK(patchy::ui::brush_center_cross_cursor_shown(canvas->cursor()));
 

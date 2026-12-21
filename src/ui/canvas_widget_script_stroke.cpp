@@ -68,6 +68,10 @@ void CanvasWidget::apply_script_brush(const ScriptStroke& s) {
   brush_smoothing_ = s.smoothing; brush_smoothing_pulled_string_ = s.pulled_string;
   brush_smoothing_catch_up_ = s.catch_up; brush_smoothing_catch_up_end_ = s.catch_up_end;
   brush_smoothing_zoom_adjust_ = s.zoom_adjust;
+  // set_brush_tip refreshes before spacing and pressure options are restored.
+  update_tool_cursor();
+  invalidate_brush_hover_outline({});
+  invalidate_brush_overlay();
 }
 QRect CanvasWidget::paint_script_stroke(const ScriptStroke& stroke, const std::function<bool(const QRect&)>& progress) {
   if (stroke.points.empty()) return {};

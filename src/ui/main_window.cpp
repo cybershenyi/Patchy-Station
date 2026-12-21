@@ -1,3 +1,4 @@
+#include "ui/photoshop_keys.hpp"
 #include "core/type_strong_plus.hpp"
 #include "ui/editable_type_effects.hpp"
 #include <QWidgetAction>
@@ -5904,7 +5905,21 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
   if (use_custom_window_chrome()) {
     setWindowFlag(Qt::FramelessWindowHint, true);
   }
-  document_tabs_ = new QTabWidget(this);
+  // Large multi-page imports must not turn the sum of the tab widths into
+  // a minimum for the entire window. Qt scrolls to the active document.
+  class DocumentTabs final : public QTabWidget {
+   public:
+    using QTabWidget::QTabWidget;
+    QSize minimumSizeHint() const override {
+      auto size=QTabWidget::minimumSizeHint();
+      size.setWidth(std::min(200,size.width()));
+      return size;
+    }
+  };
+  document_tabs_ = new DocumentTabs(this);
+  document_tabs_->setUsesScrollButtons(true);
+  document_tabs_->setElideMode(Qt::ElideMiddle);
+  document_tabs_->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Expanding);
   document_tabs_->setObjectName(QStringLiteral("documentTabs"));
   document_tabs_->setDocumentMode(true);
   document_tabs_->setTabsClosable(true);
@@ -6506,6 +6521,12 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
         ? QStringLiteral("超好用的推荐快捷键") : HotkeyEditorPanel::tr(set.label);
       add(id,builtin(title),hotkey_set_overrides(set,commands),builtin_set_tool_modifier_style(id));
     }
+    profiles->addSeparator();
+    const bool zh=LocalizationManager::instance().current_language().startsWith("zh");
+    auto* importKeys=profiles->addAction(zh?"导入 Photoshop 快捷键…":"Import Photoshop Shortcuts…");
+    connect(importKeys,&QAction::triggered,this,[this,zh,refreshProfile] {
+      if(import_photoshop_keys(this,hotkey_registry_,zh)) refreshProfile();
+    });
     if (!users.empty()) profiles->addSeparator();
     for (const auto& user : users)
       add(user.id,user.name.isEmpty()?HotkeyEditorPanel::tr("Custom"):user.name,user.overrides,user.tool_modifiers);
@@ -8812,12 +8833,18 @@ void MainWindow::configure_canvas(CanvasWidget* canvas) {
   });
   // Alt-drag with the Move tool duplicates the dragged layers first (GitHub
   // issue 69): the copies land above the originals, selected, and the drag
-  // continues with them. duplicate_layers already selects the copies.
-  canvas->set_move_duplicate_requested_callback([this, canvas](std::vector<LayerId> roots) {
+  // continues with them. duplicate_layers already selects the copies. Its undo step opens
+  // the canvas's edit run, which the release's move joins: the copy drag is one step
+  // (GitHub issue 865 follow-up).
+  canvas->set_move_duplicate_requested_callback([this, canvas](std::vector<LayerId> roots, std::uint64_t run_token) {
     if (canvas != canvas_) {
       return false;
     }
-    return !duplicate_layers(std::move(roots)).empty();
+    if (duplicate_layers(std::move(roots)).empty()) {
+      return false;
+    }
+    session().history.set_edit_run_token(run_token);
+    return true;
   });
   canvas->set_status_callback([this](QString message) { statusBar()->showMessage(message); }, false);
   canvas->set_selection_context_actions_callback([this] {
@@ -12090,7 +12117,7 @@ void MainWindow::open_text_character_dialog() {
       }
       rows_layout->addWidget(row);
     }
-    layout->addWidget(make_text_resizing_row(dialog), 8, 0, 1, 4);
+
     auto *align = new QHBoxLayout;
     align->setContentsMargins(0, 2, 0, 0);
     align->setSpacing(2);
@@ -12098,7 +12125,7 @@ void MainWindow::open_text_character_dialog() {
     const QStringList titles{tr("Left"),tr("Center"),tr("Right"),tr("Justify (last line left)"),
                              tr("Justify (last line centered)"),tr("Justify (last line right)"),tr("Justify all")};
     const Qt::Alignment sides[]{Qt::AlignLeft,Qt::AlignHCenter,Qt::AlignRight};
-    for (int i=0;i<modes.size();++i) {
+    for (int i=0;i<3;++i) {
       auto* button = new QToolButton(dialog);
       button->setObjectName(QString("characterLayerAlign%1").arg(i));
       button->setFixedSize(25, 24);
@@ -12115,8 +12142,8 @@ void MainWindow::open_text_character_dialog() {
       connect(button,&QToolButton::clicked,this,[this,mode=modes[i]]{apply_text_alignment_to_active_editor(mode);});
       align->addWidget(button);
     }
-    align->addStretch();
-    layout->addLayout(align, 9, 0, 1, 4);
+    align->addWidget(make_text_resizing_row(dialog), 1);
+    layout->addLayout(align, 8, 0, 1, 4);
     layout->addWidget(rows, 5, 0, 1, 4);
   }
 
@@ -12506,6 +12533,8 @@ QWidget* MainWindow::make_text_resizing_row(QWidget* parent) {
   for (int mode = 0; mode < 3; ++mode) {
     auto* button = new QPushButton(row);
     button->setObjectName("studioTextResizing");
+    button->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+    button->setStyleSheet("QPushButton { min-width: 0; padding: 3px 1px; }");
     button->setProperty("mode", mode);
     button->setCheckable(true);
     button->setFocusPolicy(Qt::NoFocus);
@@ -17570,6 +17599,17 @@ void MainWindow::sync_rotate_view_angle_spin() {
   syncing_rotate_view_angle_ = false;
 }
 
+void MainWindow::sync_view_flip_action() {
+  if (view_flip_horizontal_action_ != nullptr) {
+    const QSignalBlocker blocker(view_flip_horizontal_action_);
+    view_flip_horizontal_action_->setChecked(canvas_ != nullptr && canvas_->view_flipped_horizontally());
+  }
+  if (view_flip_vertical_action_ != nullptr) {
+    const QSignalBlocker blocker(view_flip_vertical_action_);
+    view_flip_vertical_action_->setChecked(canvas_ != nullptr && canvas_->view_flipped_vertically());
+  }
+}
+
 void MainWindow::handle_canvas_view_changed(CanvasWidget* canvas) {
   if (canvas == nullptr || canvas != canvas_) {
     return;
@@ -17588,6 +17628,7 @@ void MainWindow::handle_canvas_view_changed(CanvasWidget* canvas) {
   }
   idle->start(100);
   sync_rotate_view_angle_spin();
+  sync_view_flip_action();
   auto* editor = canvas->findChild<QTextEdit*>(QStringLiteral("inlineTextEditor"));
   if (editor == nullptr || editor->property(kTextEditorFinishedProperty).toBool()) {
     return;

@@ -45,6 +45,10 @@
 #include "ui/custom_shape_library.hpp"
 #include "ui/brush_dynamics_popup.hpp"
 #include "ui/brush_context_preview.hpp"
+#include "ui/brush_automation.hpp"
+#include "ui/station_brush_picker.hpp"
+#include <QScreen>
+#include "ui/popup_menu_drag.hpp"
 #include "ui/canvas_widget_shared.hpp"
 #include "ui/measurement_units.hpp"
 #include "ui/brush_tool_window.hpp"
@@ -1015,17 +1019,21 @@ void MainWindow::add_brush_context_rows(QMenu& menu, CanvasTool tool) {
   const bool smoothing = tool == CanvasTool::Brush || tool == CanvasTool::MixerBrush || tool == CanvasTool::Eraser;
   auto* panel = new BrushContextRowsPanel(&menu);
   panel->setObjectName(QStringLiteral("canvasBrushSettingsPanel"));
+  // The left button drags the menu by the panel's background and preview and by the menu's own
+  // frame (desk card local-100); installed ahead of the rows' scrub zones, which keep theirs.
+  (void)PopupMenuDragger::install(menu, {panel});
   auto* grid = new QGridLayout(panel);
   grid->setContentsMargins(10, 8, 10, 8);
   grid->setHorizontalSpacing(8);
   grid->setVerticalSpacing(4);
   // The live preview leads (GitHub issue 734 follow-up): the footprint and a sample stroke.
   auto* preview = new BrushContextPreview(panel);
-  grid->addWidget(preview, 0, 0, 1, 4);
+  const bool station = tool == CanvasTool::Brush && brush_tip_picker_ && tip_shape;
+  if (!station) grid->addWidget(preview, 0, 0, 1, 4);
   grid->setRowMinimumHeight(1, 2);
   // A wider menu (long selection commands below) widens the sliders, not the gaps.
   grid->setColumnStretch(2, 1);
-  int row = 2;
+  int row = station ? 0 : 2;
   // The preview reads the canvas, which every row has already updated by the time this runs
   // (connected after the rows' own handlers).
   QPointer<CanvasWidget> canvas(canvas_);
@@ -1036,6 +1044,7 @@ void MainWindow::add_brush_context_rows(QMenu& menu, CanvasTool tool) {
     BrushContextPreviewState state;
     state.size = canvas->brush_size();
     state.softness = canvas->brush_softness();
+    state.spacing = canvas->current_script_brush().spacing.value_or(0);
     state.tip_shape = tip_shape;
     state.roundness = tip_shape ? canvas->brush_base_roundness() : 100;
     state.angle_degrees = tip_shape ? wrapped_brush_tip_angle(canvas->brush_base_angle_degrees()) : 0.0;
@@ -1088,6 +1097,14 @@ void MainWindow::add_brush_context_rows(QMenu& menu, CanvasTool tool) {
       connect(spin, &QSpinBox::valueChanged, slider, &QSlider::setValue);
     }
     connect(spin, &QSpinBox::valueChanged, glyph, &BrushSettingGlyph::set_value);
+    if (station && row < 4) {
+      glyph->hide();
+      grid->addWidget(label,row,2);
+      grid->addWidget(spin,row++,3);
+      grid->addWidget(slider,row++,2,1,2);
+      install_scrub_label(label,spin);
+      return spin;
+    }
     grid->addWidget(glyph, row, 0, Qt::AlignCenter);
     grid->addWidget(label, row, 1);
     grid->addWidget(slider, row, 2);
@@ -1139,7 +1156,209 @@ void MainWindow::add_brush_context_rows(QMenu& menu, CanvasTool tool) {
     mirror(BrushSettingGlyphKind::Smoothing, tr("Smooth:"), QStringLiteral("canvasBrushSmoothingSpin"),
            QStringLiteral("brushSmoothingSpin"), false);
   }
-  if (brush_tip_picker_ && tool_paints_with_brush_tip(tool)) {
+  if (station) {
+    const bool zh = LocalizationManager::instance().current_language().startsWith("zh");
+    mirror(BrushSettingGlyphKind::Size,zh ? "不透明度" : "Opacity","stationOpacity","brushOpacitySpin",false);
+    mirror(BrushSettingGlyphKind::Smoothing,zh ? "流量" : "Flow","stationFlow","brushFlowSpin",false);
+    auto* angle = panel->findChild<QSpinBox*>("canvasBrushAngleSpin");
+    auto* round = panel->findChild<QSpinBox*>("canvasBrushRoundnessSpin");
+    auto* dial = new StationTipDial(angle,round,panel);
+    dial->setToolTip(zh ? "拖动箭头调整角度，拖动圆点调整圆度" : "Drag arrow for angle or dots for roundness");
+    grid->addWidget(dial,0,0,4,2);
+    if(menu.screen()->availableGeometry().height()>850) grid->addWidget(preview,row++,0,1,4);
+    else preview->hide();
+    auto* spacing = new QSpinBox(panel);
+    spacing->setObjectName("stationSpacing");
+    spacing->setRange(0,1000);
+    spacing->setSuffix("%");
+    spacing->setSpecialValueText(zh ? "自动" : "Auto");
+    spacing->setValue(qRound(canvas->current_script_brush().spacing.value_or(0)*100));
+    auto* spray = new QCheckBox(zh ? "喷枪" : "Airbrush",panel);
+    spray->setChecked(canvas->brush_build_up());
+    grid->addWidget(new QLabel(zh ? "间距" : "Spacing",panel),row,0,1,2);
+    grid->addWidget(spacing,row,2);
+    grid->addWidget(spray,row++,3);
+    connect(spacing,&QSpinBox::valueChanged,panel,[this,canvas,refresh_preview](int v){
+      if(!canvas || canvas!=canvas_) return;
+      auto s=canvas->current_script_brush();
+      s.spacing=v ? std::optional<double>(v*.01) : std::nullopt;
+      activate_automation_brush(s);
+      refresh_preview();
+    });
+    if(auto* bar=findChild<QCheckBox*>("brushAirbrushCheck"))
+      connect(spray,&QCheckBox::toggled,bar,&QCheckBox::setChecked);
+    auto* tools = new QHBoxLayout;
+    auto* search = new QLineEdit(panel);
+    search->setPlaceholderText(zh ? "搜索画笔" : "Search brushes");
+    search->setClearButtonEnabled(true);
+    tools->addWidget(search,1);
+    const auto button = [panel](QHBoxLayout* layout, QString text, QString hint) {
+      auto* b = new QToolButton(panel);
+      b->setText(text);
+      b->setToolTip(hint);
+      b->setAccessibleName(hint);
+      b->setAutoRaise(true);
+      layout->addWidget(b);
+      return b;
+    };
+    auto* dynamics=button(tools,zh ? "属性" : "Dynamics",zh ? "画笔动态与纹理" : "Brush dynamics and texture");
+    auto* save=button(tools,"＋",zh ? "保存当前画笔" : "Save brush");
+    auto* manage=button(tools,"⚙",zh ? "管理笔尖与导入 ABR" : "Manage tips and import ABR");
+    grid->addLayout(tools,row++,0,1,4);
+    auto* recent = new QHBoxLayout;
+    grid->addLayout(recent,row++,0,1,4);
+    auto* tree = new QTreeWidget(panel);
+    tree->setObjectName("stationBrushLibrary");
+    tree->setHeaderHidden(true);
+    tree->setIndentation(14);
+    tree->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    tree->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
+    tree->setMinimumWidth(354);
+    tree->setFixedHeight(std::clamp(menu.screen()->availableGeometry().height()-640,100,470));
+    grid->addWidget(tree,row++,0,1,4);
+    auto* foot = new QHBoxLayout;
+    auto* scale = new QSlider(Qt::Horizontal,panel);
+    scale->setRange(56,132);
+    scale->setValue(app_settings().value("station/brushPreviewSize",98).toInt());
+    auto* count = new QLabel(panel);
+    auto* expand = button(foot,"↕",zh ? "展开或折叠分组" : "Expand or collapse groups");
+    foot->addWidget(scale,1);
+    foot->addWidget(count);
+    auto* edit=button(foot,zh ? "管理画笔" : "Manage",zh ? "重命名或删除自定画笔" : "Rename or delete saved brushes");
+    grid->addLayout(foot,row++,0,1,4);
+    auto* popup=&menu;
+    auto defer=[this,popup,panel](QToolButton* b,auto fn) {
+      connect(b,&QToolButton::clicked,panel,[this,popup,fn] {
+        popup->close();
+        QTimer::singleShot(0,this,fn);
+      });
+    };
+    defer(dynamics,[this]{if(brush_dynamics_button_) brush_dynamics_button_->open_window();});
+    defer(save,[this]{if(canvas_) save_current_automation_brush();});
+    defer(manage,[this]{open_brush_tip_manager();});
+    defer(edit,[this]{manage_automation_brush_presets();});
+    auto group=[tree](QString title) {
+      auto* g=new QTreeWidgetItem(tree,{title});
+      g->setFlags(Qt::ItemIsEnabled);
+      g->setExpanded(true);
+      auto font=g->font(0); font.setBold(true); g->setFont(0,font);
+      return g;
+    };
+    auto* saved=group(zh ? "自定画笔" : "Saved brushes");
+    for(const auto& value : brush_automation_library().presets()) {
+      const auto obj=value.toObject();
+      if(obj["source"].toString()=="builtin") continue;
+      auto* item=new QTreeWidgetItem(saved,{obj["name"].toString()});
+      item->setData(0,Qt::UserRole+1,obj["id"].toString());
+    }
+    auto* g=saved;
+    QList<QTreeWidgetItem*> preset_items;
+    for(int i=0;i<int(std::size(station_brushes));++i) {
+      if(i==0) g=group(zh ? "常规画笔" : "General Brushes");
+      if(i==13) g=group(zh ? "干介质画笔" : "Dry Media Brushes");
+      if(i==21) g=group(zh ? "湿介质画笔" : "Wet Media Brushes");
+      if(i==27) g=group(zh ? "特殊效果画笔" : "Special Effects Brushes");
+      const auto& p=station_brushes[i];
+      auto* item=new QTreeWidgetItem(QStringList{QString::fromUtf8(zh?p.chinese:p.name)+"\n"+QString::number(p.size)+" px"});
+      if(i==kPcsSoftRound) tree->topLevelItem(1)->insertChild(1,item);
+      else g->addChild(item);
+      preset_items.append(item);
+      item->setToolTip(0,QString::fromUtf8(zh?p.name:p.chinese));
+      item->setIcon(0,station_sample(i,tree->palette().text().color()));
+      item->setData(0,Qt::UserRole,i);
+    }
+    auto* tipsGroup=group(zh ? "原有笔尖与导入笔尖" : "Original and imported tips");
+    QListWidget tips;
+    tips.setGridSize(QSize(180,32));
+    brush_tip_picker_->fill_tip_list(&tips,{},{});
+    for(int j=0;j<tips.count();++j) {
+      auto* src=tips.item(j);
+      auto* item=new QTreeWidgetItem(tipsGroup,{src->text()});
+      item->setIcon(0,src->icon());
+      item->setData(0,Qt::UserRole+2,src->data(Qt::UserRole));
+    }
+    const auto filter=[tree,count,zh](const QString& text) {
+      int n=0;
+      for(int i=0;i<tree->topLevelItemCount();++i) {
+        auto* parent=tree->topLevelItem(i);
+        int visible=0;
+        for(int j=0;j<parent->childCount();++j) {
+          auto* item=parent->child(j);
+          const bool match=(item->text(0)+" "+item->toolTip(0)+" "+parent->text(0)).contains(text.trimmed(),Qt::CaseInsensitive);
+          item->setHidden(!match);
+          if(match) ++visible;
+        }
+        if(!text.isEmpty()) parent->setExpanded(true);
+        parent->setHidden(!visible);
+        n+=visible;
+      }
+      count->setText(QString::number(n)+(zh ? " 项" : " items"));
+    };
+    filter({});
+    connect(search,&QLineEdit::textChanged,tree,filter);
+    auto resize=[tree](int v){tree->setIconSize({v,v/4});};
+    resize(scale->value());
+    connect(scale,&QSlider::valueChanged,tree,resize);
+    connect(scale,&QSlider::sliderReleased,tree,[scale]{app_settings().setValue("station/brushPreviewSize",scale->value());});
+    connect(expand,&QToolButton::clicked,tree,[tree]{
+      if(tree->topLevelItem(1)->isExpanded()) tree->collapseAll(); else tree->expandAll();
+    });
+    const auto apply=[this,canvas,angle,round,refresh_preview,zh,panel,spacing,spray](QTreeWidgetItem* item) {
+      if(!canvas || canvas!=canvas_ || !item || !item->parent()) return;
+      const auto index=item->data(0,Qt::UserRole);
+      const auto id=item->data(0,Qt::UserRole+1).toString();
+      if(index.isValid()) {
+        const int i=index.toInt();
+        auto s=station_stroke(i);
+        if(i<10 || i==kPcsSoftRound) s.size=canvas->brush_size();
+        s.color=canvas->primary_color(); s.background=canvas->secondary_color();
+        s.mode=canvas->current_script_brush().mode;
+        if(zh) s.label=QString::fromUtf8(station_brushes[i].chinese);
+        activate_automation_brush(s);
+        auto ids=app_settings().value("station/recentBrushes").toStringList();
+        ids.removeAll(index.toString()); ids.prepend(index.toString());
+        app_settings().setValue("station/recentBrushes",ids.mid(0,5));
+      } else if(!id.isEmpty()) {
+        try {
+          auto& lib=brush_automation_library();
+          auto s=lib.resolve(QJsonObject{{"presetId",id}});
+          if(!lib.preset(id)["includeColors"].toBool()) {
+            s.color=canvas->primary_color(); s.background=canvas->secondary_color();
+          }
+          activate_automation_brush(s);
+        } catch(const std::exception& e) {
+          QMessageBox::warning(panel,zh ? "画笔" : "Brush",QString::fromUtf8(e.what()));
+          return;
+        }
+      } else set_active_brush_tip(item->data(0,Qt::UserRole+2).toString(),true);
+      const QSignalBlocker blockSpacing(spacing),blockSpray(spray);
+      spacing->setValue(qRound(canvas->current_script_brush().spacing.value_or(0)*100));
+      spray->setChecked(canvas->brush_build_up());
+      for(auto* spin : panel->findChildren<QSpinBox*>()) {
+        const auto name=spin->objectName();
+        if(name=="canvasBrushSizeSpin") spin->setValue(canvas->brush_size());
+        if(name=="canvasBrushSoftnessSpin") spin->setValue(100-canvas->brush_softness());
+        if(name=="canvasBrushSmoothingSpin") spin->setValue(canvas->brush_smoothing());
+        if(name=="stationOpacity") spin->setValue(canvas->brush_opacity());
+        if(name=="stationFlow") spin->setValue(canvas->brush_flow());
+      }
+      const int a=qRound(wrapped_brush_tip_angle(canvas->brush_base_angle_degrees()));
+      const int r=canvas->brush_base_roundness();
+      angle->setValue(a); round->setValue(r);
+      refresh_preview();
+    };
+    connect(tree,&QTreeWidget::itemClicked,panel,[apply](QTreeWidgetItem* item){apply(item);});
+    for(auto id : app_settings().value("station/recentBrushes").toStringList().mid(0,5)) {
+      bool ok=false;
+      int i=id.toInt(&ok);
+      if(!ok || i<0 || i>=int(std::size(station_brushes))) continue;
+      auto* item=preset_items[i];
+      auto* b=button(recent,{},item->text(0));
+      b->setIcon(item->icon(0)); b->setIconSize({54,22});
+      connect(b,&QToolButton::clicked,tree,[apply,item]{apply(item);});
+    }
+    recent->addStretch();
+  } else if (brush_tip_picker_ && tool_paints_with_brush_tip(tool)) {
     auto* search = new QLineEdit(panel);
     search->setPlaceholderText(BrushTipPicker::tr("Filter"));
     search->setClearButtonEnabled(true);

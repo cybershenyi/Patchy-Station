@@ -6,6 +6,10 @@
   </qresource>
   <qresource prefix="/patchy/search"><file alias="pinyin">fonts-pinyin.txt</file></qresource>
   <qresource prefix="/patchy/release-notes">
+    <file alias="1.57.99.md">../../docs/releases/studio-v1.57.99-zh-CN.md</file>
+    <file alias="1.57.99-en.md">../../docs/releases/studio-v1.57.99-en.md</file>
+    <file alias="1.57.98.md">../../docs/releases/studio-v1.57.98-zh-CN.md</file>
+    <file alias="1.57.98-en.md">../../docs/releases/studio-v1.57.98-en.md</file>
     <file alias="1.56.97.md">../../docs/releases/studio-v1.56.97-zh-CN.md</file>
     <file alias="1.56.96.md">../../docs/releases/studio-v1.56.96-zh-CN.md</file>
     <file alias="1.55.95.md">../../docs/releases/studio-v1.55.95-zh-CN.md</file>
@@ -179,7 +183,7 @@
     <file alias="1.46.43.md">../../docs/releases/studio-v1.46.43-zh-CN.md</file>
     <file alias="1.46.42.md">../../docs/releases/studio-v1.46.42-local-zh-CN.md</file>
   </qresource>
-  <qresource prefix="/patchy/studio"><file alias="ultimate-bigbang.svg">icons/ultimate-bigbang.svg</file><file alias="snap-toggle.svg">icons/snap-toggle.svg</file><file alias="nest-toggle.svg">icons/nest-toggle.svg</file><file alias="bigbang.png">icons/bigbang.png</file><file alias="poker-dealer.png">icons/poker-dealer.png</file><file alias="onestep.png">icons/onestep.png</file><file alias="ai-studio.png">icons/ai-studio.png</file><file alias="jpeg-region-compress.png">icons/jpeg-region-compress.png</file></qresource>
+  <qresource prefix="/patchy/studio"><file alias="ultimate-bigbang.svg">icons/ultimate-bigbang.svg</file><file alias="snap-toggle.svg">icons/snap-toggle.svg</file><file alias="nest-toggle.svg">icons/nest-toggle.svg</file><file alias="bigbang.png">icons/bigbang.png</file><file alias="poker-dealer.png">icons/poker-dealer.png</file><file alias="redact.png">icons/redact.png</file><file alias="onestep.png">icons/onestep.png</file><file alias="ai-studio.png">icons/ai-studio.png</file><file alias="jpeg-region-compress.png">icons/jpeg-region-compress.png</file></qresource>
   <qresource prefix="/patchy/sounds"><file alias="export-complete.wav">sounds/export-complete.wav</file></qresource>
   <qresource prefix="/patchy/licenses/adobe-spectrum">
     <file alias="COPYRIGHT">icons/adobe-spectrum/COPYRIGHT</file>

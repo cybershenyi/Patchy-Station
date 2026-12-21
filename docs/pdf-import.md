@@ -40,7 +40,7 @@ The “Pages become” control (`pdfImportPagesTargetCombo`) stores `documents`,
 
 | Target | What opens | Page size and source |
 | --- | --- | --- |
-| Separate documents (default) | One tab per chosen page, titled “file.pdf - Page N”. The first selected page stays active and keeps the file path. The others open as background sessions without paths. | Each document has its page's dimensions. In editable mode, only a page the reader cannot model falls back to raster, with a notice. |
+| Separate documents (default) | One tab per chosen page, titled “file - Page N.pdf”. The first selected page stays active and keeps the source path for Reopen. Save As and export use the editable page title. Renaming a page leaves the original PDF untouched. The others open as background sessions without paths. | Each document has its page's dimensions. In editable mode, only a page the reader cannot model falls back to raster, with a notice. |
 | Layers in one document | One Pass Through folder per page on a canvas the size of the largest page. The first page sits on top and is the only visible folder. | `kLayerMetadataPdfPageRect` stores each page rectangle. Export by groups restores page sizes and can reuse an untouched scan from `pdf_page_source_pages`. |
 | Artboards in one document | One artboard per page, first on top, arranged in a grid of `ceil(sqrt(n))` columns. Cells use the largest page size and `kArtboardSpacing`. | The artboard supplies the page background. Each source image is recorded in `pdf_page_source_pages` for pass-through on export. See [Artboards](artboards.md). |
 

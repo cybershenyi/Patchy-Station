@@ -1601,7 +1601,7 @@ void ui_web_export_dialog_previews_and_saves() {
   QFile::remove(target);
 
   bool inspected = false;
-  bool saved_dialog_seen = false;
+  const auto old_folder = patchy::ui::app_settings().value("studio/manualExportRoot");
   QTimer::singleShot(0, guarded([&] {
     auto* dialog = find_top_level_dialog(QStringLiteral("webExportDialog"));
     CHECK(dialog != nullptr);
@@ -1756,45 +1756,29 @@ void ui_web_export_dialog_previews_and_saves() {
       capture_widget_artifact(slow_row == avif_row ? "web_export_avif" : "web_export_jxl", *dialog);
     }
 
-    // Back to JPEG in split view, then Save: the file dialog takes the name.
+    // Back to JPEG in split view and export directly from the preview.
     list->setCurrentItem(jpeg_row);
     split->click();
     preview->zoom_to_fit();
     CHECK(wait_until([&] { return preview->property("webExportShowsCurrent").toBool(); }));
     inspected = true;
-    auto* file_dialog_timer = new QTimer(&window);
-    file_dialog_timer->setInterval(20);
-    QObject::connect(file_dialog_timer, &QTimer::timeout, &window, [&, file_dialog_timer] {
-      auto* file_dialog = qobject_cast<QFileDialog*>(find_top_level_dialog(QStringLiteral("exportForWebFileDialog")));
-      if (file_dialog == nullptr) {
-        return;
-      }
-      file_dialog_timer->stop();
-      file_dialog_timer->deleteLater();
-      saved_dialog_seen = true;
-      // selectFile leaves the name field alone while it has the focus, which it does by now on
-      // macOS: the dialog then saved its default name beside the last export. Type it instead.
-      file_dialog->selectFile(target);
-      if (auto* name = file_dialog->findChild<QLineEdit*>(QStringLiteral("fileNameEdit")); name != nullptr) {
-        name->setText(target);
-      }
-      const auto chosen = file_dialog->selectedFiles();
-      if (chosen.size() != 1 || QFileInfo(chosen.front()).fileName() != QFileInfo(target).fileName()) {
-        // Never throw here (inside the dialog's event loop); refuse rather than save elsewhere.
-        patchy::test::report_failure("Export for Web file dialog did not take the target name: " +
-                                     chosen.join(QLatin1Char(',')).toStdString());
-        static_cast<QDialog*>(file_dialog)->reject();
-        return;
-      }
-      static_cast<QDialog*>(file_dialog)->accept();
-    });
-    file_dialog_timer->start();
+    auto* folder = dialog->findChild<QLineEdit*>("webExportDirectory");
+    auto* filename = dialog->findChild<QLineEdit*>("webExportFileName");
+    CHECK(folder && filename);
+    if (!folder || !filename) {
+      dialog->reject();
+      return;
+    }
+    folder->setText(QFileInfo(target).absolutePath());
+    filename->setText(QFileInfo(target).completeBaseName());
     save->click();
   }));
   patchy::test::ui::require_action(window, "fileExportForWebAction")->trigger();
   QApplication::processEvents();
   CHECK(inspected);
-  CHECK(saved_dialog_seen);
+  CHECK(patchy::ui::app_settings().value("studio/manualExportRoot").toString() == QFileInfo(target).absolutePath());
+  if (old_folder.isValid()) patchy::ui::app_settings().setValue("studio/manualExportRoot", old_folder);
+  else patchy::ui::app_settings().remove("studio/manualExportRoot");
   CHECK(QFileInfo(target).isFile());
   QFile file(target);
   CHECK(file.open(QIODevice::ReadOnly));

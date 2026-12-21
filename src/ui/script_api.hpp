@@ -511,6 +511,8 @@ public:
   Q_INVOKABLE int buildBookPdf(const QString& folder, const QString& path, const QJSValue& options = QJSValue());
   Q_INVOKABLE QStringList commandIds();
   Q_INVOKABLE QJSValue listFonts();
+  // Patchy's built-in Color Lookup tables (docs/builtin-luts.md): id, display name, path.
+  Q_INVOKABLE QJSValue listBuiltinLuts();
   // One entry per screen with its HDR capability (ui/display_hdr_info.hpp).
   Q_INVOKABLE QJSValue displayInfo();
   // The working CMYK space (docs/cmyk.md): what it is, and single colors through it.
@@ -784,6 +786,15 @@ public:
   Q_PROPERTY(double rotation READ rotation WRITE set_rotation)
   [[nodiscard]] double rotation() const;
   void set_rotation(double degrees);
+  // View > Flip Horizontal for the active document (false with no document): mirrors the
+  // view only, combined with the rotation. Setting throws with no document.
+  Q_PROPERTY(bool flipHorizontal READ flip_horizontal WRITE set_flip_horizontal)
+  [[nodiscard]] bool flip_horizontal() const;
+  void set_flip_horizontal(bool flipped);
+  // View > Rotate View > Flip Vertical, the same way: the view mirrored top to bottom.
+  Q_PROPERTY(bool flipVertical READ flip_vertical WRITE set_flip_vertical)
+  [[nodiscard]] bool flip_vertical() const;
+  void set_flip_vertical(bool flipped);
   // View > Fit on Screen for the active document; throws with no document.
   Q_INVOKABLE void fitOnScreen();
   // Where the view looks, in document pixels (docs/view-navigation.md, "Scripted view

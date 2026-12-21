@@ -270,11 +270,23 @@ public:
   // issue 699) is kept apart and goes away with the session.
   [[nodiscard]] double view_rotation() const noexcept;
   void set_view_rotation(double degrees);
+  // View > Rotate View > Flip Horizontal and Flip Vertical (GitHub issue 865): mirror the
+  // view left to right or top to bottom, combined with each other and with the rotation
+  // (the document is mirrored, then turned). Only the view flips; the pixels never change.
+  // Setting one mirrors about the view area's center. Per canvas, not saved and not an
+  // undo step, like the rotation. Both on is the picture of a half turn, but each keeps
+  // its own state.
+  [[nodiscard]] bool view_flipped_horizontally() const noexcept { return view_flipped_horizontally_; }
+  [[nodiscard]] bool view_flipped_vertically() const noexcept { return view_flipped_vertically_; }
+  void set_view_flipped_horizontally(bool flipped);
+  void set_view_flipped_vertically(bool flipped);
+  // Reset View: upright and unflipped again, pivoting on the view area's center.
+  void reset_view_turn();
   // The current document <-> widget mapping (zoom, pan and rotation together).
   [[nodiscard]] CanvasViewTransform view_transform() const noexcept;
   // True while a Rotate View tool drag is turning the view.
   [[nodiscard]] bool rotating_view() const noexcept;
-  // True while the view is upright (rotation 0): the axis-aligned fast paths apply.
+  // True while the view is upright (rotation 0, not flipped): the axis-aligned fast paths apply.
   [[nodiscard]] bool view_axis_aligned() const noexcept;
   // In-canvas seamless tiling mode (View > Seamless Tiling > Seamless Tiling in Window): paints wrap
   // copies of the committed composite around the document so tile seams are visible
@@ -1072,8 +1084,15 @@ public:
     QRectF span{};
     SnapMatch::Kind kind{SnapMatch::Kind::Document};
   };
-  // The alignment guides currently shown for the live Move drag or whole-shape
-  // drag (x = vertical line, y = horizontal line); both empty outside a snapped drag.
+  // A snapped point and the line that won on each axis (empty where nothing pulled it).
+  struct PointSnapResult {
+    QPoint point{};
+    std::optional<SnapMatch> x{};
+    std::optional<SnapMatch> y{};
+  };
+  // The alignment guides currently shown for the live Move drag, whole-shape drag,
+  // shape drawing drag or line end drag (x = vertical line, y = horizontal line); both
+  // empty outside a snapped drag.
   [[nodiscard]] const std::optional<SnapMatch>& move_snap_match_x() const noexcept { return move_snap_x_; }
   [[nodiscard]] const std::optional<SnapMatch>& move_snap_match_y() const noexcept { return move_snap_y_; }
 
@@ -2202,8 +2221,10 @@ public:
   // turns into a drag, to duplicate these selection roots. The host duplicates
   // them, selects the copies (set_selected_layer_ids) and returns true; the
   // canvas then drags movable_layer_ids(), the copies. False keeps the
-  // originals moving. Unset, Alt-drag is a plain move.
-  void set_move_duplicate_requested_callback(std::function<bool(std::vector<LayerId>)> callback);
+  // originals moving. Unset, Alt-drag is a plain move. The host records the duplicate as
+  // an edit run with `edit_run_token` (push_undo_snapshot): the release's move joins that
+  // undo step, so the copy drag is one step (GitHub issue 865 follow-up).
+  void set_move_duplicate_requested_callback(std::function<bool(std::vector<LayerId>, std::uint64_t)> callback);
   // Commit of a pending crop rect + box angle (document geometry lives on
   // MainWindow).
   void set_crop_commit_requested_callback(std::function<void(QRect, double)> callback);
@@ -2473,6 +2494,7 @@ private:
     int extent{0};
     bool one_pixel{false};
     double view_rotation{0.0};
+    int view_flips{0};
     QCursor cursor{};
   };
 
@@ -2702,6 +2724,20 @@ private:
     QPainter* painter_{nullptr};
     bool active_{false};
   };
+  // Rotation or flip: the view is not the plain upright one (outside any scope).
+  [[nodiscard]] bool view_turned() const noexcept {
+    return view_rotation_degrees_ != 0.0 || view_flipped_horizontally_ || view_flipped_vertically_;
+  }
+  // Exactly one flip: the view shows every turn reversed (a mirror). Both flips are a half turn.
+  [[nodiscard]] bool view_mirrored() const noexcept { return view_flipped_horizontally_ != view_flipped_vertically_; }
+  // The flips as one value for cache keys: 1 horizontal, 2 vertical.
+  [[nodiscard]] int view_flip_key() const noexcept {
+    return (view_flipped_horizontally_ ? 1 : 0) | (view_flipped_vertically_ ? 2 : 0);
+  }
+  // The user's angle and flips together, about the view area's center (set_view_rotation's pivot).
+  void set_view_turn(double user_degrees, bool flip_horizontal, bool flip_vertical);
+  // The view's turn alone (zoom 1, no pan): the rotation, mirrored first while flipped.
+  [[nodiscard]] CanvasViewTransform view_turn() const noexcept;
   // Upright frame -> screen (identity while upright).
   [[nodiscard]] QTransform upright_overlay_to_widget() const;
   // A screen point in the upright frame; unchanged while upright or inside a scope.
@@ -2818,6 +2854,8 @@ private:
   [[nodiscard]] QPointF widget_position_for_stroke_point(QPointF stroke_point) const;
   [[nodiscard]] QPoint widget_position(const QPoint& document_position) const;
   [[nodiscard]] QPoint snapped_document_point(QPoint point) const;
+  // The same snap with the winning lines, for the drags that show them (GitHub issue 864).
+  [[nodiscard]] PointSnapResult snapped_document_point_with_matches(QPoint point) const;
   // Layers a pending Free Transform session owns: their pre-session edges are
   // not snap targets for the session's own drags.
   [[nodiscard]] std::vector<LayerId> free_transform_snap_exclude_ids() const;
@@ -2854,6 +2892,12 @@ private:
   [[nodiscard]] QRect move_snap_guides_widget_rect() const;
   void update_move_snap_guides_region();
   void clear_move_snap_guides();
+  // A snapped point's guides (GitHub issue 864): the matches an axis keeps, with the
+  // drawn shape's extent as their source span, then the bounded repaint.
+  void show_point_snap_guides(const PointSnapResult& snap, bool keep_x, bool keep_y, QRectF source_span);
+  // The shape drawing drag's guides for its current point, kept on an axis only where the
+  // drawn shape has its edge, end or vertex on the matched line.
+  void update_shape_draw_snap_guides(const PointSnapResult& snap);
   void draw_move_snap_guides(QPainter& painter) const;
   [[nodiscard]] int guide_at_widget_position(QPoint widget_position) const;
   // The guide a left press would take (the Move tool, or Ctrl held), or -1 where the press
@@ -3193,8 +3237,9 @@ private:
   [[nodiscard]] QRect retouch_source_indicator_widget_rect(QPoint document_point) const;
   // Every painting tool's Ctrl (GitHub issues 380, 421, 423): the press starts the
   // temporary Move of the selected layers; a release that never dragged selects the
-  // topmost layer with a visible pixel under the pointer instead.
-  void begin_paint_temporary_move(QMouseEvent* event, QPoint document_point);
+  // topmost layer with a visible pixel under the pointer instead. With copy (Ctrl+Alt, GitHub
+  // issue 865 follow-up) the drag moves a copy of them, the Move tool's Alt-drag.
+  void begin_paint_temporary_move(QMouseEvent* event, QPoint document_point, bool copy = false);
   void report_paint_temporary_move_refused();
   // The selection tools' temporary Move (GitHub issue 753): with the TemporaryMove key held
   // alone, a press inside the pixel selection runs the Move tool's selected-pixels drag
@@ -3732,6 +3777,9 @@ private:
   // and the view pans and turns behind it. The zoom is never touched by any of this
   // (docs/legal-constraints.md, "Crop interaction").
   [[nodiscard]] bool crop_view_follows_box() const noexcept;
+  // The turn Move Image Under Crop Box adds so the box shows upright: minus its angle, or
+  // plus it while the view is flipped (a mirror reverses the box's turn on screen).
+  [[nodiscard]] double crop_view_follow_turn() const noexcept;
   [[nodiscard]] QPointF crop_box_center_document() const noexcept;
   // Gives the view the turn the pending box calls for (minus the box's angle while the
   // view follows it, none otherwise) and pans so `anchor_document` sits at
@@ -4452,7 +4500,14 @@ private:
   // The outline as it lands on screen: the display size turned by the tip's angle and the
   // view rotation (a bitmap tip's outline is drawn turned), as an axis-aligned box.
   [[nodiscard]] QSize brush_outline_screen_size() const;
+  // The tip outline's on-screen angle (its own angle through the view's turn and flip). A
+  // centered box or ellipse drawn at this angle matches the flipped one exactly.
   [[nodiscard]] double brush_tip_outline_turn_degrees() const noexcept;
+  // True when a bitmap tip outline must be drawn turned or mirrored.
+  [[nodiscard]] bool brush_tip_outline_turned() const noexcept;
+  // Turns the painter (already translated to the outline's center) the way the view shows
+  // the tip: its own angle, mirrored while the view is flipped, then the view's angle.
+  void turn_painter_to_brush_tip(QPainter& painter) const;
   [[nodiscard]] bool brush_outline_uses_overlay() const;
   [[nodiscard]] QRect brush_hover_outline_rect() const;
   void track_brush_hover_position(QPoint widget_position);
@@ -4475,7 +4530,11 @@ private:
   QPointF pan_{40.0, 40.0};
   // Clockwise degrees in (-180, 180]; 0 keeps every axis-aligned path.
   double view_rotation_degrees_{0.0};
-  // Open UprightOverlayScope count: while nonzero the view reports angle 0.
+  // View > Rotate View > Flip Horizontal and Flip Vertical: the document is mirrored before
+  // the turn (CanvasViewTransform).
+  bool view_flipped_horizontally_{false};
+  bool view_flipped_vertically_{false};
+  // Open UprightOverlayScope count: while nonzero the view reports angle 0, unmirrored.
   mutable int upright_overlay_depth_{0};
   // Rotate View tool drag (canvas_widget_rotate_view.cpp).
   bool rotating_view_{false};
@@ -5007,6 +5066,9 @@ private:
   // Selection roots an Alt press asked to duplicate once the drag starts
   // (empty: a plain move). Consumed by the first drag frame.
   std::vector<LayerId> move_drag_duplicate_roots_;
+  // The edit run the host opened for this drag's duplicate (0: none): the release's move
+  // joins its undo step. Reset by begin_move_drag, set once the copies are dragging.
+  std::uint64_t move_drag_copy_run_token_{0};
   struct MoveLayerSelectionGesture {
     QPoint press_widget;
     QPointF anchor_document;
@@ -5420,9 +5482,21 @@ private:
     return shape_point_drag_.has_value() && shape_point_drag_->kind == ShapePointsKind::Polygon &&
            shape_point_drag_->point == ShapePoint::First;
   }
-  // A Move drag, a whole-shape path drag or a polygon's center drag owns the alignment guides.
+  // A drag of a live line's end (GitHub issue 864): its snapped end shows the guide.
+  [[nodiscard]] bool shape_line_end_drag_active() const noexcept {
+    return shape_point_drag_.has_value() && shape_point_drag_->kind == ShapePointsKind::Line;
+  }
+  // A shape tool's drawing drag (GitHub issue 864); the Gradient tool's drag is not a shape.
+  [[nodiscard]] bool shape_draw_snap_guides_active() const noexcept {
+    return drawing_shape_ && !spacebar_repositioning_drag_rect_ &&
+           (tool_ == CanvasTool::Line || tool_ == CanvasTool::Rectangle || tool_ == CanvasTool::Ellipse ||
+            tool_ == CanvasTool::Polygon || tool_ == CanvasTool::CustomShape);
+  }
+  // A Move drag, a whole-shape path drag, a polygon's center drag, a line's end drag or a
+  // shape drawing drag owns the alignment guides.
   [[nodiscard]] bool move_snap_guides_owned() const noexcept {
-    return moving_layer_ || path_drag_mode_ == PathEditDrag::Anchors || shape_center_drag_active();
+    return moving_layer_ || path_drag_mode_ == PathEditDrag::Anchors || shape_center_drag_active() ||
+           shape_line_end_drag_active() || shape_draw_snap_guides_active();
   }
   ShapePoint shape_point_hover_{ShapePoint::None};
   // Where draw_shape_points last painted the two points, in widget coordinates.
@@ -5702,6 +5776,7 @@ private:
   mutable double selection_outline_screen_zoom_{0.0};
   mutable QPointF selection_outline_screen_pan_;
   mutable double selection_outline_screen_angle_{0.0};
+  mutable int selection_outline_screen_flips_{0};
   mutable QRect selection_outline_screen_viewport_;
   // Rasterized selection_ for the per-pixel lookups behind selection_alpha_at
   // when the region holds more than a few rectangles: QRegion::contains scans
@@ -6425,7 +6500,7 @@ private:
   std::function<void(int)> layer_opacity_digit_callback_;
   std::function<void()> airbrush_flow_digit_callback_;
   std::function<void(std::vector<LayerId>, LayerId)> layer_selection_requested_callback_;
-  std::function<bool(std::vector<LayerId>)> move_duplicate_requested_callback_;
+  std::function<bool(std::vector<LayerId>, std::uint64_t)> move_duplicate_requested_callback_;
   std::function<void(QString)> status_callback_;
   std::function<void(QString)> gesture_hint_callback_;
   std::function<QList<QAction*>()> selection_context_actions_callback_;

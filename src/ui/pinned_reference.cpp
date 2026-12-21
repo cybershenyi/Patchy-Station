@@ -108,7 +108,10 @@ protected:
     p.setBrush(Qt::NoBrush);
     p.setPen(QPen(active ? colors.text_on_accent : colors.text_primary, 1.7,
                   Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
-    if (close_) {
+    if (objectName()=="pinRotate") {
+      p.drawArc(QRectF(7,7,12,12),-25*16,-285*16);
+      p.drawPolyline(QPolygonF{{14,11},{18,11},{18,7}});
+    } else if (close_) {
       p.drawLine(9,9,17,17);
       p.drawLine(17,9,9,17);
     } else {
@@ -222,6 +225,22 @@ public:
     QSize initial=image_.size();
     initial.scale(std::min(400,available.width()/2),std::min(440,available.height()/2),Qt::KeepAspectRatio);
     scale_window(initial);
+    rotate_=new ReferenceActionButton(this,false,
+        LocalizationManager::instance().current_language().startsWith("zh") ?
+            QStringLiteral("顺时针旋转 90°") : QStringLiteral("Rotate clockwise 90°"),image_,[this]{return image_rect();});
+    rotate_->setObjectName("pinRotate");
+    rotate_->move(4,pinOverhang+4);
+    connect(rotate_,&QToolButton::clicked,this,[this] {
+      auto rotated=image_.transformed(QTransform().rotate(90));
+      if(rotated.isNull())return;
+      image_=std::move(rotated);
+      display_=QPixmap();
+      scale_window(image_rect().size().transposed());
+      const auto area=screen()->availableGeometry();
+      move(std::clamp(x(),area.left(),std::max(area.left(),area.right()+1-width())),
+           std::clamp(y(),area.top(),std::max(area.top(),area.bottom()+1-height())));
+      update();
+    });
     open_=new ReferenceActionButton(this,false,QObject::tr("Open as document"),image_,[this]{return image_rect();});
     close_=new ReferenceActionButton(this,true,QObject::tr("Close"),image_,[this]{return image_rect();});
     open_->setObjectName("pinOpenDocument");close_->setObjectName("pinClose");
@@ -251,10 +270,15 @@ protected:
     }
   }
   void resizeEvent(QResizeEvent*) override {
-    if (close_) {close_->move(width()-close_->width()-4,pinOverhang+4);open_->move(close_->x()-open_->width()-3,pinOverhang+4);}
+    if (close_) {
+      close_->move(width()-close_->width()-4,pinOverhang+4);
+      open_->move(close_->x()-open_->width()-3,pinOverhang+4);
+      rotate_->move(4,pinOverhang+(open_->x()<32 ? 34 : 4));
+    }
   }
   void enterEvent(QEnterEvent* event) override {
     update_pointer(event->position().toPoint());
+    rotate_->show();
     open_->show();
     close_->show();
     update();
@@ -265,7 +289,7 @@ protected:
       update_pointer(static_cast<QHoverEvent*>(event)->position().toPoint());
     return QWidget::event(event);
   }
-  void leaveEvent(QEvent*) override {open_->hide();close_->hide();update();}
+  void leaveEvent(QEvent*) override {rotate_->hide();open_->hide();close_->hide();update();}
   void mousePressEvent(QMouseEvent* e) override {
     if (e->button()==Qt::RightButton) { close_->click(); return; }
     if(e->button()!=Qt::LeftButton)return;
@@ -355,7 +379,7 @@ private:
   QImage image_;
   std::function<bool(std::optional<QColor>,bool)> sample_;
   QIcon red_pin_icon_{red_pin()};
-  QToolButton *open_{},*close_{};
+  QToolButton *open_{},*close_{},*rotate_{};
   QPoint start_;QRect original_;
   bool resizing_{},picking_{},system_moving_{};
 };

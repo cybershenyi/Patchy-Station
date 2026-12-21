@@ -11,7 +11,7 @@
 #include <QGridLayout>
 #include <QTimer>
 #include "ui/start_panel.hpp"
-#include "ui/welcome_release_notes.hpp"
+#include "ui/update_available_dialog.hpp"
 #include <QAbstractButton>
 #include <QStyleOptionFocusRect>
 #include "ui/scratch_location.hpp"
@@ -71,6 +71,7 @@
 #include <QPainter>
 #include <QPushButton>
 #include <QScrollArea>
+#include <QScrollBar>
 #include <QShowEvent>
 #include <QStyledItemDelegate>
 #include <QStyleOptionViewItem>
@@ -99,6 +100,52 @@
 namespace patchy::ui {
 
 namespace {
+#ifndef Q_OS_WASM
+// Leave the gutter in the layout even while the thumb is hidden. Reflowing
+// thumbnails when a scrollbar appears can make Home oscillate at the boundary.
+class HomePageScrollBar final : public QScrollBar {
+ public:
+  explicit HomePageScrollBar(QWidget* parent) : QScrollBar(Qt::Vertical, parent) {
+    idle_.setSingleShot(true);
+    connect(&idle_, &QTimer::timeout, this, [this] { update(); });
+    connect(this, &QScrollBar::valueChanged, this, [this] {
+      if (isVisible()) idle_.start(850);
+      update();
+    });
+  }
+
+ protected:
+  void paintEvent(QPaintEvent*) override {
+    QPainter painter(this);
+    painter.fillRect(rect(), theme().window_bg);
+    const bool interacting = underMouse() || isSliderDown();
+    if (maximum() <= minimum() || (!interacting && !idle_.isActive())) return;
+
+    QStyleOptionSlider option;
+    initStyleOption(&option);
+    const auto thumb = style()->subControlRect(QStyle::CC_ScrollBar, &option,
+                                               QStyle::SC_ScrollBarSlider, this);
+    const int inset = width() / 4;
+    painter.setRenderHint(QPainter::Antialiasing);
+    painter.setPen(Qt::NoPen);
+    painter.setBrush(interacting ? theme().scrollbar_handle_hover_bg : theme().scrollbar_handle_bg);
+    painter.drawRoundedRect(thumb.adjusted(inset, 0, -inset, 0), inset, inset);
+  }
+
+  void enterEvent(QEnterEvent* event) override {
+    QScrollBar::enterEvent(event);
+    update();
+  }
+  void leaveEvent(QEvent* event) override {
+    QScrollBar::leaveEvent(event);
+    update();
+  }
+
+ private:
+  QTimer idle_;
+};
+#endif
+
 void bind_return_arrow(QAbstractButton& button) {
   const auto refresh = [&button] {
     QPixmap pixels(48, 48);
@@ -553,9 +600,7 @@ StartPanel::StartPanel(QWidget* parent) : QWidget(parent) {
   scroll->setFrameShape(QFrame::NoFrame);
   scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
 #ifndef Q_OS_WASM
-  // The recent grid gets taller as its cells widen. At the overflow boundary,
-  // hiding the bar can make the grid tall enough to bring the bar straight back.
-  // Reserve its gutter so both the grid and the folder columns use one width.
+  scroll->setVerticalScrollBar(new HomePageScrollBar(scroll));
   scroll->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOn);
 #endif
   auto* scroll_content = new QWidget(scroll);
@@ -756,9 +801,6 @@ StartPanel::StartPanel(QWidget* parent) : QWidget(parent) {
   content_layout->addLayout(desktop_header_);
   content_layout->addSpacing(ui_text_length(24));
   content_layout->addWidget(column, 0, Qt::AlignHCenter);
-  auto* notes = new WelcomeReleaseNotes(this);
-  notes->hide();
-  retranslation_callbacks_.push_back([notes] { notes->retranslate(); });
 #endif
 #ifndef Q_OS_WASM
   content_layout->addSpacing(std::max(row_gap, 0));
@@ -952,21 +994,16 @@ StartPanel::StartPanel(QWidget* parent) : QWidget(parent) {
 #else
   shortcuts->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
   right->addWidget(shortcuts);
-  auto* updates = new QToolButton(column);
+  auto* updates = new QPushButton(column);
   updates->setObjectName("welcomeToggleNotes");
-  updates->setCheckable(true);
-  updates->setAutoRaise(true);
-  updates->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
-  updates->setArrowType(Qt::RightArrow);
   retranslation_callbacks_.push_back([updates] {
-    updates->setText(QStringLiteral(PATCHY_VERSION) + project_ledger::label("  ·  更新日志", "  ·  Release notes"));
+    updates->setText(project_ledger::label("更新日志", "What's New"));
   });
-  connect(updates, &QToolButton::toggled, notes, [notes, updates](bool show) {
-    updates->setArrowType(show ? Qt::DownArrow : Qt::RightArrow);
-    notes->setVisible(show);
+  connect(updates, &QPushButton::clicked, this, [this] {
+    auto settings = app_settings();
+    patchy::ui::show_whats_new(*window(), settings, QStringLiteral(PATCHY_VERSION));
   });
   column_layout->addWidget(updates, 0, Qt::AlignHCenter);
-  content_layout->addWidget(notes);
   content_layout->addSpacing(ui_text_length(14));
 #endif
 #ifdef Q_OS_WASM

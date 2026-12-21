@@ -1,3 +1,6 @@
+#include "ui/display_mip_metal.hpp"
+#include "ui/canvas_widget_shared.hpp"
+#include <QScreen>
 #include "ui/text_render.hpp"
 #include "ui/startup_layout_guard.hpp"
 #include "ui/qt_paths.hpp"
@@ -73,6 +76,7 @@
 #include "ui/text_layout.hpp"
 #include <QRawFont>
 #include "ui/theme_manager.hpp"
+#include "ui/theme_qss.hpp"
 #include "ui/theme_file.hpp"
 #include "ui/theme_palette.hpp"
 #include "ui/photo_critique.hpp"
@@ -1017,6 +1021,11 @@ public:
         auto* popup=w.findChild<QFrame*>("studioPanelCard");
         require(popup && popup->findChild<QLabel*>("studioCardHeading"),"distinct heading");
         auto* scroller=popup->findChild<QScrollArea*>();
+        if (scroller && scroller->verticalScrollBar()->maximum() > 0) {
+          qWarning() << "Paragraph panel" << popup->size() << scroller->viewport()->size()
+                     << scroller->widget()->minimumSizeHint() << scroller->widget()->sizeHint()
+                     << scroller->horizontalScrollBar()->maximum() << scroller->verticalScrollBar()->maximum();
+        }
         require(scroller && scroller->verticalScrollBar()->maximum()==0,"paragraph fits");
         i->click();
       }
@@ -1951,6 +1960,40 @@ public:
     require(list && scroll, "welcome gallery");
     for(auto theme : {ColorSchemePreference::Light,ColorSchemePreference::Dark}) {
       ThemeManager::instance().set_preference(theme,false);
+      // Match MainWindow's refresh of existing style sheets when the scheme changes.
+      rebuild_themed_styles_in(panel);
+      auto* bar = scroll->verticalScrollBar();
+      const auto has_thumb = [bar] {
+        const QImage pixels = bar->grab().toImage();
+        for (int y = 0; y < pixels.height(); ++y)
+          for (int x = 0; x < pixels.width(); ++x)
+            if (pixels.pixelColor(x,y).rgb() != patchy::ui::theme().window_bg.rgb()) return true;
+        return false;
+      };
+      const auto resize_home = [&](int height) {
+        panel.resize(1440, height);
+        for (int n = 0; n < 15; ++n) QApplication::processEvents();
+      };
+      resize_home(1800);
+      require(bar->maximum() == 0 && !has_thumb(), "no page outline when all of Home fits");
+      const auto frame = panel.grab().toImage();
+      const auto scale = frame.devicePixelRatio();
+      const QPoint middle = bar->mapTo(&panel, bar->rect().center());
+      require(frame.pixelColor(middle * scale) == frame.pixelColor(QPoint(panel.width()-5, middle.y()) * scale),
+              "idle gutter matches the page background");
+      resize_home(460);
+      require(bar->maximum() > 0, "short Home still scrolls");
+      bar->setValue(bar->maximum());
+      require(has_thumb() && scroll->widget()->y() < 0, "show the thumb while scrolling");
+      bar->setAttribute(Qt::WA_UnderMouse, false);
+      QEventLoop pause;
+      QTimer::singleShot(1050, &pause, &QEventLoop::quit);
+      pause.exec();
+      require(!has_thumb(), "no permanent scrollbar in an idle Home");
+      bar->setAttribute(Qt::WA_UnderMouse, true);
+      require(has_thumb(), "hover reveals the thumb");
+      bar->setAttribute(Qt::WA_UnderMouse, false);
+      bar->setValue(0);
       for(int w : {1722,1718,1710, 1696, 1440, 1120, 850, 714, 720}) {
         panel.resize(w,620);
         for(int t=0;t<20;++t) QApplication::processEvents();
@@ -2400,12 +2443,6 @@ public:
       auto* rename = box->findChild<QPushButton*>("renameFromImage");
       require(rename, "close dialog offers image rename");
       QTimer::singleShot(50, &w, [&w] {
-#ifdef Q_OS_MACOS
-        auto* confirmation=w.findChild<QMessageBox*>("saveChangesMessageBox");
-        require(confirmation && confirmation->isVisible() && !w.findChild<QDialog*>("patchyRenameFileDialog"),
-                "image name proposal stays inside the open save confirmation");
-        confirmation->button(QMessageBox::Cancel)->click();
-#else
         auto* dialog = w.findChild<QDialog*>("patchyRenameFileDialog");
         require(dialog, "rename opens the existing document naming dialog");
         dialog->reject();
@@ -2415,7 +2452,6 @@ public:
           QKeyEvent cancel(QEvent::KeyPress, Qt::Key_C, Qt::NoModifier);
           QApplication::sendEvent(confirmation, &cancel);
         });
-#endif
       });
       rename->click();
     });
@@ -2466,33 +2502,14 @@ public:
       mime.setUrls({QUrl::fromLocalFile(path)});
       QDropEvent dropped(QPointF(0,0),Qt::CopyAction,&mime,Qt::LeftButton,Qt::NoModifier);
       require(w.open_dropped_files(&dropped),"drop image as a project");
-      require(wait_for([&] {
-        auto* n=w.findChild<QFrame*>("droppedImageNameSuggestion");
-        return n && n->isVisible();
-      },15000),"local Vision suggestion appears");
-      require(QFileInfo::exists(path) && w.active_session()->path==path,"suggestion preserves original until accepted");
-      return path;
+      require(wait_for([&] { return w.active_session() && w.active_session()->path == path; }, 5000),
+              "dropped image opens unchanged");
+      require(!w.canvas_->property("imageNamingSource").isValid() &&
+              !w.findChild<QFrame*>("droppedImageNameSuggestion"), "drop does not schedule OCR");
     };
-    const auto first_path=drop_picture("50c417f04e1a8c62a42389df1fcf047b.jpg");
-    auto* accept=w.findChild<QToolButton*>("applyDroppedImageName");
-    require(accept && accept->focusPolicy()==Qt::NoFocus,"nonmodal naming affordance");
-    if (!capture.isEmpty()) {
-      auto* card=accept->parentWidget();
-      QElapsedTimer settling;
-      settling.start();
-      wait_for([&] { return settling.elapsed()>800; },1200);
-      card->parentWidget()->grab(card->geometry().adjusted(-3,-3,3,3)).save(capture+"/rename-example.png");
-    }
-    accept->click();
-    require(wait_for([&] { return w.active_session()->path != first_path; }, 1000), "queued rename updates the session");
-    const auto adopted=w.active_session()->path;
-    require(!QFileInfo::exists(first_path) && QFileInfo::exists(adopted) && adopted.endsWith(".jpg")
-            && adopted.contains("Summer",Qt::CaseInsensitive),"one click renames image and project together");
-    require(wait_for([&] { return !w.findChild<QFrame*>("droppedImageNameSuggestion"); },1000),"accepted suggestion closes");
-    const auto ignored=drop_picture("mmexport1700000000000.png");
+    drop_picture("50c417f04e1a8c62a42389df1fcf047b.jpg");
+    drop_picture("mmexport1700000000000.png");
     if (!capture.isEmpty()) strip->grab().save(capture+"/one-step-projects.png");
-    require(wait_for([&] { return !w.findChild<QFrame*>("droppedImageNameSuggestion"); },7000)
-            && QFileInfo::exists(ignored) && w.active_session()->path==ignored,"idle suggestion fades and keeps original name");
     bb->click();
     require(wait_for([&] {return dock->isVisible() && w.canvas_->property("bigBangLines").toStringList().join(" ").contains("Summer",Qt::CaseInsensitive);},12000),
             "toolbar recognizes the real active image");
@@ -2944,6 +2961,35 @@ public:
     std::cout<<"PASS Big Bang moves in both themes, plus both live OCR completion effects"<<std::endl;
   }
 
+  static void check_redact_icon() {
+    MainWindow window;
+    window.resize(2050, 900);
+    window.show();
+    Document doc(20, 20, PixelFormat::rgba8());
+    QImage pixels(20, 20, QImage::Format_RGBA8888);
+    pixels.fill(Qt::green);
+    doc.add_pixel_layer("Image", pixels_from_image_native(pixels));
+    window.add_document_session(doc, "Redact button");
+    const auto dir = qEnvironmentVariable("PATCHY_STUDIO_RENDER_DIR");
+    for (const auto mode : {ColorSchemePreference::Light, ColorSchemePreference::Dark}) {
+      ThemeManager::instance().set_preference(mode, false);
+      for (const bool compact : {true, false}) {
+        app_settings().setValue("studio/featureIconsOnly", compact);
+        window.resize(compact ? 1400 : 2050, 900);
+        QApplication::processEvents();
+        auto* button = window.findChild<QToolButton*>("studioRedactSelection");
+        require(button && button->toolButtonStyle() == Qt::ToolButtonIconOnly &&
+                !button->icon().pixmap(20, 20).isNull() && !button->accessibleName().isEmpty() &&
+                !button->toolTip().isEmpty() && button->contextMenuPolicy() == Qt::CustomContextMenu,
+                "redact stays icon-only with tooltip and settings");
+        if (!dir.isEmpty() && !compact) {
+          const auto name = mode == ColorSchemePreference::Light ? "light" : "dark";
+          button->grab().save(dir + "/ghost-button-" + name + ".png");
+        }
+      }
+    }
+  }
+
   static void check_release_panels(){
     app_settings().setValue("customActions/groups", QVariantMap{{"Editing",QStringList{"新建白图层"}}});
     MainWindow window;
@@ -3272,65 +3318,85 @@ public:
   }
 
 #ifdef Q_OS_MACOS
-  static void check_dropped_image_rename_lifetime(const QString& dir) {
-    const QDir folder(dir);
-    const auto source = folder.filePath(QStringLiteral("mmexport1700000000000.jpg"));
-    const auto stem = QStringLiteral("Resolved suggestion");
-    const auto add_suggestion = [&](QTabWidget& tabs, QWidget* canvas, auto accept) {
-      tabs.addTab(canvas, QStringLiteral("Image"));
-      canvas->setProperty("imageNamingSource", source);
-      show_dropped_image_name_suggestion(&tabs, canvas, source, stem, std::move(accept));
-      auto* card = tabs.findChild<QFrame*>("droppedImageNameSuggestion");
-      require(card && !card->isHidden(), "a fixed suggestion shows without opening an image");
-      return card;
-    };
-    const auto click = [](QFrame* card) {
-      auto* button = card->findChild<QToolButton*>("applyDroppedImageName");
-      require(button, "the suggestion has a rename button");
-      button->click();
-    };
-    {
-      QTabWidget tabs;
-      auto* canvas = new QWidget;
-      QPointer<QFrame> card;
-      int calls = 0;
-      QString target;
-      card = add_suggestion(tabs, canvas, [&](const QString& path) {
-        ++calls;
-        // Model events processed by path adoption destroying the card during accept.
-        // Sending DeferredDelete while already delivering a queued metacall would
-        // not destroy it at this event loop depth, so destroy it explicitly here.
-        delete card.data();
-        target = path;
+  static void check_manual_image_naming(const QString& dir) {
+    MainWindow w;
+    w.show();
+    app_settings().setValue("studio/imageExportRoot", dir);
+    const auto dropped_path = dir + "/mmexport1700000000000.png";
+    QImage fixture(160, 96, QImage::Format_RGB32);
+    fixture.fill(Qt::white);
+    require(fixture.save(dropped_path), "create dropped image");
+    QMimeData mime;
+    mime.setUrls({QUrl::fromLocalFile(dropped_path)});
+    QDropEvent drop(QPointF(0, 0), Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
+    require(w.open_dropped_files(&drop), "accept dropped image");
+    QApplication::processEvents();
+    require(w.active_session() && w.session().path == dropped_path &&
+            !w.canvas_->property("imageNamingSource").isValid() &&
+            !w.findChild<QFrame*>("droppedImageNameSuggestion"), "drop preserves name without OCR");
+
+    const auto path = dir + "/report.v2.pdf";
+    QFile source(path);
+    require(source.open(QIODevice::WriteOnly) && source.write("original") == 8, "create source sentinel");
+    source.close();
+    for (const auto mode : {ColorSchemePreference::Dark, ColorSchemePreference::Light}) {
+      ThemeManager::instance().set_preference(mode, false);
+      const bool first = mode == ColorSchemePreference::Dark;
+      const QString stem = first ? "report.v2 - 第 52 页" : "report.v2 - 第 71 页";
+      QImage image(128, 96, QImage::Format_RGBA8888);
+      image.fill(Qt::white);
+      w.add_document_session(document_from_qimage(image, "Page"), stem + ".pdf", first ? path : QString());
+      w.session().import_requires_save_as = true;
+      bool inspected = false;
+      const auto id = w.session().session_id;
+      QTimer::singleShot(100, &w, [&] {
+        auto* dialog = w.findChild<QDialog*>("patchyRenameFileDialog");
+        if (!dialog) return;
+        auto* field = dialog->findChild<QLineEdit*>("renameFileNameEdit");
+        auto* suffix = dialog->findChild<QLabel*>("renameFileExtensionLabel");
+        auto* recognize = dialog->findChild<QPushButton*>("nameFromImage");
+        inspected = field && suffix && recognize && recognize->isEnabled() &&
+                    field->text() == stem && suffix->text() == ".pdf";
+        if (!inspected) { dialog->reject(); return; }
+        if (const auto out = qEnvironmentVariable("PATCHY_STUDIO_RENDER_DIR"); !out.isEmpty())
+          dialog->grab().save(out + (first ? "/pdf-rename-dark.png" : "/pdf-rename-light.png"));
+        field->setText(stem + " edited");
+        dialog->findChild<QDialogButtonBox*>()->button(QDialogButtonBox::Ok)->click();
       });
-      click(card.data());
-      require(calls == 0 && card && card->isHidden(), "click dismisses the card before accepting");
-      click(card.data());
-      QCoreApplication::sendPostedEvents(canvas, QEvent::MetaCall);
-      require(calls == 1 && !card && target == folder.filePath(stem + QStringLiteral(".jpg")),
-              "a repeated click cannot queue a second rename and the target survives card deletion");
+      if (first) {
+        auto* tabs = w.findChild<QTabWidget*>("documentTabs");
+        auto* pencil = qobject_cast<QToolButton*>(tabs->tabBar()->tabButton(tabs->currentIndex(), QTabBar::RightSide));
+        require(pencil, "tab pencil opens rename");
+        pencil->click();
+      } else {
+        QMenu menu;
+        w.populate_document_context_menu(menu, id);
+        auto* rename = menu.findChild<QAction*>("documentTabRenameFileAction");
+        require(rename && rename->isEnabled(), "separate page can be renamed without a source path");
+        rename->trigger();
+      }
+      require(inspected && w.session().title == stem + " edited.pdf", "page suffix belongs to editable name");
+      require(w.session().path == (first ? path : QString()), "source association preserved");
+      w.studio_quick_export(false);
+      const auto outputs = QDir(dir).entryInfoList({stem + " edited.*"}, QDir::Files);
+      require(outputs.size() == 1 && outputs.front().completeBaseName() == stem + " edited" &&
+              outputs.front().size() > 0, "quick export uses edited page name");
     }
-    int cancelled_calls = 0;
-    const auto count_cancelled_call = [&](const QString&) { ++cancelled_calls; };
-    {
-      QTabWidget tabs;
-      auto* canvas = new QWidget;
-      click(add_suggestion(tabs, canvas, count_cancelled_call));
-      delete canvas;
-      QCoreApplication::sendPostedEvents(nullptr, QEvent::MetaCall);
-      require(cancelled_calls == 0, "deleting the canvas cancels the queued rename");
-    }
-    {
-      QWidget canvas;
-      auto tabs = std::make_unique<QTabWidget>();
-      click(add_suggestion(*tabs, &canvas, count_cancelled_call));
-      tabs->removeTab(tabs->indexOf(&canvas));
-      canvas.setParent(nullptr);
-      tabs.reset();
-      QCoreApplication::sendPostedEvents(&canvas, QEvent::MetaCall);
-      require(cancelled_calls == 0, "deleting the tabs cancels the rename even if the canvas survives");
-    }
-    std::cout << "PASS dropped image rename card and document lifetimes\n";
+    require(source.open(QIODevice::ReadOnly) && source.readAll() == "original", "source PDF unchanged");
+    int reads = 0;
+    QTimer::singleShot(100, &w, [&] {
+      auto* dialog = w.findChild<QDialog*>("patchyRenameFileDialog");
+      auto* button = dialog->findChild<QPushButton*>("nameFromImage");
+      require(reads == 0 && button->isEnabled(), "opening a rename dialog must not request pixels");
+      button->click();
+      dialog->reject();
+    });
+    request_file_rename(&w, path, [](const QString&) { return QString(); }, {}, [&] {
+      ++reads;
+      return QImage();
+    });
+    require(reads == 1, "manual OCR requests pixels exactly once");
+    std::cout << "PASS editable PDF page numbers, unchanged source, manual image naming" << std::endl;
   }
 #endif
 
@@ -5321,6 +5387,7 @@ public:
     std::cout<<"PASS workspaces, partial migration, default view, two embedded profiles and date components"<<std::endl;
   }
   static void check_action_row_edits() {
+    app_settings().setValue("customActions/library",QVariantMap{{"Fixture",QVariantList{QVariantMap{{"kind","layer"}}}}});
     MainWindow w;
     w.show();
     auto* tree=w.findChild<QTreeWidget*>("studioActionList");
@@ -5712,7 +5779,22 @@ public:
     manager.set_preference(ColorSchemePreference::FollowSystem,true);
     manager.set_system_color_scheme_for_testing(Qt::ColorScheme::Dark);
     require(theme().accent == dark_palette().accent,"classic dark system");
-    cycle->click();
+    auto dock=[&](int side){
+      QTimer::singleShot(0,strip,[side]{
+        auto* menu=qobject_cast<QMenu*>(QApplication::activePopupWidget());
+        if(!menu)return;
+        auto* location=menu->actions().front()->menu();
+        if(location && location->actions().size()==3)location->actions()[side]->trigger();
+        menu->close();
+      });
+      strip->customContextMenuRequested(QPoint(4,4));
+      pause();
+    };
+    cycle->click();pause();check(0);
+    dock(1);
+    require(pages->contentsMargins().right()==strip->width() && pages->contentsMargins().left()==0,"right dock reserves right inset");
+    capture("right-dark");
+    dock(2);
     capture("classic-dark");
     check(4);
     manager.set_system_color_scheme_for_testing(Qt::ColorScheme::Light);
@@ -5720,11 +5802,13 @@ public:
     pause();
     check(4);
     cycle->click();pause();check(5);
-    cycle->click();pause();check(0);
+    cycle->click();pause();check(4);
+    dock(0);check(0);
     capture("classic-light");
     cycle->click();pause();check(2);
     cycle->click();pause();check(3);
-    cycle->click();pause();check(4);
+    cycle->click();pause();check(0);
+    dock(2);check(4);
     auto* toggle=w.findChild<QToolButton*>("studioOneStep");
     toggle->click();pause();
     require(!strip->isVisible() && pages->contentsMargins().bottom()==0, "close filmstrip");
@@ -5828,7 +5912,7 @@ public:
           QTimer::singleShot(0,list,[&] {
             auto* popup=qobject_cast<QMenu*>(QApplication::activePopupWidget());
             if (!popup) return;
-            auto* layouts=popup->actions().front()->menu();
+            auto* layouts=popup->actions().at(1)->menu();
             if (layouts && layouts->actions().size()==5) {
               layouts->actions()[slot]->trigger();
               chosen=true;
@@ -5852,12 +5936,13 @@ public:
           require(list->height() - close->geometry().bottom() <= 10, "no empty credit row below close");
           const auto labels = list->findChildren<QLabel*>(QString(), Qt::FindDirectChildrenOnly);
           const auto title = std::find_if(labels.begin(), labels.end(),
-                                          [](const QLabel* label){ return label->text() == "OneStep"; });
+                                          [](const QLabel* label){ return label->text() == QObject::tr("OneStep"); });
           require(title != labels.end() && (*title)->fontMetrics().horizontalAdvance((*title)->text()) <= (*title)->width(),
                   "OneStep title fits the selected sidebar width");
         }
         std::unique_ptr<QMenu> panelMenu(w.createPopupMenu());
-        require(panelMenu->actions().front()->text() == QStringLiteral("Show icons only") &&
+        require(panelMenu->actions().front()->text() == (LocalizationManager::instance().current_language().startsWith("zh")
+                    ? QStringLiteral("仅显示图标") : QStringLiteral("Show icons only")) &&
                 panelMenu->actions().front()->isCheckable(), "icons-only toggle comes first");
         auto* options = w.findChild<QToolBar*>("Options");
         auto badges = options->findChildren<QLabel*>("studioExportShortcut");
@@ -6256,6 +6341,302 @@ public:
     }
     std::cout<<"PASS assistant languages, shared API accounts, draft, references, light and dark score and icons"<<std::endl;
   }
+  static void check_many_page_tabs(){
+    MainWindow w;
+    w.resize(1780,960);
+    w.show();
+    for(int i=1;i<=100;++i){
+      Document doc(50,60,PixelFormat::rgba8());
+      doc.add_pixel_layer("Base",PixelBuffer(50,60,PixelFormat::rgba8()));
+      w.add_document_session(std::move(doc),QString("Long-document-title-%1.pdf - 第 %1 页").arg(i));
+      if(i!=1 && i!=30 && i!=100)continue;
+      QApplication::processEvents();
+      w.resize(1460,940);
+      QApplication::processEvents();
+      std::cout<<i<<" tabs, width="<<w.width()<<" minimum="<<w.minimumWidth()<<std::endl;
+      require(w.width()<=1550 && w.document_tabs_->minimumSizeHint().width()<=200,"tabs allow shrinking");
+      require(w.document_tabs_->usesScrollButtons(),"scrollable overflow");
+      w.resize(1780,960);
+    }
+  }
+  static void check_station_drops(const QString& path) {
+    const auto dir=QFileInfo(app_settings().fileName()).dir();
+    require(dir.mkpath("."),"settings folder");
+    MainWindow window;
+    window.show();
+    QApplication::processEvents();
+    auto drop=[](QWidget* target, const QString& path) {
+      QMimeData mime;
+      mime.setUrls({QUrl::fromLocalFile(path)});
+      QDragEnterEvent enter({8,8},Qt::CopyAction,&mime,Qt::LeftButton,Qt::NoModifier);
+      QApplication::sendEvent(target,&enter);
+      require(enter.isAccepted(),"accept preset");
+      QDropEvent event(QPointF(8,8),Qt::CopyAction,&mime,Qt::LeftButton,Qt::NoModifier);
+      QApplication::sendEvent(target,&event);
+      require(event.isAccepted(),"import preset");
+    };
+    QFile kys(dir.filePath("自定义.KYS"));
+    require(kys.open(QIODevice::WriteOnly),"create KYS");
+    kys.write(R"(<photoshop-keyboard-shortcuts><command name="Undo"><shortcut>Cmd+Shift+U</shortcut></command></photoshop-keyboard-shortcuts>)");
+    kys.close();
+    drop(&window,kys.fileName());
+    const auto keys=window.hotkey_registry_.overrides();
+    require(!keys.value("edit.undo").isEmpty(),"direct shortcut import");
+    require(kys.open(QIODevice::WriteOnly|QIODevice::Truncate),"rewrite KYS");
+    kys.write("not XML");
+    kys.close();
+    auto* tree=window.action_tree_;
+    drop(tree->viewport(),kys.fileName());
+    require(window.hotkey_registry_.overrides()==keys,"invalid key file preserved bindings");
+    drop(tree->viewport(),path);
+    drop(tree->viewport(),path);
+    const auto n=window.recorded_actions_.size();
+    require(n>=6,"imported actions");
+    auto* a=tree->topLevelItem(tree->topLevelItemCount()-2);
+    auto* b=tree->topLevelItem(tree->topLevelItemCount()-1);
+    require(a->childCount()>=3 && b->childCount()>=3,"two sets");
+    a->setExpanded(true);
+    b->setExpanded(true);
+    tree->clearSelection();
+    QStringList names;
+    for(auto* item:{a->child(0),a->child(2),b->child(1)}) {
+      names<<item->text(0);
+      item->setSelected(true);
+    }
+    auto* del=window.findChild<QPushButton*>("actionDeleteButton");
+    require(del && tree->selectedItems().size()==3,"multiselect across groups");
+    auto answer=[](QMessageBox::StandardButton button){
+      QTimer::singleShot(0,[button] {
+        if (auto* prompt=qobject_cast<QMessageBox*>(QApplication::activeModalWidget()))
+          prompt->button(button)->click();
+      });
+    };
+    answer(QMessageBox::No);
+    del->click();
+    require(window.recorded_actions_.size()==n,"cancel bulk delete");
+    answer(QMessageBox::Yes);
+    del->click();
+    require(window.recorded_actions_.size()==n-3,"only three deleted");
+    auto library=app_settings().value("customActions/library").toMap();
+    require(library.size()==n-3,"persisted action library");
+    for(const auto& name:names){
+      require(!library.contains(name) && !window.hotkey_registry_.find_command("recorded."+name),"cleanup bindings");
+    }
+    tree->setCurrentItem(b->child(0));
+    answer(QMessageBox::Yes);
+    QKeyEvent key(QEvent::KeyPress,Qt::Key_Backspace,Qt::NoModifier);
+    QApplication::sendEvent(tree,&key);
+    require(window.recorded_actions_.size()==n-4,"backspace in actions");
+    std::cout<<"PASS drops, invalid KYS, cancel, cross-group deletion, backspace: "<<n<<std::endl;
+  }
+  static void check_station_actions(const QString& path) {
+    auto folder=QFileInfo(app_settings().fileName()).dir();
+    require(folder.mkpath("."),"test settings");
+    require(QFile::copy(path,folder.filePath("PendingActions.atn")),"copy fixture");
+    MainWindow window;
+    require(QFile::exists(folder.filePath("ImportedActions.atn")),"import completed");
+    auto library=window.recorded_actions_;
+    require(!library.isEmpty(),"actions present");
+    for(auto it=library.cbegin();it!=library.cend();++it){
+      QStringList blocked;
+      for(auto value:it.value().toList()){
+        const auto step=value.toMap();
+        if(step.value("kind")=="atnBlocked")blocked.append(step.value("event").toString());
+      }
+      std::cout<<"ATN|"<<it.key().toStdString()<<"|"<<blocked.join(",").toStdString()<<std::endl;
+    }
+    // No imported action is run. Exercise the editor with synthetic content only.
+    window.show();
+    window.reset_document(900,600,Qt::white,"Test");
+    QApplication::processEvents();
+    const QVariantMap params{{"text","Test"},{"runs",QVariantList{QVariantMap{{"start",0},{"end",4},{"size",32},{"color","#123456"}}}}};
+    require(window.replay_step({{"kind","atn"},{"event","type.create"},{"params",params}}),"create ATN text");
+    QApplication::processEvents();
+    auto id=window.document().active_layer_id();
+    require(id && layer_is_text(*window.document().find_layer(*id)),"ATN text remains editable");
+    require(window.replay_step({{"kind","atn"},{"event","type.edit"},{"params",QVariantMap{{"color","#224466"}}}}),"change ATN text");
+    QApplication::processEvents();
+    require(window.replay_step({{"kind","group"},{"members",QVariantList{QVariantMap{{"active",true}}}}}),"group ATN text");
+  }
+  static void check_metal_preview() {
+    // ARGB32 on little-endian Macs is also straight alpha in byte 3, but
+    // always uses the CPU reference. Channel order does not change averaging.
+    for (const QSize size : {QSize(765, 675), QSize(2600, 2131)}) {
+      QImage source(size, QImage::Format_RGBA8888);
+      for (int y = 0; y < size.height(); ++y) {
+        auto* row = source.scanLine(y);
+        for (int i = 0; i < size.width()*4; ++i)
+          row[i] = uchar(i%4 == 3 && i < 120 ? 0 : (i*37 + y*11 + i*y) % 256);
+      }
+      auto ref_source = source;
+      ref_source.reinterpretAsFormat(QImage::Format_ARGB32);
+      auto cpu = halved_display_mip(ref_source);
+      cpu.reinterpretAsFormat(QImage::Format_RGBA8888);
+      QImage gpu(cpu.size(), cpu.format());
+      gpu.fill(Qt::red);
+      const QRect dirty = gpu.rect().adjusted(19, 7, 0, 0);
+      require(try_metal_display_mip(source, gpu, dirty), "Metal mip ran");
+      require(gpu.copy(dirty) == cpu.copy(dirty) && gpu.pixelColor(0, 0) == QColor(Qt::red), "partial Metal mip matches CPU");
+      require(try_metal_display_mip(source, gpu, gpu.rect()) && gpu == cpu, "full Metal mip matches CPU");
+      std::vector<QImage> reference, levels;
+      auto input=ref_source;
+      for(int i=0;i<4;++i){
+        input=halved_display_mip(input);
+        auto converted=input;
+        converted.reinterpretAsFormat(QImage::Format_RGBA8888);
+        reference.push_back(converted);
+        levels.emplace_back(input.size(),QImage::Format_RGBA8888).fill(Qt::magenta);
+      }
+      const QRect edge=source.rect().adjusted(size.width()-527,size.height()-391,0,0);
+      require(try_metal_mip_chain(source,levels,edge),"Metal chain ran");
+      for(int i=0;i<4;++i){
+        const auto& actual=levels[i];
+        auto area=actual.rect().adjusted((edge.x()/16*16)>>(i+1),(edge.y()/16*16)>>(i+1),0,0);
+        require(actual.copy(area)==reference[i].copy(area),"Metal chain matches CPU at odd edges");
+        require(actual.pixelColor(0,0)==QColor(Qt::magenta),"Metal chain preserves neighbours");
+      }
+    }
+    const int width = 1351, height = 1013;
+    Document doc(width, height, PixelFormat::rgb8());
+    PixelBuffer bg(width, height, PixelFormat::rgb8()), fg(width, height, PixelFormat::rgba8());
+    LayerMask mask;
+    mask.bounds = {0, 0, width, height};
+    mask.pixels = PixelBuffer(width, height, PixelFormat::gray8());
+    for (int y = 0; y < height; ++y) {
+      auto back = bg.row(y), front = fg.row(y), coverage = mask.pixels.row(y);
+      for (int x = 0; x < width; ++x) {
+        for (int c = 0; c < 3; ++c) {
+          back[x*3+c] = uchar(y*43+x*13+c);
+          front[x*4+c] = uchar(y*9+x*7+c*31);
+        }
+        front[x*4+3] = 255;
+        coverage[x] = uchar(x+y*3);
+      }
+    }
+    doc.add_pixel_layer("Background", std::move(bg));
+    auto& top = doc.add_pixel_layer("Photo", std::move(fg));
+    top.mask() = std::move(mask);
+    const QRect rect(7, 5, 1341, 1002);
+    const auto ref = qimage_from_document_rect(doc, rect, true).convertToFormat(QImage::Format_RGBA8888);
+    const auto got = metal_mask_preview(doc, rect);
+    require(!got.isNull() && got == ref, "Metal mask matches CPU");
+    top.mask()->density = 128;
+    require(metal_mask_preview(doc, rect).isNull(), "density requires reference compositor");
+    top.mask()->density = 255;
+    top.pixels().row(10)[4*11+3] = 128;
+    require(metal_mask_preview(doc, rect).isNull(), "translucent input falls back to CPU");
+    top.mask().reset();
+    top.pixels().row(10)[4*11+3] = 255;
+    const auto verify_top = [&] {
+      const auto image = qimage_from_document_rect(doc, rect, true).convertToFormat(QImage::Format_RGBA8888);
+      require(metal_paint_preview(doc, rect) == image, "opaque and edge-alpha preview matches CPU");
+    };
+    verify_top();
+    top.pixels().row(rect.bottom())[4*rect.right()+3]=73;
+    verify_top();
+    for (int y = 0; y < height; ++y) {
+      auto row = top.pixels().row(y);
+      for (int x = 0; x < width; ++x) row[x*4+3] = uchar(x+y*3);
+    }
+    const auto composite = qimage_from_document_rect(doc, rect, true).convertToFormat(QImage::Format_RGBA8888);
+    require(metal_paint_preview(doc, rect) == composite, "Metal pixel brush preview matches CPU");
+    std::cout << "PASS Metal display mips and mask patches match CPU, including fallback checks" << std::endl;
+  }
+  static void check_receipt_below_tabs(MainWindow& w) {
+    QApplication::processEvents();
+    auto* receipt = w.findChild<QFrame*>("studioExportReceipt");
+    auto* bar = w.document_tabs_->tabBar();
+    require(receipt && receipt->isVisible() && bar->isVisible(), "receipt and document tabs are visible");
+    const int bottom = bar->mapTo(&w, QPoint(0, bar->height())).y();
+    require(receipt->geometry().top() > bottom, "receipt clears the entire tab strip");
+    const auto tab_point = bar->mapTo(&w, bar->tabRect(bar->currentIndex()).center());
+    const auto* hit = w.childAt(tab_point);
+    require(hit == bar || (hit && bar->isAncestorOf(hit)), "document tab receives pointer events");
+    const int center = w.document_tabs_->mapTo(&w, w.document_tabs_->rect().center()).x();
+    require(std::abs(receipt->geometry().center().x() - center) <= 1, "receipt stays centered over the document");
+    require(receipt->findChild<QPushButton*>() != nullptr, "receipt retains folder link");
+  }
+
+  static void check_export_destination(const QString& dir) {
+    MainWindow w;
+    w.setGeometry(100, 80, 1400, 1120);
+    w.show();
+    QImage source(132, 96, QImage::Format_RGBA8888);
+    source.fill(QColor(30, 120, 162));
+    Document doc(132, 96, PixelFormat::rgba8());
+    doc.add_pixel_layer("Photo", pixels_from_image_native(source));
+    w.add_document_session(std::move(doc), "Photo.psd");
+    const QString destination = dir + "/exports";
+    for (int pass = 0; pass < 2; ++pass) {
+      ThemeManager::instance().set_preference(pass ? ColorSchemePreference::Light : ColorSchemePreference::Dark, false);
+      QApplication::processEvents();
+      bool inspected = false;
+      QTimer watchdog;
+      watchdog.setInterval(12000);
+      QObject::connect(&watchdog, &QTimer::timeout, &w, [] {
+        if (auto* dialog = qobject_cast<QDialog*>(QApplication::activeModalWidget())) dialog->reject();
+      });
+      watchdog.start();
+      QTimer::singleShot(250, &w, [&] {
+        auto* dialog = w.findChild<QDialog*>("webExportDialog");
+        if (!dialog) return;
+        auto* path = dialog->findChild<QLineEdit*>("webExportDirectory");
+        auto* name = dialog->findChild<QLineEdit*>("webExportFileName");
+        auto* suffix = dialog->findChild<QLabel*>("webExportSuffix");
+        auto* save = dialog->findChild<QPushButton*>("webExportSaveButton");
+        auto* formats = dialog->findChild<QTreeWidget*>("webExportFormatList");
+        if (!path || !name || !suffix || !save || !formats || name->text() != "Photo" ||
+            (pass && path->text() != destination)) {
+          dialog->reject();
+          return;
+        }
+        const QRect frame = dialog->frameGeometry();
+        const QRect area = dialog->screen()->availableGeometry();
+        const QPoint center = w.frameGeometry().center();
+        const QPoint expected(std::clamp(center.x() - frame.width()/2, area.left(), std::max(area.left(), area.right()+1-frame.width())),
+                              std::clamp(center.y() - frame.height()/2, area.top(), std::max(area.top(), area.bottom()+1-frame.height())));
+        if ((frame.topLeft()-expected).manhattanLength() > 6) {
+          qWarning() << "export position" << frame << w.frameGeometry() << area << expected;
+          dialog->reject();
+          return;
+        }
+        for (int row = 0; row < formats->topLevelItemCount(); ++row) {
+          auto* item = formats->topLevelItem(row);
+          if (item->data(0, Qt::UserRole).toString() == "png") formats->setCurrentItem(item);
+        }
+        if (suffix->text() != ".png") { dialog->reject(); return; }
+        formats->setCurrentItem(formats->topLevelItem(0));
+        path->setText(destination);
+        name->setText("../outside");
+        save->click();
+        if (!dialog->isVisible() || suffix->text() != ".jpg") { dialog->reject(); return; }
+        name->setText(pass ? "成片.jpg" : "成片");
+        name->setModified(true);
+        name->editingFinished();
+        if (name->text() != "成片") { dialog->reject(); return; }
+        name->selectAll();
+        if (const auto out = qEnvironmentVariable("PATCHY_STUDIO_RENDER_DIR"); !out.isEmpty())
+          dialog->grab().save(out + (pass ? "/export-light.png" : "/export-dark.png"));
+        if (!pass) dialog->move(0, 0);
+        inspected = path->isVisible() && name->isVisible();
+        save->click();
+      });
+      w.export_for_web();
+      check_receipt_below_tabs(w);
+      w.resize(w.width() + (pass ? -80 : 80), w.height());
+      check_receipt_below_tabs(w);
+      if (const auto out = qEnvironmentVariable("PATCHY_STUDIO_RENDER_DIR"); !out.isEmpty()) {
+        QEventLoop fade;
+        QTimer::singleShot(220, &fade, &QEventLoop::quit);
+        fade.exec();
+        w.grab(QRect(0, 0, w.width(), 350)).save(out + (pass ? "/receipt-light.png" : "/receipt-dark.png"));
+      }
+      const QString target = destination + (pass ? "/成片 (2).jpg" : "/成片.jpg");
+      require(inspected && QImage(target).size() == source.size(), "direct export with persisted folder and unique file name");
+    }
+    require(!QFileInfo::exists(dir + "/outside.jpg"), "path traversal rejected");
+    std::cout << "PASS centered export, remembered folder, rename and conflict handling" << std::endl;
+  }
   static void check_pdf_copy(const QString& dir) {
     MainWindow w;
     w.show();
@@ -6291,6 +6672,7 @@ public:
       if (auto* modal = qobject_cast<QDialog*>(QApplication::activeModalWidget())) modal->reject();
     });
     w.export_for_web();
+    check_receipt_below_tabs(w);
     QFile file(destination);
     require(triggered && selected && file.open(QIODevice::ReadOnly), "export preview writes a PDF copy");
     const auto bytes = file.readAll();
@@ -7531,6 +7913,8 @@ public:
     auto* table=dialog->findChild<QTableWidget*>();
     auto* apply=dialog->findChild<QDialogButtonBox*>()->button(QDialogButtonBox::Apply);
     require(table && table->rowCount()==2,"both open files in review");
+    require(apply->isEnabled() && table->item(0,1)->text().isEmpty(), "batch recognition waits for a click");
+    dialog->findChild<QDialogButtonBox*>()->button(QDialogButtonBox::Retry)->click();
     QElapsedTimer timer;timer.start();
     while(!apply->isEnabled() && timer.elapsed()<30000) QApplication::processEvents(QEventLoop::AllEvents,50);
     require(apply->isEnabled() && !table->item(0,1)->text().isEmpty(),"content generates editable suggestions");
@@ -8387,7 +8771,8 @@ public:
     press(editor, Qt::Key_Right, Qt::NoModifier);
     require(editor->textCursor().position() == 3 && tracking_at(1) == 20.0,
             "ordinary arrows still move the caret");
-    editor->undo();
+    // Exercise the inline editor's user-facing undo, which skips internal format sync steps.
+    press(editor, Qt::Key_Z, Qt::ControlModifier);
     require(tracking_at(1) == 0.0, "one undo restores spacing");
 
     editor->selectAll();
@@ -11854,6 +12239,7 @@ int main(int argc, char **argv) {
       return 0;
     }
     if(argc==2 && QByteArray(argv[1])=="--check-ocr-bursts"){patchy::ui::StudioActionTest::check_ocr_bursts();return 0;}
+    if(argc==2 && QByteArray(argv[1])=="--check-redact-icon"){patchy::ui::StudioActionTest::check_redact_icon();return 0;}
     if(argc==2 && QByteArray(argv[1])=="--check-release-panels"){patchy::ui::StudioActionTest::check_release_panels();return 0;}
     if(argc==3 && QByteArray(argv[1])=="--check-calibrated-amount"){patchy::ui::StudioActionTest::check_calibrated_amount(QString::fromLocal8Bit(argv[2]));return 0;}
     if(argc==3 && QByteArray(argv[1])=="--check-real-psd-dump"){patchy::ui::StudioActionTest::check_real_psd_dump(QString::fromLocal8Bit(argv[2]));return 0;}
@@ -11865,8 +12251,8 @@ int main(int argc, char **argv) {
     }
     if(argc==2 && QByteArray(argv[1])=="--check-smart-edges"){patchy::ui::StudioActionTest::check_smart_edges(tmp.path());return 0;}
 #ifdef Q_OS_MACOS
-    if (argc == 2 && QByteArray(argv[1]) == "--check-dropped-image-rename-lifetime") {
-      patchy::ui::StudioActionTest::check_dropped_image_rename_lifetime(tmp.path());
+    if (argc == 2 && QByteArray(argv[1]) == "--check-manual-image-naming") {
+      patchy::ui::StudioActionTest::check_manual_image_naming(tmp.path());
       return 0;
     }
 #endif
@@ -12068,7 +12454,7 @@ int main(int argc, char **argv) {
         const bool renamed = request_file_rename(&owner, tmp.filePath("original.suffix.pdf"), [&](const QString&) {
           ++attempts;
           return QString{};
-        }, {}, {}, false, QStringLiteral("suggested"));
+        }, {}, {}, QStringLiteral("suggested"));
         require(restored && attempts == 0 && !renamed, "reset restores the original stem without renaming");
       }
       std::cout << "PASS file rename can restore the original name in light and dark themes" << std::endl;
@@ -12105,6 +12491,21 @@ int main(int argc, char **argv) {
     }
     if (argc == 2 && QByteArray(argv[1]) == "--check-design-controls") {
       patchy::ui::StudioActionTest::check_design_controls(); return 0;
+    }
+    if (argc == 2 && QByteArray(argv[1]) == "--check-many-page-tabs") {
+      patchy::ui::StudioActionTest::check_many_page_tabs(); return 0;
+    }
+    if (argc == 3 && QByteArray(argv[1]) == "--check-station-drops") {
+      patchy::ui::StudioActionTest::check_station_drops(QString::fromLocal8Bit(argv[2])); return 0;
+    }
+    if (argc == 3 && QByteArray(argv[1]) == "--check-station-actions") {
+      patchy::ui::StudioActionTest::check_station_actions(QString::fromLocal8Bit(argv[2])); return 0;
+    }
+    if (argc == 2 && QByteArray(argv[1]) == "--check-metal-preview") {
+      patchy::ui::StudioActionTest::check_metal_preview(); return 0;
+    }
+    if (argc == 2 && QByteArray(argv[1]) == "--check-export-destination") {
+      patchy::ui::StudioActionTest::check_export_destination(tmp.path()); return 0;
     }
     if (argc == 2 && QByteArray(argv[1]) == "--check-pdf-copy") {
       patchy::ui::StudioActionTest::check_pdf_copy(tmp.path()); return 0;

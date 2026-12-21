@@ -188,6 +188,9 @@ class StudioPanelCard final : public QFrame {
       const int innerWidth=std::max(1,inner-2*nested->frameWidth());
       needed=std::max(needed,(content->hasHeightForWidth()?content->heightForWidth(innerWidth):content->sizeHint().height())+2*nested->frameWidth());
     }
+    // At narrow widths, localized paragraph controls can wrap to another row.
+    if (panel_->objectName()=="studioParagraphDock")
+      needed=std::max(needed,body->minimumSizeHint().height()+body->fontMetrics().height()+6);
     if (panel_->objectName()=="studio.layersDock") needed=std::max(needed,470);
     const int desired=needed+layout()->itemAt(0)->sizeHint().height()+layout()->spacing()
                       +margins.top()+margins.bottom()+2*scroll_->frameWidth()+8;

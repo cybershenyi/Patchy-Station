@@ -18574,6 +18574,66 @@ Each item&apos;s own View setting still applies.</source>
         <extracomment>Button of the question before editing text in a missing font: downloads the free fonts offered above and edits the text in them.</extracomment>
         <translation>تنزيل واستخدام</translation>
     </message>
+    <message>
+        <source>Black &amp; White Green Filter</source>
+        <translation>أبيض وأسود بمرشح أخضر</translation>
+    </message>
+    <message>
+        <source>Black &amp; White Neutral</source>
+        <translation>أبيض وأسود محايد</translation>
+    </message>
+    <message>
+        <source>Black &amp; White Red Filter</source>
+        <translation>أبيض وأسود بمرشح أحمر</translation>
+    </message>
+    <message>
+        <source>Blue Tone</source>
+        <translation>تدرج أزرق</translation>
+    </message>
+    <message>
+        <source>Built-in look:</source>
+        <translation>مظهر مدمج:</translation>
+    </message>
+    <message>
+        <source>Choose a look</source>
+        <translation>اختر مظهرًا</translation>
+    </message>
+    <message>
+        <source>Cool Fade</source>
+        <translation>تلاشي بارد</translation>
+    </message>
+    <message>
+        <source>Day for Night</source>
+        <translation>نهار كأنه ليل</translation>
+    </message>
+    <message>
+        <source>Muted</source>
+        <translation>باهت</translation>
+    </message>
+    <message>
+        <source>Patchy&apos;s own looks. The table is saved in the document like a loaded LUT file.</source>
+        <translation>مظاهر Patchy الخاصة. يُحفظ الجدول في المستند مثل ملف LUT محمّل.</translation>
+    </message>
+    <message>
+        <source>Soft Contrast</source>
+        <translation>تباين ناعم</translation>
+    </message>
+    <message>
+        <source>Split Tone Gold/Teal</source>
+        <translation>تدرج منفصل ذهبي/أزرق مخضر</translation>
+    </message>
+    <message>
+        <source>Split Tone Warm/Cool</source>
+        <translation>تدرج منفصل دافئ/بارد</translation>
+    </message>
+    <message>
+        <source>Vivid</source>
+        <translation>زاهٍ</translation>
+    </message>
+    <message>
+        <source>Warm Fade</source>
+        <translation>تلاشي دافئ</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -24771,10 +24831,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>تدوير لوحة الرسم على الشاشة في اتجاه عقارب الساعة</translation>
     </message>
     <message>
-        <source>Turn the canvas upright again</source>
-        <translation>إعادة لوحة الرسم إلى وضعها المستقيم</translation>
-    </message>
-    <message>
         <source>Show shape edits live while dragging</source>
         <translation>إظهار تعديلات الشكل مباشرة أثناء السحب</translation>
     </message>
@@ -25458,6 +25514,18 @@ Each item&apos;s own View setting still applies.</source>
         <source>Save the mask as a grayscale PNG</source>
         <translation>حفظ القناع بصيغة PNG بتدرج رمادي</translation>
     </message>
+    <message>
+        <source>Mirror the view left to right without changing the image</source>
+        <translation>عكس العرض من اليسار إلى اليمين دون تغيير الصورة</translation>
+    </message>
+    <message>
+        <source>Mirror the view top to bottom without changing the image</source>
+        <translation>عكس العرض من الأعلى إلى الأسفل دون تغيير الصورة</translation>
+    </message>
+    <message>
+        <source>Turn the canvas upright again and turn its flips off</source>
+        <translation>إعادة لوحة الرسم إلى وضعها المستقيم وإيقاف عكسها</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CompanionMenu</name>
@@ -25785,10 +25853,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>إظهار خطوط هذا النمط فقط</translation>
     </message>
     <message>
-        <source>Show only fonts that support this language</source>
-        <translation>إظهار الخطوط التي تدعم هذه اللغة فقط</translation>
-    </message>
-    <message>
         <source>All Languages</source>
         <translation>كل اللغات</translation>
     </message>
@@ -25804,6 +25868,15 @@ Each item&apos;s own View setting still applies.</source>
         <source>Only in Patchy: your other programs do not have this font</source>
         <extracomment>Tooltip of a font marked with a small P in the font list: the font was added to Patchy and is not installed on the computer.</extracomment>
         <translation>في Patchy فقط: لا يتوفر هذا الخط في برامجك الأخرى</translation>
+    </message>
+    <message>
+        <source>Show only fonts that support one language, or sort the fonts by language</source>
+        <translation>إظهار الخطوط التي تدعم لغة واحدة فقط، أو ترتيب الخطوط حسب اللغة</translation>
+    </message>
+    <message>
+        <source>Sort by Language</source>
+        <extracomment>Language list entry under All Languages: lists every font, grouped under a heading per language, the user&apos;s own language first.</extracomment>
+        <translation>ترتيب حسب اللغة</translation>
     </message>
 </context>
 <context>
@@ -28800,10 +28873,6 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Rotate View Right</source>
         <translation>تدوير العرض يمينا</translation>
-    </message>
-    <message>
-        <source>Reset View Rotation</source>
-        <translation>إعادة تعيين تدوير العرض</translation>
     </message>
     <message>
         <source>&amp;Painted Pixel Outline</source>
@@ -35726,18 +35795,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>كائن ذكي</translation>
     </message>
     <message>
-        <source>Has a Mask</source>
-        <translation>ذات قناع</translation>
-    </message>
-    <message>
-        <source>Has a Layer Style</source>
-        <translation>ذات نمط طبقة</translation>
-    </message>
-    <message>
-        <source>Has a Blend Mode</source>
-        <translation>ذات وضع مزج</translation>
-    </message>
-    <message>
         <source>Hidden</source>
         <translation>مخفية</translation>
     </message>
@@ -35748,10 +35805,6 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Linked</source>
         <translation>مرتبط</translation>
-    </message>
-    <message>
-        <source>Has Smart Filters</source>
-        <translation>ذات مرشحات ذكية</translation>
     </message>
     <message>
         <source>Selected Only</source>
@@ -41267,10 +41320,6 @@ Y: %2
         <translation>يقوّس الضلع الأيمن لكل رأس من رؤوس النجمة؛ وتحت 0 ينحني إلى الداخل</translation>
     </message>
     <message>
-        <source>Turn the view upright again (View &gt; Rotate View &gt; Reset View Rotation)</source>
-        <translation>إعادة العرض إلى وضعه القائم (عرض &gt; تدوير العرض &gt; إعادة تعيين تدوير العرض)</translation>
-    </message>
-    <message>
         <source>What&apos;s &amp;New</source>
         <translation>ما الجديد (&amp;N)</translation>
     </message>
@@ -41609,6 +41658,18 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
     <message>
         <source>&amp;Distribute</source>
         <translation>&amp;توزيع</translation>
+    </message>
+    <message>
+        <source>Clipped</source>
+        <translation>قناع قطع</translation>
+    </message>
+    <message>
+        <source>Smart Filters</source>
+        <translation>المرشحات الذكية</translation>
+    </message>
+    <message>
+        <source>Turn the view upright and turn its flips off (View &gt; Rotate View &gt; Reset View)</source>
+        <translation>إعادة العرض إلى وضعه القائم وإيقاف عكسه (عرض &gt; تدوير العرض &gt; إعادة تعيين العرض)</translation>
     </message>
 </context>
 <context>
@@ -45603,6 +45664,10 @@ Dashed · reference</source>
     <message>
         <source>The Google Fonts list is not on this computer. Get it in Type &gt; Find Matching Font.</source>
         <translation>قائمة Google Fonts ليست على هذا الكمبيوتر. احصل عليها من نص &gt; البحث عن خط مطابق.</translation>
+    </message>
+    <message>
+        <source>No document is open to flip the view of.</source>
+        <translation>لا يوجد مستند مفتوح لعكس عرضه.</translation>
     </message>
 </context>
 <context>

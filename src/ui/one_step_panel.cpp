@@ -68,7 +68,7 @@ constexpr int kSmallPreviewHeight = 53;
 int next_thumbnail_mode(int mode) {
   return mode == kLargeSingleColumn ? kSmallSingleColumn
        : mode == kSmallSingleColumn ? kLargeTwoColumns
-       : mode == kLargeTwoColumns ? kLargeBottom
+       : mode == kSmallBottom ? kLargeBottom
        : mode == kLargeBottom ? kSmallBottom : kLargeSingleColumn;
 }
 
@@ -201,17 +201,13 @@ class ProjectCard final : public QStyledItemDelegate {
     p->setFont(opt.font);
     p->setPen(active ? theme().text_primary : theme().text_secondary);
     p->drawText(caption, (bottom ? Qt::AlignHCenter : Qt::AlignLeft) | Qt::AlignVCenter | Qt::TextSingleLine,
-                opt.fontMetrics.elidedText(index.data().toString(), Qt::ElideRight, caption.width()));
+                opt.fontMetrics.elidedText(index.data().toString(), Qt::ElideMiddle, caption.width()));
     p->restore();
   }
 };
 }
 QRect home_rect_with_project_sidebar(const QTabWidget& tabs) {
-  const auto* sidebar = tabs.findChild<QWidget*>(QStringLiteral("studioOneStepProjects"), Qt::FindDirectChildrenOnly);
-  if (sidebar && sidebar->property("bottomRow").toBool() && !sidebar->isHidden())
-    return tabs.rect().adjusted(0, 0, 0, -std::clamp(tabs.height() - sidebar->y(), 0, sidebar->height()));
-  const int occupied = sidebar && !sidebar->isHidden() ? std::max(0, sidebar->x() + sidebar->width()) : 0;
-  return tabs.rect().adjusted(occupied, 0, 0, 0);
+  return tabs.rect();
 }
 
 OneStepPanel::OneStepPanel(QTabWidget* tabs) : QListWidget(tabs), tabs_(tabs), slide_(new QPropertyAnimation(this,"pos",this)), width_slide_(new QPropertyAnimation(this,"size",this)) {
@@ -252,6 +248,24 @@ OneStepPanel::OneStepPanel(QTabWidget* tabs) : QListWidget(tabs), tabs_(tabs), s
     const qint64 id=card ? card->data(Qt::UserRole).toLongLong() : -1;
     const bool zh=LocalizationManager::instance().current_language().startsWith("zh");
     QMenu menu(this);
+    auto* location = menu.addMenu(zh ? "停靠位置" : "Dock position");
+    for (int side=0;side<3;++side) {
+      auto* option = location->addAction(side==2 ? (zh ? "底部" : "Bottom") :
+          side==1 ? (zh ? "右侧" : "Right") : (zh ? "左侧" : "Left"));
+      option->setCheckable(true);
+      option->setChecked(side==(property("bottomRow").toBool()?2:int(property("dockRight").toBool())));
+      connect(option,&QAction::triggered,this,[this,side] {
+        int mode = property("thumbnailMode").toInt();
+        if (side!=2) {
+          setProperty("dockRight",side==1);
+          app_settings().setValue(studio_layout_key(QStringLiteral("oneStepRight")),side==1);
+        }
+        if (side==2 && !bottom_mode(mode)) mode = mode==kSmallSingleColumn ? kSmallBottom : kLargeBottom;
+        else if (side!=2 && bottom_mode(mode)) mode = mode==kSmallBottom ? kSmallSingleColumn : kLargeSingleColumn;
+        set_thumbnail_mode(mode,true);
+        set_position(false);
+      });
+    }
     auto* views = menu.addMenu(zh ? "缩略图布局" : "Thumbnail layout");
     QStringList labels = zh ? QStringList{"大图单列", "小图单列"}
                             : QStringList{"Large single column", "Small single column"};
@@ -280,6 +294,7 @@ OneStepPanel::OneStepPanel(QTabWidget* tabs) : QListWidget(tabs), tabs_(tabs), s
     menu.exec(viewport()->mapToGlobal(pos));
   });
   setIconSize({118,78});
+  setProperty("dockRight", app_settings().value(studio_layout_key(QStringLiteral("oneStepRight")),false).toBool());
   const int initial_mode = studio_preview_build() ? kLargeBottom : kLargeSingleColumn;
   int saved_mode = app_settings().value(studio_layout_key(QStringLiteral("oneStepThumbnailMode")), initial_mode).toInt();
   // The retired small two-column layout keeps its small-thumbnail preference.
@@ -298,8 +313,14 @@ OneStepPanel::OneStepPanel(QTabWidget* tabs) : QListWidget(tabs), tabs_(tabs), s
     const auto margins = pages->contentsMargins();
     update_inset_ = [this, pages, margins] {
       auto inset = margins;
+      if (isHidden()) {
+        pages->setContentsMargins(margins);
+        return;
+      }
       if (property("bottomRow").toBool())
         inset.setBottom(margins.bottom() + std::clamp(tabs_->height() - y(), 0, height()));
+      else if (property("dockRight").toBool())
+        inset.setRight(margins.right()+std::clamp(tabs_->width()-x(),0,width()));
       else
         inset.setLeft(margins.left() + std::clamp(x() + width(), 0, width()));
       pages->setContentsMargins(inset);
@@ -404,7 +425,7 @@ void OneStepPanel::layoutSidebarControls() {
     grip_->setGeometry(0, 0, this->width(), kGrip);
   } else {
     title_->setGeometry(left, 0, width, kHeaderHeight);
-    grip_->setGeometry(this->width()-kGrip, 0, kGrip, height());
+    grip_->setGeometry(property("dockRight").toBool() ? 0 : this->width()-kGrip, 0, kGrip, height());
   }
   title_->setAlignment(horizontal ? Qt::AlignCenter : (Qt::AlignLeft | Qt::AlignVCenter));
   grip_->raise();
@@ -511,22 +532,29 @@ void OneStepPanel::sync() {
     row->setToolTip(doc.title);
     if (!row->data(Qt::UserRole+1).isValid() || row->data(Qt::UserRole+1).toLongLong() != doc.revision) {
       const auto image = thumbnail(doc.id);
-      if (image.isNull()) {
-        row->setIcon({});
-        row->setData(kPreviewHeightRole, {});
-      } else {
+      // A deferred thumbnail keeps its previous icon and revision. The next
+      // sync will retry the same document even if nothing else has changed.
+      if (!image.isNull()) {
         const auto preview_height = image.height() > image.width()
             ? std::clamp(qRound(double(iconSize().width()) * image.height() / image.width()),
                          kLandscapePreviewHeight, kMaximumPreviewHeight)
             : kLandscapePreviewHeight;
         row->setData(kPreviewHeightRole, preview_height);
         const auto scale = devicePixelRatioF();
-        auto preview = QPixmap::fromImage(image.scaled(QSize(iconSize().width(), preview_height) * scale,
-                                                       Qt::KeepAspectRatio, Qt::SmoothTransformation));
+        const auto target = QSize(iconSize().width(), preview_height) * scale;
+        // Smooth-scaling a straight-alpha 48 MP image detaches and premultiplies
+        // the whole canvas on the GUI thread. Reduce the thumbnail source first.
+        // Keep four samples per axis for the final filter. Never change the canvas.
+        auto source = image;
+        if (qint64(image.width()) * image.height() > 4000000 &&
+            (image.width() > 4 * target.width() || image.height() > 4 * target.height())) {
+          source = image.scaled(target * 4, Qt::KeepAspectRatio, Qt::FastTransformation);
+        }
+        auto preview = QPixmap::fromImage(source.scaled(target, Qt::KeepAspectRatio, Qt::SmoothTransformation));
         preview.setDevicePixelRatio(scale);
         row->setIcon(QIcon(preview));
+        row->setData(Qt::UserRole+1, doc.revision);
       }
-      row->setData(Qt::UserRole+1, doc.revision);
     }
     if (doc.active && !reordering_) setCurrentItem(row);
     ++i;
@@ -578,7 +606,9 @@ void OneStepPanel::set_position(bool animate) {
   const int target_width = std::min(std::clamp(extent_ ? extent_ : sidebar_width, sidebar_width,
       std::max(sidebar_width, std::min(420, tabs_->width()/2))), tabs_->width());
   const int target_height = std::max(1,tabs_->height()-top);
-  const QPoint end(open_ ? 0 : -target_width,top);
+  const bool right = property("dockRight").toBool();
+  const QPoint end(right ? tabs_->width()-(open_ ? target_width : 0) : (open_ ? 0 : -target_width),top);
+  if (right && width()!=target_width) animate=false;
   slide_->stop();
   width_slide_->stop();
   if (animate && open_ && isVisible() && width() != target_width) {
@@ -605,8 +635,16 @@ void OneStepPanel::set_position(bool animate) {
 }
 void OneStepPanel::set_open(bool open) {
   open_ = open;
+  auto* home = tabs_->findChild<StartPanel*>(QString{}, Qt::FindDirectChildrenOnly);
+  if (home && !home->isHidden()) {
+    slide_->stop();
+    width_slide_->stop();
+    hide();
+    if (update_inset_) update_inset_();
+    return;
+  }
   if (open) {
-    if (!isVisible()) { set_position(false); if (!property("bottomRow").toBool()) move(-width(),y()); }
+    if (!isVisible()) { set_position(false); if (!property("bottomRow").toBool()) move(property("dockRight").toBool() ? tabs_->width() : -width(),y()); }
     sync(); show(); raise();
   }
   set_position(true);
@@ -673,7 +711,7 @@ void OneStepPanel::mouseMoveEvent(QMouseEvent* e) {
     // right edge. Only the visible tile page takes a document-session drag.
     const auto* page = tabs_->currentWidget();
     const bool bottom = property("bottomRow").toBool();
-    if ((bottom ? viewport()->mapTo(this, pos).y() < 0 : viewport()->mapTo(this, pos).x() >= width()) && page && page->isVisible() &&
+    if ((bottom ? viewport()->mapTo(this, pos).y() < 0 : property("dockRight").toBool() ? viewport()->mapTo(this,pos).x()<0 : viewport()->mapTo(this, pos).x() >= width()) && page && page->isVisible() &&
         page->objectName() == QStringLiteral("documentTilePage")) {
       auto* drag = new QDrag(this);
       auto* mime = new QMimeData;
@@ -728,13 +766,17 @@ void OneStepPanel::dragEnterEvent(QDragEnterEvent* e) {
 void OneStepPanel::dragMoveEvent(QDragMoveEvent* e) { if (!accept_drag(e,false)) e->ignore(); }
 void OneStepPanel::dropEvent(QDropEvent* e) { if (!accept_drag(e,true)) e->ignore(); }
 bool OneStepPanel::handle_pointer_event(QObject* watched,QEvent* event) {
+  if ((event->type()==QEvent::ShowToParent || event->type()==QEvent::HideToParent) &&
+      watched->parent()==tabs_ && qobject_cast<StartPanel*>(watched) && open_) {
+    set_open(true);
+  }
   if (watched == grip_ && (event->type()==QEvent::MouseButtonPress || event->type()==QEvent::MouseMove ||
                            event->type()==QEvent::MouseButtonRelease)) {
     const auto* mouse = static_cast<QMouseEvent*>(event);
     if (mouse->button() == Qt::LeftButton || mouse->buttons().testFlag(Qt::LeftButton)) {
       const auto point = tabs_->mapFromGlobal(mouse->globalPosition().toPoint());
       const bool row = property("bottomRow").toBool();
-      extent_ = row ? tabs_->height()-point.y() : point.x();
+      extent_ = row ? tabs_->height()-point.y() : property("dockRight").toBool() ? tabs_->width()-point.x() : point.x();
       set_position(false);
       extent_ = row ? height() : width();
       if (event->type()==QEvent::MouseButtonRelease)

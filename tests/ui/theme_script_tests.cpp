@@ -590,9 +590,9 @@ void ui_folder_artboard_and_web_exports_fire_export_done() {
   CHECK(!QDir(temp.filePath(QStringLiteral("artboards"))).entryList(QDir::Files).isEmpty());
   CHECK(process_events_until([] { return log_contains(QStringLiteral("export-done 2")); }, 2000));
 
-  // Export for Web: Save in the dialog once its preview is current, then name the file.
+  // Export for Web: Name the file in the dialog and export once its preview is current.
   const auto web_target = temp.filePath(QStringLiteral("web.jpg"));
-  bool saved = false;
+  const auto old_folder = patchy::ui::app_settings().value("studio/manualExportRoot");
   when_dialog_visible(QStringLiteral("webExportDialog"), [&](QDialog& shown) {
     auto* dialog = &shown;
     auto* preview = dialog->findChild<QWidget*>(QStringLiteral("webExportPreview"));
@@ -603,28 +603,22 @@ void ui_folder_artboard_and_web_exports_fire_export_done() {
       return;
     }
     CHECK(process_events_until([&] { return preview->property("webExportShowsCurrent").toBool(); }, 60000));
-    auto* file_dialog_timer = new QTimer(&window);
-    file_dialog_timer->setInterval(20);
-    QObject::connect(file_dialog_timer, &QTimer::timeout, &window, [&, file_dialog_timer] {
-      auto* file_dialog = qobject_cast<QFileDialog*>(find_top_level_dialog(QStringLiteral("exportForWebFileDialog")));
-      if (file_dialog == nullptr) {
-        return;
-      }
-      file_dialog_timer->stop();
-      file_dialog_timer->deleteLater();
-      file_dialog->selectFile(web_target);
-      if (auto* name = file_dialog->findChild<QLineEdit*>(QStringLiteral("fileNameEdit")); name != nullptr) {
-        name->setText(web_target);
-      }
-      saved = true;
-      static_cast<QDialog*>(file_dialog)->accept();
-    });
-    file_dialog_timer->start();
+    auto* folder = dialog->findChild<QLineEdit*>("webExportDirectory");
+    auto* filename = dialog->findChild<QLineEdit*>("webExportFileName");
+    CHECK(folder && filename);
+    if (!folder || !filename) {
+      dialog->reject();
+      return;
+    }
+    folder->setText(QFileInfo(web_target).absolutePath());
+    filename->setText(QFileInfo(web_target).completeBaseName());
     save->click();
   });
   require_action(window, "fileExportForWebAction")->trigger();
   QApplication::processEvents();
-  CHECK(saved);
+  CHECK(patchy::ui::app_settings().value("studio/manualExportRoot").toString() == QFileInfo(web_target).absolutePath());
+  if (old_folder.isValid()) patchy::ui::app_settings().setValue("studio/manualExportRoot", old_folder);
+  else patchy::ui::app_settings().remove("studio/manualExportRoot");
   CHECK(process_events_until([&] { return QFileInfo(web_target).isFile(); }, 30000));
   CHECK(process_events_until([] { return log_contains(QStringLiteral("export-done 3")); }, 5000));
 }

@@ -776,7 +776,7 @@ void MainWindow::install_openai_selection_bar(CanvasWidget* canvas) {
       context["recentRest"]=static_cast<FocusTools*>(sibling)->recentRestReminder();
     return context;
   };
-  access.milestoneImage = [this,canvas] {
+  access.milestoneImage = [this,canvas](bool baselineOnly) {
     if (canvas!=canvas_ || !active_session()) return QImage{};
     const auto& doc=std::as_const(*this).document();
     std::optional<QRect> crop;
@@ -785,6 +785,20 @@ void MainWindow::install_openai_selection_bar(CanvasWidget* canvas) {
         const auto bounds=layer->artboard()->rect;
         crop=QRect(bounds.x,bounds.y,bounds.width,bounds.height);
       }
+    }
+    // The local baseline is sampled at 40x40. Do not synchronously render
+    // or smooth-scale a whole high-resolution document for this timer.
+    if (baselineOnly && qint64(doc.width()) * doc.height() > 4000000) {
+      const auto composite = canvas->current_composite();
+      if (composite.isNull()) return QImage{};
+      const auto area = crop.value_or(composite.rect());
+      if (area.isEmpty() || !composite.rect().contains(area)) return QImage{};
+      QImage sample(320, 320, QImage::Format_ARGB32_Premultiplied);
+      sample.fill(Qt::transparent);
+      QPainter painter(&sample);
+      painter.drawImage(sample.rect(), composite, area);
+      painter.end();
+      return sample;
     }
     const auto image=ocr_source_image(doc,{},crop,nullptr);
     return image ? image->image : QImage{};

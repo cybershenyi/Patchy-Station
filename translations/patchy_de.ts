@@ -18322,6 +18322,66 @@ Die eigene Ansicht-Einstellung jedes Elements gilt weiterhin.</translation>
         <extracomment>Button of the question before editing text in a missing font: downloads the free fonts offered above and edits the text in them.</extracomment>
         <translation>Herunterladen und verwenden</translation>
     </message>
+    <message>
+        <source>Black &amp; White Green Filter</source>
+        <translation>Schwarzweiß mit Grünfilter</translation>
+    </message>
+    <message>
+        <source>Black &amp; White Neutral</source>
+        <translation>Schwarzweiß neutral</translation>
+    </message>
+    <message>
+        <source>Black &amp; White Red Filter</source>
+        <translation>Schwarzweiß mit Rotfilter</translation>
+    </message>
+    <message>
+        <source>Blue Tone</source>
+        <translation>Blautonung</translation>
+    </message>
+    <message>
+        <source>Built-in look:</source>
+        <translation>Integrierter Look:</translation>
+    </message>
+    <message>
+        <source>Choose a look</source>
+        <translation>Look wählen</translation>
+    </message>
+    <message>
+        <source>Cool Fade</source>
+        <translation>Kühl verblasst</translation>
+    </message>
+    <message>
+        <source>Day for Night</source>
+        <translation>Tag-für-Nacht</translation>
+    </message>
+    <message>
+        <source>Muted</source>
+        <translation>Gedämpft</translation>
+    </message>
+    <message>
+        <source>Patchy&apos;s own looks. The table is saved in the document like a loaded LUT file.</source>
+        <translation>Patchys eigene Looks. Die Tabelle wird wie eine geladene LUT-Datei im Dokument gespeichert.</translation>
+    </message>
+    <message>
+        <source>Soft Contrast</source>
+        <translation>Weicher Kontrast</translation>
+    </message>
+    <message>
+        <source>Split Tone Gold/Teal</source>
+        <translation>Teiltonung Gold/Petrol</translation>
+    </message>
+    <message>
+        <source>Split Tone Warm/Cool</source>
+        <translation>Teiltonung Warm/Kühl</translation>
+    </message>
+    <message>
+        <source>Vivid</source>
+        <translation>Lebendig</translation>
+    </message>
+    <message>
+        <source>Warm Fade</source>
+        <translation>Warm verblasst</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -24731,10 +24791,6 @@ Die eigene Ansicht-Einstellung jedes Elements gilt weiterhin.</translation>
         <translation>Arbeitsfläche auf dem Bildschirm im Uhrzeigersinn drehen</translation>
     </message>
     <message>
-        <source>Turn the canvas upright again</source>
-        <translation>Arbeitsfläche wieder gerade ausrichten</translation>
-    </message>
-    <message>
         <source>Turn the canvas on screen like a sheet of paper</source>
         <translation>Arbeitsfläche auf dem Bildschirm wie ein Blatt Papier drehen</translation>
     </message>
@@ -25114,6 +25170,18 @@ Die eigene Ansicht-Einstellung jedes Elements gilt weiterhin.</translation>
         <source>Save the mask as a grayscale PNG</source>
         <translation>Maske als Graustufen-PNG speichern</translation>
     </message>
+    <message>
+        <source>Mirror the view left to right without changing the image</source>
+        <translation>Die Ansicht links-rechts spiegeln, ohne das Bild zu ändern</translation>
+    </message>
+    <message>
+        <source>Mirror the view top to bottom without changing the image</source>
+        <translation>Die Ansicht oben-unten spiegeln, ohne das Bild zu ändern</translation>
+    </message>
+    <message>
+        <source>Turn the canvas upright again and turn its flips off</source>
+        <translation>Arbeitsfläche wieder gerade ausrichten und die Spiegelungen ausschalten</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CompanionMenu</name>
@@ -25396,10 +25464,6 @@ Die eigene Ansicht-Einstellung jedes Elements gilt weiterhin.</translation>
         <translation>Nur Schriften dieses Stils anzeigen</translation>
     </message>
     <message>
-        <source>Show only fonts that support this language</source>
-        <translation>Nur Schriften anzeigen, die diese Sprache unterstützen</translation>
-    </message>
-    <message>
         <source>All Languages</source>
         <translation>Alle Sprachen</translation>
     </message>
@@ -25456,6 +25520,15 @@ Die eigene Ansicht-Einstellung jedes Elements gilt weiterhin.</translation>
         <source>Only in Patchy: your other programs do not have this font</source>
         <extracomment>Tooltip of a font marked with a small P in the font list: the font was added to Patchy and is not installed on the computer.</extracomment>
         <translation>Nur in Patchy: Ihre anderen Programme haben diese Schriftart nicht</translation>
+    </message>
+    <message>
+        <source>Show only fonts that support one language, or sort the fonts by language</source>
+        <translation>Nur Schriften für eine Sprache anzeigen oder die Schriften nach Sprache sortieren</translation>
+    </message>
+    <message>
+        <source>Sort by Language</source>
+        <extracomment>Language list entry under All Languages: lists every font, grouped under a heading per language, the user&apos;s own language first.</extracomment>
+        <translation>Nach Sprache sortieren</translation>
     </message>
 </context>
 <context>
@@ -38180,10 +38253,6 @@ Die eigene Ansicht-Einstellung jedes Elements gilt weiterhin.</translation>
         <translation>Ansicht nach rechts drehen</translation>
     </message>
     <message>
-        <source>Reset View Rotation</source>
-        <translation>Ansichtsdrehung zurücksetzen</translation>
-    </message>
-    <message>
         <source>Rotation Angle:</source>
         <translation>Drehwinkel:</translation>
     </message>
@@ -38515,14 +38584,6 @@ Die eigene Ansicht-Einstellung jedes Elements gilt weiterhin.</translation>
         <translation>Smartobjekt</translation>
     </message>
     <message>
-        <source>Has a Mask</source>
-        <translation>Hat eine Maske</translation>
-    </message>
-    <message>
-        <source>Has a Layer Style</source>
-        <translation>Hat einen Ebenenstil</translation>
-    </message>
-    <message>
         <source>Locked</source>
         <translation>Gesperrt</translation>
     </message>
@@ -38822,10 +38883,6 @@ Die eigene Ansicht-Einstellung jedes Elements gilt weiterhin.</translation>
         <translation>Füllung oder Einstellung</translation>
     </message>
     <message>
-        <source>Has Smart Filters</source>
-        <translation>Hat Smartfilter</translation>
-    </message>
-    <message>
         <source>Rotate Brush Left</source>
         <translation>Pinsel nach links drehen</translation>
     </message>
@@ -38988,10 +39045,6 @@ Die eigene Ansicht-Einstellung jedes Elements gilt weiterhin.</translation>
     <message>
         <source>Show Panel Titles</source>
         <translation>Bedienfeldtitel anzeigen</translation>
-    </message>
-    <message>
-        <source>Has a Blend Mode</source>
-        <translation>Hat eine Füllmethode</translation>
     </message>
     <message>
         <source>How to Make a Theme</source>
@@ -40667,10 +40720,6 @@ Y: %2
         <translation>Wölbt die rechte Seite jeder Sternzacke; unter 0 wölbt sie sich nach innen</translation>
     </message>
     <message>
-        <source>Turn the view upright again (View &gt; Rotate View &gt; Reset View Rotation)</source>
-        <translation>Die Ansicht wieder gerade ausrichten (Ansicht &gt; Ansicht drehen &gt; Ansichtsdrehung zurücksetzen)</translation>
-    </message>
-    <message>
         <source>What&apos;s &amp;New</source>
         <translation>&amp;Neuerungen</translation>
     </message>
@@ -41009,6 +41058,18 @@ In beiden Fällen schreibt Patchy eine Kopie; das geöffnete Dokument behält se
     <message>
         <source>&amp;Distribute</source>
         <translation>&amp;Verteilen</translation>
+    </message>
+    <message>
+        <source>Clipped</source>
+        <translation>Schnittmaske</translation>
+    </message>
+    <message>
+        <source>Smart Filters</source>
+        <translation>Smartfilter</translation>
+    </message>
+    <message>
+        <source>Turn the view upright and turn its flips off (View &gt; Rotate View &gt; Reset View)</source>
+        <translation>Die Ansicht wieder gerade ausrichten und die Spiegelungen ausschalten (Ansicht &gt; Ansicht drehen &gt; Ansicht zurücksetzen)</translation>
     </message>
 </context>
 <context>
@@ -44983,6 +45044,10 @@ Gestrichelt · Referenz</translation>
     <message>
         <source>The Google Fonts list is not on this computer. Get it in Type &gt; Find Matching Font.</source>
         <translation>Die Google-Fonts-Liste ist nicht auf diesem Computer. Sie erhalten sie unter Schrift &gt; Passende Schrift finden.</translation>
+    </message>
+    <message>
+        <source>No document is open to flip the view of.</source>
+        <translation>Es ist kein Dokument geöffnet, dessen Ansicht gespiegelt werden kann.</translation>
     </message>
 </context>
 <context>

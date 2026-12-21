@@ -18259,6 +18259,66 @@ Each item&apos;s own View setting still applies.</source>
         <extracomment>Button of the question before editing text in a missing font: downloads the free fonts offered above and edits the text in them.</extracomment>
         <translation>下载并使用</translation>
     </message>
+    <message>
+        <source>Black &amp; White Green Filter</source>
+        <translation>黑白 绿色滤镜</translation>
+    </message>
+    <message>
+        <source>Black &amp; White Neutral</source>
+        <translation>黑白 中性</translation>
+    </message>
+    <message>
+        <source>Black &amp; White Red Filter</source>
+        <translation>黑白 红色滤镜</translation>
+    </message>
+    <message>
+        <source>Blue Tone</source>
+        <translation>蓝色调</translation>
+    </message>
+    <message>
+        <source>Built-in look:</source>
+        <translation>内置风格:</translation>
+    </message>
+    <message>
+        <source>Choose a look</source>
+        <translation>选择风格</translation>
+    </message>
+    <message>
+        <source>Cool Fade</source>
+        <translation>冷色褪色</translation>
+    </message>
+    <message>
+        <source>Day for Night</source>
+        <translation>日景夜拍</translation>
+    </message>
+    <message>
+        <source>Muted</source>
+        <translation>低饱和</translation>
+    </message>
+    <message>
+        <source>Patchy&apos;s own looks. The table is saved in the document like a loaded LUT file.</source>
+        <translation>Patchy 自带的风格。表格会像载入的 LUT 文件一样保存在文档中。</translation>
+    </message>
+    <message>
+        <source>Soft Contrast</source>
+        <translation>柔和对比度</translation>
+    </message>
+    <message>
+        <source>Split Tone Gold/Teal</source>
+        <translation>分离色调 金/青</translation>
+    </message>
+    <message>
+        <source>Split Tone Warm/Cool</source>
+        <translation>分离色调 暖/冷</translation>
+    </message>
+    <message>
+        <source>Vivid</source>
+        <translation>鲜艳</translation>
+    </message>
+    <message>
+        <source>Warm Fade</source>
+        <translation>暖色褪色</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -24645,10 +24705,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>在屏幕上顺时针旋转画布</translation>
     </message>
     <message>
-        <source>Turn the canvas upright again</source>
-        <translation>将画布转回正向</translation>
-    </message>
-    <message>
         <source>Turn the canvas on screen like a sheet of paper</source>
         <translation>像转动纸张一样在屏幕上旋转画布</translation>
     </message>
@@ -25028,6 +25084,18 @@ Each item&apos;s own View setting still applies.</source>
         <source>Save the mask as a grayscale PNG</source>
         <translation>将蒙版保存为灰度 PNG</translation>
     </message>
+    <message>
+        <source>Mirror the view left to right without changing the image</source>
+        <translation>左右镜像视图，不改变图像</translation>
+    </message>
+    <message>
+        <source>Mirror the view top to bottom without changing the image</source>
+        <translation>上下镜像视图，不改变图像</translation>
+    </message>
+    <message>
+        <source>Turn the canvas upright again and turn its flips off</source>
+        <translation>将画布转回正向并取消翻转</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CompanionMenu</name>
@@ -25310,10 +25378,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>仅显示此样式的字体</translation>
     </message>
     <message>
-        <source>Show only fonts that support this language</source>
-        <translation>仅显示支持此语言的字体</translation>
-    </message>
-    <message>
         <source>All Languages</source>
         <translation>所有语言</translation>
     </message>
@@ -25369,6 +25433,15 @@ Each item&apos;s own View setting still applies.</source>
         <source>Only in Patchy: your other programs do not have this font</source>
         <extracomment>Tooltip of a font marked with a small P in the font list: the font was added to Patchy and is not installed on the computer.</extracomment>
         <translation>仅限 Patchy：其他程序没有此字体</translation>
+    </message>
+    <message>
+        <source>Show only fonts that support one language, or sort the fonts by language</source>
+        <translation>仅显示支持某种语言的字体，或按语言排列字体</translation>
+    </message>
+    <message>
+        <source>Sort by Language</source>
+        <extracomment>Language list entry under All Languages: lists every font, grouped under a heading per language, the user&apos;s own language first.</extracomment>
+        <translation>按语言排序</translation>
     </message>
 </context>
 <context>
@@ -38054,10 +38127,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>向右旋转视图</translation>
     </message>
     <message>
-        <source>Reset View Rotation</source>
-        <translation>复位视图旋转</translation>
-    </message>
-    <message>
         <source>Rotation Angle:</source>
         <translation>旋转角度:</translation>
     </message>
@@ -38388,14 +38457,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>智能对象</translation>
     </message>
     <message>
-        <source>Has a Mask</source>
-        <translation>有蒙版</translation>
-    </message>
-    <message>
-        <source>Has a Layer Style</source>
-        <translation>有图层样式</translation>
-    </message>
-    <message>
         <source>Locked</source>
         <translation>已锁定</translation>
     </message>
@@ -38689,10 +38750,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>填充或调整</translation>
     </message>
     <message>
-        <source>Has Smart Filters</source>
-        <translation>有智能滤镜</translation>
-    </message>
-    <message>
         <source>Rotate Brush Left</source>
         <translation>向左旋转画笔</translation>
     </message>
@@ -38855,10 +38912,6 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Show Panel Titles</source>
         <translation>显示面板标题</translation>
-    </message>
-    <message>
-        <source>Has a Blend Mode</source>
-        <translation>有混合模式</translation>
     </message>
     <message>
         <source>How to Make a Theme</source>
@@ -40517,10 +40570,6 @@ Y: %2
         <translation>使每个星角右侧的边向外弯曲；小于 0 时向内弯曲</translation>
     </message>
     <message>
-        <source>Turn the view upright again (View &gt; Rotate View &gt; Reset View Rotation)</source>
-        <translation>将视图转回正向 (视图 &gt; 旋转视图 &gt; 复位视图旋转)</translation>
-    </message>
-    <message>
         <source>What&apos;s &amp;New</source>
         <translation>新功能(&amp;N)</translation>
     </message>
@@ -40859,6 +40908,18 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
     <message>
         <source>&amp;Distribute</source>
         <translation>&amp;分布</translation>
+    </message>
+    <message>
+        <source>Clipped</source>
+        <translation>剪贴蒙版</translation>
+    </message>
+    <message>
+        <source>Smart Filters</source>
+        <translation>智能滤镜</translation>
+    </message>
+    <message>
+        <source>Turn the view upright and turn its flips off (View &gt; Rotate View &gt; Reset View)</source>
+        <translation>将视图转回正向并取消翻转 (视图 &gt; 旋转视图 &gt; 复位视图)</translation>
     </message>
 </context>
 <context>
@@ -44828,6 +44889,10 @@ Dashed · reference</source>
     <message>
         <source>The Google Fonts list is not on this computer. Get it in Type &gt; Find Matching Font.</source>
         <translation>此电脑上没有 Google Fonts 列表。请在“文字 &gt; 查找匹配字体”中获取。</translation>
+    </message>
+    <message>
+        <source>No document is open to flip the view of.</source>
+        <translation>没有打开的文档可供翻转视图。</translation>
     </message>
 </context>
 <context>

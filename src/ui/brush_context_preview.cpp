@@ -1,4 +1,6 @@
+#include "core/soft_round_profile.hpp"
 #include "ui/brush_context_preview.hpp"
+#include "core/pixel_tools.hpp"
 
 #include "core/brush_tip.hpp"
 #include "core/pixel_tools.hpp"
@@ -81,7 +83,7 @@ void paint_checker(QPainter& painter, const QRect& tile) {
 }  // namespace
 
 bool BrushContextPreviewState::operator==(const BrushContextPreviewState& other) const {
-  return size == other.size && softness == other.softness && roundness == other.roundness &&
+  return spacing == other.spacing && size == other.size && softness == other.softness && roundness == other.roundness &&
          angle_degrees == other.angle_degrees && tip_shape == other.tip_shape && square == other.square &&
          tip == other.tip && ink == other.ink && smoothing_shown == other.smoothing_shown &&
          smoothing == other.smoothing;
@@ -168,7 +170,8 @@ QImage BrushContextPreview::render_tip(double diameter_device) const {
   }
   // The procedural round or square footprint, sampled per pixel.
   const auto radius = diameter / 2.0;
-  const auto side = static_cast<int>(std::ceil(diameter * 1.5)) + 2;
+  const bool calibrated = !state_.square && state_.roundness >= 99 && state_.softness > 90 && radius > 0;
+  const auto side = static_cast<int>(std::ceil(diameter * (calibrated ? 1.75 : 1.5))) + 2;
   QImage image(side, side, QImage::Format_ARGB32_Premultiplied);
   const auto center = side / 2.0;
   const auto radians = angle * kPi / 180.0;
@@ -189,7 +192,11 @@ QImage BrushContextPreview::render_tip(double diameter_device) const {
                                   std::clamp(radius + 0.5 - std::abs(v), 0.0, 1.0))
                        : footprint_coverage(std::max(std::abs(u), std::abs(v)), radius, state_.softness);
       } else {
-        coverage = footprint_coverage(std::hypot(u, v), radius, state_.softness);
+        coverage = calibrated
+            ? (state_.spacing == 0 && state_.softness == 100
+               ? patchy::soft_round_profile(float((u*u + v*v)*10000.0/(radius*radius)),patchy::soft_round_scale(100))
+               : patchy::soft_round_coverage((u*u + v*v)*10000.0/(radius*radius), 100, state_.softness))
+            : footprint_coverage(std::hypot(u, v), radius, state_.softness);
       }
       line[x] = ink_pixel(state_.ink, coverage);
     }
@@ -249,12 +256,34 @@ void BrushContextPreview::ensure_rendered(double device_pixel_ratio) {
                    QImage::Format_ARGB32_Premultiplied);
   stroke_.fill(Qt::transparent);
   stroke_.setDevicePixelRatio(ratio);
+  // A continuous soft round stroke uses the strongest coverage along its path.
+  // Stacking overlapping source-over stamps makes the preview much harder.
+  if (!state_.tip && !state_.square && state_.roundness >= 99 && state_.softness == 100 && state_.spacing == 0) {
+    const double radius = dab_diameter * ratio * .5;
+    const double reach = radius * 1.73;
+    for (int i = 1; i < stroke_path.size(); ++i) {
+      const auto a = stroke_path[i-1] * ratio, b = stroke_path[i] * ratio, d = b-a;
+      const auto bounds = QRectF(a,b).normalized().adjusted(-reach,-reach,reach,reach).toAlignedRect() & stroke_.rect();
+      const double length2 = std::max(1e-12, QPointF::dotProduct(d,d));
+      for (int y=bounds.top();y<=bounds.bottom();++y) {
+        auto* line = reinterpret_cast<QRgb*>(stroke_.scanLine(y));
+        for (int x=bounds.left();x<=bounds.right();++x) {
+          const auto v = QPointF(x+.5,y+.5)-a;
+          const auto delta = v - d * std::clamp(QPointF::dotProduct(v,d)/length2,0.,1.);
+          const auto pixel = ink_pixel(state_.ink,patchy::soft_round_profile(
+              float(QPointF::dotProduct(delta,delta)*10000./(radius*radius)),patchy::soft_round_scale(100)));
+          if (qAlpha(pixel)>qAlpha(line[x])) line[x]=pixel;
+        }
+      }
+    }
+    return;
+  }
   auto dab = render_tip(dab_diameter * ratio);
   if (!dab.isNull()) {
     dab.setDevicePixelRatio(ratio);
     const QSizeF dab_size(dab.width() / ratio, dab.height() / ratio);
     QPainter painter(&stroke_);
-    const auto spacing = std::max(0.75, dab_diameter * 0.12);
+    const auto spacing = std::max(0.75, dab_diameter * (state_.spacing > 0 ? state_.spacing : 0.12));
     double carry = 0.0;
     painter.drawImage(stroke_path.front() - QPointF(dab_size.width() / 2.0, dab_size.height() / 2.0), dab);
     for (int index = 1; index < stroke_path.size(); ++index) {

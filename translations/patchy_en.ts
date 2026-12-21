@@ -18296,6 +18296,66 @@ Each item&apos;s own View setting still applies.</source>
         <extracomment>Button of the question before editing text in a missing font: downloads the free fonts offered above and edits the text in them.</extracomment>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>Black &amp; White Green Filter</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Black &amp; White Neutral</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Black &amp; White Red Filter</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Blue Tone</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Built-in look:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Choose a look</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Cool Fade</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Day for Night</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Muted</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Patchy&apos;s own looks. The table is saved in the document like a loaded LUT file.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Soft Contrast</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Split Tone Gold/Teal</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Split Tone Warm/Cool</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Vivid</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Warm Fade</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -24705,10 +24765,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Turn the canvas upright again</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Turn the canvas on screen like a sheet of paper</source>
         <translation type="unfinished"></translation>
     </message>
@@ -25088,6 +25144,18 @@ Each item&apos;s own View setting still applies.</source>
         <source>Save the mask as a grayscale PNG</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>Mirror the view left to right without changing the image</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Mirror the view top to bottom without changing the image</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Turn the canvas upright again and turn its flips off</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CompanionMenu</name>
@@ -25370,10 +25438,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Show only fonts that support this language</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>All Languages</source>
         <translation type="unfinished"></translation>
     </message>
@@ -25429,6 +25493,15 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Only in Patchy: your other programs do not have this font</source>
         <extracomment>Tooltip of a font marked with a small P in the font list: the font was added to Patchy and is not installed on the computer.</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Show only fonts that support one language, or sort the fonts by language</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Sort by Language</source>
+        <extracomment>Language list entry under All Languages: lists every font, grouped under a heading per language, the user&apos;s own language first.</extracomment>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -38154,10 +38227,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Reset View Rotation</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Rotation Angle:</source>
         <translation type="unfinished"></translation>
     </message>
@@ -38489,14 +38558,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Has a Mask</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Has a Layer Style</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Locked</source>
         <translation type="unfinished"></translation>
     </message>
@@ -38796,10 +38857,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Has Smart Filters</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Rotate Brush Left</source>
         <translation type="unfinished"></translation>
     </message>
@@ -38961,10 +39018,6 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Show Panel Titles</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Has a Blend Mode</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -40577,10 +40630,6 @@ Y: %2
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Turn the view upright again (View &gt; Rotate View &gt; Reset View Rotation)</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>What&apos;s &amp;New</source>
         <translation type="unfinished"></translation>
     </message>
@@ -40914,6 +40963,18 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
     </message>
     <message>
         <source>&amp;Distribute</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Clipped</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Smart Filters</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Turn the view upright and turn its flips off (View &gt; Rotate View &gt; Reset View)</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -44886,6 +44947,10 @@ Dashed · reference</source>
     </message>
     <message>
         <source>The Google Fonts list is not on this computer. Get it in Type &gt; Find Matching Font.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No document is open to flip the view of.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

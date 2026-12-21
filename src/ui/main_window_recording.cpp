@@ -1,8 +1,18 @@
+#include "ui/photoshop_keys.hpp"
+#include <QMimeData>
+#include <QKeyEvent>
+#include <QUrl>
 #include "core/layer_tree.hpp"
 #include "ui/studio_dock_columns.hpp"
 #include "ui/studio_workspace_backup.hpp"
 #include "ui/startup_layout_guard.hpp"
 #include <QSaveFile>
+#include <QApplication>
+#include <QJsonDocument>
+#include <QProcess>
+#include <QTextEdit>
+#include <QElapsedTimer>
+#include <QMessageBox>
 #include <QDropEvent>
 #include <QPainter>
 #include <QStyledItemDelegate>
@@ -86,9 +96,54 @@ bool can_resume(const QTreeWidgetItem* item) {
   return is_action(action) && item == action->child(action->childCount() - 1);
 }
 
+// Listen before file targets such as the canvas, tab bar and dock viewports.
+// Internal tree drags and ordinary document drops keep their existing handlers.
+class StationPresetDrops final : public QObject {
+ public:
+  explicit StationPresetDrops(QWidget* owner) : QObject(owner) { qApp->installEventFilter(this); }
+  std::function<void(const QString&)> import;
+  bool eventFilter(QObject* receiver, QEvent* event) override {
+    if (event->type()!=QEvent::DragEnter && event->type()!=QEvent::DragMove && event->type()!=QEvent::Drop)
+      return false;
+    auto* target = receiver;
+    while (target && target != parent()) target = target->parent();
+    if (!target) return false;
+    auto* drop = static_cast<QDropEvent*>(event);
+    if (!(drop->possibleActions() & Qt::CopyAction) || !drop->mimeData()->hasUrls()) return false;
+    QStringList paths;
+    for (const auto& url : drop->mimeData()->urls()) {
+      const auto path = url.toLocalFile();
+      if (!path.endsWith(".kys",Qt::CaseInsensitive)
+#ifdef Q_OS_MACOS
+          && !path.endsWith(".atn",Qt::CaseInsensitive)
+#endif
+      ) return false;
+      paths.append(path);
+    }
+    if (paths.isEmpty()) return false;
+    drop->setDropAction(Qt::CopyAction);
+    drop->accept();
+    if (event->type()==QEvent::Drop)
+      for (const auto& path : paths) import(path);
+    return true;
+  }
+};
+
 class ActionTree final : public QTreeWidget {
 public:
   using QTreeWidget::QTreeWidget;
+  std::function<void()> deleteSelected;
+  bool event(QEvent* e) override {
+    if ((e->type()==QEvent::ShortcutOverride || e->type()==QEvent::KeyPress) && state()!=EditingState) {
+      auto* key = static_cast<QKeyEvent*>(e);
+      if (key->modifiers()==Qt::NoModifier && (key->key()==Qt::Key_Delete || key->key()==Qt::Key_Backspace)) {
+        e->accept();
+        if (e->type()==QEvent::KeyPress && !key->isAutoRepeat() && deleteSelected) deleteSelected();
+        return true;
+      }
+    }
+    return QTreeWidget::event(e);
+  }
   QList<QTreeWidgetItem*> actions() {
     QList<QTreeWidgetItem*> result;
     for (QTreeWidgetItemIterator it(this); *it; ++it)
@@ -296,6 +351,8 @@ std::optional<LayerId> resolve_action_layer(const Document& document, const QVar
 
 QString step_title(const QVariantMap &step) {
   const auto kind = step.value("kind").toString();
+  if (kind == "atnBlocked") return QStringLiteral("⚠ ") + step.value("event").toString();
+  if (kind == "atn") return step.value("event").toString();
   if (kind == "command")
     return step.value("label", step.value("id")).toString();
   if (kind == "marquee") {
@@ -426,6 +483,8 @@ void MainWindow::create_action_panel() {
   auto* backup = button(QStringLiteral("⚙"));
   backup->setObjectName("studioWorkspaceSettings");
   auto* backupMenu = new QMenu(backup);
+  auto* loadAtn = backupMenu->addAction(QString());
+  backupMenu->addSeparator();
   auto* exportWorkspace = backupMenu->addAction(QString());
   auto* importWorkspace = backupMenu->addAction(QString());
   connect(backup, &QPushButton::clicked, this, [backup,backupMenu] {
@@ -451,6 +510,7 @@ void MainWindow::create_action_panel() {
     label(play, caption("Play", "播放"));
     label(options, caption("Options", "选项"));
     label(backup, caption("Workspace settings", "工作区设置"));
+    loadAtn->setText(caption("Load Photoshop Actions…", "载入 Photoshop 动作…"));
     exportWorkspace->setText(caption("Export workspace backup…", "导出工作区备份…"));
     importWorkspace->setText(caption("Restore workspace backup…", "恢复工作区备份…"));
     label(remove, caption("Delete", "删除"));
@@ -462,15 +522,6 @@ void MainWindow::create_action_panel() {
   remove->setObjectName("actionDeleteButton");
   stop->setEnabled(false);
   recorded_actions_ = app_settings().value("customActions/library").toMap();
-  if (!app_settings().value("studio/atnGroup1").toBool()) {
-    const QString name = QStringLiteral("新建白图层");
-    if (!recorded_actions_.contains(name)) {
-      recorded_actions_.insert(name,
-                               QVariantList{QVariantMap{{"kind", "layer"}}});
-      app_settings().setValue("customActions/library", recorded_actions_);
-    }
-    app_settings().setValue("studio/atnGroup1", true);
-  }
   for (auto it = recorded_actions_.cbegin(); it != recorded_actions_.cend();
        ++it) {
     auto *item = new QTreeWidgetItem(action_tree_, {it.key()});
@@ -522,28 +573,46 @@ void MainWindow::create_action_panel() {
     auto *item = action_tree_->currentItem();
     return is_action(item) ? item : item && is_action(item->parent()) ? item->parent() : nullptr;
   };
+  tree->deleteSelected = [remove] { remove->click(); };
   connect(remove, &QPushButton::clicked, this, [=, this] {
-    auto *item = selected();
-    if (!item ||
-        QMessageBox::question(this, dock->windowTitle(),
-                              caption("Delete this action?",
-                                      "删除这个动作？")) != QMessageBox::Yes)
-      return;
-    const auto id = "recorded." + item->text(0);
-    if (const auto *cmd = hotkey_registry_.find_command(id)) {
-      auto action = cmd->action;
-      hotkey_registry_.unregister_command(id);
-      if (action)
-        action->deleteLater();
+    if (playing_action_ || !recording_name_.isEmpty()) return;
+    const auto rows = tree->selectedItems();
+    QStringList names;
+    for (auto* row : rows) {
+      // A range may cross group headings or expanded steps. Those rows must
+      // never implicitly include other actions. Keep single-step behavior.
+      if (!is_action(row) && rows.size()==1) row=row->parent();
+      if (is_action(row)) names.append(row->text(0));
     }
+    names.removeDuplicates();
+    if (names.isEmpty()) return;
+    const auto prompt = names.size()==1
+        ? caption("Delete action “%1”?","删除动作「%1」？").arg(names.first())
+        : caption("Delete %1 selected actions?","删除选中的 %1 个动作？").arg(names.size());
+    QMessageBox confirm(QMessageBox::Question,dock->windowTitle(),prompt,QMessageBox::Yes|QMessageBox::No,this);
+    confirm.setTextFormat(Qt::PlainText);
+    confirm.setDefaultButton(QMessageBox::No);
+    if (names.size()>1) confirm.setDetailedText(names.join(QChar::LineFeed));
+    if (confirm.exec()!=QMessageBox::Yes) return;
     auto overrides = hotkey_registry_.overrides();
-    overrides.remove(id);
-    hotkey_registry_.apply_overrides(overrides);
     auto colors = app_settings().value("customActions/colors").toMap();
-    colors.remove(item->text(0));
+    const QSet<QString> deleting(names.begin(),names.end());
+    for (auto* item : tree->actions()) {
+      const auto name=item->text(0);
+      if (!deleting.contains(name)) continue;
+      const auto id = "recorded." + name;
+      if (const auto* cmd = hotkey_registry_.find_command(id)) {
+        auto action = cmd->action;
+        hotkey_registry_.unregister_command(id);
+        if (action) { removeAction(action); action->deleteLater(); }
+      }
+      overrides.remove(id);
+      colors.remove(name);
+      recorded_actions_.remove(name);
+      delete item;
+    }
+    hotkey_registry_.apply_overrides(overrides);
     app_settings().setValue("customActions/colors", colors);
-    recorded_actions_.remove(item->text(0));
-    delete item;
     tree->saveGroups();
     app_settings().setValue("customActions/library", recorded_actions_);
   });
@@ -552,6 +621,13 @@ void MainWindow::create_action_panel() {
       return;
     finish_active_text_editor();
     const auto steps = recorded_actions_.value(selected()->text(0)).toList();
+    for (const auto &raw : steps) {
+      const auto step = raw.toMap();
+      if (step.value("kind") == "atnBlocked") {
+        show_status_error(caption("Unsupported action step, playback stopped: ", "动作包含尚未支持的步骤，已取消播放 · ") + step.value("event").toString());
+        return;
+      }
+    }
     auto expected_session_id = session().session_id;
     try {
       for (qsizetype i = 0; i < steps.size(); ++i) {
@@ -610,6 +686,125 @@ void MainWindow::create_action_panel() {
   for (int i = 0; i < action_tree_->topLevelItemCount(); ++i)
     bindShortcut(action_tree_->topLevelItem(i));
   tree->restoreGroups();
+#ifndef Q_OS_WASM
+  const auto importAtn = [this,tree,bindShortcut](const QString& path) {
+    QProcess reader;
+    reader.start(QCoreApplication::applicationDirPath() + "/station-atn", {path});
+    if (!reader.waitForFinished(15000) || reader.exitStatus()!=QProcess::NormalExit || reader.exitCode()!=0) return false;
+    const auto data=QJsonDocument::fromJson(reader.readAllStandardOutput()).toVariant().toMap();
+    const auto actions=data.value("actions").toList();
+    if (actions.isEmpty() || actions.size()>4096) return false;
+    QMap<QString,QVariantMap> index;
+    for (const auto& raw:actions) index.insert(raw.toMap().value("name").toString(),raw.toMap());
+    const auto title=data.value("set").toString().isEmpty()?QFileInfo(path).completeBaseName():data.value("set").toString();
+    QString groupName=title;
+    const auto groups=app_settings().value("customActions/groups").toMap();
+    for(int i=2;groups.contains(groupName);++i) groupName=title+QString(" (%1)").arg(i);
+    auto *group=new QTreeWidgetItem(tree,{groupName},groupType);
+    QList<QTreeWidgetItem*> items;
+    int blocked=0;
+    int total=0;
+    for (const auto& raw:actions) {
+      const auto def=raw.toMap();
+      const auto base=def.value("name").toString();
+      auto name=base;
+      for(int i=2;recorded_actions_.contains(name);++i) name=base+QString(" (%1)").arg(i);
+      QVariantList steps;
+      // Expand recorded sub-actions within this file only. Never dispatch arbitrary
+      // application commands or write to file paths embedded by another machine.
+      bool unsupported=false;
+      int budget=2048;
+      auto append=[&](auto&& self,const QVariantMap& act,int depth)->void {
+        const auto disabled=act.value("disabled").toList();
+        int pos=-1;
+        for(const auto& row:act.value("steps").toList()){
+          ++pos;
+          if(disabled.contains(pos)) continue;
+          if(--budget<0 || ++total>100000){
+            if(budget < -1)return;
+            budget=-2;
+            unsupported=true;
+            steps.append(QVariantMap{{"kind","atnBlocked"},{"event","Action limit"}});
+            return;
+          }
+          const auto pair=row.toList();
+          const auto k=pair.value(0).toString();
+          auto p=pair.value(1).toMap();
+          if(k=="actions.play" && depth<8 && index.contains(p.value("action").toString())){
+            self(self,index.value(p.value("action").toString()),depth+1);
+            continue;
+          }
+          QString kind;
+          if(k=="layer.new.layer") kind="layer";
+          else if(k=="layer.translate"){kind="translateLayers"; for(auto key:{"dx","dy"})p[key]=qRound(p.value(key).toDouble());}
+          else if(k=="select.rect") kind="marquee";
+          else if(k=="layer.align.horizontalCenters" || k=="layer.align.verticalCenters"){
+            kind="alignLayers";p["edge"]=k.contains("horizontal")?1:4;p["canvas"]=true;
+          } else if(k=="layer.groupLayers"){kind="group";p["members"]=QVariantList{QVariantMap{{"active",true}}};}
+          else if(k=="layer.smartObjects.convertToSmartObject")kind="convertToSmartObject";
+          else if(k=="layer.smartObjects.editContents")kind="smartObjectOpen";
+          else if(k=="layer.newFillLayer.solidColor"){kind="solid";p["color"]=QColor(p.value("color").toString());}
+          else if(k=="layer.arrange.sendBackward"){kind="moveLayer";p["direction"]=-1;}
+          else if(k=="layer.arrange.sendToBack" || k=="layer.arrange.bringToFront"){kind="moveLayerToEnd";p["front"]=k.endsWith("Front");}
+          else if(k=="layer.select" && p.value("layer").toMap().value("ordinal")=="Trgt")continue;
+          else if(k=="layer.select" && !p.value("layer").toString().isEmpty()){
+            kind="selectLayers";p["layers"]=QVariantList{QVariantMap{{"name",p.value("layer")}}};
+          } else if(QStringList{"type.create","type.edit","layer.layerStyle.replace","select.all","select.deselect","layer.new.layerViaCopy","layer.mergeVisible","layer.delete","tools.setColors"}.contains(k))kind="atn";
+          else {kind="atnBlocked";unsupported=true;}
+          steps.append(QVariantMap{{"kind",kind},{"event",k=="actions.photoshopStep"?p.value("name",k).toString():k},{"params",p}});
+          if(kind!="atn" && kind!="atnBlocked"){
+            p["kind"]=kind;steps.last()=p;
+          }
+        }
+      };
+      append(append,def,0);
+      if(unsupported)++blocked;
+      recorded_actions_.insert(name,steps);
+      auto* item=new QTreeWidgetItem(tree,{name});
+      for(const auto& step:steps)new QTreeWidgetItem(item,{step_title(step.toMap())});
+      bindShortcut(item);
+      items.append(item);
+    }
+    tree->moveActions(group,items);
+    tree->clearSelection();
+    tree->setCurrentItem(group);
+    auto settings=app_settings();
+    settings.setValue("customActions/library",recorded_actions_);
+    settings.sync();
+    if(settings.status()!=QSettings::NoError)return false;
+    statusBar()->showMessage(caption("Imported %1 actions, %2 need review. Shortcuts preserved.","已载入 %1 个动作，%2 个需核对，保留原快捷键。").arg(items.size()).arg(blocked),10000);
+    return true;
+  };
+  connect(loadAtn,&QAction::triggered,this,[=,this]{
+    const auto path=get_open_file_name(this,loadAtn->text(),{},QStringLiteral("Photoshop Actions (*.atn *.ATN)"));
+    if(!path.isEmpty()&&!importAtn(path))show_status_error(caption("Action import failed","无法读取动作文件"));
+  });
+  const auto folder=QFileInfo(app_settings().fileName()).dir();
+  const auto pending=folder.filePath("PendingActions.atn"),done=folder.filePath("ImportedActions.atn");
+  if(QFile::exists(pending)&&!QFile::exists(done)&&importAtn(pending))QFile::rename(pending,done);
+#else
+  loadAtn->setVisible(false);
+#endif
+  auto* presetDrops = new StationPresetDrops(this);
+  presetDrops->import = [=,this](const QString& path) {
+#ifdef Q_OS_MACOS
+    if (path.endsWith(".atn",Qt::CaseInsensitive)) {
+      if (!importAtn(path)) statusBar()->showMessage(caption("Action import failed","无法读取动作文件"),7000);
+      return;
+    }
+#endif
+    const bool zh = LocalizationManager::instance().current_language().startsWith("zh");
+    const bool ok = import_photoshop_keys(this,hotkey_registry_,zh,path);
+    if (ok) {
+      if (auto* welcome=findChild<QPushButton*>("welcomeHotkeys")) {
+        const auto profiles=load_user_hotkey_sets(hotkey_registry_.commands());
+        if (!profiles.empty()) welcome->setToolTip(profiles.back().name);
+      }
+    }
+    statusBar()->showMessage(ok ? caption("Photoshop shortcuts applied","已应用 Photoshop 快捷键")
+                               : caption("Invalid file or no supported shortcuts","快捷键文件无效或没有可匹配的快捷键"),7000);
+  };
+
   // Reassign the two Studio export keys once, including shortcuts imported with actions.
   if (!app_settings().value("studio/exportKeysAssigned").toBool()) {
     auto keys = hotkey_registry_.overrides();
@@ -816,6 +1011,10 @@ void MainWindow::create_action_panel() {
       item->setFlags(item->flags()|Qt::ItemIsEditable);
       tree->editItem(item,0);
     });
+    if (is_action(item)) {
+      auto* del = menu.addAction(caption("Delete","删除"),remove,&QPushButton::click);
+      del->setEnabled(remove->isEnabled() && !playing_action_);
+    }
     menu.addAction(caption("Create group…", "创建分组…"), groupButton, &QPushButton::click);
     menu.exec(tree->viewport()->mapToGlobal(pos));
   });
@@ -1235,6 +1434,90 @@ void MainWindow::record_file_step(const QString &path,
 }
 bool MainWindow::replay_step(const QVariantMap &s) {
   const auto kind = s.value("kind").toString();
+  if(kind=="atn"){
+    const auto k=s.value("event").toString();
+    const auto p=s.value("params").toMap();
+    if(k=="select.all")canvas_->select_all();
+    else if(k=="select.deselect")canvas_->clear_selection();
+    else if(k=="layer.new.layerViaCopy")layer_via_copy();
+    else if(k=="layer.mergeVisible")merge_visible_layers();
+    else if(k=="layer.delete")delete_active_layer();
+    else if(k=="tools.setColors")apply_foreground_color(QColor(p.value("foreground").toString()));
+    else if(k=="layer.layerStyle.replace"){
+      auto id=document().active_layer_id();
+      if(!id||!document().find_layer(*id))return false;
+      LayerStyle style;
+      for(auto effect:p.value("effects").toList()){
+        auto row=effect.toMap();
+        auto args=row.value("params").toMap();
+        auto color=QColor(args.value("color").toString());
+        if(!color.isValid())return false;
+        auto common=[&](auto& fx){
+          fx.color={uint8_t(color.red()),uint8_t(color.green()),uint8_t(color.blue())};
+          fx.opacity=args.value("opacity",100).toFloat()/100.f;
+          fx.enabled=args.value("enabled",true).toBool();
+          fx.blend_mode=args.value("blend")=="multiply"?BlendMode::Multiply:BlendMode::Normal;
+        };
+        if(row.value("kind")=="colorOverlay")common(style.color_overlays.emplace_back());
+        else if(row.value("kind")=="dropShadow"){
+          auto& shadow=style.drop_shadows.emplace_back();
+          common(shadow);
+          shadow.angle_degrees=args.value("angle").toFloat();
+          shadow.size=args.value("size").toFloat();
+          shadow.distance=args.value("distance").toFloat();
+          shadow.spread=args.value("spread").toFloat()/100.f;
+          shadow.use_global_light=args.value("useGlobalLight").toBool();
+        }else return false;
+      }
+      push_undo_snapshot(tr("Layer style"));
+      auto* target=document().find_layer(*id);
+      clear_layer_psd_style_source(*target);
+      target->layer_style()=style;
+      reveal_layer_effects(*id);
+      refresh_layer_list();
+      refresh_layer_controls();
+      canvas_->document_changed();
+    }else if(k=="type.create"||k=="type.edit"){
+      const auto id=document().active_layer_id();
+      if(k=="type.edit"){
+        if(!id||!document().find_layer(*id)||!layer_is_text(*document().find_layer(*id)))return false;
+        edit_text_layer(*id);
+      }else{
+        auto pos=p.value("stationPosition").toList();
+        add_text_at({qRound(document().width()*pos.value(0,50).toDouble()/100.),
+                     qRound(document().height()*pos.value(1,50).toDouble()/100.)});
+      }
+      QElapsedTimer clock;clock.start();
+      auto *editor=canvas_->findChild<QTextEdit*>("inlineTextEditor");
+      while(!editor && clock.elapsed()<1500){
+        QApplication::processEvents(QEventLoop::ExcludeUserInputEvents,20);
+        editor=canvas_->findChild<QTextEdit*>("inlineTextEditor");
+      }
+      if(!editor)return false;
+      if(k=="type.edit"&&editor->property("patchy.editingLayerId").toULongLong()!=qulonglong(*id)){
+        cancel_active_text_editor();return false;
+      }
+      if(p.contains("text")){editor->selectAll();editor->insertPlainText(p.value("text").toString());}
+      auto chars=editor->toPlainText().toUcs4();
+      auto format=[&](const QVariantMap& run){
+        auto offset=[&](int n){return QString::fromUcs4(chars.constData(),qBound(0,n,int(chars.size()))).size();};
+        auto cursor=editor->textCursor();
+        cursor.setPosition(offset(run.value("start",0).toInt()));
+        cursor.setPosition(offset(run.value("end",chars.size()).toInt()),QTextCursor::KeepAnchor);
+        QTextCharFormat fmt;
+        if(run.contains("font"))fmt.setFontFamilies({run.value("font").toString()});
+        if(run.contains("fontStyle"))fmt.setFontStyleName(run.value("fontStyle").toString());
+        if(run.contains("size"))fmt.setProperty(QTextFormat::FontPixelSize,qBound(1.,run.value("size").toDouble(),4096.));
+        if(run.contains("color"))fmt.setForeground(QColor(run.value("color").toString()));
+        if(run.contains("tracking"))fmt.setFontLetterSpacing(100.+run.value("tracking").toDouble()/10.);
+        cursor.mergeCharFormat(fmt);
+      };
+      format(p);
+      for(auto run:p.value("runs").toList())format(run.toMap());
+      finish_active_text_editor();
+    }else return false;
+    return true;
+  }
   if (kind == "marquee" || kind == "translateLayers") {
     if (refuse_layer_alignment_command()) return false;
     auto coordinate = [&s](const char* key) {

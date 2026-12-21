@@ -541,6 +541,9 @@ public:
   // live under the per-user app-data folder (created on first use).
   [[nodiscard]] static QString bundled_scripts_directory();
   [[nodiscard]] static QString user_scripts_directory();
+  // The built-in Color Lookup tables shipped beside the binary (docs/builtin-luts.md), or
+  // empty where the build has none (the web build).
+  [[nodiscard]] static QString bundled_luts_directory();
   // Every extension File > Open lists in this build (file_format_entries' open
   // extensions). The installers' "Open with" lists are checked against it.
   [[nodiscard]] static QStringList openable_file_extensions();
@@ -1576,7 +1579,7 @@ private:
   // Rename File on the document tab menu (docs/document-tabs.md): asks for a new name
   // and renames the session's file on disk in its folder, never over another file.
   // Unsaved edits stay unsaved; the next Save writes to the new name.
-  void rename_document_file(std::int64_t session_id, bool start_image_naming = false, QRect anchor = {});
+  void rename_document_file(std::int64_t session_id, QRect anchor = {});
   // After the file at `old_path` became `new_path`: every session on that file takes
   // the new path and title, plus recent files, the recovery sidecar and the titles.
   void adopt_renamed_document_path(const QString& old_path, const QString& new_path);
@@ -3310,6 +3313,7 @@ private:
   bool handle_cross_document_layer_drag_event(QObject* watched, QEvent* event);
   void merge_visible_to_new_layer();
   void create_jpeg_quality_copy();
+  void redact_selection(int mode);
   // Merge Selected to New Layer (Copy) (GitHub issue 475, docs/layer-merging.md): what the
   // selected layers draw, as one new pixel layer above the topmost selected one; the
   // originals stay. One undo step.
@@ -4838,6 +4842,8 @@ private:
   QPushButton* rotate_view_reset_button_{nullptr};
   bool syncing_rotate_view_angle_{false};
   void sync_rotate_view_angle_spin();
+  // View > Rotate View > Flip Horizontal's and Flip Vertical's check marks follow the current canvas.
+  void sync_view_flip_action();
   QCheckBox* wand_sample_all_layers_check_{nullptr};
   QCheckBox* quick_select_sample_all_layers_check_{nullptr};
   QCheckBox* quick_select_enhance_edge_check_{nullptr};
@@ -5095,6 +5101,8 @@ private:
   QAction* redo_action_{nullptr};
   QAction* view_rulers_action_{nullptr};
   QAction* view_vector_preview_action_{nullptr};
+  QAction* view_flip_horizontal_action_{nullptr};
+  QAction* view_flip_vertical_action_{nullptr};
   QAction* view_proof_colors_action_{nullptr};
   QAction* view_gamut_warning_action_{nullptr};
   std::shared_ptr<const CmykProofTransform> proof_display_transform_;

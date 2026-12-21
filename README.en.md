@@ -1,10 +1,10 @@
 # Patchy Station
 
-Patchy Super is now Patchy Station, with a yellow glass P icon, draggable panel groups and direct tab docking.
+Version 1.57.99 adds 38 brush presets, smoother Metal painting and panning on Mac, and drag-and-drop import for .atn actions and .kys shortcuts. Open What's New on the welcome screen to browse previous releases.
 
 <img src="packaging/branding/patchy-pro.png" alt="Patchy Station" width="112" align="right">
 
-[中文](README.md) · [Downloads](https://github.com/cybershenyi/Patchy-Station/releases) · [1.57.98 release notes](docs/releases/studio-v1.57.98-en.md)
+[中文](README.md) · [Downloads](https://github.com/cybershenyi/Patchy-Station/releases) · [1.57.99 release notes](docs/releases/studio-v1.57.99-en.md)
 
 **Patchy Station is an open-source PSD editor for macOS and Windows. I maintain it independently as a fork of Seth A. Robinson’s Patchy.**
 

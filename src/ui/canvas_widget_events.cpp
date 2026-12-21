@@ -10,7 +10,11 @@
 // behavior must stay identical.
 
 #include "ui/canvas_widget.hpp"
+#ifdef Q_OS_MACOS
+#include "ui/mac_pan_surface.hpp"
+#endif
 #include "ui/brush_menu_cursor_guard.hpp"
+#include "ui/popup_menu_drag.hpp"
 
 #include "core/document.hpp"
 #include "core/document_channel.hpp"
@@ -243,6 +247,16 @@ QRegion stroke_samples_dirty_region(const std::vector<QRect>& rects) {
   return region;
 }
 
+// True when the screen point is over the visible widget or one of its children, with no other
+// window on top (the brush menu's outside right press, desk card local-100).
+[[nodiscard]] bool global_point_over_widget(const QWidget& widget, QPoint global_position) {
+  if (!widget.isVisible() || !widget.rect().contains(widget.mapFromGlobal(global_position))) {
+    return false;
+  }
+  const auto* under = QApplication::widgetAt(global_position);
+  return under != nullptr && (under == &widget || widget.isAncestorOf(under));
+}
+
 }  // namespace
 
 bool CanvasWidget::eventFilter(QObject* watched, QEvent* event) {
@@ -278,6 +292,21 @@ bool CanvasWidget::eventFilter(QObject* watched, QEvent* event) {
       return false;
     }
   }
+  // A right press outside the open brush menu and over this canvas (desk card local-100) only
+  // closes the menu: Qt would replay the press to the canvas, whose release would open the menu
+  // again at the new spot. The menu's own filters run after this one, and Qt clears the flag
+  // before each delivery, so it holds for this press only. A press anywhere else (another
+  // window, a panel) is replayed as before, and so is a left press over the canvas.
+  if (event->type() == QEvent::MouseButtonPress && canvas_context_menu_ != nullptr &&
+      watched == canvas_context_menu_.data() && canvas_context_menu_->property("patchy.brushRowsMenu").toBool()) {
+    auto* menu = canvas_context_menu_.data();
+    const auto* mouse = static_cast<QMouseEvent*>(event);
+    const auto global = mouse->globalPosition().toPoint();
+    if (mouse->button() == Qt::RightButton && !menu->rect().contains(menu->mapFromGlobal(global)) &&
+        global_point_over_widget(*this, global)) {
+      menu->setAttribute(Qt::WA_NoMouseReplay);
+    }
+  }
   // The brush settings menu (GitHub issue 734 follow-ups). Its popup grab keeps every move from
   // the canvas, so the canvas would show no brush until the menu closed. Off the menu and over
   // the canvas, follow the pointer as a hover would and show the canvas cursor as an override
@@ -285,7 +314,8 @@ bool CanvasWidget::eventFilter(QObject* watched, QEvent* event) {
   // changed nothing for a small brush, whose brush is the cursor itself); over the menu (its own
   // rows included) or anywhere else, the override goes, so the arrow, and no outline.
   if (event->type() == QEvent::MouseMove && canvas_context_menu_ != nullptr &&
-      canvas_context_menu_->property("patchy.brushRowsMenu").toBool()) {
+      canvas_context_menu_->property("patchy.brushRowsMenu").toBool() &&
+      !PopupMenuDragger::dragging(*canvas_context_menu_)) {
     auto* menu = canvas_context_menu_.data();
     if (const auto* widget = qobject_cast<QWidget*>(watched); widget != nullptr && widget->window() == menu) {
       const auto global = static_cast<QMouseEvent*>(event)->globalPosition();
@@ -1273,8 +1303,20 @@ void CanvasWidget::mousePressEvent(QMouseEvent* event) {
     }
     clear_guide_selection();
   }
+  // Ctrl is the painting tools' temporary Move (GitHub issues 380, 421, 423; Alt on a tool
+  // whose pick, source or swap the GIMP-style or Krita-style tool modifiers put on Ctrl,
+  // issue 302), read from this press's own modifiers: a drag moves the selected layers like
+  // the Move tool with Auto-Select off, a click that never drags selects the layer under the
+  // pointer. With the other tool modifier held too (Ctrl+Alt, Cmd+Option on macOS) the drag
+  // moves a copy, the Move tool's Alt-drag (GitHub issue 865 follow-up); that press is
+  // taken before the tool's own Alt or Ctrl meaning (the eyedropper, a Clone source).
+  const auto temporary_move_modifier = tool_modifier(ToolModifierRole::TemporaryMove, tool_);
+  const bool paint_temporary_move_press = event->button() == Qt::LeftButton && tool_has_ctrl_temporary_move(tool_) &&
+                                          !painting_ && event->modifiers().testFlag(temporary_move_modifier);
+  const bool paint_temporary_copy_press =
+      paint_temporary_move_press && event->modifiers().testFlag(other_tool_modifier(temporary_move_modifier));
   const bool color_pick_press =
-      event->button() == Qt::LeftButton &&
+      event->button() == Qt::LeftButton && !paint_temporary_copy_press &&
       (tool_ == CanvasTool::Eyedropper ||
        (tool_modifier_held(ToolModifierRole::ColorPick, tool_, event->modifiers()) &&
         tool_uses_alt_left_for_color_pick(tool_)));
@@ -1297,16 +1339,10 @@ void CanvasWidget::mousePressEvent(QMouseEvent* event) {
     event->accept();
     return;
   }
-  // Ctrl is the painting tools' temporary Move (GitHub issues 380, 421, 423; Alt on a tool
-  // whose pick, source or swap the GIMP-style or Krita-style tool modifiers put on Ctrl,
-  // issue 302), read from this press's own modifiers: a drag moves the selected layers like
-  // the Move tool with Auto-Select off, a click that never drags selects the layer under the
-  // pointer. Ctrl on a ruler guide already went to the guide drag above.
-  const auto temporary_move_modifier = tool_modifier(ToolModifierRole::TemporaryMove, tool_);
-  if (event->button() == Qt::LeftButton && tool_has_ctrl_temporary_move(tool_) && !painting_ &&
-      event->modifiers().testFlag(temporary_move_modifier) &&
-      !event->modifiers().testFlag(other_tool_modifier(temporary_move_modifier))) {
-    begin_paint_temporary_move(event, document_point);
+  // The painting tools' temporary Move (see paint_temporary_move_press above). Ctrl on a
+  // ruler guide already went to the guide drag above.
+  if (paint_temporary_move_press) {
+    begin_paint_temporary_move(event, document_point, paint_temporary_copy_press);
     event->accept();
     return;
   }
@@ -2415,15 +2451,20 @@ void CanvasWidget::mouseMoveEvent(QMouseEvent* event) {
       setCursor(Qt::ArrowCursor);
     }
   });
-  emit_info_for_widget_position(event->pos());
-  if (!brush_adjust_dragging_) {
-    // The source key pressed or released while another window had the keys (GitHub issue 573).
-    set_clone_overlay_alt_held(
-        tool_modifier_held(ToolModifierRole::RetouchSource, CanvasTool::Clone, event->modifiers()));
+  // The hand owns the pointer during a pan. Sampling the composite and
+  // invalidating the previous and next brush discs per move can repaint most
+  // of a Retina window, even though the brush is hidden.
+  if (!panning_ || event->buttons()==Qt::NoButton) {
+    emit_info_for_widget_position(event->pos());
+    if (!brush_adjust_dragging_) {
+      // The source key pressed or released while another window had the keys (GitHub issue 573).
+      set_clone_overlay_alt_held(
+          tool_modifier_held(ToolModifierRole::RetouchSource, CanvasTool::Clone, event->modifiers()));
+    }
+    track_brush_hover_position(event->pos());
+    track_eyedropper_sample_outline(event->pos());
+    track_stroke_connect_preview(event->pos(), event->modifiers());
   }
-  track_brush_hover_position(event->pos());
-  track_eyedropper_sample_outline(event->pos());
-  track_stroke_connect_preview(event->pos(), event->modifiers());
   if (!preview_points_.empty()) {
     // Hover switches between the hand over a preview marker and the arrow elsewhere.
     last_mouse_position_ = event->pos();
@@ -2518,7 +2559,18 @@ void CanvasWidget::mouseMoveEvent(QMouseEvent* event) {
     constrain_pan();
     last_mouse_position_ = event->pos();
     if (pan_ != old_pan) {
-      update();
+#ifdef Q_OS_MACOS
+      if (translate_pan_surface(*this, widget_position_f(QPointF()))) {
+        if (!pan_chrome_due(*this)) return;
+        // The document stays resident in the window compositor. Only rulers
+        // and scrollbar widgets still need a raster repaint during the drag.
+        if (rulers_visible_)
+          update(QRegion(0,0,width(),kTopRulerHeight) | QRect(0,0,kLeftRulerWidth,height()));
+      } else
+#endif
+      {
+        update();
+      }
       notify_view_changed(true);
     }
     return;
@@ -2801,9 +2853,8 @@ void CanvasWidget::mouseMoveEvent(QMouseEvent* event) {
     update();
   } else if (painting_) {
     clear_move_hover_outline();
-    // Every position the platform folded into this event gets its own stroke
-    // sample, so a slow frame joins the true path instead of a straight
-    // segment across it (GitHub issue 165); the canvas repaints once.
+    // Keep the folded path, including all bends and reversals (issue 165).
+    // A full-flow continuous round can cover a straight run in one segment.
     // Constraint: these are only positions the platform already recorded
     // (coalesced_pointer_input.cpp, coalesced_pointer_input_mac.mm), and their
     // timestamps only order them. Nothing predicts or extrapolates the pointer,
@@ -2818,7 +2869,40 @@ void CanvasWidget::mouseMoveEvent(QMouseEvent* event) {
       // issue 677 follow-up; flush_brush_dab_batch).
       ++brush_dab_batch_depth_;
       const auto close_batch = qScopeGuard([this] { --brush_dab_batch_depth_; });
-      for (const auto& position : coalesced_stroke_positions(*event)) {
+      auto samples = coalesced_stroke_positions(*event);
+#ifdef Q_OS_MACOS
+      // Do not submit a whole brush footprint to Metal for each of a
+      // high-polling mouse's queued points on the same continuous segment.
+      // Only combine a monotone run within half a physical pixel. Never
+      // bypass pressure, dynamics, scripted spacing, or constrained input.
+      if (!samples.empty() && effective_tool == CanvasTool::Brush && brush_size_ >= 320 &&
+          brush_smoothing_ == 0 && brush_softness_ == 100 && brush_flow_ == 100 &&
+          !brush_build_up_ && !script_brush_spacing_ && !script_brush_progress_ &&
+          !handling_tablet_event_ && !active_pen_input_sample_ && !stroke_stabilizer_.active() &&
+          event->modifiers() == Qt::NoModifier && stroke_constraint_axis_ == StrokeConstraintAxis::None &&
+          !has_selection() && !quick_mask_active_ && uses_calibrated_soft_round(effective_brush_input()) &&
+          (layer_edit_target_ == LayerEditTarget::Mask ||
+           (layer_edit_target_ == LayerEditTarget::Content && brush_stroke_plain_writer_installed_))) {
+        const auto start = widget_position_for_stroke_point(last_document_position_f_);
+        const auto line = event->position() - start;
+        const auto length2 = QPointF::dotProduct(line,line);
+        const auto tolerance = 0.5 / devicePixelRatioF();
+        double previous = 0.;
+        bool straight = length2 > 0.;
+        for (const auto& pos : samples) {
+          const auto delta = pos - start;
+          const auto along = QPointF::dotProduct(delta,line);
+          const auto cross = delta.x()*line.y() - delta.y()*line.x();
+          if (along < previous || along > length2 || cross*cross > tolerance*tolerance*length2) {
+            straight = false;
+            break;
+          }
+          previous = along;
+        }
+        if (straight) samples.clear();
+      }
+#endif
+      for (const auto& position : samples) {
         dirty.push_back(advance_paint_stroke(document_position(position.toPoint()), stroke_position_f(position),
                                              event->modifiers(), effective_tool));
       }
@@ -2850,18 +2934,23 @@ void CanvasWidget::mouseMoveEvent(QMouseEvent* event) {
     }
   } else if (drawing_shape_) {
     clear_move_hover_outline();
+    PointSnapResult snap;
     if (spacebar_repositioning_drag_rect_) {
       const auto delta = document_point - spacebar_reposition_last_document_position_;
       shape_start_ += delta;
       shape_current_ += delta;
       spacebar_reposition_last_document_position_ = document_point;
     } else {
-      shape_current_ = snapped_document_point(document_point);
+      snap = snapped_document_point_with_matches(document_point);
+      shape_current_ = snap.point;
     }
     shape_shift_constrained_ = (event->modifiers() & Qt::ShiftModifier) != 0 && shape_drag_takes_shift();
     shape_from_center_ = (event->modifiers() & Qt::AltModifier) != 0 &&
                          (tool_ == CanvasTool::Rectangle || tool_ == CanvasTool::Ellipse ||
                           tool_ == CanvasTool::CustomShape);
+    // The line the moving corner, end or vertex snapped to shows as the Move tool's
+    // alignment guide (GitHub issue 864); a Space reposition snaps nothing and shows none.
+    update_shape_draw_snap_guides(snap);
     update();
   } else if (move_drag_pending_ || moving_layer_) {
     std::optional<QRectF> old_transform_controls_rect;
@@ -2875,7 +2964,10 @@ void CanvasWidget::mouseMoveEvent(QMouseEvent* event) {
         // Alt-drag (GitHub issue 69): the duplicate is made only now that the
         // press became a drag, so an Alt+click never leaves a copy behind. The
         // host selects the copies; the drag continues with them. A refused
-        // request keeps the originals moving.
+        // request keeps the originals moving. The duplicate opens an edit run that the
+        // release's move joins: one undo step (GitHub issue 865 follow-up).
+        static std::uint64_t next_move_copy_run_token = 0;
+        const auto run_token = (++next_move_copy_run_token) | (std::uint64_t{1} << 63U);
         auto roots = std::move(move_drag_duplicate_roots_);
         move_drag_duplicate_roots_.clear();
         // The press may still carry Option from the previous drag. Confirm
@@ -2886,9 +2978,10 @@ void CanvasWidget::mouseMoveEvent(QMouseEvent* event) {
           duplicate = QApplication::queryKeyboardModifiers().testFlag(Qt::AltModifier);
         }
 #endif
-        if (duplicate && move_duplicate_requested_callback_ && move_duplicate_requested_callback_(std::move(roots))) {
+        if (duplicate && move_duplicate_requested_callback_ && move_duplicate_requested_callback_(std::move(roots), run_token)) {
           if (const auto copies = movable_layer_ids(); !copies.empty()) {
             begin_move_drag(copies, move_start_, move_press_widget_position_);
+            move_drag_copy_run_token_ = run_token;
           }
         }
       }
@@ -3345,6 +3438,9 @@ void CanvasWidget::focusInEvent(QFocusEvent* event) {
 }
 
 void CanvasWidget::hideEvent(QHideEvent* event) {
+#ifdef Q_OS_MACOS
+  discard_pan_surface(*this);
+#endif
   // A hidden tab misses Shift's release; it shows no stale line when it comes back.
   hide_stroke_connect_preview();
   // Never leave the pointer locked on a surface that is going away (GitHub issue 637).
@@ -3475,6 +3571,10 @@ void CanvasWidget::mouseReleaseEvent(QMouseEvent* event) {
   }
   if (panning_) {
     (void)end_pan();
+    track_brush_hover_position(event->pos());
+    track_eyedropper_sample_outline(event->pos());
+    track_stroke_connect_preview(event->pos(),event->modifiers());
+    emit_info_for_widget_position(event->pos());
     return;
   }
   if (rotating_view_ && (event->button() == Qt::LeftButton || (event->buttons() & Qt::LeftButton) == 0)) {
@@ -3725,6 +3825,9 @@ void CanvasWidget::mouseReleaseEvent(QMouseEvent* event) {
     }
     dirty = dirty.united(finish_healing_brush_stroke());
     painting_ = false;
+#ifdef Q_OS_MACOS
+    if (brush_surface_active(*this)) discard_pan_surface(*this);
+#endif
     refresh_painted_pixel_outline();  // a stroke keeps the outline it started with
     set_retouch_source_indicator(std::nullopt);
     invalidate_clone_overlay();
@@ -3897,8 +4000,8 @@ void CanvasWidget::mouseReleaseEvent(QMouseEvent* event) {
         patched_region = patched_region.intersected(QRect(0, 0, document_->width(), document_->height()));
       }
       tick_processing_operation();
-      if (!rerender_smart_filters && before_edit_callback_) {
-        before_edit_callback_(move_label);
+      if (!rerender_smart_filters) {
+        notify_before_edit(move_label, move_drag_copy_run_token_);
       }
       if (document_ != nullptr && !rerender_smart_filters &&
           !patched_region.isEmpty() && !render_cache_dirty_ &&
@@ -3999,9 +4102,7 @@ void CanvasWidget::mouseReleaseEvent(QMouseEvent* event) {
       } else if (rerender_smart_filters && rollback_document.has_value()) {
         auto committed_document = *document_;
         *document_ = std::move(*rollback_document);
-        if (before_edit_callback_) {
-          before_edit_callback_(move_label);
-        }
+        notify_before_edit(move_label, move_drag_copy_run_token_);
         *document_ = std::move(committed_document);
       }
     }
@@ -4403,6 +4504,7 @@ void CanvasWidget::mouseReleaseEvent(QMouseEvent* event) {
   if (drawing_shape_) {
     // The Shift-at-press add (GitHub issue 313) covers only this release's commit.
     const auto end_shape_add = qScopeGuard([this] { shape_press_adds_to_shape_ = false; });
+    clear_move_snap_guides();  // the drawing drag's alignment guides end with it (GitHub issue 864)
     const auto document_point = document_position(event->pos());
     const auto snapped_point = snapped_document_point(document_point);
     if (spacebar_repositioning_drag_rect_) {
@@ -5530,12 +5632,21 @@ void CanvasWidget::keyPressEvent(QKeyEvent* event) {
     }
   }
   // A turned view takes an unused Escape first, with any tool: the quick way back upright
-  // (docs/view-navigation-rotation.md). Every cancelable session above returned already.
+  // (docs/view-navigation-rotation.md). With the Rotate View tool it is Reset View and turns
+  // the flips off too; other tools leave a flip alone, since Escape means other things there.
+  // Every cancelable session above returned already.
   if (event->key() == Qt::Key_Escape && event->modifiers() == Qt::NoModifier && !event->isAutoRepeat() &&
-      view_rotation_degrees_ != 0.0 && !pointer_gesture_active() && !transforming_layer_ && !warping_layer_) {
-    set_view_rotation(0.0);
-    event->accept();
-    return;
+      !pointer_gesture_active() && !transforming_layer_ && !warping_layer_) {
+    if (tool_ == CanvasTool::RotateView && view_turned()) {
+      reset_view_turn();
+      event->accept();
+      return;
+    }
+    if (view_rotation_degrees_ != 0.0) {
+      set_view_rotation(0.0);
+      event->accept();
+      return;
+    }
   }
   // A full-screen screen mode takes an unused Escape, even with a layer
   // selected (GitHub issue 212). The selection stays active.
@@ -5910,6 +6021,9 @@ void CanvasWidget::flush_pending_drag_move() {
 }
 
 void CanvasWidget::cancel_pointer_gestures() {
+#ifdef Q_OS_MACOS
+  discard_pan_surface(*this);
+#endif
   const bool cancel_move = move_drag_pending_ || moving_layer_;
   pending_drag_move_.reset();
   pending_stroke_positions_.clear();
@@ -6024,6 +6138,7 @@ void CanvasWidget::focusOutEvent(QFocusEvent* event) {
     // Shape pixels are applied only on release. Losing focus before that point
     // cancels the visual drag and its untouched pre-edit snapshot.
     drawing_shape_ = false;
+    clear_move_snap_guides();
     cancel_smart_filter_mask_edit();
   }
   // A pan only moves the view: it outlives the keyboard moving away (a filter dialog taking it
@@ -6309,7 +6424,7 @@ bool CanvasWidget::begin_edit(QString label) {
   return true;
 }
 
-void CanvasWidget::begin_paint_temporary_move(QMouseEvent* event, QPoint document_point) {
+void CanvasWidget::begin_paint_temporary_move(QMouseEvent* event, QPoint document_point, bool copy) {
   if (document_ == nullptr) {
     return;
   }
@@ -6319,9 +6434,20 @@ void CanvasWidget::begin_paint_temporary_move(QMouseEvent* event, QPoint documen
   setCursor(Qt::SizeAllCursor);
   select_only_layer_if_none_active();
   const auto layer_ids = movable_layer_ids();
-  if (!layer_ids.empty()) {
-    begin_move_drag(layer_ids, document_point, event->pos());
+  if (layer_ids.empty()) {
+    return;
   }
+  // A copy is the Move tool's Alt-drag with Auto-Select off (GitHub issue 69): the roots
+  // are the selected layers, and the copy is made on the first drag frame, never on a
+  // click. Alt pressed after the press keeps a plain move, as with the Move tool.
+  std::vector<LayerId> duplicate_roots;
+  if (copy && move_duplicate_requested_callback_) {
+    duplicate_roots = selected_layer_ids_;
+    if (duplicate_roots.empty() && document_->active_layer_id().has_value()) {
+      duplicate_roots.push_back(*document_->active_layer_id());
+    }
+  }
+  begin_move_drag(layer_ids, document_point, event->pos(), std::move(duplicate_roots));
 }
 
 bool CanvasWidget::selection_temporary_move_held(Qt::KeyboardModifiers modifiers) const noexcept {

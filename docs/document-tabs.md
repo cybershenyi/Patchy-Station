@@ -273,4 +273,4 @@ Watermarks: `ui_document_tab_scan_for_watermarks` (tests/ui/file_info_tests.cpp,
 
 Studio displays a persistent close button at the left of each document tab. Double-click the tab to rename beside it. On macOS, Name from image reads the visible composite locally and proposes a title, an optional recurring topic and a month/day/hour/minute suffix. Confirm the suggestion or edit it first.
 
-On Mac, the pencil beside each document tab title starts Name from image for that tab. The suggestion appears in the rename dialog for review before the name changes.
+The pencil beside a document tab opens the rename dialog. On macOS, click Name from image to request a suggestion. Dropping files and opening the rename, export naming or batch naming dialog leave recognition idle. Review or edit suggestions before applying them.

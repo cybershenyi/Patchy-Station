@@ -2398,7 +2398,7 @@ void ui_airbrush_jittered_stroke_uses_smoothed_path() {
   save_widget_artifact("ui_airbrush_smoothed_jitter", window);
 }
 
-void ui_soft_opaque_brush_l_corner_stacks_soft_edges() {
+void ui_soft_opaque_brush_l_corner_keeps_even_edges() {
   patchy::Document document(280, 240, patchy::PixelFormat::rgba8());
   document.add_pixel_layer("Paint", solid_pixels(280, 240, patchy::PixelFormat::rgba8(), QColor(0, 0, 0, 0)));
 
@@ -2449,7 +2449,9 @@ void ui_soft_opaque_brush_l_corner_stacks_soft_edges() {
             << single_edge_alpha << " inside_corner_alpha=" << inside_corner_alpha << '\n';
   save_widget_artifact("ui_soft_opaque_brush_l_corner", window);
 
-  CHECK(inside_corner_alpha >= single_edge_alpha + 20);
+  // A single full-flow pass has the same falloff inside an L and on its straight edge.
+  CHECK(single_edge_alpha > 160 && single_edge_alpha < 200);
+  CHECK(std::abs(inside_corner_alpha - single_edge_alpha) <= 8);
 }
 
 void ui_soft_brush_overlap_artifact_gallery() {
@@ -6288,8 +6290,8 @@ std::vector<patchy::test::TestCase> brush_engine_stroke_tests_part1() {
       {"ui_airbrush_fast_strokes_ignore_mouse_event_density",
        ui_airbrush_fast_strokes_ignore_mouse_event_density},
       {"ui_airbrush_jittered_stroke_uses_smoothed_path", ui_airbrush_jittered_stroke_uses_smoothed_path},
-      {"ui_soft_opaque_brush_l_corner_stacks_soft_edges",
-       ui_soft_opaque_brush_l_corner_stacks_soft_edges},
+      {"ui_soft_opaque_brush_l_corner_keeps_even_edges",
+       ui_soft_opaque_brush_l_corner_keeps_even_edges},
       {"ui_soft_brush_overlap_artifact_gallery", ui_soft_brush_overlap_artifact_gallery},
       {"ui_clone_tool_samples_source_and_paints_offset", ui_clone_tool_samples_source_and_paints_offset},
       {"ui_clone_tool_feathered_rgba_edges_keep_source_color",

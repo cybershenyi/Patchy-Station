@@ -18259,6 +18259,66 @@ Each item&apos;s own View setting still applies.</source>
         <extracomment>Button of the question before editing text in a missing font: downloads the free fonts offered above and edits the text in them.</extracomment>
         <translation>ダウンロードして使用</translation>
     </message>
+    <message>
+        <source>Black &amp; White Green Filter</source>
+        <translation>白黒 グリーンフィルター</translation>
+    </message>
+    <message>
+        <source>Black &amp; White Neutral</source>
+        <translation>白黒 ニュートラル</translation>
+    </message>
+    <message>
+        <source>Black &amp; White Red Filter</source>
+        <translation>白黒 レッドフィルター</translation>
+    </message>
+    <message>
+        <source>Blue Tone</source>
+        <translation>ブルートーン</translation>
+    </message>
+    <message>
+        <source>Built-in look:</source>
+        <translation>組み込みルック:</translation>
+    </message>
+    <message>
+        <source>Choose a look</source>
+        <translation>ルックを選択</translation>
+    </message>
+    <message>
+        <source>Cool Fade</source>
+        <translation>寒色フェード</translation>
+    </message>
+    <message>
+        <source>Day for Night</source>
+        <translation>擬似夜景</translation>
+    </message>
+    <message>
+        <source>Muted</source>
+        <translation>落ち着いた色</translation>
+    </message>
+    <message>
+        <source>Patchy&apos;s own looks. The table is saved in the document like a loaded LUT file.</source>
+        <translation>Patchy 独自のルックです。テーブルは読み込んだ LUT ファイルと同じようにドキュメントに保存されます。</translation>
+    </message>
+    <message>
+        <source>Soft Contrast</source>
+        <translation>ソフトなコントラスト</translation>
+    </message>
+    <message>
+        <source>Split Tone Gold/Teal</source>
+        <translation>スプリットトーン ゴールド/ティール</translation>
+    </message>
+    <message>
+        <source>Split Tone Warm/Cool</source>
+        <translation>スプリットトーン 暖色/寒色</translation>
+    </message>
+    <message>
+        <source>Vivid</source>
+        <translation>鮮やか</translation>
+    </message>
+    <message>
+        <source>Warm Fade</source>
+        <translation>暖色フェード</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -24645,10 +24705,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>画面上でカンバスを時計回りに回転</translation>
     </message>
     <message>
-        <source>Turn the canvas upright again</source>
-        <translation>カンバスの回転を元に戻す</translation>
-    </message>
-    <message>
         <source>Turn the canvas on screen like a sheet of paper</source>
         <translation>紙を回すように画面上でカンバスを回転</translation>
     </message>
@@ -25028,6 +25084,18 @@ Each item&apos;s own View setting still applies.</source>
         <source>Save the mask as a grayscale PNG</source>
         <translation>マスクをグレースケール PNG で保存</translation>
     </message>
+    <message>
+        <source>Mirror the view left to right without changing the image</source>
+        <translation>画像を変更せずにビューを左右反転</translation>
+    </message>
+    <message>
+        <source>Mirror the view top to bottom without changing the image</source>
+        <translation>画像を変更せずにビューを上下反転</translation>
+    </message>
+    <message>
+        <source>Turn the canvas upright again and turn its flips off</source>
+        <translation>カンバスの回転を元に戻し、反転を解除する</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CompanionMenu</name>
@@ -25310,10 +25378,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>このスタイルのフォントだけを表示</translation>
     </message>
     <message>
-        <source>Show only fonts that support this language</source>
-        <translation>この言語に対応したフォントだけを表示</translation>
-    </message>
-    <message>
         <source>All Languages</source>
         <translation>すべての言語</translation>
     </message>
@@ -25369,6 +25433,15 @@ Each item&apos;s own View setting still applies.</source>
         <source>Only in Patchy: your other programs do not have this font</source>
         <extracomment>Tooltip of a font marked with a small P in the font list: the font was added to Patchy and is not installed on the computer.</extracomment>
         <translation>Patchy のみ: ほかのプログラムにはこのフォントはありません</translation>
+    </message>
+    <message>
+        <source>Show only fonts that support one language, or sort the fonts by language</source>
+        <translation>1つの言語に対応したフォントだけを表示するか、フォントを言語ごとに並べ替え</translation>
+    </message>
+    <message>
+        <source>Sort by Language</source>
+        <extracomment>Language list entry under All Languages: lists every font, grouped under a heading per language, the user&apos;s own language first.</extracomment>
+        <translation>言語ごとに並べ替え</translation>
     </message>
 </context>
 <context>
@@ -38054,10 +38127,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>ビューを右に回転</translation>
     </message>
     <message>
-        <source>Reset View Rotation</source>
-        <translation>ビューの回転をリセット</translation>
-    </message>
-    <message>
         <source>Rotation Angle:</source>
         <translation>回転角度:</translation>
     </message>
@@ -38388,14 +38457,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>スマートオブジェクト</translation>
     </message>
     <message>
-        <source>Has a Mask</source>
-        <translation>マスクあり</translation>
-    </message>
-    <message>
-        <source>Has a Layer Style</source>
-        <translation>レイヤースタイルあり</translation>
-    </message>
-    <message>
         <source>Locked</source>
         <translation>ロック</translation>
     </message>
@@ -38689,10 +38750,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>塗りつぶしまたは調整</translation>
     </message>
     <message>
-        <source>Has Smart Filters</source>
-        <translation>スマートフィルターあり</translation>
-    </message>
-    <message>
         <source>Rotate Brush Left</source>
         <translation>ブラシを左に回転</translation>
     </message>
@@ -38855,10 +38912,6 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Show Panel Titles</source>
         <translation>パネルタイトルを表示</translation>
-    </message>
-    <message>
-        <source>Has a Blend Mode</source>
-        <translation>描画モードあり</translation>
     </message>
     <message>
         <source>How to Make a Theme</source>
@@ -40517,10 +40570,6 @@ Y: %2
         <translation>星の各頂点の右側の辺を膨らませます。0 未満では内側に曲がります</translation>
     </message>
     <message>
-        <source>Turn the view upright again (View &gt; Rotate View &gt; Reset View Rotation)</source>
-        <translation>ビューの回転を元に戻します (表示 &gt; 回転ビュー &gt; ビューの回転をリセット)</translation>
-    </message>
-    <message>
         <source>What&apos;s &amp;New</source>
         <translation>新機能(&amp;N)</translation>
     </message>
@@ -40859,6 +40908,18 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
     <message>
         <source>&amp;Distribute</source>
         <translation>&amp;分布</translation>
+    </message>
+    <message>
+        <source>Clipped</source>
+        <translation>クリッピングマスク</translation>
+    </message>
+    <message>
+        <source>Smart Filters</source>
+        <translation>スマートフィルター</translation>
+    </message>
+    <message>
+        <source>Turn the view upright and turn its flips off (View &gt; Rotate View &gt; Reset View)</source>
+        <translation>ビューの回転を元に戻し、反転を解除します (表示 &gt; 回転ビュー &gt; ビューをリセット)</translation>
     </message>
 </context>
 <context>
@@ -44828,6 +44889,10 @@ Dashed · reference</source>
     <message>
         <source>The Google Fonts list is not on this computer. Get it in Type &gt; Find Matching Font.</source>
         <translation>Google Fonts のリストがこのコンピューターにありません。文字 &gt; 一致するフォントを検索 で入手してください。</translation>
+    </message>
+    <message>
+        <source>No document is open to flip the view of.</source>
+        <translation>ビューを反転するドキュメントが開かれていません。</translation>
     </message>
 </context>
 <context>

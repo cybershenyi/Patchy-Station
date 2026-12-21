@@ -997,6 +997,13 @@ QString extension_for_path(const QString& path) {
   return QFileInfo(path).suffix().toLower();
 }
 
+// Keep the page number inside the editable stem, even in dotted file names.
+QString imported_pdf_page_title(const QString& file_name, const QString& page) {
+  const QFileInfo source(file_name);
+  const auto suffix = source.suffix().compare("pdf", Qt::CaseInsensitive) == 0 ? source.suffix() : QStringLiteral("pdf");
+  return MainWindow::tr("%1 - %2").arg(source.completeBaseName(), page) + QLatin1Char('.') + suffix;
+}
+
 // The base name an export suggests for a document: its title without the extension, or the
 // translated `untitled`. A file name is data, so it carries no direction isolate
 // (docs/localization.md, "Right-to-left languages").
@@ -2848,6 +2855,7 @@ std::optional<OpenDocumentResult> load_document_interactive_once(QWidget* parent
     loaded.pdf_color_mode = outcome->color_mode;
     loaded.pdf_bit_depth = outcome->bit_depth;
     loaded.pdf_merge = outcome->merge;
+    loaded.import_requires_save_as = outcome->merge == PdfPagesMerge::None && !loaded.document_title.isEmpty();
     loaded.pdf_white_background = outcome->white_background;
     loaded.pdf_import_ms = outcome->import_ms;
     loaded.pdf_ocr = outcome->ocr;
@@ -4068,35 +4076,7 @@ bool MainWindow::open_dropped_files(QDropEvent* event, std::optional<std::int64_
     begin_open_batch();
     const auto open_batch = qScopeGuard([this] { end_open_batch(); });
     for (const auto& path : open_paths) {
-#ifdef Q_OS_MACOS
-      const auto first_new_id=next_session_id_;
-#endif
       open_document_path(path);
-#ifdef Q_OS_MACOS
-      for (const auto& opened:sessions_) {
-        if (opened->session_id<first_new_id || !same_stored_path(opened->path,path)) continue;
-        const auto id=opened->session_id;
-        suggest_dropped_image_name(document_tabs_,opened->canvas,path,[this,id,path](const QString& target) {
-          auto* doc=session_with_id(id);
-          if (!doc || !same_stored_path(doc->path,path)) return;
-          if (needs_psd_rename_copy(path)) {
-            activate_document_session(*doc);
-            const auto error = save_rename_copy(studio_today_psd_directory(), QFileInfo(target).completeBaseName(),
-                [this](const QString& output) { return save_document_to_path(output); });
-            if (!error.isEmpty()) show_status_error(error);
-            return;
-          }
-          const auto editing_history = EditSessionClock::localDocumentId(path);
-          const auto renamed=rename_file_without_replacing(path,target);
-          if (renamed.status==FileRenameStatus::Renamed) {
-            EditSessionClock::followRename(editing_history, target);
-            adopt_renamed_document_path(path,target);
-          } else if (renamed.status==FileRenameStatus::TargetExists) show_status_error(tr("A file named %1 already exists in this folder.").arg(QFileInfo(target).fileName()));
-          else show_status_error(tr("Could not rename the file: %1").arg(renamed.detail));
-        });
-        break;
-      }
-#endif
     }
     // A dropped folder opens like File > Open Folder: its images as tabs.
     if (pin_on_home) return;
@@ -4540,13 +4520,14 @@ void MainWindow::open_document_path(QString path, OpenExisting existing, PdfOpen
     // sandbox path.
     const auto session_path = browser_transfer || template_copy ? QString() : path;
     const auto loaded_file_name = loaded->file_name;
-    // A PDF opened as separate documents titles every tab with its page, page 1
-    // included, so the tabs read "file.pdf - Page 1", "file.pdf - Page 2", ...
-    // A template's document takes the template's name without the extension.
-    const auto first_title = template_copy ? QFileInfo(path).completeBaseName()
-                             : loaded->extra_documents.empty() || loaded->document_title.isEmpty()
-                                 ? loaded_file_name
-                                 : tr("%1 - %2").arg(loaded_file_name, loaded->document_title);
+    auto first_title = loaded_file_name;
+    if (template_copy) {
+      first_title = QFileInfo(path).completeBaseName();
+    } else if (loaded->pdf_bit_depth && loaded->pdf_merge == PdfPagesMerge::None && !loaded->document_title.isEmpty()) {
+      first_title = imported_pdf_page_title(loaded_file_name, loaded->document_title);
+    } else if (!loaded->extra_documents.empty() && !loaded->document_title.isEmpty()) {
+      first_title = tr("%1 - %2").arg(loaded_file_name, loaded->document_title);
+    }
     {
       const UiProfileScope profile_scope("open.add_session");
       add_document_session(std::move(loaded->document), first_title, session_path, tr("Open"));
@@ -5281,8 +5262,10 @@ void MainWindow::open_extra_imported_page_sessions(const QString& file_name,
       // rebuild, a full composite, and a paint each) only to come back to page 1 was
       // about a tenth of a second per page.
       const UiProfileScope profile_scope("pdf_pages.add_session", profile_detail);
-      add_document_session(std::move(page.document), tr("%1 - %2").arg(file_name, page.title), QString(),
+      const auto title = depth ? imported_pdf_page_title(file_name, page.title) : tr("%1 - %2").arg(file_name, page.title);
+      add_document_session(std::move(page.document), title, QString(),
                            tr("Open"), SessionActivation::Background);
+      if (depth && !sessions_.empty()) (**sessions_.rbegin()).import_requires_save_as = true;
     }
     // CMYK is the session's CMYK Proof; a refusal (no CMYK profile) is said once.
     if (mode == PdfImportColorMode::Cmyk && !sessions_.empty()) {
@@ -5451,6 +5434,10 @@ void MainWindow::reopen_document_session(DocumentSession& target_session) {
     if (auto* clock = EditSessionClock::forCanvas(target_session.canvas)) clock->reloadedFrom(path);
     target_session.content_extension = loaded->content_extension;
     target_session.import_requires_save_as = loaded->import_requires_save_as;
+    if (loaded->pdf_bit_depth) {
+      target_session.title = loaded->import_requires_save_as
+          ? imported_pdf_page_title(loaded->file_name, loaded->document_title) : loaded->file_name;
+    }
     target_session.import_notes = loaded->import_notices;
     initialize_session_history(target_session, tr("Reopen"));
     target_session.collapsed_layer_groups.clear();
@@ -5496,7 +5483,7 @@ void MainWindow::reopen_document_session(DocumentSession& target_session) {
   }
 }
 
-void MainWindow::rename_document_file(std::int64_t session_id, bool start_image_naming, QRect anchor) {
+void MainWindow::rename_document_file(std::int64_t session_id, QRect anchor) {
   const auto* target_session = session_with_id(session_id);
   if (!target_session) return;
   if (const int index = document_tabs_->indexOf(target_session->canvas); anchor.isEmpty() && index >= 0) {
@@ -5512,18 +5499,19 @@ void MainWindow::rename_document_file(std::int64_t session_id, bool start_image_
     return source ? source->image : QImage{};
   };
   const auto order=project_ledger::forDocument(target_session->document.file_info());
-  const auto fileName=target_session->path.isEmpty() ? target_session->title : target_session->path;
+  const bool title_only = target_session->path.isEmpty() || uses_imported_page_title(*target_session);
+  const auto fileName=title_only ? target_session->title : target_session->path;
   const auto extension=QFileInfo(fileName).suffix().toLower();
-  const auto suggested=target_session->path.isEmpty() || extension=="psd" || extension=="psb"
+  const auto suggested=title_only || extension=="psd" || extension=="psb"
       ? project_ledger::fileStem(QFileInfo(fileName).completeBaseName(),order) : QString();
-  if (target_session->path.isEmpty()) {
+  if (title_only) {
     (void)request_file_rename(this, target_session->title, [this, session_id](const QString& path) -> QString {
       if (auto* session = session_with_id(session_id)) {
         session->title = QFileInfo(path).fileName();
         refresh_document_tab_titles();
       }
       return {};
-    }, anchor, snapshot, start_image_naming, suggested);
+    }, anchor, snapshot, suggested);
     return;
   }
   const auto old_path = QFileInfo(target_session->path).absoluteFilePath();
@@ -5558,7 +5546,7 @@ void MainWindow::rename_document_file(std::int64_t session_id, bool start_image_
         break;
     }
     return tr("Could not rename the file: %1").arg(result.detail);
-  }, anchor, snapshot, start_image_naming, suggested);
+  }, anchor, snapshot, suggested);
 }
 
 void MainWindow::adopt_renamed_document_path(const QString& old_path, const QString& new_path) {
@@ -5570,7 +5558,6 @@ void MainWindow::adopt_renamed_document_path(const QString& old_path, const QStr
     }
     // Only where the file lives changes: no save mark, so unsaved edits stay unsaved
     // and the next Save writes them to the new name.
-    if (target_session->canvas) target_session->canvas->setProperty("imageNamingSource", {});
     target_session->path = new_path;
     // A file opened by its content (GitHub issue 362) renamed to fit it saves in place again.
     if (formats::extensions_share_format(target_session->content_extension.toStdString(),
@@ -5591,10 +5578,6 @@ void MainWindow::adopt_renamed_document_path(const QString& old_path, const QStr
       recovery_coordinator_->refresh_sidecar(target_session->session_id);
     }
 #endif
-  }
-  if (document_tabs_) {
-    for (auto* card : document_tabs_->findChildren<QWidget*>("droppedImageNameSuggestion"))
-      if (same_stored_path(card->property("imageNamingSource").toString(),old_path)) card->deleteLater();
   }
   auto settings = app_settings();
   if (same_stored_path(settings.value("studio/recentF10Path").toString(), old_path)) {
@@ -7109,7 +7092,9 @@ bool MainWindow::save_document_as() {
   // Bare: a direction isolate after ".psd" would hide the extension from the checks below.
   const auto fallback_name =
       without_direction_isolates(session().title.isEmpty() ? tr("Untitled.psd") : session().title);
-  auto initial_path = file_dialog_initial_path(session().path, fallback_name);
+  auto initial_path = uses_imported_page_title(session()) && !session().path.isEmpty()
+                          ? QFileInfo(session().path).dir().filePath(fallback_name)
+                          : file_dialog_initial_path(session().path, fallback_name);
   if (const auto content_extension = session().content_extension; !content_extension.isEmpty()) {
     // A file opened by its content (GitHub issue 362) suggests the extension of what it
     // really is: src.bin holding a PSD becomes src.psd.
@@ -8089,6 +8074,8 @@ class QuickExportCard final : public QFrame {
     connect(qApp, &QGuiApplication::applicationStateChanged, this, [this] {
       if (!dragging_ && !pressed_) setHover(false);
       syncBackground();
+      // Cocoa finishes resigning activation after Qt's notification.
+      QTimer::singleShot(0,this,[this]{ syncBackground(); });
     });
 #endif
     controls_->hide();
@@ -8211,6 +8198,12 @@ class QuickExportCard final : public QFrame {
  protected:
   bool eventFilter(QObject* obj,QEvent* e) override {
     if (obj == parentWidget() && e->type() == QEvent::Resize) reposition();
+#ifdef Q_OS_MACOS
+    if (obj == parentWidget() && (e->type() == QEvent::Move ||
+        e->type() == QEvent::WindowStateChange || e->type() == QEvent::DevicePixelRatioChange)) {
+      QTimer::singleShot(0, this, [this]{ syncBackground(); });
+    }
+#endif
     return false;
   }
   void enterEvent(QEnterEvent*) override { setHover(true); }
@@ -8254,6 +8247,9 @@ class QuickExportCard final : public QFrame {
         origin->dragging_ = false;
         origin->setCursor(Qt::OpenHandCursor);
         if (origin->retired_) origin->deleteLater();
+#ifdef Q_OS_MACOS
+        else if (!accepted) origin->syncBackground();
+#endif
       }
       // Native drag runs a nested event loop. Only dismiss cards in its snapshot.
       for (const auto& card : bundle) {
@@ -8349,6 +8345,9 @@ class QuickExportCard final : public QFrame {
   void rename_outputs() {
     if (!ready_ || retired_ || renaming_) return;
     renaming_ = true;
+#ifdef Q_OS_MACOS
+    background_.reset();
+#endif
     expiry_.stop();
     const QRect anchor(controls_->mapToGlobal(QPoint()), controls_->size());
     auto* owner = parentWidget();
@@ -8398,13 +8397,13 @@ class QuickExportCard final : public QFrame {
   }
   void syncBackground() {
     if (dragging_ || pressed_) return;
-    if (!ready_ || !isVisible() || retired_ || dissolving_ || renaming_ ||
-        QGuiApplication::applicationState() != Qt::ApplicationInactive ||
+    if (!ready_ || !isVisible() || window()->isMinimized() || retired_ || dissolving_ || renaming_ ||
+        QGuiApplication::applicationState() == Qt::ApplicationActive ||
         QGuiApplication::platformName() != "cocoa") {
       background_.reset();
       return;
     }
-    const QRect box(image_->mapTo(window(), QPoint()), image_->size());
+    const QRect box(image_->mapToGlobal(QPoint()), image_->size());
     if (background_ && backgroundBox_ == box) return;
     backgroundBox_ = box;
     background_ = background_receipt(image_, [self=QPointer(this)](ReceiptMouse action) {
@@ -8466,25 +8465,61 @@ class QuickExportCard final : public QFrame {
   bool ready_{}, pressed_{}, dragging_{}, retired_{}, dissolving_{}, renaming_{};
 };
 
-static void show_export_receipt(QWidget* window, const QStringList& paths) {
+// Keep the receipt clear of the document tabs as the toolbar or UI scale changes.
+class ExportReceipt final : public QFrame {
+ public:
+  ExportReceipt(QWidget* window, QTabWidget* tabs) : QFrame(window), tabs_(tabs) {
+    window->installEventFilter(this);
+    tabs->installEventFilter(this);
+    tabs->tabBar()->installEventFilter(this);
+  }
+
+  void reposition() {
+    if (!tabs_) return;
+    auto* bar = tabs_->tabBar();
+    const int bottom = bar->isVisible()
+        ? bar->mapTo(parentWidget(), QPoint(0, bar->height())).y()
+        : tabs_->mapTo(parentWidget(), QPoint()).y();
+    // Center in the document area below the ruler and the floating canvas controls.
+    const int center = tabs_->mapTo(parentWidget(), tabs_->rect().center()).x();
+    const int x = std::clamp(center - width()/2, 0, std::max(0, parentWidget()->width() - width()));
+    move(x, bottom + 4 * fontMetrics().height());
+  }
+
+ protected:
+  bool eventFilter(QObject* watched, QEvent* event) override {
+    if (event->type() == QEvent::Resize || event->type() == QEvent::Move ||
+        event->type() == QEvent::Show || event->type() == QEvent::Hide) {
+      reposition();
+    }
+    return QFrame::eventFilter(watched, event);
+  }
+
+ private:
+  QPointer<QTabWidget> tabs_;
+};
+
+static void show_export_receipt(QWidget* window, QTabWidget* tabs, const QStringList& paths) {
   if (auto* previous = window->findChild<QFrame*>("studioExportReceipt", Qt::FindDirectChildrenOnly))
     delete previous;
-  auto* toast = new QFrame(window);
+  auto* toast = new ExportReceipt(window, tabs);
   toast->setObjectName("studioExportReceipt");
   toast->setFrameShape(QFrame::StyledPanel);
   toast->setAutoFillBackground(true);
   auto* layout = new QVBoxLayout(toast);
   const bool chinese = LocalizationManager::instance().current_language().startsWith("zh");
   layout->addWidget(new QLabel(chinese ? QStringLiteral("导出成功") : QStringLiteral("Export complete")));
+  const int labelWidth = std::clamp(tabs->width() - 64, 120, 360);
   for (const auto& path : paths) {
     const QFileInfo file(path);
     const auto folder = file.absolutePath();
-    auto* filename = new QLabel(file.fileName());
+    auto* filename = new QLabel(toast->fontMetrics().elidedText(file.fileName(), Qt::ElideMiddle, labelWidth));
+    filename->setToolTip(file.fileName());
     filename->setTextFormat(Qt::PlainText);
     layout->addWidget(filename);
     auto* link = new QPushButton;
     const auto display = QDir::toNativeSeparators(folder);
-    link->setText(link->fontMetrics().elidedText(display, Qt::ElideMiddle, std::max(120, window->width()/2)));
+    link->setText(link->fontMetrics().elidedText(display, Qt::ElideMiddle, labelWidth));
     link->setToolTip(MainWindow::tr("Default export folder") + QStringLiteral(" · ") + display);
     link->setAccessibleName(display);
     link->setFlat(true);
@@ -8496,7 +8531,7 @@ static void show_export_receipt(QWidget* window, const QStringList& paths) {
     QObject::connect(link, &QPushButton::clicked, toast, [folder] { QDesktopServices::openUrl(QUrl::fromLocalFile(folder)); });
   }
   toast->adjustSize();
-  toast->move(std::max(0,(window->width()-toast->width())/2), 42);
+  toast->reposition();
   auto* opacity = new QGraphicsOpacityEffect(toast);
   toast->setGraphicsEffect(opacity);
   auto* animation = new QSequentialAnimationGroup(toast);
@@ -8622,7 +8657,7 @@ void MainWindow::studio_quick_export(bool save_psd_and_close) {
   const QFileInfo source(session().path);
   const QString sourceKey = QString::number(session().session_id);
   auto stem = source.completeBaseName();
-  if (stem.isEmpty()) stem = QFileInfo(session().title).completeBaseName();
+  if (stem.isEmpty() || uses_imported_page_title(session())) stem = QFileInfo(session().title).completeBaseName();
   if (stem.isEmpty()) stem = tr("Untitled");
 
   // Save As may have changed the session path since the image was opened.
@@ -8849,17 +8884,13 @@ void MainWindow::export_for_web(const WebExportOpening* opening) {
     else if (source == "png")
       preset = WebExportOpening{WebExportFormat::Png, false, true};
   }
-  const auto choice = request_web_export(this, snapshot, preset);
+  const auto choice = request_web_export(this, snapshot, preset, suggested_file_base_name(session().title, tr("Untitled")));
   if (!choice.has_value() || !has_active_document()) {
     return;
   }
   if (choice->pdf_copy) {
-    const auto base = suggested_file_base_name(session().title, tr("Untitled"));
-    const auto folder = manual_export_folder();
-    if (!QDir().mkpath(folder)) {
-      show_status_error(QCoreApplication::translate("ThemeFile", "Could not create the folder \"%1\".").arg(folder));
-      return;
-    }
+    const auto& base = choice->file_stem;
+    const auto& folder = choice->directory;
     auto path = get_save_file_name(this, tr("Export for Web"), QDir(folder).filePath(base + QStringLiteral(".pdf")),
                                    QStringLiteral("PDF (*.pdf)"), nullptr, QStringLiteral("exportPdfCopyFileDialog"));
     if (path.isEmpty()) return;
@@ -8887,7 +8918,7 @@ void MainWindow::export_for_web(const WebExportOpening* opening) {
       offer_browser_download_for_saved_file(path);
       remember_save_directory_for_path(path);
       finish_file_export(tr("Exported %1").arg(path), choice->settings.reveal_when_done, path, /*reveal_is_file*/ true);
-      show_export_receipt(this, {path});
+      show_export_receipt(this, document_tabs_, {path});
     } catch (const std::exception& error) {
       show_critical_message(this, tr("Export failed"), translated_file_message(error.what()),
                             QStringLiteral("exportFailedMessageBox"));
@@ -8896,29 +8927,14 @@ void MainWindow::export_for_web(const WebExportOpening* opening) {
   }
   const auto& job = choice->job;
   const auto extension = web_export_extension(job.format);
-  const char* filter_name = job.format == WebExportFormat::Png    ? QT_TRANSLATE_NOOP("QObject", "PNG Image")
-                            : job.format == WebExportFormat::Webp ? QT_TRANSLATE_NOOP("QObject", "WebP Image")
-                            : job.format == WebExportFormat::Gif  ? QT_TRANSLATE_NOOP("QObject", "GIF Image")
-                            : job.format == WebExportFormat::Avif ? QT_TRANSLATE_NOOP("QObject", "AVIF Image")
-                            : job.format == WebExportFormat::Jxl  ? QT_TRANSLATE_NOOP("QObject", "JPEG XL Image")
-                                                                  : QT_TRANSLATE_NOOP("QObject", "JPEG Image");
-  const auto filter = job.format == WebExportFormat::Jpeg
-                          ? QStringLiteral("%1 (*.jpg *.jpeg)").arg(QCoreApplication::translate("QObject", filter_name))
-                          : QStringLiteral("%1 (*.%2)").arg(QCoreApplication::translate("QObject", filter_name), extension);
-  const auto base_name = suggested_file_base_name(session().title, tr("Untitled"));
-  const auto folder = manual_export_folder();
-  if (!QDir().mkpath(folder)) { show_status_error(QCoreApplication::translate("ThemeFile", "Could not create the folder \"%1\".").arg(folder)); return; }
-  auto path = get_save_file_name(this, tr("Export for Web"), QDir(folder).filePath(base_name + '.' + extension), filter,
-                                 nullptr, QStringLiteral("exportForWebFileDialog"));
-  if (path.isEmpty()) {
+  QFile reserved;
+  if (!reserve_studio_file(reserved, choice->directory, choice->file_stem, extension)) {
+    show_critical_message(this, tr("Export failed"), reserved.fileName() + ": " + reserved.errorString(),
+                          QStringLiteral("exportFailedMessageBox"));
     return;
   }
-  // The extension follows the format the dialog encoded.
-  const auto suffix = QFileInfo(path).suffix().toLower();
-  const bool suffix_matches = suffix == extension || (job.format == WebExportFormat::Jpeg && suffix == QStringLiteral("jpeg"));
-  if (!suffix_matches) {
-    path += QLatin1Char('.') + extension;
-  }
+  const auto path = reserved.fileName();
+  auto cleanup = qScopeGuard([&] { reserved.remove(); });
   try {
     std::vector<std::string> notices;
     if (choice->bytes != nullptr) {
@@ -8938,6 +8954,7 @@ void MainWindow::export_for_web(const WebExportOpening* opening) {
                        write_encoded_image_file(path, *result.bytes);
                      });
     }
+    cleanup.dismiss();
     if (!recording_name_.isEmpty()) {
       const auto preset = make_web_export_preset("Action",choice->settings,QSize(snapshot->width(),snapshot->height()));
       record_step("web",{{"dir",QFileInfo(path).absolutePath()},{"ext",extension},{"preset",encode_web_action_preset(preset)}});
@@ -8957,7 +8974,7 @@ void MainWindow::export_for_web(const WebExportOpening* opening) {
     remember_save_directory_for_path(path);
     finish_file_export(tr("Exported %1").arg(path) + export_notes_suffix_for(notices),
                        choice->settings.reveal_when_done, path, /*reveal_is_file*/ true);
-    show_export_receipt(this, {path});
+    show_export_receipt(this, document_tabs_, {path});
   } catch (const std::exception& error) {
     show_critical_message(this, tr("Export failed"), translated_file_message(error.what()),
                           QStringLiteral("exportFailedMessageBox"));

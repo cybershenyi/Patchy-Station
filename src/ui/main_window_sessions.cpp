@@ -769,6 +769,7 @@ void MainWindow::activate_document_canvas(CanvasWidget* canvas, const std::funct
   refresh_channel_panel();
   refresh_document_info();
   sync_rotate_view_angle_spin();
+  sync_view_flip_action();
   refresh_history_panel();
   refresh_color_buttons();
   if (quick_mask_action_ != nullptr) {
@@ -1982,10 +1983,11 @@ void MainWindow::populate_document_context_menu(QMenu& menu, std::int64_t sessio
     layout->addWidget(buttons);
     auto* apply = buttons->button(QDialogButtonBox::Apply);
     auto* retry = buttons->button(QDialogButtonBox::Retry);
+    retry->setText(tr("Name from image"));
     for (const auto& doc : sessions_) {
       const int row=table->rowCount();
       table->insertRow(row);
-      auto* source=new QTableWidgetItem(doc->path.isEmpty() ? doc->title : QFileInfo(doc->path).fileName());
+      auto* source=new QTableWidgetItem((doc->path.isEmpty() || uses_imported_page_title(*doc)) ? doc->title : QFileInfo(doc->path).fileName());
       source->setFlags(source->flags() & ~Qt::ItemIsEditable);
       source->setData(Qt::UserRole,qlonglong(doc->session_id));
       source->setData(Qt::UserRole+1,doc->path);
@@ -2033,7 +2035,7 @@ void MainWindow::populate_document_context_menu(QMenu& menu, std::int64_t sessio
         const auto problem=file_name_problem(stem,parts.extension);
         if(!problem.isEmpty()){status->setText(problem);continue;}
         const auto name=stem+parts.extension;
-        if(doc->path.isEmpty()){doc->title=name;refresh_document_tab_titles();}
+        if(doc->path.isEmpty() || uses_imported_page_title(*doc)){doc->title=name;refresh_document_tab_titles();}
         else if (needs_psd_rename_copy(doc->path)) {
           activate_document_session(*doc);
           const auto error = save_rename_copy(studio_today_psd_directory(),stem,
@@ -2056,7 +2058,6 @@ void MainWindow::populate_document_context_menu(QMenu& menu, std::int64_t sessio
     connect(buttons,&QDialogButtonBox::rejected,dialog,&QWidget::close);
     dialog->resize(660,360);
     dialog->open();
-    suggest();
   });
 #endif
   menu.addSeparator();
@@ -2112,7 +2113,7 @@ void MainWindow::populate_document_context_menu(QMenu& menu, std::int64_t sessio
   copy_path_action->setEnabled(has_path);
   // A linked smart object's tab is the parent's link target: renaming it would break
   // the link, so it stays a job for the parent's Relink.
-  rename_file_action->setEnabled(has_path && !target_session->smart_object_link.has_value());
+  rename_file_action->setEnabled((has_path || uses_imported_page_title(*target_session)) && !target_session->smart_object_link.has_value());
 #ifdef Q_OS_WASM
   // A rename would only move a file inside the page's in-memory file system.
   rename_file_action->setVisible(false);
@@ -2265,71 +2266,9 @@ bool MainWindow::confirm_close_session(DocumentSession& target_session, bool* sa
         buttons |= QMessageBox::NoToAll;
       }
     }
-    const auto rename = [this, session_id](QMessageBox& box, QAbstractButton* button) {
-      auto* doc = session_with_id(session_id);
-      if (!doc) return;
-      const QFileInfo file(doc->path.isEmpty() ? doc->title : doc->path);
-      const bool psd_copy = needs_psd_rename_copy(doc->path);
-      const auto ext = psd_copy ? QStringLiteral(".psd") : split_file_name(file.fileName()).extension;
-      const QString stem = box.property("proposedStem").toString();
-      if (stem.isEmpty()) {
-#ifdef Q_OS_MACOS
-        QString error;
-        const auto source = ocr_source_image(doc->document, {}, {}, &error);
-        if (!source) { box.setInformativeText(error); return; }
-        box.setInformativeText(project_ledger::label("正在识别图中文字…", "Reading text from the image…"));
-        button->setEnabled(false);
-        auto result = std::make_shared<QString>();
-        auto* worker = QThread::create([image=source->image,result] { *result = suggested_image_stem(image); });
-        connect(worker,&QThread::finished,&box,[&box,button,result,ext] {
-          button->setEnabled(true);
-          if (result->isEmpty()) { box.setInformativeText(tr("No text was recognized")); return; }
-          const auto problem = file_name_problem(*result,ext);
-          if (!problem.isEmpty()) { box.setInformativeText(problem); return; }
-          box.setProperty("proposedStem",*result);
-          box.setInformativeText(project_ledger::label("建议名称：","Suggested name: ") + *result + ext);
-          button->setText(project_ledger::label("采纳名称","Use this name"));
-        });
-        connect(worker,&QThread::finished,worker,&QObject::deleteLater);
-        worker->start();
-#endif
-        return;
-      }
-      const QString name = stem + ext;
-      if (doc->path.isEmpty()) {
-        doc->title = name;
-        refresh_document_tab_titles();
-      } else if (psd_copy) {
-        activate_document_session(*doc);
-        const auto error = save_rename_copy(studio_today_psd_directory(),stem,
-            [this](const QString& output) { return save_document_to_path(output); });
-        if (!error.isEmpty()) { box.setInformativeText(error); return; }
-      } else if (name != file.fileName()) {
-        const QString path = file.dir().absoluteFilePath(name);
-        const auto editing_history = EditSessionClock::localDocumentId(doc->path);
-        const auto result = rename_file_without_replacing(doc->path,path);
-        if (result.status != FileRenameStatus::Renamed) {
-          box.setInformativeText(result.status == FileRenameStatus::TargetExists
-              ? tr("A file named %1 already exists in this folder.").arg(name) : tr("Could not rename the file: %1").arg(result.detail));
-          return;
-        }
-        const auto old = doc->path;
-        EditSessionClock::followRename(editing_history, path);
-        adopt_renamed_document_path(old,path);
-      }
-      box.setText(tr("Save changes to \"%1\" before closing?").arg(name));
-      box.setInformativeText(QString());
-      box.setProperty("proposedStem",QVariant());
-      button->setText(tr("Rename"));
-    };
-#ifdef Q_OS_MACOS
-    const auto answer = show_save_changes_message(this,tr("Save changes?"),
-        tr("Save changes to \"%1\" before closing?").arg(title), buttons,rename);
-#else
     const auto answer = show_warning_message(this,tr("Save changes?"),tr("Save changes to \"%1\" before closing?").arg(title),
         buttons,QMessageBox::Save,QStringLiteral("saveChangesMessageBox"));
-    if (answer == QMessageBox::Retry) { rename_document_file(session_id,true); continue; }
-#endif
+    if (answer == QMessageBox::Retry) { rename_document_file(session_id); continue; }
     if (answer == QMessageBox::SaveAll) {
       auto* saving = session_with_id(session_id);
       if (!saving) return false;
@@ -2339,7 +2278,7 @@ bool MainWindow::confirm_close_session(DocumentSession& target_session, bool* sa
         show_status_error(QCoreApplication::translate("ThemeFile", "Could not create the folder \"%1\".").arg(folder));
         return false;
       }
-      QString stem = QFileInfo(saving->path.isEmpty() ? saving->title : saving->path).completeBaseName();
+      QString stem = QFileInfo((saving->path.isEmpty() || uses_imported_page_title(*saving)) ? saving->title : saving->path).completeBaseName();
       if (stem.isEmpty()) stem=tr("Untitled");
       QFile reserved;
       if (!reserve_studio_file(reserved,folder,stem,QStringLiteral("psd"))) {
@@ -2466,10 +2405,10 @@ void MainWindow::set_document_tab_label(int tab_index, const DocumentSession& ta
     suggest->setFixedSize(20, 20);
     suggest->setCursor(Qt::PointingHandCursor);
     suggest->setFocusPolicy(Qt::TabFocus);
-    bind_tooltip(suggest, QT_TR_NOOP("Name from image"));
-    suggest->setAccessibleName(tr("Name from image"));
+    bind_tooltip(suggest, QT_TR_NOOP("Rename File..."));
+    suggest->setAccessibleName(tr("Rename File..."));
     connect(suggest, &QToolButton::clicked, bar, [this, id = target_session.session_id] {
-      rename_document_file(id, true);
+      rename_document_file(id);
     });
     bar->setTabButton(tab_index, QTabBar::RightSide, suggest);
 #endif

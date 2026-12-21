@@ -6,7 +6,12 @@
 // per-stroke snapshot compositor, mask painting, smudge, and clone). Pure
 // function moves from canvas_widget.cpp; behavior must stay identical.
 
+#include <cstring>
+#include <QScopedValueRollback>
 #include "ui/canvas_widget.hpp"
+#ifdef Q_OS_MACOS
+#include "ui/mac_pan_surface.hpp"
+#endif
 
 #include "core/artboard.hpp"
 #include "core/blend_math.hpp"
@@ -19,6 +24,11 @@
 #include "core/pixel_buffer.hpp"
 #include "core/pixel_depth.hpp"
 #include "core/pixel_tools.hpp"
+#include "core/soft_round_profile.hpp"
+#include "core/mask_tip_target.hpp"
+#ifdef Q_OS_MACOS
+#include "ui/display_mip_metal.hpp"
+#endif
 #include "core/smart_object.hpp"
 #include "core/stroke_stabilizer.hpp"
 #include "core/worker_budget.hpp"
@@ -689,6 +699,9 @@ QRect walk_segment_rows(const std::vector<SegmentRowRuns>& segment_rows, std::in
 }  // namespace
 
 void CanvasWidget::set_brush_size(int size) {
+#ifdef Q_OS_MACOS
+  if (size >= 320) warm_metal_paint(size);
+#endif
   const QRect previous_outline =
       brush_hover_position_valid_ && brush_outline_uses_overlay() ? brush_hover_outline_rect() : QRect();
   brush_size_ = std::clamp(size, 1, kMaxBrushSize);
@@ -715,7 +728,13 @@ int CanvasWidget::brush_opacity() const noexcept {
 }
 
 void CanvasWidget::set_brush_flow(int flow) {
+  const bool was_full = brush_flow_ == 100;
   brush_flow_ = std::clamp(flow, 0, 100);  // 0 meters nothing per dab (issue 253)
+  if (was_full != (brush_flow_ == 100) && brush_softness_ == 100) {
+    update_tool_cursor();
+    invalidate_brush_hover_outline({});
+    invalidate_brush_overlay();
+  }
 }
 
 int CanvasWidget::brush_flow() const noexcept {
@@ -726,6 +745,7 @@ void CanvasWidget::set_brush_softness(int softness) {
   invalidate_brush_overlay();
   brush_softness_ = std::clamp(softness, 0, 100);
   update_tool_cursor();
+  invalidate_brush_hover_outline({});
   invalidate_brush_overlay();
   pending_pixel_shape_inputs_changed();
 }
@@ -735,7 +755,13 @@ int CanvasWidget::brush_softness() const noexcept {
 }
 
 void CanvasWidget::set_brush_build_up(bool build_up) noexcept {
+  const bool changed = brush_build_up_ != build_up;
   brush_build_up_ = build_up;
+  if (changed && brush_softness_ == 100) {
+    update_tool_cursor();
+    invalidate_brush_hover_outline({});
+    invalidate_brush_overlay();
+  }
   if (!brush_build_up_) {
     airbrush_timer_.stop();
   }
@@ -1157,7 +1183,7 @@ bool CanvasWidget::apply_brush_tip_cursor() {
   // The tip's own angle turns the outline as it turns the dab (GitHub issue 708), and a
   // rotated view turns it with the document (docs/view-navigation-rotation.md).
   const auto turn = brush_tip_outline_turn_degrees();
-  const bool turned = turn != 0.0;
+  const bool turned = brush_tip_outline_turned();
   const auto turned_box = turned_outline_box(outline.size(), turn);
   const auto extent = std::clamp(std::max(turned_box.width(), turned_box.height()) + 7, 17, 168);
   QPixmap pixmap(extent, extent);
@@ -1169,7 +1195,7 @@ bool CanvasWidget::apply_brush_tip_cursor() {
     painter.save();
     painter.setRenderHint(QPainter::SmoothPixmapTransform, true);
     painter.translate(center);
-    painter.rotate(turn);
+    turn_painter_to_brush_tip(painter);
     painter.drawImage(QPoint(-outline.width() / 2, -outline.height() / 2), outline);
     painter.restore();
   } else {
@@ -1202,17 +1228,35 @@ QSize CanvasWidget::brush_outline_display_size() const {
                    std::max(3, static_cast<int>(std::round(scaled->height * zoom_))));
     }
   }
-  auto size = active_outline_brush_size();
-  if (editing_grayscale_target() && uses_calibrated_soft_round(
-          EffectiveBrushInput{size, brush_opacity_, brush_softness_, brush_base_roundness_, brush_base_angle_degrees_})) {
-    size = 2 * static_cast<int>(std::ceil((size / 2) * 1.75));
+  double size = active_outline_brush_size();
+  // Outline the visible body, not the padded area used to rasterize the
+  // faint tail. At zero hardness the two profiles reach ~35% coverage
+  // at 0.50 r (continuous) and 0.68 r (PhotoCraft Normal cursor).
+  if (tool_ == CanvasTool::Brush && brush_tip_ == nullptr && brush_shape_ == patchy::BrushShape::Round &&
+      brush_base_roundness_ >= 99 && !brush_dynamics_.active() && brush_softness_ > 0) {
+    const bool continuous = brush_softness_ == 100 && brush_flow_ == 100 &&
+                            !brush_build_up_ && !script_brush_spacing_;
+    size *= continuous ? .50 : 1.0 - .32 * brush_softness_ / 100.0;
   }
   const auto diameter = std::max(3, static_cast<int>(std::round(size * zoom_)));
   return QSize(diameter, diameter);
 }
 
 double CanvasWidget::brush_tip_outline_turn_degrees() const noexcept {
-  return brush_base_angle_degrees_ + view_rotation_degrees_;
+  return view_turn().screen_angle(brush_base_angle_degrees_);
+}
+
+bool CanvasWidget::brush_tip_outline_turned() const noexcept {
+  return view_flipped_horizontally_ || view_flipped_vertically_ ||
+         brush_base_angle_degrees_ + view_rotation_degrees_ != 0.0;
+}
+
+void CanvasWidget::turn_painter_to_brush_tip(QPainter& painter) const {
+  painter.rotate(view_rotation_degrees_);
+  if (view_flipped_horizontally_ || view_flipped_vertically_) {
+    painter.scale(view_flipped_horizontally_ ? -1.0 : 1.0, view_flipped_vertically_ ? -1.0 : 1.0);
+  }
+  painter.rotate(brush_base_angle_degrees_);
 }
 
 QSize CanvasWidget::brush_outline_screen_size() const {
@@ -1265,6 +1309,14 @@ void CanvasWidget::track_brush_hover_position(QPoint widget_position) {
     brush_hover_position_valid_ = false;
     return;
   }
+#ifdef Q_OS_MACOS
+  if (painting_ && brush_surface_active(*this)) {
+    brush_hover_widget_position_ = widget_position;
+    brush_hover_position_valid_ = true;
+    update(0, 0, 1, 1);
+    return;
+  }
+#endif
   const auto old_rect =
       (brush_hover_position_valid_ && brush_outline_uses_overlay() ? brush_hover_outline_rect() : QRect())
           .united(brush_outline_drawn_rect_);
@@ -1357,12 +1409,12 @@ void CanvasWidget::draw_brush_hover_outline(QPainter& painter) const {
     }
     if (!brush_outline_overlay_image_.isNull()) {
       painter.setRenderHint(QPainter::Antialiasing, false);
-      if (const auto turn = brush_tip_outline_turn_degrees(); turn != 0.0) {
-        // The tip's own angle turns it, and a rotated view turns it with the document.
+      if (brush_tip_outline_turned()) {
+        // The tip's own angle turns it, and a rotated or flipped view turns it with the document.
         painter.save();
         painter.setRenderHint(QPainter::SmoothPixmapTransform, true);
         painter.translate(QPointF(center));
-        painter.rotate(turn);
+        turn_painter_to_brush_tip(painter);
         painter.drawImage(QPoint(-brush_outline_overlay_image_.width() / 2, -brush_outline_overlay_image_.height() / 2),
                           brush_outline_overlay_image_);
         painter.restore();
@@ -1384,13 +1436,13 @@ void CanvasWidget::draw_brush_hover_outline(QPainter& painter) const {
       if (square) {
         painter.save();
         painter.translate(QPointF(center));
-        painter.rotate(brush_base_angle_degrees_ + view_rotation_degrees_);
+        painter.rotate(brush_tip_outline_turn_degrees());
         painter.drawRect(QRectF(-half, -half, 2.0 * half, 2.0 * half));
         painter.restore();
       } else if (flattened) {
         painter.save();
         painter.translate(QPointF(center));
-        painter.rotate(brush_base_angle_degrees_ + view_rotation_degrees_);
+        painter.rotate(brush_tip_outline_turn_degrees());
         painter.drawEllipse(QPointF(0.0, 0.0), half, std::max(0.5, half * brush_base_roundness_ / 100.0));
         painter.restore();
       } else {
@@ -1593,7 +1645,7 @@ void CanvasWidget::draw_brush_adjust_overlay(QPainter& painter) const {
   // grows faster than the pen travels (see update_brush_adjust_drag), which
   // keeps both edges expanding instead of pinning the trailing one.
   const QPointF center(brush_adjust_pointer_centered_ ? brush_adjust_current_widget_ : brush_adjust_origin_widget_);
-  const auto radius = std::max(1.5, static_cast<double>(active_outline_brush_size()) * zoom_ / 2.0);
+  const auto radius = brush_outline_display_size().width() * .5;
   const auto softness = active_outline_brush_softness();
   painter.save();
   painter.setRenderHint(QPainter::Antialiasing, true);
@@ -1697,6 +1749,9 @@ void CanvasWidget::clear_brush_stroke_tracking() noexcept {
   healing_membrane_stroke_ = false;
   healing_stroke_original_pixels_.reset();
   healing_stroke_footprint_ = QRect();
+#ifdef Q_OS_MACOS
+  reset_metal_paint();
+#endif
   brush_stroke_accumulated_alpha_.clear();
   brush_dab_batch_.reset();
   brush_stroke_union_coverage_.clear();
@@ -2012,6 +2067,17 @@ QRect CanvasWidget::advance_smoothed_brush_stroke(QPointF document_point, bool e
   const auto first_movement = !brush_smoothing_had_movement_;
   brush_smoothing_had_movement_ = true;
 
+  // At zero smoothing a continuous soft stroke can land on the newest
+  // sample directly, without waiting half an event for the midpoint curve.
+  const auto brush = effective_brush_input();
+  if (brush_smoothing_ == 0 && !erase && uses_calibrated_soft_round(brush) &&
+      brush.softness == 100 && brush_flow_ == 100 && !brush_build_up_ &&
+      !script_brush_progress_) {
+    auto dirty = draw_brush_segment(brush_smoothing_last_rendered_position_, document_point, false);
+    brush_smoothing_last_input_position_ = brush_smoothing_last_rendered_position_ = document_point;
+    return dirty;
+  }
+
   const auto previous_vector = brush_smoothing_last_input_position_ - brush_smoothing_last_rendered_position_;
   const auto next_vector = document_point - brush_smoothing_last_input_position_;
   if (brush_smoothing_should_preserve_corner(previous_vector, next_vector)) {
@@ -2064,7 +2130,7 @@ QRect CanvasWidget::finish_smoothed_brush_stroke(QPointF document_point, bool er
   }
   if (should_stamp_endpoint) {
     const auto dab = editing_grayscale_target()
-        ? draw_mask_brush_segment(document_point, document_point, erase)
+        ? draw_brush_segment(document_point, document_point, erase, true)
         : draw_brush_at(QPoint(static_cast<int>(std::lround(document_point.x())),
                               static_cast<int>(std::lround(document_point.y()))), erase);
     dirty = united_dirty_rect(dirty, dab);
@@ -2742,7 +2808,190 @@ QRect CanvasWidget::draw_brush_segment_with_dabs(QPointF from, QPointF to, bool 
   options.brush_shape = dab_stroke_brush_shape();
   if (!editing_grayscale_target()) install_brush_stroke_compositor(options, erase);
 
-  const auto spacing = brush_stamp_spacing(brush);
+  if (editing_grayscale_target() && options.soft_round_nominal_radius > 0 && brush.softness == 100 &&
+      brush_flow_ == 100 && !brush_build_up_ && !script_brush_spacing_ && !script_brush_progress_) {
+    if (brush_stroke_last_stamp_position_) {
+      from = *brush_stroke_last_stamp_position_;
+      // A 1024 px mask brush used to hold the last 32 document pixels.
+      // Keep the sampling threshold independent of the zoom level.
+      const auto threshold = std::min(10., brush.size * .035);
+      if (!stamp_endpoint && point_distance(from, to) < threshold) return {};
+    }
+    brush_stroke_last_stamp_position_ = to;
+    return draw_mask_brush_segment(from, to, erase);
+  }
+
+  // A full-flow soft round describes a continuous wash. Measure distance to the
+  // travelled segment, and composite the strongest coverage once per stroke.
+  // Airbrush, explicit spacing, reduced flow and variable tips keep their dabs.
+  const bool fast_round = options.soft_round_nominal_radius > 0 && brush.softness == 100 && brush_flow_ == 100 &&
+      !brush_build_up_ && !erase && !script_brush_progress_ &&
+      brush_stroke_plain_writer_installed_ && options.stroke_pixel_writer && options.stroke_pixel_gate &&
+      !options.stroke_coverage_observer && !options.dab_primary_provider && !options.stroke_progress &&
+      !options.palette_snap && !options.selection_coverage && !options.selection_mask &&
+      !brush_dab_batch_ && brush_stroke_layer_snapshot_ && !editing_grayscale_target() &&
+      brush_stroke_layer_snapshot_->layer_id == *document_->active_layer_id();
+  const bool spaced = script_brush_spacing_.has_value();
+  // Share the tiled CPU and Metal writers. Spaced brushes deposit at the
+  // requested cadence only and composite each stamp over the previous ones.
+  const auto paint_round = [&](QPointF from, QPointF to, bool initial) -> QRect {
+    if (options.primary.a == 0) return {};
+    const auto radius = options.soft_round_nominal_radius;
+    const auto began = std::chrono::steady_clock::now();
+    ++render_cache_diagnostics_.brush_dabs;
+    const auto finish = qScopeGuard([&] {
+      render_cache_diagnostics_.brush_dab_ms +=
+          std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - began).count();
+    });
+    const auto id = *document_->active_layer_id();
+    const int margin = static_cast<int>(std::ceil(kSoftRoundReach * radius));
+    const auto area = QRectF(from, to).normalized().adjusted(-margin, -margin, margin + 1, margin + 1)
+        .toAlignedRect().intersected(QRect(0, 0, document_->width(), document_->height()));
+    if (area.isEmpty()) return {};
+    // Grow clipped layers once, including Shift strokes that start outside the canvas.
+    options.brush_size = 2 * margin;
+    if (!patchy::begin_brush_dab_walk(*document_, id, to.x(), to.y(), options, false)) return {};
+    auto* layer = document_->find_layer(id);
+    if (!options.lock_transparent_pixels)
+      patchy::expand_layer_to_include_rect(*layer, to_core_rect(area));
+    auto& pixels = layer->pixels();
+    const auto bounds = layer->bounds();
+    const auto box = area.intersected(to_qrect(bounds));
+    if (box.isEmpty()) return {};
+    auto& caps = brush_stroke_accumulated_alpha_;
+    const auto format = pixels.format();
+    const auto stride = pixels.stride_bytes();
+    auto* data = pixels.data().data();
+    const auto bpp = bytes_per_pixel(format);
+    const auto& snap = *brush_stroke_layer_snapshot_;
+    const auto& source = snap.pixels;
+    const bool simple = format == PixelFormat::rgba8() && source.format() == format &&
+        !source.empty() && !options.lock_transparent_pixels && brush_stroke_paint_mode_.is_normal();
+    const auto color = options.primary;
+    const float opacity = color.a / 255.f;
+    const float dx = float(to.x() - from.x()), dy = float(to.y() - from.y());
+    const float length2 = dx * dx + dy * dy;
+    const float inv = length2 > 0 ? 1.f / length2 : 0.f;
+    const float scale = soft_round_scale(radius);
+    const int top = box.top() & ~63, left = box.left() & ~63;
+    const int rows = (box.bottom() - top) / 64 + 1;
+    const int cols = (box.right() - left) / 64 + 1;
+#ifdef Q_OS_MACOS
+    using Tile = PaintTile;
+#else
+    struct Tile { int x, y; StrokePixelMap<float>::TileEntries state; };
+#endif
+    std::vector<Tile> tiles;
+    // Cull diagonal corners and the trailing half already covered at the previous point.
+    const bool skip_back = !initial && !active_pen_input_sample_ && length2 > 0;
+    for (int j = 0; j < rows; ++j) for (int i = 0; i < cols; ++i) {
+      const int x = left + 64 * i, y = top + 64 * j;
+      const float u = float(x + 32 - from.x()), v = float(y + 32 - from.y());
+      const float dot = u * dx + v * dy;
+      if (skip_back && dot < -32.f * (std::abs(dx) + std::abs(dy))) continue;
+      const float t = std::clamp(dot * inv, 0.f, 1.f);
+      const float a = u - t * dx, b = v - t * dy;
+      if (a * a + b * b > float(margin + 46) * (margin + 46)) continue;
+      caps.reserve_tiles(x, y, x + 64, y + 64);
+      tiles.push_back({x, y, caps.reserved_tile_entries(x, y)});
+    }
+#ifdef Q_OS_MACOS
+    const bool normal_bytes = (simple || (format == PixelFormat::rgb8() && source.format() == format &&
+        !source.empty() && !options.lock_transparent_pixels && brush_stroke_paint_mode_.is_normal()));
+    if (normal_bytes && snap.bounds.contains(box.left(), box.top()) && snap.bounds.contains(box.right(), box.bottom())) {
+      QRect changed;
+      auto* dst = data + size_t(box.top() - bounds.y) * stride + size_t(box.left() - bounds.x) * bpp;
+      const auto* src = source.pixel(box.left() - snap.bounds.x, box.top() - snap.bounds.y);
+      if (metal_paint_segment(tiles, dst, stride, src, source.stride_bytes(), format.channels, box, from, to,
+                              radius, {color.r, color.g, color.b, color.a}, skip_back, changed, &caps, spaced)) {
+        if (options.progress_callback) options.progress_callback();
+        return changed;
+      }
+    }
+    reset_metal_paint();
+#endif
+    const int workers = tiles.size() < 8 || qEnvironmentVariableIsSet("PATCHY_RENDER_SINGLE_THREADED")
+        ? 1 : patchy::max_blocking_fanout_workers(std::clamp(patchy::hardware_worker_threads(), 1, 12));
+    const auto paint = [&](int worker) {
+      QRect dirty;
+      for (size_t k = worker; k < tiles.size(); k += workers) {
+        const auto& tile = tiles[k];
+        const auto region = QRect(tile.x, tile.y, 64, 64).intersected(box);
+        const bool direct = simple && snap.bounds.contains(region.left(), region.top()) &&
+                            snap.bounds.contains(region.right(), region.bottom());
+        int l = region.right() + 1, r = region.left() - 1, first = region.bottom() + 1, last = region.top() - 1;
+        for (int y = region.top(); y <= region.bottom(); ++y) {
+          const float v = float(y - from.y());
+          auto* dst = data + size_t(y - bounds.y) * stride + size_t(region.left() - bounds.x) * bpp;
+          const auto* src = direct ? source.pixel(region.left() - snap.bounds.x, y - snap.bounds.y) : nullptr;
+          int index = (y - tile.y) * 64 + region.left() - tile.x;
+          for (int x = region.left(); x <= region.right(); ++x, ++index, dst += bpp) {
+            const float u = float(x - from.x());
+            const float dot = u * dx + v * dy;
+            if (skip_back && dot <= 0) continue;
+            const float t = std::clamp(dot * inv, 0.f, 1.f);
+            const float a = u - t * dx, b = v - t * dy;
+            const auto squared = a * a + b * b;
+            const auto previous = tile.state.values[index];
+            const float alpha = spaced
+                ? std::min(opacity, 1.f - (1.f - previous) * (1.f - opacity * spaced_round_profile(squared, scale)))
+                : opacity * soft_round_profile(squared, scale);
+            if (alpha <= tile.state.values[index] || alpha < 0.5f / 255.f) continue;
+            tile.state.values[index] = alpha;
+            tile.state.present->set(index);
+            if (src) {
+              const auto* original = src + (x - region.left()) * 4;
+              const float weight = (original[3] / 255.f) * (1.f - alpha);
+              const float out = alpha + weight;
+              const auto component = [&](uint8_t value, int c) {
+                return weight == 0.f ? value : clamp_byte((value * alpha + original[c] * weight) / out);
+              };
+              const uint8_t rgba[] = {component(color.r, 0), component(color.g, 1), component(color.b, 2),
+                                      clamp_byte(out * 255.f)};
+              if (std::memcmp(dst, rgba, 4) == 0) continue;
+              std::memcpy(dst, rgba, 4);
+            } else if (!render_brush_stroke_pixel_from_snapshot_target(x, y, dst, format.channels, color,
+                           options.secondary, options.lock_transparent_pixels, alpha, false)) continue;
+            l = std::min(l, x); r = std::max(r, x);
+            first = std::min(first, y); last = y;
+          }
+        }
+        if (r >= l) dirty |= QRect(l, first, r - l + 1, last - first + 1);
+      }
+      return dirty;
+    };
+    std::vector<std::future<QRect>> tasks;
+    for (int i = 1; i < workers; ++i) tasks.emplace_back(std::async(std::launch::async, paint, i));
+    auto dirty = paint(0);
+    for (auto& task : tasks) dirty |= task.get();
+    if (options.progress_callback) options.progress_callback();
+    return dirty;
+  };
+  if (fast_round && !spaced) {
+    const bool initial = !brush_stroke_last_stamp_position_;
+    // Coalesce tiny moves relative to the tip. Always land the release.
+    if (!initial) {
+      if (brush_stroke_distance_since_last_stamp_ > 0.) from = *brush_stroke_last_stamp_position_;
+      const double travel = point_distance(from, to);
+      if (!stamp_endpoint && travel < std::min(10., brush.size * 0.018)) {
+        brush_stroke_distance_since_last_stamp_ += travel;
+        return {};
+      }
+      if (travel == 0. && to == *brush_stroke_last_stamp_position_) return {};
+      if (travel == 0.) from = *brush_stroke_last_stamp_position_;
+    }
+    brush_stroke_last_stamp_position_ = to;
+    brush_stroke_distance_since_last_stamp_ = 0.;
+    return paint_round(from, to, initial);
+  }
+  const bool fast_stamp = fast_round && spaced && brush.size >= 320 && !brush_dynamics_.active();
+#ifdef Q_OS_MACOS
+  if (!fast_stamp) reset_metal_paint();
+#endif
+  const auto nominal_spacing = brush_stamp_spacing(brush);
+  const auto spacing = !script_brush_spacing_ && editing_grayscale_target() && uses_calibrated_soft_round(brush)
+      ? std::min(nominal_spacing, std::clamp(brush.size * 0.10, 12.0, 48.0))
+      : nominal_spacing;
   // The end of the segment still needs a dab unless the last one already covers it: for a
   // 1 px brush that is the same pixel (a dab paints the pixel nearest it), so a stroke's last
   // pixel is painted without a second dab building up on it (local-040).
@@ -2760,7 +3009,14 @@ QRect CanvasWidget::draw_brush_segment_with_dabs(QPointF from, QPointF to, bool 
   };
   auto dirty = QRect{};
   const auto stamp = [&](QPointF point) {
-    dirty = united_dirty_rect(dirty, draw_brush_dab(point, erase, options));
+    // Meter moving dabs per unit distance. Initial clicks and timed spray keep their flow.
+    QScopedValueRollback restore_flow(brush_flow_);
+    if (spacing < nominal_spacing && brush_stroke_last_stamp_position_ && brush_flow_ > 0 &&
+        (brush_flow_ < 100 || brush_build_up_)) {
+      brush_flow_ = std::max(1, qRound(brush_flow_ * spacing / nominal_spacing));
+    }
+    const auto changed = fast_stamp ? paint_round(point, point, true) : draw_brush_dab(point, erase, options);
+    dirty = united_dirty_rect(dirty, changed);
     brush_stroke_last_stamp_position_ = point;
     brush_stroke_distance_since_last_stamp_ = 0.0;
   };
@@ -3639,6 +3895,17 @@ QRect CanvasWidget::draw_brush_at(QPoint point, bool erase) {
 
   const auto brush = effective_brush_input();
   auto options = current_brush_edit_options(brush);
+  if (!erase && options.soft_round_nominal_radius > 0 && brush.softness == 100 && brush_flow_ == 100 &&
+      !brush_build_up_ && (!script_brush_spacing_ || (brush.size >= 320 && !brush_dynamics_.active())) &&
+      !script_brush_progress_) {
+    const auto start = brush_stroke_distance_since_last_stamp_ > 0. && brush_stroke_last_stamp_position_
+        ? *brush_stroke_last_stamp_position_ : QPointF(point);
+    // Let the initial click and the last fraction of a segment use the same profile.
+    return draw_brush_segment_with_dabs(start, QPointF(point), false, brush, brush_stroke_last_stamp_position_.has_value());
+  }
+#ifdef Q_OS_MACOS
+  reset_metal_paint();
+#endif
   if (brush_uses_dab_stroke(brush, erase)) {
     options.brush_shape = dab_stroke_brush_shape();
     install_brush_stroke_compositor(options, erase);
@@ -3760,9 +4027,63 @@ QRect CanvasWidget::draw_mask_brush_segment(QPointF from, QPointF to, bool erase
   };
 
   const auto brush = effective_brush_input();
+  if ((tool_ == CanvasTool::Brush || tool_ == CanvasTool::Eraser) &&
+      (brush_tip_ || brush_dynamics_.active() || brush_shape_ == BrushShape::Square)) {
+    auto options = current_brush_edit_options(brush);
+    apply_brush_tip_to_options(options, brush.size, brush.softness);
+    ScaledBrushTip square;
+    if (!options.brush_tip && brush_shape_ == BrushShape::Square) {
+      square = make_scaled_brush_tip(square_dynamics_tip_mips(),brush.size);
+      soften_scaled_brush_tip(square, qRound(brush.size*brush.softness/400.));
+      options.brush_tip = &square;
+      options.brush_tip_spacing = script_brush_spacing_.value_or(.05);
+    }
+    if (options.brush_tip) {
+      const float opacity = brush.opacity / 100.f;
+      const float flow = brush_flow_ / 100.f;
+      const bool accumulate = brush_flow_ < 100 || brush_build_up_;
+      const bool clip = selection_clips_grayscale_edits();
+      PixelFormat fmt = PixelFormat::gray8();
+      const MaskTipTarget destination = [&](Rect area) -> std::pair<PixelBuffer*,Rect> {
+        auto target = active_grayscale_edit_target(to_qrect(area));
+        if (!target || !target->pixels) return {};
+        fmt = target->pixels->format();
+        return {target->pixels,to_core_rect(target->bounds)};
+      };
+      options.selection_coverage = [this,clip](int x,int y) {
+        return clip ? selection_alpha_at(QPoint(x,y))/255.f : 1.f;
+      };
+      options.stroke_pixel_writer = [&](int x,int y,std::uint8_t* px,std::uint16_t,float alpha,const EditColor& color) {
+        const auto k = accumulate ? accumulating_stroke_coverage(x,y,alpha,opacity,flow)
+                                  : capped_stroke_coverage(x,y,alpha,opacity);
+        if (k<=0.f) return false;
+        const auto value = erase ? std::uint8_t{0} : mask_value_from_color(QColor(color.r,color.g,color.b));
+        blend_mask_at(fmt,px,value,k*opacity);
+        return true;
+      };
+      const auto changed = to_qrect(paint_mask_tip_segment(*document_,from.x(),from.y(),to.x(),to.y(),
+                                                            options,brush_tip_stroke_state_,destination));
+      refresh_feather(changed);
+      return changed;
+    }
+  }
   const auto nominal_radius = std::max(1, brush.size) / 2;
   const bool calibrated = uses_calibrated_soft_round(brush);
-  const auto radius = calibrated ? static_cast<int>(std::ceil(nominal_radius * 1.75)) : nominal_radius;
+  const bool continuous = calibrated && !script_brush_spacing_ && brush.softness == 100 && brush_flow_ == 100 && !brush_build_up_;
+  auto radius = calibrated ? static_cast<int>(std::ceil(nominal_radius * (continuous ? kSoftRoundReach : 1.75))) : nominal_radius;
+  // Outside this radius even a pristine pixel falls below accumulated_alpha_coverage's
+  // threshold. Trim before expanding offset masks or allocating per-stroke alpha tiles.
+  if (calibrated && (brush_flow_ < 100 || brush_build_up_) && nominal_radius > 0) {
+    const auto strength = brush_flow_ * brush.opacity / 10000.0F;
+    int inner = 0;
+    while (inner + 1 < radius) {
+      const int mid = (inner + radius) / 2;
+      if (strength * soft_round_coverage(double(mid) * mid, nominal_radius, brush.softness) < 0.00049F)
+        radius = mid;
+      else
+        inner = mid;
+    }
+  }
   if (radius == 0) {
     const auto start = QPoint(static_cast<int>(std::floor(from.x())), static_cast<int>(std::floor(from.y())));
     const auto end = QPoint(static_cast<int>(std::floor(to.x())), static_cast<int>(std::floor(to.y())));
@@ -3842,7 +4163,7 @@ QRect CanvasWidget::draw_mask_brush_segment(QPointF from, QPointF to, bool erase
   const auto flow = static_cast<float>(brush_flow_) / 100.0F;
   // Reduced Flow and Build-up add every segment's coverage; otherwise the stroke's alpha cap
   // lets each pixel take only what a segment adds to the most it has had.
-  const auto accumulates = brush_flow_ < 100 || brush_build_up_;
+  const auto accumulates = brush_flow_ < 100 || brush_build_up_ || (calibrated && script_brush_spacing_.has_value());
   // Without a selection (and in Quick Mask) selection_allows() is always true.
   const auto selection_clips = selection_clips_grayscale_edits();
   const auto round = std::clamp(brush.roundness, 1, 100) >= 99;
@@ -3877,6 +4198,45 @@ QRect CanvasWidget::draw_mask_brush_segment(QPointF from, QPointF to, bool erase
   const auto pixel_bytes = bytes_per_pixel(format);
   const auto stride = pixels.stride_bytes();
   auto* mask_bytes = pixels.data().data();  // detaches shared storage on this thread
+#ifdef Q_OS_MACOS
+  if (fast_walk && calibrated && brush.softness==100 && !selection_clips &&
+      format==PixelFormat::gray8() && (continuous || from==to)) {
+    QRect changed;
+    auto box = stroke_rect;
+    if (continuous && continues && from != to) {
+      // Behind the perpendicular through the previous endpoint the closest
+      // point is that same endpoint. Its coverage is already in the cap map.
+      // Trim the two trailing edges before packing Metal buffers. Keep a
+      // two-pixel guard for float projection and tile-boundary rounding.
+      const auto delta = to - from;
+      const double length = std::hypot(delta.x(), delta.y());
+      const auto trim = [&](double origin, double travel, double cross, int lo, int hi) {
+        const double half = radius * std::abs(cross) / length + 2.;
+        if (travel > 0) lo = std::max(lo, int(std::floor(origin - half)));
+        if (travel < 0) hi = std::min(hi, int(std::ceil(origin + half)));
+        return std::pair{lo, hi};
+      };
+      const auto x = trim(from.x(), delta.x(), delta.y(), box.left(), box.right());
+      const auto y = trim(from.y(), delta.y(), delta.x(), box.top(), box.bottom());
+      box.setCoords(x.first, y.first, x.second, y.second);
+      if (box.isEmpty()) return {};
+    }
+    auto* top_left=mask_bytes+size_t(box.y()-bounds.y())*stride+(box.x()-bounds.x());
+    if (metal_soft_dab(accumulates ? brush_stroke_accumulated_alpha_ : brush_stroke_alpha_caps_,
+                       top_left,stride,box,from,nominal_radius,opacity,flow,accumulates,
+                       paint_value,changed,to)) {
+      if(mask_stroke_dirty_collecting_ && !changed.isEmpty()) {
+        for(int y=changed.top();y<=changed.bottom();++y)
+          add_mask_stroke_dirty_span(y,changed.left(),changed.right());
+        mask_stroke_dirty_bounds_=united_dirty_rect(mask_stroke_dirty_bounds_,changed);
+      }
+      render_cache_diagnostics_.mask_brush_segment_ms+=
+          std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-started).count();
+      refresh_feather(changed);
+      return changed;
+    }
+  }
+#endif
   // The columns each run of each row changed (first, last), for the move's dirty region.
   struct RunDirty {
     int left{std::numeric_limits<int>::max()};
@@ -3913,8 +4273,9 @@ QRect CanvasWidget::draw_mask_brush_segment(QPointF from, QPointF to, bool erase
         const auto closest_y = from.y() + dy * along;
         const auto distance_x = static_cast<double>(x) - closest_x;
         const auto distance_y = static_cast<double>(y) - closest_y;
-        auto coverage = calibrated
-            ? soft_round_coverage(distance_x * distance_x + distance_y * distance_y, nominal_radius, brush.softness)
+        const auto squared = distance_x * distance_x + distance_y * distance_y;
+        auto coverage = continuous ? soft_round_profile(float(squared), soft_round_scale(nominal_radius)) : calibrated
+            ? soft_round_coverage(squared, nominal_radius, brush.softness)
             : brush_shape_coverage(distance_x, distance_y, radius, brush.softness, brush.roundness,
                                    brush.angle_degrees);
         if (selection_clips) {
@@ -5131,14 +5492,13 @@ void CanvasWidget::draw_brush_dab_overlay(QPainter& painter) const {
   if (!brush_overlay_active()) {
     return;
   }
-  const bool grayscale = editing_grayscale_target();
-  const auto scaled_tip = grayscale ? nullptr : scaled_brush_tip_for(brush_size_, brush_softness_);
+  const auto scaled_tip = scaled_brush_tip_for(brush_size_, brush_softness_);
   patchy::EditOptions options;
   options.brush_size = brush_size_;
   options.brush_softness = brush_softness_;
   options.brush_roundness = brush_base_roundness_;
   options.brush_angle_degrees = brush_base_angle_degrees_;
-  options.brush_shape = !grayscale && brush_tip_ == nullptr ? brush_shape_ : patchy::BrushShape::Round;
+  options.brush_shape = brush_tip_ == nullptr ? brush_shape_ : patchy::BrushShape::Round;
   options.brush_tip = scaled_tip.get();
   const bool calibrated = uses_calibrated_soft_round(
       EffectiveBrushInput{brush_size_, brush_opacity_, brush_softness_, brush_base_roundness_,
@@ -5160,7 +5520,9 @@ void CanvasWidget::draw_brush_dab_overlay(QPainter& painter) const {
   const auto scale = std::min({1.0, zoom_, kMaxHalfExtent / reach});
   const auto gray = qGray(primary_color_.rgb());
   const auto color = editing_grayscale_target() ? QColor(gray, gray, gray) : primary_color_;
-  const auto key = QStringLiteral("%1:%2:%3:%4:%5:%6:%7:%8:%9")
+  const bool continuous = calibrated && brush_softness_ == 100 && brush_flow_ == 100 &&
+                          !brush_build_up_ && !script_brush_spacing_;
+  const auto key = QStringLiteral("%1:%2:%3:%4:%5:%6:%7:%8:%9:%10")
                        .arg(reinterpret_cast<quintptr>(scaled_tip.get()))
                        .arg(brush_size_)
                        .arg(brush_softness_)
@@ -5169,7 +5531,8 @@ void CanvasWidget::draw_brush_dab_overlay(QPainter& painter) const {
                        .arg(static_cast<int>(options.brush_shape))
                        .arg(color.rgb())
                        .arg(scale)
-                       .arg(scaled_tip != nullptr ? scaled_tip->width : options.soft_round_nominal_radius);
+                       .arg(scaled_tip != nullptr ? scaled_tip->width : options.soft_round_nominal_radius)
+                       .arg(int(continuous));
   if (brush_overlay_key_ != key) {
     brush_overlay_key_ = key;
     const auto half = static_cast<int>(std::ceil(reach * scale)) + 1;
@@ -5180,6 +5543,10 @@ void CanvasWidget::draw_brush_dab_overlay(QPainter& painter) const {
     // a dab of a pixel or two still shows as the fraction of the screen pixel it paints.
     const bool supersample = scale < 1.0 && extent <= 1025;
     constexpr std::array<double, 2> kSubOffsets = {-0.25, 0.25};
+    const auto dab = [&](double x, double y) {
+      if (continuous) return soft_round_profile(float(x*x+y*y),soft_round_scale(options.soft_round_nominal_radius));
+      return patchy::brush_dab_coverage(x, y, options);
+    };
     const auto pixel_offset = [scale](double image_offset) { return std::floor(image_offset / scale + 0.5); };
     for (int y = 0; y < extent; ++y) {
       auto* row = reinterpret_cast<QRgb*>(image.scanLine(y));
@@ -5188,13 +5555,12 @@ void CanvasWidget::draw_brush_dab_overlay(QPainter& painter) const {
         if (supersample) {
           for (const auto sub_y : kSubOffsets) {
             for (const auto sub_x : kSubOffsets) {
-              coverage += patchy::brush_dab_coverage(pixel_offset(x - half + sub_x), pixel_offset(y - half + sub_y),
-                                                     options);
+              coverage += dab(pixel_offset(x - half + sub_x), pixel_offset(y - half + sub_y));
             }
           }
           coverage /= 4.0F;
         } else {
-          coverage = patchy::brush_dab_coverage((x - half) / scale, (y - half) / scale, options);
+          coverage = dab((x - half) / scale, (y - half) / scale);
         }
         const auto alpha = std::clamp(static_cast<int>(std::lround(coverage * 255.0F)), 0, 255);
         row[x] = qRgba(color.red() * alpha / 255, color.green() * alpha / 255, color.blue() * alpha / 255, alpha);
@@ -5212,18 +5578,16 @@ void CanvasWidget::draw_brush_dab_overlay(QPainter& painter) const {
   const QRectF target(center.x() - brush_overlay_image_center_.x() * ratio,
                       center.y() - brush_overlay_image_center_.y() * ratio, brush_overlay_image_.width() * ratio,
                       brush_overlay_image_.height() * ratio);
-  if (view_rotation_degrees_ != 0.0) {
-    // A rotated view: the dab image is document-aligned, so it turns about the pointer and
-    // clips to the document's on-screen outline.
+  if (view_turned()) {
+    // A rotated or flipped view: the dab image is document-aligned, so it turns (and
+    // mirrors) about the pointer and clips to the document's on-screen outline.
     const auto document_outline =
         view_transform().map_document_rect(QRectF(0.0, 0.0, document_->width(), document_->height()));
     QPainterPath area;
     area.addPolygon(document_outline);
     area.closeSubpath();
-    QTransform turn;
-    turn.translate(center.x(), center.y());
-    turn.rotate(view_rotation_degrees_);
-    turn.translate(-center.x(), -center.y());
+    const auto turn = QTransform::fromTranslate(-center.x(), -center.y()) * view_turn().to_widget() *
+                      QTransform::fromTranslate(center.x(), center.y());
     const auto drawn = turn.mapRect(target).intersected(document_outline.boundingRect());
     if (drawn.isEmpty()) {
       return;

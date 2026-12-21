@@ -1,3 +1,7 @@
+#include <QFormLayout>
+#include <QColorDialog>
+#include <QDialogButtonBox>
+#include <QPushButton>
 #include "ui/studio_preview.hpp"
 #include "ui/openai_images_dialog.hpp"
 #include "ui/medium_bang_panel.hpp"
@@ -5,6 +9,7 @@
 #include "ui/studio_layout.hpp"
 #include "core/rect_utils.hpp"
 #include <QFileDialog>
+#include "ui/background_workers.hpp"
 #include <QGraphicsOpacityEffect>
 #include <QPropertyAnimation>
 #include <QImageReader>
@@ -1090,8 +1095,19 @@ void MainWindow::build_options_bar(ActionBuildContext& ctx) {
     button->setProperty("studioFeatureButton", true);
     // Match the visible disc across assets with different transparent margins.
     const int side = toolbar->iconSize().height();
-    const int inset = (button->objectName() == "studioOneStep" || button->objectName() == "studioOcrClipboard") ? 1 : 0;
-    button->setIconSize(QSize(side - inset, side - inset));
+    button->setIconSize(toolbar->iconSize());
+    if (!button->icon().isNull() && button->objectName() != "studioPinImage") {
+      auto image = button->icon().pixmap(96,96).toImage();
+      QRect bounds;
+      for(int y=0;y<image.height();++y)
+        for(int x=0;x<image.width();++x)
+          if(qAlpha(image.pixel(x,y))>=128) bounds |= QRect(x,y,1,1);
+      const int diameter=std::max(bounds.width(),bounds.height());
+      if(diameter>0 && std::min(bounds.width(),bounds.height())>diameter*0.9) {
+        const int size=qRound(side*0.94*image.width()/diameter);
+        button->setIconSize(QSize(size,size));
+      }
+    }
     button->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
     button->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
     button->setMinimumHeight(std::max(27, button->fontMetrics().height() + 6));
@@ -1230,11 +1246,49 @@ void MainWindow::build_options_bar(ActionBuildContext& ctx) {
         }
         return entries;
       };
-      panel->thumbnail = [this](qint64 id) {
-        auto* doc=session_with_id(id);
+      // A dirty large canvas may need a full composite for its thumbnail.
+      // Never block a pointer-up on that work. Keep at most one snapshot in
+      // flight, and consume the result only for the document revision it shows.
+      struct PendingPreview {
+        qint64 id{};
+        qint64 revision{};
+        bool busy{};
+        QImage ready;
+      };
+      panel->thumbnail = [this, pending = std::make_shared<PendingPreview>()](qint64 id) {
+        auto* doc = session_with_id(id);
         if (!doc) return QImage{};
         const auto cached = doc->canvas ? doc->canvas->current_composite() : QImage{};
-        return cached.isNull() ? qimage_from_document(doc->document,true) : cached;
+        if (!cached.isNull()) return cached;
+        if (doc != active_session() || qint64(doc->document.width()) * doc->document.height() <= 4000000)
+          return qimage_from_document(doc->document, true);
+
+        if (pending->busy) return QImage{};
+        if (pending->id == id && pending->revision == doc->revision && !pending->ready.isNull())
+          return std::exchange(pending->ready, QImage{});
+        if (QApplication::mouseButtons() != Qt::NoButton) return QImage{};
+
+        auto snapshot = std::make_shared<const Document>(doc->document);
+        pending->id = id;
+        pending->revision = doc->revision;
+        pending->ready = {};
+        pending->busy = true;
+        auto* app = QCoreApplication::instance();
+        run_tracked_background_worker([app, pending, snapshot] {
+          QImage preview;
+          try {
+            const auto image = qimage_from_document(*snapshot, true);
+            if (!image.isNull())
+              preview = image.scaled(1024, 1024, Qt::KeepAspectRatio, Qt::FastTransformation);
+          } catch (...) {
+            // A failed preview leaves the last good icon in place for a retry.
+          }
+          QMetaObject::invokeMethod(app, [pending, preview = std::move(preview)] {
+            pending->ready = preview;
+            pending->busy = false;
+          }, Qt::QueuedConnection);
+        });
+        return QImage{};
       };
       panel->source_id = [this](CanvasWidget* view) -> std::optional<qint64> {
         if (auto* doc=session_for_canvas(view)) return doc->session_id;
@@ -1581,15 +1635,6 @@ void MainWindow::build_options_bar(ActionBuildContext& ctx) {
     refresh_proof(); for(const auto& s:sessions_) if(s->canvas) s->canvas->update();
   });
   refresh_proof();
-  for (auto* button : {eye, settings}) {
-    button->setAutoRaise(true);
-    align_feature_button(button);
-    button->setProperty("studioAlwaysIconOnly", true);
-    button->setToolButtonStyle(Qt::ToolButtonIconOnly);
-    toolbar->addWidget(button);
-  }
-  // The one-click channel cutout sits right of the watermark controls, icon only: the
-  // tooltip and accessible name carry the feature name, like the proof stamp buttons.
   auto* channel_cutout = new QToolButton(toolbar);
   channel_cutout->setObjectName(QStringLiteral("toolbarChannelCutout"));
   channel_cutout->setIcon(channel_cutout_icon());
@@ -1597,7 +1642,7 @@ void MainWindow::build_options_bar(ActionBuildContext& ctx) {
   align_feature_button(channel_cutout);
   channel_cutout->setProperty("studioAlwaysIconOnly", true);
   channel_cutout->setToolButtonStyle(Qt::ToolButtonIconOnly);
-  channel_cutout->setIconSize(toolbar->iconSize());
+
   register_retranslation([channel_cutout] {
     const bool zh = LocalizationManager::instance().current_language().startsWith("zh");
     const auto label = zh ? QStringLiteral("一键通道抠图")
@@ -1630,7 +1675,78 @@ void MainWindow::build_options_bar(ActionBuildContext& ctx) {
       toolbar->addWidget(button);
     };
     add_compression_button("studioAreaCompression", QIcon(QStringLiteral(":/patchy/studio/jpeg-region-compress.png")));
+    auto* redact = new QToolButton(toolbar);
+    redact->setObjectName("studioRedactSelection");
+    redact->setAutoRaise(true);
+    redact->setIcon(QIcon(QStringLiteral(":/patchy/studio/redact.png")));
+    redact->setText(QStringLiteral("一键打码"));
+    redact->setToolTip(QStringLiteral("一键打码 · 点击应用上次样式，右键打开打码设置"));
+    redact->setAccessibleName(QStringLiteral("一键打码"));
+    redact->setContextMenuPolicy(Qt::CustomContextMenu);
+    connect(redact,&QToolButton::clicked,this,[this]{
+      redact_selection(app_settings().value("studio/redact",1).toInt());
+    });
+    align_feature_button(redact);
+    redact->setProperty("studioAlwaysIconOnly", true);
+    redact->setToolButtonStyle(Qt::ToolButtonIconOnly);
+    connect(redact,&QWidget::customContextMenuRequested,this,[this]{
+      QDialog dlg(this);
+      dlg.setWindowTitle(QStringLiteral("一键打码设置"));
+      QFormLayout form(&dlg);
+      auto prefs=app_settings();
+      QComboBox style;
+      style.addItems({"高斯模糊","马赛克","磨砂玻璃","微笑贴纸","涂鸦","墨镜贴纸","猫咪贴纸","波点","纯色"});
+      style.setCurrentIndex(std::clamp(prefs.value("studio/redact",1).toInt(),0,8));
+      form.addRow("样式",&style);
+      QSpinBox size,grain,scale;
+      size.setRange(0,256);size.setSpecialValueText("自动");size.setSuffix(" px");
+      size.setValue(prefs.value("studio/redactSize",0).toInt());
+      grain.setRange(0,100);grain.setValue(prefs.value("studio/redactGrain",22).toInt());
+      scale.setRange(20,100);scale.setSuffix("%");scale.setValue(prefs.value("studio/redactScale",88).toInt());
+      form.addRow("模糊半径 / 格子大小",&size);
+      form.addRow("磨砂颗粒",&grain);
+      form.addRow("贴纸大小",&scale);
+      QPushButton bg,ink;
+      auto color=[&](QPushButton* btn,QString key,QString fallback){
+        btn->setText(prefs.value(key,fallback).toString());
+        connect(btn,&QPushButton::clicked,&dlg,[btn,&dlg]{
+          auto c=QColorDialog::getColor(QColor(btn->text()),&dlg);
+          if(c.isValid())btn->setText(c.name());
+        });
+      };
+      color(&bg,"studio/redactBg","#232239");color(&ink,"studio/redactInk","#ffca45");
+      form.addRow("底色",&bg);form.addRow("图案颜色",&ink);
+      auto update=[&](int i){
+        size.setEnabled(i<3 || i==7);grain.setEnabled(i==2);
+        scale.setEnabled(i==3 || i==5 || i==6);bg.setEnabled(i>=3);ink.setEnabled(i>=3 && i!=8);
+      };
+      connect(&style,&QComboBox::currentIndexChanged,&dlg,update);update(style.currentIndex());
+      form.addRow(new QLabel("敏感信息建议用纯色遮盖，分享前请导出合并图片。"));
+      QDialogButtonBox buttons(QDialogButtonBox::Cancel);
+      auto* apply=buttons.addButton("保存并应用",QDialogButtonBox::AcceptRole);
+      auto* save=buttons.addButton("仅保存",QDialogButtonBox::ActionRole);
+      connect(apply,&QPushButton::clicked,&dlg,&QDialog::accept);
+      connect(save,&QPushButton::clicked,&dlg,[&]{dlg.done(2);});
+      connect(&buttons,&QDialogButtonBox::rejected,&dlg,&QDialog::reject);
+      form.addRow(&buttons);
+      const auto result=dlg.exec();
+      if(!result)return;
+      prefs.setValue("studio/redact",style.currentIndex());
+      prefs.setValue("studio/redactSize",size.value());prefs.setValue("studio/redactGrain",grain.value());
+      prefs.setValue("studio/redactScale",scale.value());prefs.setValue("studio/redactBg",bg.text());
+      prefs.setValue("studio/redactInk",ink.text());
+      if(result==QDialog::Accepted)redact_selection(style.currentIndex());
+    });
+    toolbar->addWidget(redact);
   }
+  for (auto* button : {eye, settings}) {
+    button->setAutoRaise(true);
+    align_feature_button(button);
+    button->setProperty("studioAlwaysIconOnly", true);
+    button->setToolButtonStyle(Qt::ToolButtonIconOnly);
+    toolbar->addWidget(button);
+  }
+
   export_button(QT_TR_NOOP("Save PSD, export and close"), "studio-export-archive", [this] { studio_quick_export(true); },
                 "file.archive_export_close", QKeySequence(Qt::Key_F10));
   export_button(QT_TR_NOOP("Export"), "gear", [this] { export_for_web(); });
@@ -6892,12 +7008,13 @@ void MainWindow::build_options_bar(ActionBuildContext& ctx) {
   rotate_view_reset_button_ = new QPushButton(tr("Reset View"), toolbar);
   rotate_view_reset_button_->setObjectName(QStringLiteral("rotateViewResetButton"));
   bind_widget_text(rotate_view_reset_button_, QT_TR_NOOP("Reset View"));
-  bind_tooltip(rotate_view_reset_button_, QT_TR_NOOP("Turn the view upright again (View > Rotate View > Reset View Rotation)"));
+  bind_tooltip(rotate_view_reset_button_,
+               QT_TR_NOOP("Turn the view upright and turn its flips off (View > Rotate View > Reset View)"));
   allow_while_locked(rotate_view_reset_button_);
   add_option_widget(rotate_view_reset_button_, {CanvasTool::RotateView});
   connect(rotate_view_reset_button_, &QPushButton::clicked, this, [this] {
     if (canvas_ != nullptr) {
-      canvas_->set_view_rotation(0.0);
+      canvas_->reset_view_turn();
     }
   });
 

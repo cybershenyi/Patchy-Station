@@ -18385,6 +18385,66 @@ Each item&apos;s own View setting still applies.</source>
         <extracomment>Button of the question before editing text in a missing font: downloads the free fonts offered above and edits the text in them.</extracomment>
         <translation>Скачать и использовать</translation>
     </message>
+    <message>
+        <source>Black &amp; White Green Filter</source>
+        <translation>Черно-белое с зеленым фильтром</translation>
+    </message>
+    <message>
+        <source>Black &amp; White Neutral</source>
+        <translation>Черно-белое нейтральное</translation>
+    </message>
+    <message>
+        <source>Black &amp; White Red Filter</source>
+        <translation>Черно-белое с красным фильтром</translation>
+    </message>
+    <message>
+        <source>Blue Tone</source>
+        <translation>Синее тонирование</translation>
+    </message>
+    <message>
+        <source>Built-in look:</source>
+        <translation>Встроенный образ:</translation>
+    </message>
+    <message>
+        <source>Choose a look</source>
+        <translation>Выберите образ</translation>
+    </message>
+    <message>
+        <source>Cool Fade</source>
+        <translation>Холодное выцветание</translation>
+    </message>
+    <message>
+        <source>Day for Night</source>
+        <translation>День за ночь</translation>
+    </message>
+    <message>
+        <source>Muted</source>
+        <translation>Приглушённый</translation>
+    </message>
+    <message>
+        <source>Patchy&apos;s own looks. The table is saved in the document like a loaded LUT file.</source>
+        <translation>Собственные образы Patchy. Таблица сохраняется в документе как загруженный файл LUT.</translation>
+    </message>
+    <message>
+        <source>Soft Contrast</source>
+        <translation>Мягкий контраст</translation>
+    </message>
+    <message>
+        <source>Split Tone Gold/Teal</source>
+        <translation>Раздельное тонирование золото/бирюза</translation>
+    </message>
+    <message>
+        <source>Split Tone Warm/Cool</source>
+        <translation>Раздельное тонирование тёплое/холодное</translation>
+    </message>
+    <message>
+        <source>Vivid</source>
+        <translation>Яркий</translation>
+    </message>
+    <message>
+        <source>Warm Fade</source>
+        <translation>Тёплое выцветание</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -24817,10 +24877,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>Повернуть холст на экране по часовой стрелке</translation>
     </message>
     <message>
-        <source>Turn the canvas upright again</source>
-        <translation>Вернуть холст в прямое положение</translation>
-    </message>
-    <message>
         <source>Turn the canvas on screen like a sheet of paper</source>
         <translation>Поворачивать холст на экране, как лист бумаги</translation>
     </message>
@@ -25200,6 +25256,18 @@ Each item&apos;s own View setting still applies.</source>
         <source>Save the mask as a grayscale PNG</source>
         <translation>Сохранить маску в PNG в градациях серого</translation>
     </message>
+    <message>
+        <source>Mirror the view left to right without changing the image</source>
+        <translation>Отразить вид слева направо, не меняя изображение</translation>
+    </message>
+    <message>
+        <source>Mirror the view top to bottom without changing the image</source>
+        <translation>Отразить вид сверху вниз, не меняя изображение</translation>
+    </message>
+    <message>
+        <source>Turn the canvas upright again and turn its flips off</source>
+        <translation>Вернуть холст в прямое положение и отключить его отражения</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CompanionMenu</name>
@@ -25482,10 +25550,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>Показывать только шрифты этого стиля</translation>
     </message>
     <message>
-        <source>Show only fonts that support this language</source>
-        <translation>Показывать только шрифты с поддержкой этого языка</translation>
-    </message>
-    <message>
         <source>All Languages</source>
         <translation>Все языки</translation>
     </message>
@@ -25543,6 +25607,15 @@ Each item&apos;s own View setting still applies.</source>
         <source>Only in Patchy: your other programs do not have this font</source>
         <extracomment>Tooltip of a font marked with a small P in the font list: the font was added to Patchy and is not installed on the computer.</extracomment>
         <translation>Только в Patchy: в других программах этого шрифта нет</translation>
+    </message>
+    <message>
+        <source>Show only fonts that support one language, or sort the fonts by language</source>
+        <translation>Показать только шрифты для одного языка или упорядочить шрифты по языкам</translation>
+    </message>
+    <message>
+        <source>Sort by Language</source>
+        <extracomment>Language list entry under All Languages: lists every font, grouped under a heading per language, the user&apos;s own language first.</extracomment>
+        <translation>Сортировать по языкам</translation>
     </message>
 </context>
 <context>
@@ -38306,10 +38379,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>Повернуть вид вправо</translation>
     </message>
     <message>
-        <source>Reset View Rotation</source>
-        <translation>Сбросить поворот вида</translation>
-    </message>
-    <message>
         <source>Rotation Angle:</source>
         <translation>Угол поворота:</translation>
     </message>
@@ -38642,14 +38711,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>Смарт-объект</translation>
     </message>
     <message>
-        <source>Has a Mask</source>
-        <translation>Есть маска</translation>
-    </message>
-    <message>
-        <source>Has a Layer Style</source>
-        <translation>Есть стиль слоя</translation>
-    </message>
-    <message>
         <source>Locked</source>
         <translation>Заблокированные</translation>
     </message>
@@ -38955,10 +39016,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>Заливка или коррекция</translation>
     </message>
     <message>
-        <source>Has Smart Filters</source>
-        <translation>Есть смарт-фильтры</translation>
-    </message>
-    <message>
         <source>Rotate Brush Left</source>
         <translation>Повернуть кисть влево</translation>
     </message>
@@ -39121,10 +39178,6 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Show Panel Titles</source>
         <translation>Показывать заголовки панелей</translation>
-    </message>
-    <message>
-        <source>Has a Blend Mode</source>
-        <translation>Есть режим наложения</translation>
     </message>
     <message>
         <source>How to Make a Theme</source>
@@ -40817,10 +40870,6 @@ Y: %2
         <translation>Изгибает правую сторону каждого луча звезды; ниже 0 она прогибается внутрь</translation>
     </message>
     <message>
-        <source>Turn the view upright again (View &gt; Rotate View &gt; Reset View Rotation)</source>
-        <translation>Вернуть вид в прямое положение (Вид &gt; Поворот вида &gt; Сбросить поворот вида)</translation>
-    </message>
-    <message>
         <source>What&apos;s &amp;New</source>
         <translation>&amp;Что нового</translation>
     </message>
@@ -41159,6 +41208,18 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
     <message>
         <source>&amp;Distribute</source>
         <translation>&amp;Распределить</translation>
+    </message>
+    <message>
+        <source>Clipped</source>
+        <translation>Обтравочная маска</translation>
+    </message>
+    <message>
+        <source>Smart Filters</source>
+        <translation>Смарт-фильтры</translation>
+    </message>
+    <message>
+        <source>Turn the view upright and turn its flips off (View &gt; Rotate View &gt; Reset View)</source>
+        <translation>Вернуть вид в прямое положение и отключить его отражения (Вид &gt; Поворот вида &gt; Сбросить вид)</translation>
     </message>
 </context>
 <context>
@@ -45138,6 +45199,10 @@ Dashed · reference</source>
     <message>
         <source>The Google Fonts list is not on this computer. Get it in Type &gt; Find Matching Font.</source>
         <translation>Списка Google Fonts нет на этом компьютере. Скачайте его в меню Текст &gt; Найти похожий шрифт.</translation>
+    </message>
+    <message>
+        <source>No document is open to flip the view of.</source>
+        <translation>Ни один документ не открыт для отражения вида.</translation>
     </message>
 </context>
 <context>

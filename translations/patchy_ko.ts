@@ -18259,6 +18259,66 @@ Each item&apos;s own View setting still applies.</source>
         <extracomment>Button of the question before editing text in a missing font: downloads the free fonts offered above and edits the text in them.</extracomment>
         <translation>다운로드 후 사용</translation>
     </message>
+    <message>
+        <source>Black &amp; White Green Filter</source>
+        <translation>흑백 초록 필터</translation>
+    </message>
+    <message>
+        <source>Black &amp; White Neutral</source>
+        <translation>흑백 중립</translation>
+    </message>
+    <message>
+        <source>Black &amp; White Red Filter</source>
+        <translation>흑백 빨강 필터</translation>
+    </message>
+    <message>
+        <source>Blue Tone</source>
+        <translation>파랑 톤</translation>
+    </message>
+    <message>
+        <source>Built-in look:</source>
+        <translation>기본 제공 룩:</translation>
+    </message>
+    <message>
+        <source>Choose a look</source>
+        <translation>룩 선택</translation>
+    </message>
+    <message>
+        <source>Cool Fade</source>
+        <translation>차가운 페이드</translation>
+    </message>
+    <message>
+        <source>Day for Night</source>
+        <translation>낮을 밤처럼</translation>
+    </message>
+    <message>
+        <source>Muted</source>
+        <translation>차분하게</translation>
+    </message>
+    <message>
+        <source>Patchy&apos;s own looks. The table is saved in the document like a loaded LUT file.</source>
+        <translation>Patchy 자체 룩입니다. 표는 불러온 LUT 파일처럼 문서에 저장됩니다.</translation>
+    </message>
+    <message>
+        <source>Soft Contrast</source>
+        <translation>부드러운 대비</translation>
+    </message>
+    <message>
+        <source>Split Tone Gold/Teal</source>
+        <translation>스플릿 톤 골드/틸</translation>
+    </message>
+    <message>
+        <source>Split Tone Warm/Cool</source>
+        <translation>스플릿 톤 따뜻하게/차갑게</translation>
+    </message>
+    <message>
+        <source>Vivid</source>
+        <translation>선명하게</translation>
+    </message>
+    <message>
+        <source>Warm Fade</source>
+        <translation>따뜻한 페이드</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -24645,10 +24705,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>화면에서 캔버스를 시계 방향으로 회전</translation>
     </message>
     <message>
-        <source>Turn the canvas upright again</source>
-        <translation>캔버스를 다시 똑바로 세움</translation>
-    </message>
-    <message>
         <source>Turn the canvas on screen like a sheet of paper</source>
         <translation>종이를 돌리듯 화면에서 캔버스를 회전</translation>
     </message>
@@ -25028,6 +25084,18 @@ Each item&apos;s own View setting still applies.</source>
         <source>Save the mask as a grayscale PNG</source>
         <translation>마스크를 회색 음영 PNG로 저장</translation>
     </message>
+    <message>
+        <source>Mirror the view left to right without changing the image</source>
+        <translation>이미지를 바꾸지 않고 보기를 좌우로 뒤집음</translation>
+    </message>
+    <message>
+        <source>Mirror the view top to bottom without changing the image</source>
+        <translation>이미지를 바꾸지 않고 보기를 상하로 뒤집음</translation>
+    </message>
+    <message>
+        <source>Turn the canvas upright again and turn its flips off</source>
+        <translation>캔버스를 다시 똑바로 세우고 뒤집기를 해제함</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CompanionMenu</name>
@@ -25310,10 +25378,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>이 스타일의 글꼴만 표시</translation>
     </message>
     <message>
-        <source>Show only fonts that support this language</source>
-        <translation>이 언어를 지원하는 글꼴만 표시</translation>
-    </message>
-    <message>
         <source>All Languages</source>
         <translation>모든 언어</translation>
     </message>
@@ -25369,6 +25433,15 @@ Each item&apos;s own View setting still applies.</source>
         <source>Only in Patchy: your other programs do not have this font</source>
         <extracomment>Tooltip of a font marked with a small P in the font list: the font was added to Patchy and is not installed on the computer.</extracomment>
         <translation>Patchy 전용: 다른 프로그램에는 이 글꼴이 없습니다</translation>
+    </message>
+    <message>
+        <source>Show only fonts that support one language, or sort the fonts by language</source>
+        <translation>한 언어를 지원하는 글꼴만 표시하거나 글꼴을 언어별로 정렬</translation>
+    </message>
+    <message>
+        <source>Sort by Language</source>
+        <extracomment>Language list entry under All Languages: lists every font, grouped under a heading per language, the user&apos;s own language first.</extracomment>
+        <translation>언어별로 정렬</translation>
     </message>
 </context>
 <context>
@@ -38054,10 +38127,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>보기 오른쪽으로 회전</translation>
     </message>
     <message>
-        <source>Reset View Rotation</source>
-        <translation>보기 회전 초기화</translation>
-    </message>
-    <message>
         <source>Rotation Angle:</source>
         <translation>회전 각도:</translation>
     </message>
@@ -38388,14 +38457,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>스마트 개체</translation>
     </message>
     <message>
-        <source>Has a Mask</source>
-        <translation>마스크 있음</translation>
-    </message>
-    <message>
-        <source>Has a Layer Style</source>
-        <translation>레이어 스타일 있음</translation>
-    </message>
-    <message>
         <source>Locked</source>
         <translation>잠김</translation>
     </message>
@@ -38689,10 +38750,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>채우기 또는 조정</translation>
     </message>
     <message>
-        <source>Has Smart Filters</source>
-        <translation>스마트 필터 있음</translation>
-    </message>
-    <message>
         <source>Rotate Brush Left</source>
         <translation>브러시 왼쪽으로 회전</translation>
     </message>
@@ -38855,10 +38912,6 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Show Panel Titles</source>
         <translation>패널 제목 표시</translation>
-    </message>
-    <message>
-        <source>Has a Blend Mode</source>
-        <translation>혼합 모드 있음</translation>
     </message>
     <message>
         <source>How to Make a Theme</source>
@@ -40517,10 +40570,6 @@ Y: %2
         <translation>별의 각 꼭짓점 오른쪽 변을 볼록하게 합니다. 0보다 작으면 안쪽으로 휩니다</translation>
     </message>
     <message>
-        <source>Turn the view upright again (View &gt; Rotate View &gt; Reset View Rotation)</source>
-        <translation>보기를 다시 똑바로 세웁니다(보기 &gt; 보기 회전 &gt; 보기 회전 초기화)</translation>
-    </message>
-    <message>
         <source>What&apos;s &amp;New</source>
         <translation>새로운 기능(&amp;N)</translation>
     </message>
@@ -40859,6 +40908,18 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
     <message>
         <source>&amp;Distribute</source>
         <translation>&amp;분포</translation>
+    </message>
+    <message>
+        <source>Clipped</source>
+        <translation>클리핑 마스크</translation>
+    </message>
+    <message>
+        <source>Smart Filters</source>
+        <translation>스마트 필터</translation>
+    </message>
+    <message>
+        <source>Turn the view upright and turn its flips off (View &gt; Rotate View &gt; Reset View)</source>
+        <translation>보기를 다시 똑바로 세우고 뒤집기를 해제합니다(보기 &gt; 보기 회전 &gt; 보기 초기화)</translation>
     </message>
 </context>
 <context>
@@ -44828,6 +44889,10 @@ Dashed · reference</source>
     <message>
         <source>The Google Fonts list is not on this computer. Get it in Type &gt; Find Matching Font.</source>
         <translation>Google Fonts 목록이 이 컴퓨터에 없습니다. 문자 &gt; 일치하는 글꼴 찾기에서 받으세요.</translation>
+    </message>
+    <message>
+        <source>No document is open to flip the view of.</source>
+        <translation>보기를 뒤집을 문서가 열려 있지 않습니다.</translation>
     </message>
 </context>
 <context>

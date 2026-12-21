@@ -18322,6 +18322,66 @@ Le réglage propre de chaque élément dans le menu Affichage s&apos;applique to
         <extracomment>Button of the question before editing text in a missing font: downloads the free fonts offered above and edits the text in them.</extracomment>
         <translation>Télécharger et utiliser</translation>
     </message>
+    <message>
+        <source>Black &amp; White Green Filter</source>
+        <translation>Noir et blanc filtre vert</translation>
+    </message>
+    <message>
+        <source>Black &amp; White Neutral</source>
+        <translation>Noir et blanc neutre</translation>
+    </message>
+    <message>
+        <source>Black &amp; White Red Filter</source>
+        <translation>Noir et blanc filtre rouge</translation>
+    </message>
+    <message>
+        <source>Blue Tone</source>
+        <translation>Virage bleu</translation>
+    </message>
+    <message>
+        <source>Built-in look:</source>
+        <translation>Look intégré :</translation>
+    </message>
+    <message>
+        <source>Choose a look</source>
+        <translation>Choisir un look</translation>
+    </message>
+    <message>
+        <source>Cool Fade</source>
+        <translation>Fondu froid</translation>
+    </message>
+    <message>
+        <source>Day for Night</source>
+        <translation>Nuit américaine</translation>
+    </message>
+    <message>
+        <source>Muted</source>
+        <translation>Atténué</translation>
+    </message>
+    <message>
+        <source>Patchy&apos;s own looks. The table is saved in the document like a loaded LUT file.</source>
+        <translation>Les looks propres à Patchy. La table est enregistrée dans le document comme un fichier LUT chargé.</translation>
+    </message>
+    <message>
+        <source>Soft Contrast</source>
+        <translation>Contraste doux</translation>
+    </message>
+    <message>
+        <source>Split Tone Gold/Teal</source>
+        <translation>Virage partiel or/sarcelle</translation>
+    </message>
+    <message>
+        <source>Split Tone Warm/Cool</source>
+        <translation>Virage partiel chaud/froid</translation>
+    </message>
+    <message>
+        <source>Vivid</source>
+        <translation>Éclatant</translation>
+    </message>
+    <message>
+        <source>Warm Fade</source>
+        <translation>Fondu chaud</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -24731,10 +24791,6 @@ Le réglage propre de chaque élément dans le menu Affichage s&apos;applique to
         <translation>Faire pivoter la zone de travail à l&apos;écran dans le sens horaire</translation>
     </message>
     <message>
-        <source>Turn the canvas upright again</source>
-        <translation>Remettre la zone de travail droite</translation>
-    </message>
-    <message>
         <source>Turn the canvas on screen like a sheet of paper</source>
         <translation>Faire pivoter la zone de travail à l&apos;écran comme une feuille de papier</translation>
     </message>
@@ -25114,6 +25170,18 @@ Le réglage propre de chaque élément dans le menu Affichage s&apos;applique to
         <source>Save the mask as a grayscale PNG</source>
         <translation>Enregistrer le masque en PNG en niveaux de gris</translation>
     </message>
+    <message>
+        <source>Mirror the view left to right without changing the image</source>
+        <translation>Retourner l&apos;affichage de gauche à droite sans modifier l&apos;image</translation>
+    </message>
+    <message>
+        <source>Mirror the view top to bottom without changing the image</source>
+        <translation>Retourner l&apos;affichage de haut en bas sans modifier l&apos;image</translation>
+    </message>
+    <message>
+        <source>Turn the canvas upright again and turn its flips off</source>
+        <translation>Remettre la zone de travail droite et annuler ses retournements</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CompanionMenu</name>
@@ -25396,10 +25464,6 @@ Le réglage propre de chaque élément dans le menu Affichage s&apos;applique to
         <translation>Afficher uniquement les polices de ce style</translation>
     </message>
     <message>
-        <source>Show only fonts that support this language</source>
-        <translation>Afficher uniquement les polices qui prennent en charge cette langue</translation>
-    </message>
-    <message>
         <source>All Languages</source>
         <translation>Toutes les langues</translation>
     </message>
@@ -25456,6 +25520,15 @@ Le réglage propre de chaque élément dans le menu Affichage s&apos;applique to
         <source>Only in Patchy: your other programs do not have this font</source>
         <extracomment>Tooltip of a font marked with a small P in the font list: the font was added to Patchy and is not installed on the computer.</extracomment>
         <translation>Uniquement dans Patchy : vos autres programmes n’ont pas cette police</translation>
+    </message>
+    <message>
+        <source>Show only fonts that support one language, or sort the fonts by language</source>
+        <translation>Afficher uniquement les polices d&apos;une langue, ou trier les polices par langue</translation>
+    </message>
+    <message>
+        <source>Sort by Language</source>
+        <extracomment>Language list entry under All Languages: lists every font, grouped under a heading per language, the user&apos;s own language first.</extracomment>
+        <translation>Trier par langue</translation>
     </message>
 </context>
 <context>
@@ -38180,10 +38253,6 @@ Le réglage propre de chaque élément dans le menu Affichage s&apos;applique to
         <translation>Faire pivoter l&apos;affichage à droite</translation>
     </message>
     <message>
-        <source>Reset View Rotation</source>
-        <translation>Réinitialiser la rotation de l&apos;affichage</translation>
-    </message>
-    <message>
         <source>Rotation Angle:</source>
         <translation>Angle de rotation :</translation>
     </message>
@@ -38515,14 +38584,6 @@ Le réglage propre de chaque élément dans le menu Affichage s&apos;applique to
         <translation>Objet dynamique</translation>
     </message>
     <message>
-        <source>Has a Mask</source>
-        <translation>A un masque</translation>
-    </message>
-    <message>
-        <source>Has a Layer Style</source>
-        <translation>A un style de calque</translation>
-    </message>
-    <message>
         <source>Locked</source>
         <translation>Verrouillés</translation>
     </message>
@@ -38822,10 +38883,6 @@ Le réglage propre de chaque élément dans le menu Affichage s&apos;applique to
         <translation>Remplissage ou réglage</translation>
     </message>
     <message>
-        <source>Has Smart Filters</source>
-        <translation>A des filtres dynamiques</translation>
-    </message>
-    <message>
         <source>Rotate Brush Left</source>
         <translation>Faire pivoter le pinceau vers la gauche</translation>
     </message>
@@ -38988,10 +39045,6 @@ Le réglage propre de chaque élément dans le menu Affichage s&apos;applique to
     <message>
         <source>Show Panel Titles</source>
         <translation>Afficher les titres des panneaux</translation>
-    </message>
-    <message>
-        <source>Has a Blend Mode</source>
-        <translation>A un mode de fusion</translation>
     </message>
     <message>
         <source>How to Make a Theme</source>
@@ -40667,10 +40720,6 @@ Y : %2
         <translation>Bombe le côté droit de chaque branche de l&apos;étoile ; en dessous de 0, il se creuse vers l&apos;intérieur</translation>
     </message>
     <message>
-        <source>Turn the view upright again (View &gt; Rotate View &gt; Reset View Rotation)</source>
-        <translation>Remettre l&apos;affichage droit (Affichage &gt; Rotation de l&apos;affichage &gt; Réinitialiser la rotation de l&apos;affichage)</translation>
-    </message>
-    <message>
         <source>What&apos;s &amp;New</source>
         <translation>&amp;Nouveautés</translation>
     </message>
@@ -41009,6 +41058,18 @@ Dans les deux cas, Patchy écrit une copie ; le document ouvert conserve ses cal
     <message>
         <source>&amp;Distribute</source>
         <translation>&amp;Répartir</translation>
+    </message>
+    <message>
+        <source>Clipped</source>
+        <translation>Masque d&apos;écrêtage</translation>
+    </message>
+    <message>
+        <source>Smart Filters</source>
+        <translation>Filtres dynamiques</translation>
+    </message>
+    <message>
+        <source>Turn the view upright and turn its flips off (View &gt; Rotate View &gt; Reset View)</source>
+        <translation>Remettre l&apos;affichage droit et annuler ses retournements (Affichage &gt; Rotation de l&apos;affichage &gt; Réinitialiser l&apos;affichage)</translation>
     </message>
 </context>
 <context>
@@ -44983,6 +45044,10 @@ Tirets · référence</translation>
     <message>
         <source>The Google Fonts list is not on this computer. Get it in Type &gt; Find Matching Font.</source>
         <translation>La liste Google Fonts n’est pas sur cet ordinateur. Téléchargez-la dans Texte &gt; Trouver une police correspondante.</translation>
+    </message>
+    <message>
+        <source>No document is open to flip the view of.</source>
+        <translation>Aucun document n&apos;est ouvert dont retourner l&apos;affichage.</translation>
     </message>
 </context>
 <context>

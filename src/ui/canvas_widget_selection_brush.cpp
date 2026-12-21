@@ -303,7 +303,7 @@ void CanvasWidget::finish_selection_brush_stroke() {
   selection_brushing_ = false;
   if (!bridge.has_value() && selection_outline_screen_valid_ && selection_outline_screen_zoom_ == zoom_ &&
       selection_outline_screen_pan_ == pan_ && selection_outline_screen_angle_ == view_rotation_degrees_ &&
-      selection_outline_screen_viewport_ == rect()) {
+      selection_outline_screen_flips_ == view_flip_key() && selection_outline_screen_viewport_ == rect()) {
     bridge = selection_outline_screen_paths_;
   }
   auto stroke = std::move(selection_brush_stroke_);
@@ -443,6 +443,7 @@ void CanvasWidget::trace_selection_outline_in_background(SelectionOutlineScreenP
           canvas.selection_outline_screen_zoom_ = canvas.zoom_;
           canvas.selection_outline_screen_pan_ = canvas.pan_;
           canvas.selection_outline_screen_angle_ = canvas.view_rotation_degrees_;
+          canvas.selection_outline_screen_flips_ = canvas.view_flip_key();
           canvas.selection_outline_screen_viewport_ = view.viewport;
           canvas.selection_outline_screen_valid_ = true;
           ++canvas.selection_outline_trace_count_;

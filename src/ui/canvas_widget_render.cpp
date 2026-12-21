@@ -11,6 +11,12 @@
 
 #include "ui/proof_watermark.hpp"
 #include "ui/canvas_widget.hpp"
+#ifdef Q_OS_MACOS
+#include "ui/mac_pan_surface.hpp"
+#endif
+#ifdef Q_OS_MACOS
+#include "ui/display_mip_metal.hpp"
+#endif
 
 #include "color/color_management.hpp"
 #include "core/artboard.hpp"
@@ -1108,14 +1114,23 @@ void CanvasWidget::document_changed_impl(QRegion document_region, bool includes_
   notify_document_changed(reason);
   {
 #ifdef Q_OS_MACOS
-    // Present a continuous frame on Retina. Independently clipped fractional
-    // mask dabs can leave one-device-pixel seams in the backing store. The
-    // expensive document composite above still patches just the dirty region.
-    if (layer_edit_target_ == LayerEditTarget::Mask &&
-        (reason == DocumentChangeReason::BrushStrokePreview ||
-         reason == DocumentChangeReason::BrushStrokeFinished)) {
-      update();
+    if (reason == DocumentChangeReason::BrushStrokePreview && brush_surface_active(*this)) {
+      update(0, 0, 1, 1);
       return;
+    }
+    // Keep a single continuous clip with a Retina sampling margin while
+    // painting. Reconcile the whole backing store once at stroke end.
+    if (layer_edit_target_ == LayerEditTarget::Mask) {
+      if (reason == DocumentChangeReason::BrushStrokeFinished ||
+          (reason == DocumentChangeReason::BrushStrokePreview && tiling_ghosts_visible(rect()))) {
+        update();
+        return;
+      }
+      if (reason == DocumentChangeReason::BrushStrokePreview) {
+        const auto dirty = widget_repaint_rect_for_document_rect(document_region.boundingRect());
+        update(dirty.adjusted(-3, -3, 3, 3));
+        return;
+      }
     }
 #endif
     // Zoomed out, the patched display mip changes only the blocks under the
@@ -1380,6 +1395,18 @@ bool draw_pan_region(Cache& cache, QRect viewport, QPainter& painter, const QRec
     constexpr int margin = 128;
     constexpr qint64 max_pixels = 8 * 1024 * 1024;
     const auto region = visible.adjusted(-margin, -margin, margin, margin).intersected(bounds);
+#ifdef Q_OS_MACOS
+    // Only resample on cache misses. A drag owns one upload, released on pointer-up.
+    const auto smooth = painter.testRenderHint(QPainter::SmoothPixmapTransform);
+    if (qint64(region.width())*region.height() >= 128*1024) {
+      auto gpu = metal_pan_region(cache.upload,source,extent,region,smooth);
+      if (!gpu.isNull()) {
+        cache = {std::move(gpu),source.cacheKey(),extent,region,cache.upload};
+      }
+    }
+    if (cache.source_key != source.cacheKey() || cache.extent != extent || !cache.region.contains(visible)) {
+    if (!smooth) return false;
+#endif
     if (static_cast<qint64>(region.width()) * region.height() > max_pixels) {
       return false;
     }
@@ -1408,6 +1435,9 @@ bool draw_pan_region(Cache& cache, QRect viewport, QPainter& painter, const QRec
                      QRectF(region.x() * sx, region.y() * sy, region.width() * sx, region.height() * sy));
     sample.end();
     cache = {std::move(pixels), source.cacheKey(), extent, region};
+#ifdef Q_OS_MACOS
+    }
+#endif
   }
 
   painter.save();
@@ -1429,6 +1459,7 @@ static bool draw_mac_pan_image(QWidget& canvas, QPainter& painter, const QRectF&
     qint64 source_key{};
     QSizeF extent;
     QRect region;
+    std::shared_ptr<PanUpload> upload{};
   };
   auto cache = canvas.property("studioPanRegion").value<PanRegion>();
   const auto key = cache.pixels.cacheKey();
@@ -1457,6 +1488,65 @@ void CanvasWidget::paintEvent(QPaintEvent* event) {
     return;
   }
   const auto exposed_rect = event != nullptr ? event->rect() : rect();
+#ifdef Q_OS_MACOS
+  // Present just the stable composite. Retain the Qt path whenever a live
+  // document-space overlay, a special proof or a transient edit must be drawn.
+  const bool live_brush = painting_ && !panning_ && tool_ == CanvasTool::Brush && brush_size_ >= 320 &&
+      brush_shape_ == patchy::BrushShape::Round && !brush_tip_ && brush_base_roundness_ >= 99 &&
+      brush_softness_ == 100 && !brush_overlay_active() && !brush_adjust_dragging_ &&
+      !spacebar_panning_ && preview_points_.empty() && !transient_read_callback_ &&
+      (layer_edit_target_ == LayerEditTarget::Content || layer_edit_target_ == LayerEditTarget::Mask) &&
+      view_zoom() >= .8 && view_zoom() <= 4.0 && devicePixelRatioF() > 1;
+  const bool native_view = (live_brush || (panning_ && !painting_)) && document_ && view_axis_aligned() &&
+      !render_cache_dirty_ && !render_cache_.isNull() && !async_render_cache_in_flight_ &&
+      !processing_render_wait_active_ && !processing_overlay_visible_ &&
+      !property("studioPaintHold").toBool() && !property("fontPreviewImage").isValid() &&
+      (tool_ == CanvasTool::Pan || tool_ == CanvasTool::Brush || tool_ == CanvasTool::Eraser ||
+       tool_ == CanvasTool::Zoom || (tool_ == CanvasTool::Move && !moving_layer_)) &&
+      !tiling_preview_enabled_ && !show_outside_canvas_ && !grid_visible_ && !pixel_grid_drawn() &&
+      !(guides_visible_ && !document_->guides().empty()) && !has_selection() &&
+      !document_has_artboards(std::as_const(*document_)) && !free_transform_active() &&
+      !warp_transform_active() && !quick_mask_active_ && mask_display_mode_ == MaskDisplayMode::None &&
+      !type_mask_overlay_ && !proof_display_transform_ && !curves_clipping_mode_ &&
+      !ProofWatermarks::instance().current().enabled && !deep_zoom_pixels_active() &&
+      channel_view_.group == ChannelViewGroup::Color && channel_view_visible_count(channel_view_) == 3;
+  if (native_view) {
+    QRectF target(widget_position_f(QPointF()),
+                        widget_position_f(QPointF(document_->width(),document_->height())));
+    const QRect clip = rect().adjusted(rulers_visible_ ? kLeftRulerWidth : 0,
+        rulers_visible_ ? kTopRulerHeight : 0,
+        vertical_scroll_bar_ && vertical_scroll_bar_->isVisible() ? -vertical_scroll_bar_->width() : 0,
+        horizontal_scroll_bar_ && horizontal_scroll_bar_->isVisible() ? -horizontal_scroll_bar_->height() : 0);
+    if (live_brush) {
+      if (uses_pixel_aligned_view(zoom_)) {
+        const auto start = widget_position(QPoint());
+        const auto size = widget_position(QPoint(document_->width(), document_->height())) - start;
+        target = QRect(start, QSize(size.x(), size.y()));
+      }
+      const bool ring = brush_hover_position_valid_ && brush_outline_uses_overlay() &&
+                        !over_ruler_bars(brush_hover_widget_position_);
+      const auto radius = ring ? brush_outline_display_size().width() * 0.5 : 0.;
+      // For a small footprint in a large view, a local Qt repaint is
+      // cheaper than setting up full-viewport swap buffers on every press.
+      // Repaint cost follows the rasterized area, independently of the visible cursor.
+      const double footprint = brush_size_ * zoom_ * (editing_grayscale_target() ? 1.75 : 1.0);
+      const double visible_area = target.intersected(QRectF(clip)).width() *
+                                  target.intersected(QRectF(clip)).height();
+      if (visible_area <= 24. * footprint * footprint && radius <= 2200 && present_brush_surface(*this, clip, target, display_source_for_zoom(render_cache_),
+              uses_smooth_display_scaling(view_zoom(),false), backdrop_color(),
+              checkerboard_light_square(), checkerboard_dark_square(), brush_hover_widget_position_, radius)) {
+        draw_rulers(painter);
+        return;
+      }
+    } else if (present_pan_surface(*this,clip,target,display_source_for_zoom(render_cache_),
+                            uses_smooth_display_scaling(view_zoom(),false),backdrop_color(),
+                            checkerboard_light_square(),checkerboard_dark_square())) {
+      draw_rulers(painter);
+      return;
+    }
+  }
+  discard_pan_surface(*this);
+#endif
   // While panning, the opaque checkerboard already fills the document
   // interior. Keep a one-point guard along fractional document edges.
   if (panning_ && document_ && view_axis_aligned() && !property("studioPaintHold").toBool() &&
@@ -1573,6 +1663,10 @@ void CanvasWidget::paintEvent(QPaintEvent* event) {
       if (deep_zoom_pixels_active()) {
         draw_deep_zoom_image(painter, display_image, exposed_rect);
       } else if (pixel_aligned_view) {
+#ifdef Q_OS_MACOS
+        if (panning_ && &image == &render_cache_ &&
+            draw_mac_pan_image(*this, painter, target_rect, display_image)) return;
+#endif
         painter.drawImage(pixel_aligned_target_rect, display_image, display_image.rect());
       } else {
 #ifdef Q_OS_WASM
@@ -2579,7 +2673,22 @@ void CanvasWidget::refresh_render_cache_region(const QRegion& document_region, c
     return;
   }
 
-  auto patches = render_document_patches_with_processing(clipped, {}, false, windows);
+  std::vector<RenderedDocumentPatch> patches;
+#ifdef Q_OS_MACOS
+  const bool ordinary_brush = painting_ && tool_ == CanvasTool::Brush && brush_size_ >= 320 &&
+                              layer_edit_target_ == LayerEditTarget::Content;
+  if (ordinary_brush || layer_edit_target_ == LayerEditTarget::Mask) {
+    const auto box = clipped.boundingRect();
+    // Merge adjacent brush bands, but never fill the space between distant dabs.
+    if (qint64(box.width()) * box.height() <= region_area(clipped) * 3 / 2) {
+      const auto& layers = std::as_const(*document_).layers();
+      const bool masked = !layers.empty() && layers.back().mask().has_value();
+      auto image = ordinary_brush && !masked ? metal_paint_preview(*document_, box) : metal_mask_preview(*document_, box);
+      if (!image.isNull()) patches.push_back({box, std::move(image)});
+    }
+  }
+#endif
+  if (patches.empty()) patches = render_document_patches_with_processing(clipped, {}, false, windows);
   for (auto& patch : patches) {
     patch.image = patch.image.convertToFormat(QImage::Format_RGBA8888);
   }
@@ -2622,6 +2731,9 @@ bool CanvasWidget::patch_render_cache_patches(const std::vector<RenderedDocument
     }
   }
 
+#ifdef Q_OS_MACOS
+  const auto previous_key = render_cache_.cacheKey();
+#endif
   const auto palette_display = document_->palette_editing().has_value();
   // A proofed copy of the full composite is patched alongside it and re-keyed, so a brush
   // stroke under the proof view costs its own rect, not the whole document.
@@ -2683,6 +2795,13 @@ bool CanvasWidget::patch_render_cache_patches(const std::vector<RenderedDocument
   }
   render_cache_dirty_ = false;
   render_cache_diagnostics_.partial_patches += static_cast<int>(patches.size());
+#ifdef Q_OS_MACOS
+  if (painting_ && brush_surface_active(*this)) {
+    QRect damage;
+    for (const auto& patch : patches) damage |= patch.document_rect;
+    note_brush_patch(*this, previous_key, render_cache_.cacheKey(), damage);
+  }
+#endif
   patch_display_mip_cache(patches);
   refresh_curves_clipping_preview();
   return true;
@@ -2703,6 +2822,9 @@ void CanvasWidget::patch_display_mip_cache(const std::vector<RenderedDocumentPat
   tiling_tile_pixmap_size_ = QSize();
   for (const auto& patch : patches) {
     auto rect = patch.document_rect.intersected(render_cache_.rect());
+#ifdef Q_OS_MACOS
+    if (try_metal_mip_chain(render_cache_,display_mip_cache_,rect)) continue;
+#endif
     const QImage* source = &render_cache_;
     for (auto& level : display_mip_cache_) {
       rect = halved_display_mip_rect(rect);

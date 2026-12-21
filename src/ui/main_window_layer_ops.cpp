@@ -1,3 +1,4 @@
+#include <QPainterPath>
 #include <QDockWidget>
 #include "core/artboard.hpp"
 #include "core/layer.hpp"
@@ -6276,6 +6277,16 @@ QAction* MainWindow::add_layer_context_export_menu(QMenu* menu, bool group_targe
     destinations->addAction(row);
     choices.append({check,target->session_id});
   }
+  auto* allRow = new QWidgetAction(destinations);
+  auto* all = new QCheckBox(LocalizationManager::instance().current_language().startsWith("zh") ? QStringLiteral("全选") : tr("Select All"));
+  allRow->setDefaultWidget(all);
+  destinations->insertAction(destinations->actions().value(0), allRow);
+  connect(all,&QCheckBox::clicked,destinations,[choices](bool checked){
+    for (const auto& item : choices) item.first->setChecked(checked);
+  });
+  for (const auto& item : choices) connect(item.first,&QCheckBox::toggled,all,[choices,all]{
+    all->setChecked(std::all_of(choices.begin(),choices.end(),[](auto entry){return entry.first->isChecked();}));
+  });
   destinations->addSeparator();
   auto* copy = destinations->addAction(tr("Copy"));
   copy->setEnabled(false);
@@ -6383,6 +6394,116 @@ void MainWindow::show_background_context_menu(QPoint global_position) {
     merge_visible_layers();
   } else if (chosen == merge_visible_action) {
     merge_visible_to_new_layer();
+  }
+}
+
+void MainWindow::redact_selection(int mode) {
+  if (!has_active_document() || preview_dialog_edit_locked()) return;
+  canvas_->finish_free_transform();
+  finish_active_text_editor();
+
+  const auto selection = canvas_->selected_document_region().boundingRect().intersected(
+      QRect(0, 0, document().width(), document().height()));
+  if (selection.isEmpty()) {
+    show_status_error(tr("Make a selection first"));
+    return;
+  }
+  const auto name=QStringLiteral("一键打码");
+  try {
+    const ScopedDocumentDepthRender depth_render;
+    auto pic=qimage_from_document(std::as_const(document()),true).copy(selection).convertToFormat(QImage::Format_RGB32);
+    const int w=pic.width(), h=pic.height();
+    if (w<1 || h<1) return;
+    auto prefs=app_settings();
+    const int grain=std::clamp(prefs.value("studio/redactGrain",22).toInt(),0,100);
+    const int custom=std::clamp(prefs.value("studio/redactSize",0).toInt(),0,256);
+    const int block=custom?custom:std::clamp(std::min(w,h)/5,8,64);
+    if(mode==1){
+      pic=pic.scaled(std::max(1,w/block),std::max(1,h/block),Qt::IgnoreAspectRatio,Qt::SmoothTransformation)
+             .scaled(w,h,Qt::IgnoreAspectRatio,Qt::FastTransformation);
+    } else if(mode>=3) {
+      pic.fill(QColor(prefs.value("studio/redactBg","#232239").toString()));
+      QColor ink(prefs.value("studio/redactInk","#ffca45").toString());
+      QPainter pen(&pic);
+      pen.setRenderHint(QPainter::Antialiasing);
+      pen.setPen(Qt::NoPen);pen.setBrush(ink);
+      if(mode==7){
+        int step=std::max(4,block);
+        for(int y=0;y<h+step;y+=step)
+          for(int x=(y/step%2)*step/2;x<w+step;x+=step)
+            pen.drawEllipse(QPointF(x,y),step*.27,step*.27);
+      }else if(mode==4){
+        pen.scale(w/300.,h/100.);
+        pen.setPen(QPen(ink,11,Qt::SolidLine,Qt::RoundCap,Qt::RoundJoin));
+        QPainterPath path(QPointF(-6,80));
+        for(int x=0;x<300;x+=32){
+          path.cubicTo(x+5,60,x+46,1,x+43,13+x%15);
+          path.cubicTo(x+41,45,x+16,94,x+26,80);
+        }
+        pen.drawPath(path);
+      }else if(mode!=8){
+        const double scale=std::min(w,h)*std::clamp(prefs.value("studio/redactScale",88).toInt(),20,100)/10000.;
+        pen.translate(w*.5,h*.5);pen.scale(scale,scale);pen.rotate(-7);
+        pen.setPen(QPen(Qt::white,4,Qt::SolidLine,Qt::RoundCap,Qt::RoundJoin));
+        if(mode==6)pen.drawPolygon(QPolygonF{{-43,-47},{0,-28},{43,-47},{40,0},{-40,0}});
+        pen.drawEllipse(QRectF(-46,-43,92,88));
+        QColor dark("#251a38");
+        pen.setPen(Qt::NoPen);
+        for(int k:{-1,1}){
+          pen.setBrush(QColor("#ff807a"));pen.drawEllipse(QPointF(28*k,9),8,5);
+          pen.setBrush(dark);
+          if(mode==5)pen.drawRoundedRect(QRectF(18*k-16,-14,32,20),7,7);
+          else pen.drawEllipse(QPointF(17*k,-6),4,7);
+        }
+        pen.setPen(QPen(dark,4,Qt::SolidLine,Qt::RoundCap));
+        if(mode==5)pen.drawLine(-8,-8,8,-8);
+        pen.drawArc(QRectF(-13,0,26,22),205*16,130*16);
+      }
+    } else {
+      // Three separable box passes approximate a Gaussian with constant work per pixel.
+      const int r=block;
+      for(int pass=0;pass<6;++pass){
+        const bool vert=pass%2;
+        int len=vert?h:w;
+        QImage tmp(pic.size(),QImage::Format_RGB32);
+        if(tmp.isNull()) return;
+        for(int j=0;j<(vert?w:h);++j){
+          int sum[3]{};
+          auto add=[&](int k,int sign){
+            k=std::clamp(k,0,len-1);
+            const auto p=vert?pic.pixel(j,k):pic.pixel(k,j);
+            sum[0]+=sign*qRed(p);sum[1]+=sign*qGreen(p);sum[2]+=sign*qBlue(p);
+          };
+          for(int k=-r;k<=r;++k)add(k,1);
+          for(int i=0;i<len;++i){
+            int noise=mode==2 && pass==5 ? int((unsigned(i)*73856093u ^ unsigned(j)*19349663u)%(2*grain+1))-grain : 0;
+            auto c=[&](int n){return std::clamp((sum[n]+r)/(2*r+1)+noise,0,255);};
+            tmp.setPixel(vert?j:i,vert?i:j,qRgb(c(0),c(1),c(2)));
+            add(i-r,-1);add(i+r+1,1);
+          }
+        }
+        pic=std::move(tmp);
+      }
+    }
+    QImage decoded(document().width(),document().height(),QImage::Format_ARGB32);
+    if(decoded.isNull() || pic.isNull())return;
+    decoded.fill(Qt::transparent);
+    {QPainter out(&decoded);out.drawImage(selection.topLeft(),pic);}
+    auto prepared = std::as_const(document());
+    auto& copy = prepared.add_pixel_layer(name.toStdString(), pixels_from_image_at_depth(decoded, prepared.color_state().bit_depth));
+    copy.set_mask(LayerMask{to_core_rect(selection), coverage_at_document_depth(prepared, selection_mask_pixels(*canvas_, selection)), 0, false});
+    const auto id = copy.id();
+    push_undo_snapshot(name);
+    document() = std::move(prepared);
+    canvas_->set_selected_layer_ids({id});
+    canvas_->set_layer_edit_target(CanvasWidget::LayerEditTarget::Content);
+    canvas_->document_changed();
+    refresh_layer_list();
+    refresh_layer_controls();
+    refresh_document_info();
+
+  } catch (const std::exception&) {
+    show_status_error(tr("Could not copy the visible layers. The original layers are unchanged."));
   }
 }
 

@@ -641,8 +641,11 @@ public:
     const auto* clock=EditSessionClock::forCanvas(parentWidget());
     if (!clock) return;
     if (!milestoneBaselineTaken_) {
-      milestoneBaselineTaken_=true;
-      milestoneBaseline_=milestoneSample(access_.milestoneImage());
+      const auto baseline = access_.milestoneImage(true);
+      // A large canvas in the middle of an edit may not have a settled
+      // composite yet. Retry on a later tick without delaying milestones.
+      milestoneBaselineTaken_ = !baseline.isNull() || clock->elapsed() >= 600000;
+      milestoneBaseline_=milestoneSample(baseline);
       milestoneRevision_=access_.revision();
     }
     if (milestoneInFlight_ || busy) return;
@@ -665,7 +668,7 @@ public:
     if (account<0) return;
     const auto context=access_.milestoneContext();
     const bool remind=next!=10 && !context["recentRest"].toBool();
-    const auto image=access_.milestoneImage();
+    const auto image=access_.milestoneImage(false);
     const auto sample=milestoneSample(image);
     if (sample.isNull()) return;
     const bool nudge=next==10 && context["layers"].toInt()>0 && context["layers"].toInt()<=3 &&

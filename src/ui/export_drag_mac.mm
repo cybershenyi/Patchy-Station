@@ -8,6 +8,12 @@ using patchy::ui::ReceiptMouse;
 
 // Only the image of an inactive receipt intercepts clicks. Keep the editor's
 // normal activation policy everywhere else, including its export controls.
+@interface PatchyReceiptPanel : NSPanel
+@end
+@implementation PatchyReceiptPanel
+- (BOOL)canBecomeKeyWindow { return NO; }
+- (BOOL)canBecomeMainWindow { return NO; }
+@end
 @interface PatchyReceiptView : NSView
 @property(copy) void (^sendMouse)(ReceiptMouse);
 @property NSPoint origin;
@@ -16,11 +22,14 @@ using patchy::ui::ReceiptMouse;
 
 @implementation PatchyReceiptView
 - (BOOL)acceptsFirstMouse:(NSEvent*)event { return YES; }
+- (BOOL)needsPanelToBecomeKey { return NO; }
+- (BOOL)shouldDelayWindowOrderingForEvent:(NSEvent*)event { return YES; }
 - (void)drawRect:(NSRect)rect {
-  [[NSColor colorWithWhite:0 alpha:0.01] setFill];
+  [[NSColor colorWithWhite:0 alpha:0.05] setFill];
   NSRectFill(rect);
 }
 - (void)mouseDown:(NSEvent*)event {
+  [NSApp preventWindowOrdering];
   self.started = NO;
   self.origin = event.locationInWindow;
   self.sendMouse(ReceiptMouse::Press);
@@ -28,6 +37,7 @@ using patchy::ui::ReceiptMouse;
 - (void)mouseDragged:(NSEvent*)event {
   NSPoint p = event.locationInWindow;
   if (self.started || std::abs(p.x-self.origin.x)+std::abs(p.y-self.origin.y)<5) return;
+  [NSApp preventWindowOrdering];
   self.started = YES;
   self.sendMouse(ReceiptMouse::Drag);
 }
@@ -58,26 +68,36 @@ std::shared_ptr<void> background_receipt(QWidget* image, std::function<void(Rece
   QWidget* top = image->window();
   NSView* root = (__bridge NSView*)reinterpret_cast<void*>(top->winId());
   NSWindow* owner = root.window;
-  if (!owner || NSApp.active) return {};
+  if (!owner || !owner.visible || owner.miniaturized) return {};
   const QPoint p = image->mapTo(top, QPoint());
-  const CGFloat y = root.isFlipped ? p.y() : NSHeight(root.bounds)-p.y()-image->height();
-  NSRect box = NSMakeRect(p.x(), y, image->width(), image->height());
+  // Qt logical units include the user's UI scale. AppKit uses points and
+  // already handles the screen backing scale, even across Retina displays.
+  const CGFloat scale = top->devicePixelRatioF() / owner.backingScaleFactor;
+  NSRect box = NSMakeRect(NSMinX(root.bounds) + p.x()*scale,
+      root.isFlipped ? NSMinY(root.bounds) + p.y()*scale
+                     : NSMaxY(root.bounds) - (p.y()+image->height())*scale,
+      image->width()*scale, image->height()*scale);
   NSRect frame = [owner convertRectToScreen:[root convertRect:box toView:nil]];
-  NSPanel* panel = [[NSPanel alloc] initWithContentRect:frame
+  NSPanel* panel = [[PatchyReceiptPanel alloc] initWithContentRect:frame
       styleMask:NSWindowStyleMaskBorderless | NSWindowStyleMaskNonactivatingPanel
       backing:NSBackingStoreBuffered defer:NO];
   panel.releasedWhenClosed = NO;
   panel.hidesOnDeactivate = NO;
   panel.becomesKeyOnlyIfNeeded = YES;
   panel.hasShadow = NO;
+  panel.excludedFromWindowsMenu = YES;
+  panel.ignoresMouseEvents = NO;
   panel.opaque = NO;
   panel.backgroundColor = NSColor.clearColor;
   PatchyReceiptView* view = [[PatchyReceiptView alloc] initWithFrame:NSMakeRect(0,0,box.size.width,box.size.height)];
   view.sendMouse = ^(ReceiptMouse action) { handler(action); };
   panel.contentView = view;
-  [owner addChildWindow:panel ordered:NSWindowAbove];
+  // A child panel can order its parent front on first click. Keep this
+  // independent and immediately above the receipt, below other apps.
+  panel.level = owner.level;
+  panel.movable = NO;
+  [panel orderWindow:NSWindowAbove relativeTo:owner.windowNumber];
   return std::shared_ptr<void>((__bridge void*)panel, [panel](void*) {
-    [panel.parentWindow removeChildWindow:panel];
     [panel orderOut:nil];
   });
 }

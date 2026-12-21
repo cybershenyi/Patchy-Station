@@ -1,3 +1,13 @@
+#include "core/soft_round_profile.hpp"
+#include <set>
+#include "ui/photoshop_keys.hpp"
+#include <QMimeData>
+#include <QDropEvent>
+#include <QDragEnterEvent>
+#include "ui/stroke_pixel_map.hpp"
+#ifdef Q_OS_MACOS
+#include "ui/display_mip_metal.hpp"
+#endif
 #include "core/brush_tip.hpp"
 #include "core/smart_object.hpp"
 #include "core/layer_metadata.hpp"
@@ -68,6 +78,9 @@
 #include <QScopeGuard>
 #include <QSettings>
 #include <QSpinBox>
+#include <QMenu>
+#include <QTreeWidget>
+#include "ui/station_brush_presets.hpp"
 #include <QTabWidget>
 #include <QTemporaryDir>
 #include <QTextCursor>
@@ -125,6 +138,10 @@ namespace patchy::ui {
 // definition per binary; this one only exposes what the perf scenarios need).
 class MainWindowTestAccess {
  public:
+  static void brush_menu(MainWindow& w, QMenu& menu) {
+    w.activate_tool(CanvasTool::Brush);
+    w.add_brush_context_rows(menu,CanvasTool::Brush);
+  }
   static void open_document_path(MainWindow& window, const QString& path) {
     // The Import PDF dialog, which pdfopen drives; a user's open shows a PDF in the viewer first.
     window.open_document_path(path, MainWindow::OpenExisting::LoadCopy, MainWindow::PdfOpen::Import);
@@ -5851,7 +5868,9 @@ void mask_stroke_perf() {
     patchy::ui::MainWindow window;
     window.resize(1600, 1000);
     if (qEnvironmentVariableIsSet("PATCHY_PERF_ONSCREEN")) {
-      window.showMaximized();
+      window.setAttribute(Qt::WA_ShowWithoutActivating);
+      window.resize(3010, 1230);
+      window.show();
     } else {
       window.show();
     }
@@ -5889,7 +5908,7 @@ void mask_stroke_perf() {
       }
       std::ostringstream text;
       text << std::fixed << std::setprecision(2) << "avg=" << total / static_cast<double>(values.size())
-           << " median=" << values[values.size() / 2] << " max=" << values.back();
+           << " median=" << values[values.size() / 2] << " p90=" << values[values.size() * 9 / 10] << " max=" << values.back();
       return text.str();
     };
     struct Pass {
@@ -5900,7 +5919,7 @@ void mask_stroke_perf() {
     };
     QPoint psd_start;
     for (const char* target : {"pixels", "mask", "masked_pixels"}) {
-      if ((!psd.isEmpty() || qEnvironmentVariableIsSet("PATCHY_PERF_SMART_MASK")) && std::string_view(target) != "mask") continue;
+      if ((qEnvironmentVariableIsSet("PATCHY_PERF_ONLY_MASK") || !psd.isEmpty() || qEnvironmentVariableIsSet("PATCHY_PERF_SMART_MASK")) && std::string_view(target) != "mask") continue;
       if (std::string_view(target) == "masked_pixels") {
         canvas->set_layer_edit_target(patchy::ui::CanvasWidget::LayerEditTarget::Content);
         canvas->set_mask_display_mode(patchy::ui::CanvasWidget::MaskDisplayMode::None);
@@ -5941,6 +5960,13 @@ void mask_stroke_perf() {
         }
         CHECK(found);
         if (!found) return;
+        if (qEnvironmentVariableIsSet("PATCHY_PERF_MASK_OVERLAY")) {
+          canvas->set_mask_display_mode(patchy::ui::CanvasWidget::MaskDisplayMode::Overlay);
+        }
+        if (qEnvironmentVariableIsSet("PATCHY_PERF_MASK_AIRBRUSH")) {
+          canvas->set_brush_flow(50);
+          canvas->set_brush_build_up(true);
+        }
         settle();
       } else if (std::string_view(target) == "mask") {
         if (qEnvironmentVariableIsSet("PATCHY_PERF_SMART_MASK")) {
@@ -5976,12 +6002,21 @@ void mask_stroke_perf() {
             if (pass.zoom == 0.0) {
               canvas->fit_to_view();
             } else {
-              canvas->set_zoom_centered(pass.zoom);
+              canvas->set_view_zoom_centered(pass.zoom);
             }
             if (!psd.isEmpty()) canvas->center_view_on_document_point(psd_start + QPoint(360, 0), pass.zoom);
             canvas->set_brush_size(brush_size);
+            CHECK(canvas->brush_size() == brush_size);
+            if (canvas->brush_size() != brush_size) return;
             canvas->set_brush_softness(softness);
+            if (qEnvironmentVariableIsSet("PATCHY_PERF_PCS_ROUND")) {
+              auto settings = canvas->current_script_brush();
+              settings.spacing = .25;
+              canvas->apply_script_brush(settings);
+              CHECK(canvas->current_script_brush().spacing == .25);
+            }
             settle();
+            if (pass.zoom > 0.) CHECK(std::abs(canvas->view_zoom() - pass.zoom) < 1.e-6);
             const auto start = psd.isEmpty() ? QPointF(canvas->width() * 0.2, canvas->height() * 0.5)
                                              : QPointF(canvas->widget_position_for_document_point(psd_start));
             const auto at = [&](double index) {
@@ -6003,8 +6038,16 @@ void mask_stroke_perf() {
               return std::accumulate(bytes.begin(), bytes.end(), std::uint64_t{0});
             };
             const auto before_sum = psd.isEmpty() ? 0 : mask_sum();
-            send(QEvent::MouseButtonPress, at(0), Qt::LeftButton, Qt::LeftButton);
-            canvas->repaint();
+            const bool native = qEnvironmentVariableIsSet("PATCHY_PERF_ONSCREEN");
+            const auto redraw = [&] {
+              if (native) QApplication::processEvents();
+              else canvas->repaint();
+            };
+            const auto press_ms = elapsed_ms([&] {
+              send(QEvent::MouseButtonPress, at(0), Qt::LeftButton, Qt::LeftButton);
+              redraw();
+            });
+            std::vector<double> frame_ms;
             std::vector<double> move_ms;
             std::vector<double> paint_ms;
 #ifdef Q_OS_WIN
@@ -6019,7 +6062,9 @@ void mask_stroke_perf() {
               for (move_index = 1; move_index <= 60; ++move_index) {
                 move_ms.push_back(
                     elapsed_ms([&] { send(QEvent::MouseMove, at(move_index), Qt::NoButton, Qt::LeftButton); }));
-                paint_ms.push_back(elapsed_ms([&] { canvas->repaint(); }));
+                paint_ms.push_back(elapsed_ms(redraw));
+                frame_ms.push_back(move_ms.back() + paint_ms.back());
+                CHECK(canvas->brush_size() == brush_size);
               }
             });
             const auto stroke_cpu = process_cpu_ms() - cpu_before;
@@ -6032,17 +6077,22 @@ void mask_stroke_perf() {
               sampler.reset();
             }
 #endif
-            const auto release_ms = elapsed_ms([&] {
+            // Separate pointer handling from queued UI work and background rendering.
+            const auto pointer_ms = elapsed_ms([&] {
               send(QEvent::MouseButtonRelease, at(60), Qt::LeftButton, Qt::NoButton);
-              QApplication::processEvents();
-              settle();
             });
+            const auto ui_ms = elapsed_ms([&] { QApplication::processEvents(); });
+            const auto settle_ms = elapsed_ms(settle);
+            const auto release_ms = pointer_ms + ui_ms + settle_ms;
             canvas->set_coalesced_mouse_positions_provider({});
             std::cout << std::fixed << std::setprecision(2) << "[PERF] maskstroke " << canvas_width << "x"
-                      << canvas_height << " " << target << " " << label << " zoom=" << canvas->zoom()
+                      << canvas_height << " " << target << " " << label << " zoom=" << canvas->view_zoom()
                       << " size=" << brush_size << " softness=" << softness << " stroke_ms=" << stroke_ms
                       << " stroke_cpu_ms=" << stroke_cpu << " release_ms=" << release_ms << " move_ms "
                       << summary(move_ms) << " paint_ms " << summary(paint_ms)
+                      << " press_ms=" << press_ms << " frame_ms " << summary(frame_ms)
+                      << " dpr=" << canvas->devicePixelRatioF()
+                      << " dabs=" << diagnostics.brush_dabs - diagnostics_before.brush_dabs
                       << " segments=" << diagnostics.mask_brush_segments - diagnostics_before.mask_brush_segments
                       << " segment_px="
                       << diagnostics.mask_brush_segment_pixels - diagnostics_before.mask_brush_segment_pixels
@@ -6051,6 +6101,7 @@ void mask_stroke_perf() {
                       << " redrawn_px=" << diagnostics.dirty_region_pixels - diagnostics_before.dirty_region_pixels
                       << " band_redraws="
                       << diagnostics.mask_brush_band_redraws - diagnostics_before.mask_brush_band_redraws
+                      << " pointer_up_ms=" << pointer_ms << " ui_ms=" << ui_ms << " settle_ms=" << settle_ms
                       << '\n'
                       << std::flush;
             if (std::string_view(target) == "mask" && label == "100%") {
@@ -7430,7 +7481,34 @@ void airbrush_big_brush_perf() {
   canvas->set_tool(patchy::ui::CanvasTool::Brush);
   canvas->set_brush_size(size);
   canvas->set_brush_opacity(100);
-  canvas->set_brush_softness(13);
+  const bool soft_layer = qEnvironmentVariableIsSet("PATCHY_PERF_AIRBRUSH_SOFT_LAYER");
+  canvas->set_brush_softness(soft_layer ? 100 : 13);
+  if (soft_layer) {
+    CHECK(canvas->brush_size() == size);
+    canvas->set_brush_smoothing(0);
+    auto& doc = patchy::ui::MainWindowTestAccess::document(window);
+    const auto surface = qEnvironmentVariable("PATCHY_PERF_AIRBRUSH_SOFT_LAYER");
+    // Do not inherit the previous run's foreground from the test palette.
+    canvas->set_primary_color(QColor(42, 118, 231));
+    if (surface != "base") {
+      patchy::PixelBuffer paint(kWidth, kHeight, patchy::PixelFormat::rgba8());
+      if (surface == "rgba") {
+        for (int y = 0; y < kHeight; ++y) {
+          auto row = paint.row(y);
+          for (int x = 0; x < kWidth; ++x) {
+            row[4*x] = x % 256;
+            row[4*x+1] = (x+y) % 256;
+            row[4*x+2] = y % 256;
+            row[4*x+3] = (x*3+y*7) % 256;
+          }
+        }
+        canvas->set_brush_opacity(67);
+      }
+      auto& layer = doc.add_pixel_layer("Paint", std::move(paint));
+      doc.set_active_layer(layer.id());
+    }
+    patchy::ui::MainWindowTestAccess::refresh_layer_list(window);
+  }
   const auto diagnostics_line = [](const patchy::ui::CanvasRenderCacheDiagnostics& before,
                                    const patchy::ui::CanvasRenderCacheDiagnostics& after) {
     std::ostringstream text;
@@ -7488,6 +7566,16 @@ void airbrush_big_brush_perf() {
           const auto after = canvas->render_cache_diagnostics();
           send(QEvent::MouseButtonRelease, at(60), Qt::LeftButton, Qt::NoButton);
           QApplication::processEvents();
+          if (soft_layer && qEnvironmentVariableIsSet("PATCHY_PERF_PAINT_BYTES")) {
+            const auto& doc = patchy::ui::MainWindowTestAccess::document(window);
+            const auto& px = doc.find_layer(*doc.active_layer_id())->pixels();
+            const auto raw = px.data();
+            QFile f(qEnvironmentVariable("PATCHY_PERF_PAINT_BYTES") + (fit ? ".fit" : ".one"));
+            CHECK(f.open(QIODevice::WriteOnly));
+            CHECK(f.write(reinterpret_cast<const char*>(raw.data()), raw.size()) == qint64(raw.size()));
+          }
+          if (!fit && soft_layer && qEnvironmentVariableIsSet("PATCHY_PERF_SAMPLE"))
+            CHECK(canvas->grab().save(qEnvironmentVariable("PATCHY_PERF_SAMPLE")));
           std::cout << label << " sent60 press_ms=" << std::fixed << std::setprecision(2) << press_ms
                     << diagnostics_line(before, after) << " move_ms " << summary(move_ms) << " paint_ms "
                     << summary(paint_ms) << '\n';
@@ -7498,6 +7586,7 @@ void airbrush_big_brush_perf() {
         // Real time: a move every 8 ms for a second, 4 or 24 widget px apart (back and forth over
         // 600 px), with the event loop (timer ticks, repaints) running in between as it does for a
         // real mouse.
+        if (soft_layer && qEnvironmentVariableIsSet("PATCHY_PERF_PAINT_BYTES")) continue;
         for (const double step : {4.0, 24.0}) {
           const auto at = [&](double index) {
             const auto travel = std::fmod(step * index, 1200.0);
@@ -9453,6 +9542,249 @@ int main(int argc, char* argv[]) {
     }
     if (argc > 1 && std::string_view(argv[1]) == "selectionbrushlag") {
       run_scenario("selectionbrushlag", selection_brush_lag_perf);
+      return 0;
+    }
+    if (argc > 1 && std::string_view(argv[1]) == "panretina") {
+      run_scenario("panretina", []{
+        using namespace patchy::ui;
+        patchy::Document doc(6000,4000,patchy::PixelFormat::rgb8());
+        patchy::PixelBuffer pixels(6000,4000,patchy::PixelFormat::rgb8());
+        for(int y=0;y<4000;++y){
+          auto r=pixels.row(y);
+          for(int x=0;x<6000;++x){
+            r[3*x]=uchar(x/24); r[3*x+1]=uchar(y/16); r[3*x+2]=uchar((x/256+y/256)%2*90);
+          }
+        }
+        doc.add_pixel_layer("Pan",std::move(pixels));
+        MainWindow window;
+        window.setAttribute(Qt::WA_ShowWithoutActivating);
+        window.resize(3040,1240);
+        window.show();
+        window.add_document_session(std::move(doc),QStringLiteral("Pan test"));
+        auto* c=MainWindowTestAccess::canvas(window);
+        c->set_tool(CanvasTool::Brush);
+        c->set_rulers_visible(true);
+        const auto pump=[](int ms) {
+          QEventLoop loop;
+          QTimer::singleShot(ms,Qt::PreciseTimer,&loop,&QEventLoop::quit);
+          loop.exec();
+        };
+        pump(450);
+        for(double factor:{0.3,0.75,1.5}){
+          c->set_zoom_centered(factor);
+          pump(200);
+          const auto center=c->rect().center();
+          auto at=[&](int i){return center+QPoint(qRound(425*std::sin(i*.105)),qRound(220*std::sin(i*.155)));};
+          send_mouse(*c,QEvent::MouseButtonPress,center,Qt::MiddleButton,Qt::MiddleButton);
+          send_mouse(*c,QEvent::MouseMove,at(1),Qt::NoButton,Qt::MiddleButton);
+          pump(120);
+          const bool native=c->property("studioPanSurface").isValid();
+          const auto cpu=process_cpu_ms();
+          const auto start=Clock::now();
+          std::vector<double> times;
+          for(int i=2;i<=91;++i){
+            const auto t=Clock::now();
+            send_mouse(*c,QEvent::MouseMove,at(i),Qt::NoButton,Qt::MiddleButton);
+            QApplication::processEvents();
+            times.push_back(std::chrono::duration<double,std::milli>(Clock::now()-t).count());
+            const auto until=start+std::chrono::microseconds((i-1)*1000000/75);
+            int wait=int(std::chrono::duration<double,std::milli>(until-Clock::now()).count());
+            if(wait>0) pump(wait);
+          }
+          const auto wall=std::chrono::duration<double,std::milli>(Clock::now()-start).count();
+          const auto used=process_cpu_ms()-cpu;
+          std::sort(times.begin(),times.end());
+          std::cout<<"[PERF] panretina dpr="<<c->devicePixelRatioF()<<" canvas="<<c->width()<<"x"<<c->height()
+                   <<" zoom="<<factor<<" native="<<native<<" cpu_pct="<<used*100/wall<<" wall_ms="<<wall
+                   <<" input_p90_ms="<<times[81]<<std::endl;
+          const auto last=c->widget_position_for_document_point(QPoint(3000,2000));
+          CHECK(last!=center);
+          send_mouse(*c,QEvent::MouseButtonRelease,at(91),Qt::MiddleButton,Qt::NoButton);
+          pump(100);
+          CHECK(!c->property("studioPanSurface").isValid());
+          CHECK(c->widget_position_for_document_point(QPoint(3000,2000))==last);
+        }
+      });
+      return 0;
+    }
+    if (argc > 1 && std::string_view(argv[1]) == "brushpicker") {
+      run_scenario("brushpicker", []{
+        using namespace patchy::ui;
+        for (int radius : {26, 256, 500, 512}) {
+          auto coverage = [radius](double ratio) {
+            const auto distance = ratio * radius;
+            return patchy::soft_round_profile(float(distance * distance),patchy::soft_round_scale(radius));
+          };
+          CHECK(coverage(0) == 1.f);
+          CHECK(std::abs(255*patchy::soft_round_coverage(.25*radius*radius,radius,100)-144)<1);
+          CHECK(std::abs(coverage(.25) - .752f) < .002f);
+          CHECK(std::abs(coverage(.5) - .370f) < .002f);
+          CHECK(std::abs(coverage(1.) - .071f) < .002f);
+          for (int i=1; i<=180; ++i) CHECK(coverage(i*.01) <= coverage((i-1)*.01));
+        }
+        auto plan=read_photoshop_keys(R"(<photoshop-keyboard-shortcuts><command name="Undo"><shortcut>Cmd+Z</shortcut></command><tool name="Move Tool">V</tool></photoshop-keyboard-shortcuts>)",{{"edit.undo",{},nullptr,{}},{"tools.move",{},nullptr,{}}});
+        CHECK(plan.valid && plan.bindings.size()==2);
+#ifdef Q_OS_MACOS
+        if(qEnvironmentVariableIsSet("PATCHY_TEST_METAL")){
+          StrokePixelMap<float> alpha;
+          QByteArray block(512*512,char(255));
+          QRect changed;
+          CHECK(metal_soft_dab(alpha,reinterpret_cast<uchar*>(block.data()),512,QRect(31,17,512,512),
+                               QPointF(287,273),160,1.f,.5f,true,0,changed));
+          CHECK(changed.contains(QPoint(287,273)));
+          CHECK(uchar(block[256*512+256])==128);
+          CHECK(uchar(block.front())==255);
+          CHECK(alpha.find(287,273) && *alpha.find(287,273)==.5f);
+          alpha.clear();
+          block.fill(char(255));
+          CHECK(metal_soft_dab(alpha,reinterpret_cast<uchar*>(block.data()),512,QRect(31,17,512,512),
+                               QPointF(131,273),160,1.f,1.f,false,0,changed,QPointF(443,273)));
+          for (int x : {100, 200, 300, 412}) {
+            CHECK(uchar(block[256*512+x])==0);
+            CHECK(std::abs(int(uchar(block[296*512+x]))-63)<=1);
+            CHECK(std::abs(int(uchar(block[336*512+x]))-161)<=1);
+            CHECK(std::abs(int(uchar(block[416*512+x]))-237)<=1);
+            // The outer halo still contributes one level.
+            CHECK(uchar(block[505*512+x])==254);
+          }
+          std::shared_ptr<PanUpload> upload;
+          QImage src(1024,768,QImage::Format_RGBA8888);
+          src.fill(QColor(206,72,36,128));
+          for(bool smooth:{false,true}){
+            const auto frame=metal_pan_region(upload,src,QSizeF(2048,1536),QRect(20,30,600,500),smooth);
+            CHECK(frame.size()==QSize(600,500));
+            CHECK(qAlpha(frame.pixel(34,32))==128 && std::abs(qRed(frame.pixel(34,32))-103)<=1);
+          }
+        }
+#endif
+        patchy::Document document(256,256,patchy::PixelFormat::rgb8());
+        document.add_pixel_layer("Test",patchy::PixelBuffer(256,256,patchy::PixelFormat::rgb8()));
+        MainWindow window;
+        window.add_document_session(std::move(document),QStringLiteral("Brush test"));
+        auto* c=MainWindowTestAccess::canvas(window);
+        window.resize(1450,900);
+        window.show();
+        QApplication::processEvents();
+        for (bool dark : {false,true}) {
+          QPalette palette(dark ? QColor(52,52,52) : QColor(245,245,245));
+          if(dark) {
+            palette.setColor(QPalette::Text,Qt::white);
+            palette.setColor(QPalette::WindowText,Qt::white);
+            palette.setColor(QPalette::ButtonText,Qt::white);
+            palette.setColor(QPalette::Base,QColor(36,36,36));
+          }
+          QApplication::setPalette(palette);
+          QMenu menu;
+          MainWindowTestAccess::brush_menu(window,menu);
+          menu.popup(QPoint(15,10));
+          QApplication::processEvents();
+          auto* tree=menu.findChild<QTreeWidget*>("stationBrushLibrary");
+          CHECK(tree!=nullptr);
+          if(!tree) return;
+          int n=0;
+          for(int j=1;j<=4;++j) {
+            auto* group=tree->topLevelItem(j);
+            for(int k=0;k<group->childCount();++k) {
+              auto* item=group->child(k);
+              tree->itemClicked(item,0);
+              ++n;
+              const int index=item->data(0,Qt::UserRole).toInt();
+              const auto& p=station_brushes[index];
+              if(index==kPcsSoftRound) CHECK(j==1 && k==1 && c->current_script_brush().spacing==.25);
+              if(index==0) CHECK(!c->current_script_brush().spacing);
+              CHECK(c->brush_softness()==100-p.hardness);
+              CHECK(c->brush_flow()==p.flow);
+              CHECK(c->has_brush_tip()==(p.mask>=0));
+              CHECK(menu.findChild<QSpinBox*>("canvasBrushSoftnessSpin")->value()==p.hardness);
+            }
+          }
+          CHECK(n==int(std::size(station_brushes)));
+          auto* first=tree->topLevelItem(1)->child(0);
+          tree->setCurrentItem(first);
+          tree->itemClicked(first,0);
+          QApplication::processEvents();
+          const auto dir=qEnvironmentVariable("PATCHY_BRUSH_TEST_DIR");
+          if(!dir.isEmpty()) CHECK(menu.grab().save(dir+(dark?"/dark.png":"/light.png")));
+          menu.close();
+          auto* pin=window.findChild<QToolButton*>("studioPinReference");
+          CHECK(pin);
+          QImage source(100,180,QImage::Format_RGB32);
+          source.fill(Qt::darkCyan);
+          QMimeData mime;
+          mime.setImageData(source);
+          QDragEnterEvent enter(QPoint(5,5),Qt::CopyAction,&mime,Qt::LeftButton,Qt::NoModifier);
+          QApplication::sendEvent(pin,&enter);
+          QDropEvent drop(QPointF(5,5),Qt::CopyAction,&mime,Qt::LeftButton,Qt::NoModifier);
+          QApplication::sendEvent(pin,&drop);
+          QApplication::processEvents();
+          auto* rotate=window.findChild<QToolButton*>("pinRotate");
+          CHECK(rotate);
+          if(rotate) {
+            auto* ref=rotate->parentWidget();
+            const auto original=ref->size();
+            rotate->show();
+            rotate->click();
+            CHECK(ref->width()>ref->height());
+            if(!dir.isEmpty()) CHECK(ref->grab().save(dir+(dark?"/pd.png":"/pl.png")));
+            for(int i=1;i<4;++i)rotate->click();
+            CHECK(ref->size()==original);
+            ref->close();
+            QApplication::sendPostedEvents(nullptr,QEvent::DeferredDelete);
+          }
+        }
+        // Repro: 54 px brush at 189.1% on a mask. The five extra pixels
+        // are cursor padding. Neither target should include the 1.75x tail.
+        auto check_pointer = [&] {
+          c->set_view_zoom_centered(1.891);
+          for (int index : {0, kPcsSoftRound, 0, 1}) {
+            auto preset = station_stroke(index);
+            preset.size = 54;
+            c->apply_script_brush(preset);
+            const double factor = index == 0 ? .50 : index == kPcsSoftRound ? .68 : 1.;
+            const int diameter = c->cursor().pixmap().width() - 5;
+            const int expected = qRound(54 * 1.891 / c->devicePixelRatioF() * factor);
+            std::cout << "[Brush ring] " << index << " actual=" << diameter << " expected=" << expected << std::endl;
+            CHECK(diameter == expected);
+          }
+        };
+        check_pointer();
+        auto* add=window.findChild<QAction*>("layerAddMaskAction");
+        CHECK(add && add->isEnabled());
+        if(!add || !add->isEnabled())return;
+        add->trigger();
+        QApplication::processEvents();
+        c->set_layer_edit_target(CanvasWidget::LayerEditTarget::Mask);
+        check_pointer();
+        c->set_zoom_centered(1.);
+        auto sum=[&]{
+          const auto& doc=std::as_const(MainWindowTestAccess::document(window));
+          const auto& mask=*doc.find_layer(*doc.active_layer_id())->mask();
+          const auto data=mask.pixels.data();
+          return std::accumulate(data.begin(),data.end(),std::uint64_t{0});
+        };
+        const auto original=sum();
+        std::set<std::uint64_t> results;
+        for(int i : {0,1,15,16,17,19,20}) {
+          auto preset=station_stroke(i);
+          preset.size=64;
+          c->apply_script_brush(preset);
+          c->set_primary_color(Qt::black);
+          const auto pos=c->widget_position_for_document_point(QPoint(128,128));
+          for(auto type : {QEvent::MouseButtonPress,QEvent::MouseButtonRelease}) {
+            QMouseEvent e(type,pos,c->mapToGlobal(pos),Qt::LeftButton,
+                          type==QEvent::MouseButtonPress?Qt::LeftButton:Qt::NoButton,Qt::NoModifier);
+            QApplication::sendEvent(c,&e);
+          }
+          QApplication::processEvents();
+          std::cout<<"[Mask tip] "<<i<<" changed="<<original-sum()<<std::endl;
+          CHECK(sum()<original);
+          results.insert(sum());
+          MainWindowTestAccess::undo(window);
+          QApplication::processEvents();
+          CHECK(sum()==original);
+        }
+        CHECK(results.size()==7);
+      });
       return 0;
     }
     if (argc > 1 && std::string_view(argv[1]) == "maskstroke") {

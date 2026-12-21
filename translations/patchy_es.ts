@@ -18322,6 +18322,66 @@ El ajuste propio de cada elemento en el menú Vista sigue aplicándose.</transla
         <extracomment>Button of the question before editing text in a missing font: downloads the free fonts offered above and edits the text in them.</extracomment>
         <translation>Descargar y usar</translation>
     </message>
+    <message>
+        <source>Black &amp; White Green Filter</source>
+        <translation>Blanco y negro con filtro verde</translation>
+    </message>
+    <message>
+        <source>Black &amp; White Neutral</source>
+        <translation>Blanco y negro neutro</translation>
+    </message>
+    <message>
+        <source>Black &amp; White Red Filter</source>
+        <translation>Blanco y negro con filtro rojo</translation>
+    </message>
+    <message>
+        <source>Blue Tone</source>
+        <translation>Virado azul</translation>
+    </message>
+    <message>
+        <source>Built-in look:</source>
+        <translation>Aspecto integrado:</translation>
+    </message>
+    <message>
+        <source>Choose a look</source>
+        <translation>Elegir un aspecto</translation>
+    </message>
+    <message>
+        <source>Cool Fade</source>
+        <translation>Desvanecido frío</translation>
+    </message>
+    <message>
+        <source>Day for Night</source>
+        <translation>Noche americana</translation>
+    </message>
+    <message>
+        <source>Muted</source>
+        <translation>Apagado</translation>
+    </message>
+    <message>
+        <source>Patchy&apos;s own looks. The table is saved in the document like a loaded LUT file.</source>
+        <translation>Aspectos propios de Patchy. La tabla se guarda en el documento como un archivo LUT cargado.</translation>
+    </message>
+    <message>
+        <source>Soft Contrast</source>
+        <translation>Contraste suave</translation>
+    </message>
+    <message>
+        <source>Split Tone Gold/Teal</source>
+        <translation>Virado partido dorado/turquesa</translation>
+    </message>
+    <message>
+        <source>Split Tone Warm/Cool</source>
+        <translation>Virado partido cálido/frío</translation>
+    </message>
+    <message>
+        <source>Vivid</source>
+        <translation>Intenso</translation>
+    </message>
+    <message>
+        <source>Warm Fade</source>
+        <translation>Desvanecido cálido</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -24731,10 +24791,6 @@ El ajuste propio de cada elemento en el menú Vista sigue aplicándose.</transla
         <translation>Girar el lienzo en pantalla en sentido horario</translation>
     </message>
     <message>
-        <source>Turn the canvas upright again</source>
-        <translation>Volver a poner el lienzo derecho</translation>
-    </message>
-    <message>
         <source>Turn the canvas on screen like a sheet of paper</source>
         <translation>Girar el lienzo en pantalla como una hoja de papel</translation>
     </message>
@@ -25114,6 +25170,18 @@ El ajuste propio de cada elemento en el menú Vista sigue aplicándose.</transla
         <source>Save the mask as a grayscale PNG</source>
         <translation>Guardar máscara como PNG en escala de grises</translation>
     </message>
+    <message>
+        <source>Mirror the view left to right without changing the image</source>
+        <translation>Reflejar la vista de izquierda a derecha sin cambiar la imagen</translation>
+    </message>
+    <message>
+        <source>Mirror the view top to bottom without changing the image</source>
+        <translation>Reflejar la vista de arriba abajo sin cambiar la imagen</translation>
+    </message>
+    <message>
+        <source>Turn the canvas upright again and turn its flips off</source>
+        <translation>Volver a poner el lienzo derecho y quitar sus volteos</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CompanionMenu</name>
@@ -25396,10 +25464,6 @@ El ajuste propio de cada elemento en el menú Vista sigue aplicándose.</transla
         <translation>Mostrar solo fuentes de este estilo</translation>
     </message>
     <message>
-        <source>Show only fonts that support this language</source>
-        <translation>Mostrar solo fuentes compatibles con este idioma</translation>
-    </message>
-    <message>
         <source>All Languages</source>
         <translation>Todos los idiomas</translation>
     </message>
@@ -25456,6 +25520,15 @@ El ajuste propio de cada elemento en el menú Vista sigue aplicándose.</transla
         <source>Only in Patchy: your other programs do not have this font</source>
         <extracomment>Tooltip of a font marked with a small P in the font list: the font was added to Patchy and is not installed on the computer.</extracomment>
         <translation>Solo en Patchy: sus otros programas no tienen esta fuente</translation>
+    </message>
+    <message>
+        <source>Show only fonts that support one language, or sort the fonts by language</source>
+        <translation>Mostrar solo las fuentes compatibles con un idioma u ordenarlas por idioma</translation>
+    </message>
+    <message>
+        <source>Sort by Language</source>
+        <extracomment>Language list entry under All Languages: lists every font, grouped under a heading per language, the user&apos;s own language first.</extracomment>
+        <translation>Ordenar por idioma</translation>
     </message>
 </context>
 <context>
@@ -38180,10 +38253,6 @@ El ajuste propio de cada elemento en el menú Vista sigue aplicándose.</transla
         <translation>Rotar vista a la derecha</translation>
     </message>
     <message>
-        <source>Reset View Rotation</source>
-        <translation>Restablecer rotación de la vista</translation>
-    </message>
-    <message>
         <source>Rotation Angle:</source>
         <translation>Ángulo de rotación:</translation>
     </message>
@@ -38515,14 +38584,6 @@ El ajuste propio de cada elemento en el menú Vista sigue aplicándose.</transla
         <translation>Objeto inteligente</translation>
     </message>
     <message>
-        <source>Has a Mask</source>
-        <translation>Tiene máscara</translation>
-    </message>
-    <message>
-        <source>Has a Layer Style</source>
-        <translation>Tiene estilo de capa</translation>
-    </message>
-    <message>
         <source>Locked</source>
         <translation>Bloqueadas</translation>
     </message>
@@ -38822,10 +38883,6 @@ El ajuste propio de cada elemento en el menú Vista sigue aplicándose.</transla
         <translation>Relleno o ajuste</translation>
     </message>
     <message>
-        <source>Has Smart Filters</source>
-        <translation>Tiene filtros inteligentes</translation>
-    </message>
-    <message>
         <source>Rotate Brush Left</source>
         <translation>Girar pincel a la izquierda</translation>
     </message>
@@ -38988,10 +39045,6 @@ El ajuste propio de cada elemento en el menú Vista sigue aplicándose.</transla
     <message>
         <source>Show Panel Titles</source>
         <translation>Mostrar títulos de paneles</translation>
-    </message>
-    <message>
-        <source>Has a Blend Mode</source>
-        <translation>Tiene modo de fusión</translation>
     </message>
     <message>
         <source>How to Make a Theme</source>
@@ -40667,10 +40720,6 @@ Y: %2
         <translation>Curva el lado derecho de cada punta de la estrella; por debajo de 0 se curva hacia dentro</translation>
     </message>
     <message>
-        <source>Turn the view upright again (View &gt; Rotate View &gt; Reset View Rotation)</source>
-        <translation>Volver a poner la vista derecha (Vista &gt; Rotar vista &gt; Restablecer rotación de la vista)</translation>
-    </message>
-    <message>
         <source>What&apos;s &amp;New</source>
         <translation>&amp;Novedades</translation>
     </message>
@@ -41009,6 +41058,18 @@ En ambos casos Patchy escribe una copia; el documento abierto conserva sus capas
     <message>
         <source>&amp;Distribute</source>
         <translation>&amp;Distribuir</translation>
+    </message>
+    <message>
+        <source>Clipped</source>
+        <translation>Máscara de recorte</translation>
+    </message>
+    <message>
+        <source>Smart Filters</source>
+        <translation>Filtros inteligentes</translation>
+    </message>
+    <message>
+        <source>Turn the view upright and turn its flips off (View &gt; Rotate View &gt; Reset View)</source>
+        <translation>Volver a poner la vista derecha y quitar sus volteos (Vista &gt; Rotar vista &gt; Restablecer vista)</translation>
     </message>
 </context>
 <context>
@@ -44983,6 +45044,10 @@ Discontinua · referencia</translation>
     <message>
         <source>The Google Fonts list is not on this computer. Get it in Type &gt; Find Matching Font.</source>
         <translation>La lista de Google Fonts no está en este equipo. Descárguela en Texto &gt; Buscar fuente similar.</translation>
+    </message>
+    <message>
+        <source>No document is open to flip the view of.</source>
+        <translation>No hay ningún documento abierto cuya vista voltear.</translation>
     </message>
 </context>
 <context>

@@ -1,4 +1,6 @@
 #include "core/pixel_tools.hpp"
+#include "core/soft_round_profile.hpp"
+#include "core/mask_tip_target.hpp"
 
 #include "core/blend_math.hpp"
 #include "core/hdr_color.hpp"
@@ -31,20 +33,10 @@ namespace patchy {
 }
 
 float soft_round_coverage(double distance_squared, int nominal_radius, int softness) {
-  // The 800 px comparison dab reaches 9.5% coverage at its nominal radius.
-  // Tabulate in squared-radius space so inner loops need neither sqrt nor exp.
-  constexpr int resolution = 1024;
-  static const auto profile = [] {
-    std::array<float, resolution + 1> result{};
-    for (int i = 0; i <= resolution; ++i)
-      result[i] = static_cast<float>(std::exp(-2.31 * 3.0625 * i / resolution));
-    return result;
-  }();
-  const double radius = nominal_radius * 1.75;
-  const double index = distance_squared * resolution / (radius * radius);
-  if (index >= resolution) return 0.0F;
-  const int lower = static_cast<int>(index);
-  const auto soft = std::lerp(profile[lower], profile[lower + 1], static_cast<float>(index - lower));
+  if (nominal_radius <= 0) return distance_squared <= 0 ? 1.f : 0.f;
+  const auto reach = nominal_radius * kSoftRoundReach;
+  if (distance_squared > reach * reach) return 0.f;
+  const auto soft = spaced_round_profile(float(distance_squared), soft_round_scale(nominal_radius));
   if (softness >= 100) return soft;
   const auto weight = std::clamp(static_cast<float>(softness - 90) / 10.0F, 0.0F, 1.0F);
   return std::lerp(brush_coverage(distance_squared, nominal_radius, softness), soft, weight);
@@ -1729,12 +1721,12 @@ void expand_layer_to_include_rect(Layer& layer, Rect document_rect) {
 
 Rect paint_tip_dab(Document& document, LayerId layer_id, double x, double y, const EditOptions& options,
                    bool erase, const TipDabTransform& transform, float opacity_multiplier,
-                   const BrushDabVariation* variation = nullptr) {
-  auto* layer = paintable_layer(document, layer_id);
-  if (layer == nullptr || options.brush_tip == nullptr || options.brush_tip->empty()) {
+                   const BrushDabVariation* variation = nullptr, const MaskTipTarget* mask = nullptr) {
+  auto* layer = mask ? nullptr : paintable_layer(document, layer_id);
+  if ((!mask && !layer) || options.brush_tip == nullptr || options.brush_tip->empty()) {
     return {};
   }
-  if (erase && !options.lock_transparent_pixels) {
+  if (!mask && erase && !options.lock_transparent_pixels) {
     ensure_alpha_for_erase(*layer);
   }
 
@@ -1743,12 +1735,13 @@ Rect paint_tip_dab(Document& document, LayerId layer_id, double x, double y, con
   if (dab_rect.empty()) {
     return {};
   }
-  if (!erase && !options.lock_transparent_pixels) {
+  if (!mask && !erase && !options.lock_transparent_pixels) {
     expand_layer_to_include_rect(*layer, dab_rect);
   }
 
-  auto& pixels = layer->pixels();
-  const auto bounds = layer->bounds();
+  auto [buffer,bounds] = mask ? (*mask)(dab_rect) : std::pair{&layer->pixels(),layer->bounds()};
+  if (!buffer || (mask && !options.stroke_pixel_writer)) return {};
+  auto& pixels = *buffer;
   const auto channels = pixels.format().channels;
   const auto pixel_bytes = bytes_per_pixel(pixels.format());
   auto dab_options = options;
@@ -2006,7 +1999,7 @@ Rect paint_stationary_airbrush_dab(Document& document, LayerId layer_id, double 
 // stroke's first dab and its draw order is the contract documented in brush_dynamics.hpp.
 // Scatter and count never perturb the spacing walk or residual_distance.
 Rect walk_tip_segment(Document& document, LayerId layer_id, double x0, double y0, double x1, double y1,
-                      const EditOptions& options, bool erase, BrushTipStrokeState& state) {
+                      const EditOptions& options, bool erase, BrushTipStrokeState& state, const MaskTipTarget* mask = nullptr) {
   const auto spacing =
       std::max(1.0, static_cast<double>(std::max(1, options.brush_size)) *
                         std::clamp(options.brush_tip_spacing, 0.01, 10.0));
@@ -2022,7 +2015,7 @@ Rect walk_tip_segment(Document& document, LayerId layer_id, double x0, double y0
   const auto stamp_step = [&](double x, double y) {
     if (!dynamic) {
       dirty = unite_rect(
-          dirty, paint_tip_dab(document, layer_id, x, y, options, erase, tip_dab_transform(options), 1.0F));
+          dirty, paint_tip_dab(document, layer_id, x, y, options, erase, tip_dab_transform(options), 1.0F, nullptr, mask));
     } else {
       const auto dab_count = sample_dab_count(dynamics, state.rng, state.dynamics);
       for (auto i = 0; i < dab_count; ++i) {
@@ -2032,7 +2025,7 @@ Rect walk_tip_segment(Document& document, LayerId layer_id, double x0, double y0
                                                 y + variation.offset_y, options, erase, transform,
                                                 static_cast<float>(variation.opacity_multiplier *
                                                                    variation.flow_multiplier),
-                                                &variation));
+                                                &variation, mask));
       }
     }
     ++state.dynamics.step_index;
@@ -2047,7 +2040,7 @@ Rect walk_tip_segment(Document& document, LayerId layer_id, double x0, double y0
       advance_stroke_direction(state.dynamics, dx, dy);
     }
     stamp_step(x0, y0);
-    for (auto tick = 0; tick < state.pending_airbrush_ticks; ++tick) {
+    for (auto tick = 0; !mask && tick < state.pending_airbrush_ticks; ++tick) {
       dirty = unite_rect(dirty, stamp_stationary_tip_dab(document, layer_id, x0, y0, options, state));
     }
     state.first_dab_pending = false;
@@ -2074,6 +2067,23 @@ Rect walk_tip_segment(Document& document, LayerId layer_id, double x0, double y0
   }
   state.residual_distance = position - distance;
   return dirty;
+}
+
+Rect paint_mask_tip_segment(Document& doc, double x0, double y0, double x1, double y1,
+                            const EditOptions& opts, BrushTipStrokeState& state,
+                            const MaskTipTarget& target) {
+  if (!opts.brush_tip || !target || !opts.stroke_pixel_writer) return {};
+  if (state.initialized && x0 == x1 && y0 == y1 && opts.brush_dynamics.active()) {
+    auto dynamics = opts.brush_dynamics;
+    dynamics.scatter = 0;
+    const auto v = sample_dab_variation(dynamics, state.rng, state.dynamics, opts.brush_size);
+    ++state.dynamics.step_index;
+    return paint_tip_dab(doc, {}, x0, y0, opts, false, tip_dab_transform(opts,v),
+                         static_cast<float>(v.opacity_multiplier*v.flow_multiplier), &v, &target);
+  }
+  if (state.initialized && x0 == x1 && y0 == y1)
+    return paint_tip_dab(doc, {}, x0, y0, opts, false, tip_dab_transform(opts), 1.f, nullptr, &target);
+  return walk_tip_segment(doc, {}, x0,y0,x1,y1,opts,false,state,&target);
 }
 
 // A stroke whose angle follows its direction has none at the press, so its first dab waits at

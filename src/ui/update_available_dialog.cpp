@@ -368,8 +368,12 @@ void show_upgrade_notes_if_due(QWidget& parent, QSettings& settings, const QStri
 }
 
 void show_whats_new(QWidget& parent, QSettings& settings, const QString& running_version) {
+  auto history = bundled_release_notes();
+  if (running_version.count('.') == 2) {
+    std::erase_if(history, [](const auto& entry) { return entry.version.count('.') > 2; });
+  }
   exec_release_notes_dialog(parent, settings,
-                            releases_through(bundled_release_notes(), running_version, kReleaseNotesMaxVersions),
+                            releases_through(history, running_version, kReleaseNotesMaxVersions),
                             ReleaseNotesOpening::FromHelp);
 }
 

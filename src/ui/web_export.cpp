@@ -1,6 +1,8 @@
 #include "ui/export_metadata_editor.hpp"
 #include "ui/studio_controls.hpp"
 #include <QDir>
+#include <QLineEdit>
+#include <QRegularExpression>
 #include <QDesktopServices>
 #include <QStandardPaths>
 #include "ui/web_export.hpp"
@@ -1862,7 +1864,7 @@ private:
 // Measure the format controls once, but keep the footer even after a theme or font change.
 class ExportLayout final : public QObject {
 public:
-  ExportLayout(QWidget& widget, std::function<void()> footer, std::function<void()> action)
+  ExportLayout(QDialog& widget, std::function<void()> footer, std::function<void()> action)
       : footer_(std::move(footer)), action_(std::move(action)) {
     widget.installEventFilter(this);
   }
@@ -1870,6 +1872,29 @@ public:
 protected:
   bool eventFilter(QObject* watched, QEvent* event) override {
     if (event->type() == QEvent::LayoutRequest || event->type() == QEvent::Show) footer_();
+    // Layout passes can expand the window again after Show (polished
+    // controls, encoded sizes). Keep its center during that initial layout,
+    // without recentering a window the user has moved or resized.
+    if (event->type() == QEvent::Resize && !action_ && !event->spontaneous() && !QGuiApplication::mouseButtons()) {
+      auto& dialog = *static_cast<QDialog*>(watched);
+      const auto old = static_cast<QResizeEvent*>(event)->oldSize();
+      if (dialog.isVisible() && dialog.parentWidget() && old.isValid()) {
+        const auto center = dialog.parentWidget()->window()->frameGeometry().center();
+        const auto frame = dialog.frameGeometry();
+        const QSize previous = old + (frame.size() - dialog.size());
+        QPoint expected = center - QPoint(previous.width()/2, previous.height()/2);
+        // A short screen can clamp just one axis. The other axis should still follow
+        // changes in the preview's minimum size while the controls are being polished.
+        if (const auto* screen = dialog.screen()) {
+          const QRect area = screen->availableGeometry();
+          expected.setX(std::clamp(expected.x(), area.left(), std::max(area.left(), area.right()+1-previous.width())));
+          expected.setY(std::clamp(expected.y(), area.top(), std::max(area.top(), area.bottom()+1-previous.height())));
+        }
+        if ((dialog.pos() - expected).manhattanLength() < 8) {
+          dialog.move(keep_dialog_position_on_screen(dialog, center - QPoint(frame.width()/2, frame.height()/2)));
+        }
+      }
+    }
     if (event->type() == QEvent::Show && action_) {
       auto action = std::move(action_);
       action_ = nullptr;
@@ -1907,7 +1932,8 @@ private:
 // The dialog
 
 std::optional<WebExportDialogResult> request_web_export(QWidget* parent, std::shared_ptr<const Document> document,
-                                                        const std::optional<WebExportOpening>& opening) {
+                                                        const std::optional<WebExportOpening>& opening,
+                                                        const QString& suggested_name) {
   if (document == nullptr || document->width() <= 0 || document->height() <= 0) {
     return std::nullopt;
   }
@@ -1949,6 +1975,7 @@ std::optional<WebExportDialogResult> request_web_export(QWidget* parent, std::sh
 
   QDialog dialog(parent);
   dialog.setObjectName(QStringLiteral("webExportDialog"));
+  mark_dialog_always_centered(dialog);
   auto* content = install_dark_dialog_chrome(dialog, new QVBoxLayout(&dialog), QObject::tr("Export Preview"));
   auto* body = new QHBoxLayout();
   body->setSpacing(12);
@@ -1969,7 +1996,9 @@ std::optional<WebExportDialogResult> request_web_export(QWidget* parent, std::sh
   auto* controls = new QVBoxLayout(controls_widget);
   controls->setContentsMargins(0, 0, 0, 0);
   controls->setSpacing(8);
-  body->addWidget(controls_scroll);
+  auto* left_column = new QVBoxLayout();
+  left_column->addWidget(controls_scroll, 1);
+  body->addLayout(left_column);
 
   // Presets: a saved format with its settings (WebExportPreset). Save asks for a name; Delete
   // removes the selected user preset (built-in ones stay).
@@ -2562,34 +2591,46 @@ std::optional<WebExportDialogResult> request_web_export(QWidget* parent, std::sh
   auto* reveal_check = new QCheckBox(export_reveal_check_label(), &dialog);
   reveal_check->setObjectName(QStringLiteral("webExportRevealCheck"));
   footer->addWidget(reveal_check);
-  auto* folder = new QPushButton(&dialog);
-  folder->setObjectName(QStringLiteral("webExportOpenFolder"));
-  folder->setAutoDefault(false);
-  const auto refresh_folder = [folder] {
-    const auto path = QDir::toNativeSeparators(manual_export_folder());
-    const auto leaf = QFileInfo(path).fileName();
-    folder->setText(folder->fontMetrics().elidedText(leaf.isEmpty() ? path : leaf, Qt::ElideMiddle, 155) +
-                    QStringLiteral(" ↗"));
-    folder->setToolTip(path);
-    folder->setAccessibleName(path);
+  // Keep the destination visible even when the settings column scrolls.
+  auto* destination = new QGridLayout();
+  destination->setColumnStretch(1, 1);
+  left_column->addLayout(destination);
+  auto* directory = new QLineEdit(QDir::toNativeSeparators(manual_export_folder()), &dialog);
+  directory->setObjectName(QStringLiteral("webExportDirectory"));
+  directory->setToolTip(directory->text());
+  QObject::connect(directory, &QLineEdit::textChanged, directory, &QWidget::setToolTip);
+  auto* choose = new QPushButton(metadataZh ? QStringLiteral("选择…") : QStringLiteral("Browse…"), &dialog);
+  choose->setObjectName(QStringLiteral("webExportChooseFolder"));
+  choose->setAutoDefault(false);
+  auto* filename = new QLineEdit(suggested_name.isEmpty() ? QObject::tr("Untitled") : suggested_name, &dialog);
+  filename->setObjectName(QStringLiteral("webExportFileName"));
+  auto* extension = new QLabel(&dialog);
+  extension->setObjectName(QStringLiteral("webExportSuffix"));
+  const auto add_field = [&](int row, const QString& caption, QLineEdit* field, QWidget* end) {
+    auto* label = new QLabel(caption, &dialog);
+    label->setBuddy(field);
+    destination->addWidget(label, row, 0);
+    destination->addWidget(field, row, 1);
+    destination->addWidget(end, row, 2);
   };
-  refresh_folder();
-  auto* choose_folder = new QPushButton(QObject::tr("Default export folder") + QStringLiteral("…"), &dialog);
-  choose_folder->setAutoDefault(false);
-  choose_folder->setObjectName(QStringLiteral("webExportChooseFolder"));
-  footer->addWidget(choose_folder);
-  footer->addWidget(folder);
-  QObject::connect(choose_folder, &QPushButton::clicked, &dialog, [&dialog, refresh_folder] {
+  add_field(0, metadataZh ? QStringLiteral("导出路径") : QStringLiteral("Export folder"), directory, choose);
+  add_field(1, metadataZh ? QStringLiteral("文件名") : QStringLiteral("File name"), filename, extension);
+  const auto folder_path = [directory] { return QDir::fromNativeSeparators(directory->text().trimmed()); };
+  QObject::connect(choose, &QPushButton::clicked, &dialog, [&] {
     const auto chosen = get_existing_directory(&dialog, QObject::tr("Default export folder"),
-                                               manual_export_folder(), QStringLiteral("webExportFolderPicker"));
+                                               folder_path(), QStringLiteral("webExportFolderPicker"));
     if (!chosen.isEmpty()) {
-      app_settings().setValue("studio/manualExportRoot", QDir(chosen).absolutePath());
-      refresh_folder();
+      directory->setText(QDir::toNativeSeparators(chosen));
+      app_settings().setValue("studio/manualExportRoot", chosen);
     }
   });
-  QObject::connect(folder, &QPushButton::clicked, &dialog, [] {
-    const auto path = manual_export_folder();
-    if (QDir().mkpath(path)) QDesktopServices::openUrl(QUrl::fromLocalFile(path));
+  auto* folder = new QPushButton(metadataZh ? QStringLiteral("打开文件夹") : QStringLiteral("Open folder"), &dialog);
+  folder->setObjectName(QStringLiteral("webExportOpenFolder"));
+  folder->setAutoDefault(false);
+  footer->addWidget(folder);
+  QObject::connect(folder, &QPushButton::clicked, &dialog, [&] {
+    const auto path = folder_path();
+    if (QDir::isAbsolutePath(path) && QDir().mkpath(path)) QDesktopServices::openUrl(QUrl::fromLocalFile(path));
   });
   footer->addStretch(1);
   auto* reset_button = new QPushButton(QObject::tr("Reset"), &dialog);
@@ -2597,7 +2638,7 @@ std::optional<WebExportDialogResult> request_web_export(QWidget* parent, std::sh
   reset_button->setToolTip(QObject::tr("Return every setting to its default"));
   reset_button->setAutoDefault(false);
   auto* apply_button = new QPushButton(metadataZh ? QStringLiteral("应用设置") : QStringLiteral("Apply settings"), &dialog);
-  auto* save_button = new QPushButton(metadataZh ? QStringLiteral("导出图片…") : QStringLiteral("Export image…"), &dialog);
+  auto* save_button = new QPushButton(metadataZh ? QStringLiteral("导出图片") : QStringLiteral("Export image"), &dialog);
   save_button->setObjectName(QStringLiteral("webExportSaveButton"));
   save_button->setDefault(true);
   auto* cancel_button = new QPushButton(QObject::tr("Cancel"), &dialog);
@@ -2608,10 +2649,6 @@ std::optional<WebExportDialogResult> request_web_export(QWidget* parent, std::sh
                                                  : QStringLiteral("Export PDF Copy…"), &dialog);
   pdf_button->setObjectName(QStringLiteral("webExportPdfCopyButton"));
   pdf_button->setAutoDefault(false);
-  QObject::connect(pdf_button, &QPushButton::clicked, &dialog, [&] {
-    pdf_copy = true;
-    dialog.accept();
-  });
   footer->addWidget(reset_button);
   footer->addWidget(pdf_button);
   footer->addWidget(apply_button);
@@ -2625,6 +2662,14 @@ std::optional<WebExportDialogResult> request_web_export(QWidget* parent, std::sh
   WebExportPreviewEngine engine(document);
   bool syncing = false;
   bool accepting = false;
+  const auto set_accepting = [&](bool busy_writing) {
+    accepting = busy_writing;
+    save_button->setEnabled(!accepting);
+    pdf_button->setEnabled(!accepting);
+    choose->setEnabled(!accepting);
+    filename->setReadOnly(accepting);
+    directory->setReadOnly(accepting);
+  };
   // Encodes that failed, by signature (their list row says so instead of "encoding...").
   std::map<QString, QString> errors;
   // Rows selected at least once (AVIF and JPEG XL encode in the background only then) and
@@ -3157,8 +3202,7 @@ std::optional<WebExportDialogResult> request_web_export(QWidget* parent, std::sh
         info_label->setText(QObject::tr("Encoding failed: %1").arg(result.error));
         refresh_busy();
         if (accepting) {
-          accepting = false;
-          save_button->setEnabled(true);
+          set_accepting(false);
         }
         return;
       }
@@ -3173,6 +3217,8 @@ std::optional<WebExportDialogResult> request_web_export(QWidget* parent, std::sh
     refresh_busy();
   });
 
+  const auto update_suffix = [&] { extension->setText(QLatin1Char('.') + web_export_extension(selected_format())); };
+  QObject::connect(format_list, &QTreeWidget::currentItemChanged, &dialog, update_suffix);
   std::function<void()> refresh_preset_selection;
   const auto on_changed = [&] {
     if (syncing) {
@@ -3592,19 +3638,69 @@ std::optional<WebExportDialogResult> request_web_export(QWidget* parent, std::sh
     save_web_export_settings(values);
     app_settings().setValue("exportForWeb/manualProof", QJsonDocument(values.proof.json()).toJson(QJsonDocument::Compact));
   };
+  const auto file_stem = [filename, extension] {
+    auto name = filename->text().trimmed();
+    const auto suffix = extension->text();
+    if (name.endsWith(suffix, Qt::CaseInsensitive)) name.chop(suffix.size());
+    else if (suffix == ".jpg" && name.endsWith(".jpeg", Qt::CaseInsensitive)) name.chop(5);
+    return name.trimmed();
+  };
+  QObject::connect(filename, &QLineEdit::editingFinished, &dialog, [=] {
+    if (filename->isModified()) filename->setText(file_stem());
+  });
+  bool destination_error = false;
+  const auto clear_error = [&] {
+    if (destination_error) {
+      destination_error = false;
+      show_result();
+    }
+  };
+  QObject::connect(filename, &QLineEdit::textChanged, &dialog, clear_error);
+  QObject::connect(directory, &QLineEdit::textChanged, &dialog, clear_error);
+  QString export_stem;
+  QString export_directory;
+  const auto validate_destination = [&](bool require_name) {
+    const auto fail = [&](QLineEdit* field, const QString& reason) {
+      field->setFocus();
+      field->selectAll();
+      destination_error = true;
+      info_label->setText(reason);
+      return false;
+    };
+    export_stem = file_stem();
+    static const QRegularExpression invalid(R"([\\/:*?"<>|\x00-\x1f])");
+    if (require_name && (export_stem.isEmpty() || export_stem.endsWith('.') || export_stem.contains(invalid))) {
+      return fail(filename, metadataZh ? QStringLiteral("请输入有效的文件名，不要包含路径或特殊符号。")
+                                       : QStringLiteral("Enter a valid file name without a path or special characters."));
+    }
+    export_directory = folder_path();
+    if (!QDir::isAbsolutePath(export_directory) || !QDir().mkpath(export_directory) ||
+        !QFileInfo(export_directory).isWritable()) {
+      return fail(directory, metadataZh ? QStringLiteral("请选择可写入的导出文件夹。")
+                                        : QStringLiteral("Choose a writable export folder."));
+    }
+    app_settings().setValue("studio/manualExportRoot", export_directory);
+    return true;
+  };
+  QObject::connect(pdf_button, &QPushButton::clicked, &dialog, [&] {
+    if (!validate_destination(true)) return;
+    pdf_copy = true;
+    dialog.accept();
+  });
   QObject::connect(apply_button, &QPushButton::clicked, &dialog, [&] {
+    if (!validate_destination(false)) return;
     remember(read_settings());
     dialog.reject();
   });
   QObject::connect(save_button, &QPushButton::clicked, &dialog, [&] {
+    if (!validate_destination(true)) return;
     const auto current_job = web_export_job(read_settings(), selected_format(), document_size);
     if (!debounce->isActive() && engine.cached(current_job.signature).has_value()) {
       dialog.accept();
       return;
     }
     // The current settings are still encoding: finish first, then close.
-    accepting = true;
-    save_button->setEnabled(false);
+    set_accepting(true);
     if (debounce->isActive()) {
       debounce->stop();
       request_encodes();
@@ -3616,6 +3712,7 @@ std::optional<WebExportDialogResult> request_web_export(QWidget* parent, std::sh
   });
 
   write_settings(settings);
+  update_suffix();
   refresh_preset_selection();
   append_themed_style(dialog, dialog_spinbox_button_style());
   // The spin boxes here have no - / + buttons: their text gets the room the shared style keeps
@@ -3695,6 +3792,8 @@ std::optional<WebExportDialogResult> request_web_export(QWidget* parent, std::sh
     return std::nullopt;
   }
   WebExportDialogResult result;
+  result.directory = export_directory;
+  result.file_stem = export_stem;
   result.pdf_copy = pdf_copy;
   result.settings = read_settings();
   result.job = web_export_job(result.settings, result.settings.format, document_size);

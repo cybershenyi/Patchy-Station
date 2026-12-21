@@ -2374,9 +2374,9 @@ void ui_pdf_import_dialog_opens_pages_as_documents() {
   CHECK(second.layers().size() == 1 && second.layers()[0].visible());
   CHECK(std::abs(second.print_settings().horizontal_ppi - 72.0) < 0.01);
   CHECK(patchy::ui::MainWindowTestAccess::session_title(window, sessions_before)
-            .endsWith(QStringLiteral("ui_pdf_import_documents.pdf - Page 1")));
+            .endsWith(QStringLiteral("ui_pdf_import_documents - Page 1.pdf")));
   CHECK(patchy::ui::MainWindowTestAccess::session_title(window, sessions_before + 1)
-            .endsWith(QStringLiteral("ui_pdf_import_documents.pdf - Page 2")));
+            .endsWith(QStringLiteral("ui_pdf_import_documents - Page 2.pdf")));
 
   // Pages after the first open in the BACKGROUND: a tab each, but page 1 never stopped
   // being the current tab and the active canvas. Selecting page 2's tab (the real user

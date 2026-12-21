@@ -18322,6 +18322,66 @@ Each item&apos;s own View setting still applies.</source>
         <extracomment>Button of the question before editing text in a missing font: downloads the free fonts offered above and edits the text in them.</extracomment>
         <translation>הורדה ושימוש</translation>
     </message>
+    <message>
+        <source>Black &amp; White Green Filter</source>
+        <translation>שחור-לבן עם מסנן ירוק</translation>
+    </message>
+    <message>
+        <source>Black &amp; White Neutral</source>
+        <translation>שחור-לבן ניטרלי</translation>
+    </message>
+    <message>
+        <source>Black &amp; White Red Filter</source>
+        <translation>שחור-לבן עם מסנן אדום</translation>
+    </message>
+    <message>
+        <source>Blue Tone</source>
+        <translation>גוון כחול</translation>
+    </message>
+    <message>
+        <source>Built-in look:</source>
+        <translation>מראה מובנה:</translation>
+    </message>
+    <message>
+        <source>Choose a look</source>
+        <translation>בחירת מראה</translation>
+    </message>
+    <message>
+        <source>Cool Fade</source>
+        <translation>דהייה קרה</translation>
+    </message>
+    <message>
+        <source>Day for Night</source>
+        <translation>יום כלילה</translation>
+    </message>
+    <message>
+        <source>Muted</source>
+        <translation>מעומעם</translation>
+    </message>
+    <message>
+        <source>Patchy&apos;s own looks. The table is saved in the document like a loaded LUT file.</source>
+        <translation>המראות של Patchy עצמו. הטבלה נשמרת במסמך כמו קובץ LUT שנטען.</translation>
+    </message>
+    <message>
+        <source>Soft Contrast</source>
+        <translation>ניגודיות רכה</translation>
+    </message>
+    <message>
+        <source>Split Tone Gold/Teal</source>
+        <translation>גוון מפוצל זהב/כחלחל</translation>
+    </message>
+    <message>
+        <source>Split Tone Warm/Cool</source>
+        <translation>גוון מפוצל חם/קר</translation>
+    </message>
+    <message>
+        <source>Vivid</source>
+        <translation>עז</translation>
+    </message>
+    <message>
+        <source>Warm Fade</source>
+        <translation>דהייה חמה</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -24427,10 +24487,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>סיבוב הקנבס על המסך עם כיוון השעון</translation>
     </message>
     <message>
-        <source>Turn the canvas upright again</source>
-        <translation>החזרת הקנבס למצב ישר</translation>
-    </message>
-    <message>
         <source>Show shape edits live while dragging</source>
         <translation>הצגת עריכות צורה בזמן אמת בעת גרירה</translation>
     </message>
@@ -25114,6 +25170,18 @@ Each item&apos;s own View setting still applies.</source>
         <source>Save the mask as a grayscale PNG</source>
         <translation>שמירת המסכה כקובץ PNG בגוני אפור</translation>
     </message>
+    <message>
+        <source>Mirror the view left to right without changing the image</source>
+        <translation>היפוך התצוגה משמאל לימין בלי לשנות את התמונה</translation>
+    </message>
+    <message>
+        <source>Mirror the view top to bottom without changing the image</source>
+        <translation>היפוך התצוגה מלמעלה למטה בלי לשנות את התמונה</translation>
+    </message>
+    <message>
+        <source>Turn the canvas upright again and turn its flips off</source>
+        <translation>החזרת הקנבס למצב ישר וביטול ההיפוכים שלו</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CompanionMenu</name>
@@ -25437,10 +25505,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>הצגת גופנים בסגנון זה בלבד</translation>
     </message>
     <message>
-        <source>Show only fonts that support this language</source>
-        <translation>הצגת גופנים התומכים בשפה זו בלבד</translation>
-    </message>
-    <message>
         <source>All Languages</source>
         <translation>כל השפות</translation>
     </message>
@@ -25456,6 +25520,15 @@ Each item&apos;s own View setting still applies.</source>
         <source>Only in Patchy: your other programs do not have this font</source>
         <extracomment>Tooltip of a font marked with a small P in the font list: the font was added to Patchy and is not installed on the computer.</extracomment>
         <translation>רק ב-Patchy: הגופן הזה לא קיים בתוכנות האחרות שלך</translation>
+    </message>
+    <message>
+        <source>Show only fonts that support one language, or sort the fonts by language</source>
+        <translation>הצגת גופנים התומכים בשפה אחת בלבד, או מיון הגופנים לפי שפה</translation>
+    </message>
+    <message>
+        <source>Sort by Language</source>
+        <extracomment>Language list entry under All Languages: lists every font, grouped under a heading per language, the user&apos;s own language first.</extracomment>
+        <translation>מיון לפי שפה</translation>
     </message>
 </context>
 <context>
@@ -28444,10 +28517,6 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Rotate View Right</source>
         <translation>סיבוב התצוגה ימינה</translation>
-    </message>
-    <message>
-        <source>Reset View Rotation</source>
-        <translation>איפוס סיבוב התצוגה</translation>
     </message>
     <message>
         <source>&amp;Painted Pixel Outline</source>
@@ -35266,18 +35335,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>אובייקט חכם</translation>
     </message>
     <message>
-        <source>Has a Mask</source>
-        <translation>עם מסכה</translation>
-    </message>
-    <message>
-        <source>Has a Layer Style</source>
-        <translation>עם סגנון שכבה</translation>
-    </message>
-    <message>
-        <source>Has a Blend Mode</source>
-        <translation>עם מצב מיזוג</translation>
-    </message>
-    <message>
         <source>Hidden</source>
         <translation>מוסתרת</translation>
     </message>
@@ -35288,10 +35345,6 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Linked</source>
         <translation>מקושרת</translation>
-    </message>
-    <message>
-        <source>Has Smart Filters</source>
-        <translation>עם מסננים חכמים</translation>
     </message>
     <message>
         <source>Selected Only</source>
@@ -40667,10 +40720,6 @@ Y: %2
         <translation>מקמר את הצלע הימנית של כל חוד בכוכב; מתחת ל-0 היא מתעקלת פנימה</translation>
     </message>
     <message>
-        <source>Turn the view upright again (View &gt; Rotate View &gt; Reset View Rotation)</source>
-        <translation>החזרת התצוגה למצב ישר (תצוגה &gt; סיבוב תצוגה &gt; איפוס סיבוב התצוגה)</translation>
-    </message>
-    <message>
         <source>What&apos;s &amp;New</source>
         <translation>מה חדש (&amp;N)</translation>
     </message>
@@ -41009,6 +41058,18 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
     <message>
         <source>&amp;Distribute</source>
         <translation>&amp;פיזור</translation>
+    </message>
+    <message>
+        <source>Clipped</source>
+        <translation>מסכת חיתוך</translation>
+    </message>
+    <message>
+        <source>Smart Filters</source>
+        <translation>מסננים חכמים</translation>
+    </message>
+    <message>
+        <source>Turn the view upright and turn its flips off (View &gt; Rotate View &gt; Reset View)</source>
+        <translation>החזרת התצוגה למצב ישר וביטול ההיפוכים שלה (תצוגה &gt; סיבוב תצוגה &gt; איפוס התצוגה)</translation>
     </message>
 </context>
 <context>
@@ -44983,6 +45044,10 @@ Dashed · reference</source>
     <message>
         <source>The Google Fonts list is not on this computer. Get it in Type &gt; Find Matching Font.</source>
         <translation>רשימת Google Fonts אינה במחשב הזה. אפשר להוריד אותה ב-טקסט &gt; חיפוש גופן תואם.</translation>
+    </message>
+    <message>
+        <source>No document is open to flip the view of.</source>
+        <translation>אין מסמך פתוח שאפשר להפוך את התצוגה שלו.</translation>
     </message>
 </context>
 <context>
