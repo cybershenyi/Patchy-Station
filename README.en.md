@@ -27,21 +27,6 @@ That's just a handful of them. After working on tens of thousands of PSDs, I rem
 
 Thanks to the open-source community. And to Luo Yonghao's underpants.
 
-## StationBench · PSD timings on macOS
-
-Apple M1 Pro · 16 GB · macOS 15.8.1 · Dolomiti 1.0 (4000 × 3000). Median milliseconds over five rounds with rotating application order. Lower is faster.
-
-| Operation | Patchy Station 1.57.98 | PhotoCraft Station 0.3.0 | Patchy 1.57 | PhotoCraft 0.24.6 | Adobe Photoshop 27.5.0 |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| Open PSD | 846.0 | 470.7 | 2028.0 | 637.0 | 295.0 |
-| Resize to 75% | 1603.0 | 907.7 | 1228.0 | 455.9 | 351.0 |
-| Save layered PSD | 518.0 | 733.8 | 492.0 | 1385.1 | 1074.0 |
-| Flatten | 264.0 | 141.6 | 261.0 | 144.2 | 9.0 |
-| Gaussian blur (8 px) | 290.0 | 150.5 | 276.0 | 120.2 | 30.0 |
-| Export PNG | 1529.0 | 234.3 | 1494.0 | 227.7 | 605.0 |
-
-Measured on 2026-12-21 with the five-app development build of StationBench. Photoshop 27.5.0 was the installed version. Launch and validation are excluded. Each step uses the preceding output. Automation overhead, caches, layer handling and encoding vary. Output checks do not establish pixel equivalence. [Five rounds of raw timings](https://github.com/cybershenyi/StationBench/blob/main/results/dolomiti-m1-pro-20261221.json)
-
 ## Editable perspective type
 
 Fit a title to a tilted sign. Select a single type layer, press `⌘T`, hold `⌘` and drag the corners. Press Return. The layer keeps its **T** icon, so you can rewrite the title or press `⌘T` again to refine the same corners.
