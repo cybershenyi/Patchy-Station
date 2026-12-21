@@ -1,7 +1,5 @@
 # Patchy Station 1.57.99 — A New Brush System, Metal GPU Acceleration, Photoshop Action Support, and Dozens of Everyday Workflow Improvements
 
-This release focuses on the things you do over and over while editing. Soft brushes have a gentler falloff, and panning a large image takes fewer full-screen redraws. Open dozens of PDF pages and you can still shrink the window and read the page numbers under the thumbnails. When you’re ready to export, set the filename and folder right in the preview.
-
 ## A redesigned brush panel
 
 - The new panel takes inspiration from PhotoCraft Station, Patchy Station’s sister project. Right-click to browse **38 presets** across four groups — General Brushes, Dry Media Brushes, Wet Media Brushes, and Special Effects Brushes. Search presets, preview strokes, or keep using your existing tips and imported ABR brushes.
