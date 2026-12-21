@@ -3,7 +3,7 @@
 ## A redesigned brush panel
 
 - The new panel takes inspiration from PhotoCraft Station, Patchy Station’s sister project. Right-click to browse **38 presets** across four groups — General Brushes, Dry Media Brushes, Wet Media Brushes, and Special Effects Brushes. Search presets, preview strokes, or keep using your existing tips and imported ABR brushes.
-- Drag the arrow on the dial to change the angle, or drag the dots to adjust roundness. You can also edit size, hardness, and spacing directly. Move the panel beside the area you’re working on and right-click again to close it.
+- Drag the arrow on the dial to change the angle, or drag the dots to adjust roundness. You can also edit size, hardness, and spacing directly.
 - Try two new soft round brushes. At 0% hardness and 100% flow, **Extra Soft Round** keeps coverage even when you turn or double back within a stroke. Lift and paint again to build up color. **Soft Round (PCS)** lays down overlapping dabs at regular intervals. Switching between the two preserves your brush diameter.
 - At 0% smoothing, strokes follow the latest pointer position. The brush cursor now follows the same sizing rules on layers and masks, fixing an oversized ring on masks. Masks also support sampled tips and dynamic brushes.
 
@@ -28,7 +28,6 @@
 - **Dock OneStep on the right**, next to the Layers panel, for a shorter drag between documents. Long filenames now shorten in the middle so the beginning and the page or sequence number stay visible.
 - The view button cycles through three layouts when docked on either side and two when docked at the bottom. Changing thumbnail size leaves the panel where you put it.
 - **Select All** in **Copy to other documents** selects every document except the source. Uncheck any pages you want to skip, then copy the layers to the same position on all remaining pages.
-- Fixed a Mac issue that turned some text into outlines during editable PDF export. You can now search and copy text from eligible text layers in the exported PDF.
 
 ## Fewer steps to export
 
@@ -42,15 +41,24 @@
 - Adjust the blur radius, mosaic block size, grain, sticker size, and colors. For sensitive information, use an opaque solid fill and inspect the final exported image.
 - The new button in the upper-left corner of a pinned reference rotates it **90° clockwise** with each click. Watermark controls now sit just to the left of F10.
 
-## More editing improvements
+## Upstream Patchy updates by Seth A. Robinson
 
+This release brings the following improvements from Patchy to Patchy Station.
+
+- Fixed a Mac issue that turned some text into outlines during editable PDF export. You can now search and copy text from eligible text layers in the exported PDF.
+- Drag the brush panel with the left mouse button. Right-click the canvas again to close it.
 - Color Lookup adds **18 built-in LUTs**, including warm, cool, black-and-white, faded, and day-for-night looks.
 - Flip the view horizontally or vertically to check your composition without changing the image pixels.
-- The font list now groups fonts by language. The Layers panel can filter for clipped layers.
-- Snapping guides appear as you draw shapes or adjust line endpoints. After you Option-drag or Alt-drag to duplicate a layer, a single Undo reverses both the copy and the move.
+- Group fonts by language and keep the current language heading in view while scrolling.
+- Filter the Layers panel to show clipped layers.
+- Alignment guides appear when shapes and line endpoints snap into place.
+- After you Option-drag or Alt-drag to duplicate a layer, a single Undo reverses both the copy and the move.
+
+## Patchy Station updates to the welcome screen and Character panel
+
 - The welcome screen no longer reserves an empty OneStep column when no documents are open. The right scrollbar appears only when needed, and recent files and pinned folders still scroll independently. The Mac app icon has also been resized in the Dock.
 - Open What’s New from the welcome screen and scroll through earlier releases. The Character panel now puts left, center and right alignment beside the three text sizing modes. Justification remains in Paragraph.
 
 ---
 
-It just hit me as I was writing this. Patchy Station is already on its 99th release. The softness of a brush edge, whether a chat window stays visible when you drag a finished image into it… these are tiny moments in a day’s work, and I’ve gone back to them more times than I can count. I’ve poured so much of myself into this project. Getting here hasn’t been easy…
+I can hardly believe Patchy Station has reached its 99th release — I’ve poured my heart into this project, and it hasn’t been easy…
