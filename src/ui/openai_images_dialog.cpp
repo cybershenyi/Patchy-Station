@@ -581,8 +581,8 @@ DealerTone dealerTone(const QString& brand) {
 
 QString dealerJuniorLabel(QString key) {
   if (key=="openai") return "OpenAI";
-  if (key=="seed") return "doubao";
-  if (key=="original-seed") return panel_text("doubao Seedream · Purple & Doll","doubao Seedream · 紫发玩偶");
+  if (key=="seed") return panel_text("doubao","豆包");
+  if (key=="original-seed") return panel_text("doubao Seedream · Purple & Doll","Seed/豆包");
   if (key=="hunyuan") return panel_text("Hunyuan","腾讯混元");
   if (key=="qwen") return panel_text("Qwen","千问");
   if (key=="grok") return "Grok";
@@ -5764,7 +5764,7 @@ void OpenAiImagesDialog::dispatch_models() {
                    url.toDisplayString(QUrl::RemoveUserInfo | QUrl::RemoveQuery | QUrl::RemoveFragment));
     detail->setToolTip(detail->text());
     detail->setText(index >= 0 && account_provider(index) == openai::Provider::Seedream && model == QString::fromLatin1(openai::kSeedreamModel)
-                        ? panel_text("Volcengine · Seedream 5.5", "火山引擎 · 豆包 Seedream 5.5") : providerName);
+                        ? panel_text("Volcengine · Seedream 5.5", "豆包") : providerName);
     detail->setTextFormat(Qt::PlainText);
     detail->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Fixed);
     detail->setStyleSheet(QStringLiteral("QLabel {border-left:3px solid %1; padding-left:6px; font-weight:bold;}").arg(color.name()));
