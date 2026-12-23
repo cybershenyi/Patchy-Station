@@ -76,6 +76,10 @@ QT_DIR="$SRC/.deps/Qt/$QT_VER/gcc_64"
 if [ ! -d "$QT_DIR" ]; then
   echo "== Installing Qt $QT_VER into $SRC/.deps/Qt (downloads ~1 GB) =="
   "$HOME/.local/bin/aqt" install-qt linux desktop "$QT_VER" linux_gcc_64 -m qtimageformats qtpdf -O "$SRC/.deps/Qt"
+elif [ ! -e "$QT_DIR/lib/libQt6Pdf.so.6" ]; then
+  # A kit installed before qtpdf joined the list above: add only the module.
+  echo "== Adding the qtpdf module to $QT_DIR =="
+  "$HOME/.local/bin/aqt" install-qt linux desktop "$QT_VER" linux_gcc_64 -m qtpdf --noarchives -O "$SRC/.deps/Qt"
 fi
 
 echo "== Versions =="
@@ -93,6 +97,16 @@ if [ -f "$MANIFEST" ]; then
     echo "Flatpak SDK missing (the Linux suites need it). Install with:"
     echo "  flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo"
     echo "  flatpak install --user -y flathub org.kde.Platform//$SDK_VERSION org.kde.Sdk//$SDK_VERSION"
+  fi
+  # Qt PDF for the Flatpak and the SDK suites comes from the manifest's base app
+  # (packaging/linux/README.md, "Qt PDF").
+  BASE_APP=$(sed -nE 's/^base:[[:space:]]*([A-Za-z0-9._-]+).*$/\1/p' "$MANIFEST" | head -1)
+  BASE_VERSION=$(sed -nE "s/^base-version:[[:space:]]*'?([0-9.]+)'?.*$/\1/p" "$MANIFEST" | head -1)
+  if [ -n "$BASE_APP" ] && flatpak info --user "$BASE_APP//$BASE_VERSION" >/dev/null 2>&1; then
+    echo "Flatpak base app: $BASE_APP//$BASE_VERSION OK"
+  elif [ -n "$BASE_APP" ]; then
+    echo "Flatpak base app missing (the Flatpak build and the Linux suites need its Qt PDF). Install with:"
+    echo "  flatpak install --user -y flathub $BASE_APP//$BASE_VERSION"
   fi
 fi
 echo "== linux setup complete =="

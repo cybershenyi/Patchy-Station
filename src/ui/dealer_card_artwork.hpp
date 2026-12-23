@@ -126,6 +126,24 @@ inline QString library_path(const QString& app_data) {
   return app_data.isEmpty() ? QString() : QDir(app_data).filePath(QStringLiteral("dealer-card-library/supplemental.zip"));
 }
 
+// Never follow an imported folder, or remove anything except app-owned copies.
+inline bool clear_imports(const QString& root) {
+  if (root.isEmpty()) return false;
+  bool ok = true;
+  for (const auto& name : {QStringLiteral("dealer-card-library"), QStringLiteral("dealer-card-backs")}) {
+    const QDir dir(QDir(root).filePath(name));
+    if (QFileInfo(dir.path()).isSymLink()) { ok = false; continue; }
+    if (!dir.exists()) continue;
+    if (!dir.isReadable()) { ok = false; continue; }
+    static const QRegularExpression seat("^[a-f0-9]{64}[.]png$");
+    for (const auto& entry : dir.entryInfoList(QDir::Files | QDir::NoSymLinks)) {
+      if (name == "dealer-card-library" ? entry.fileName() != "supplemental.zip" : !seat.match(entry.fileName()).hasMatch()) continue;
+      if (!QFile::remove(entry.absoluteFilePath())) ok = false;
+    }
+  }
+  return ok;
+}
+
 inline bool save_library(const QString& path, const QByteArray& bytes) {
   if (path.isEmpty() || !QDir().mkpath(QFileInfo(path).absolutePath())) return false;
   QSaveFile output(path);

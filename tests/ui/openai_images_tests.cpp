@@ -54,6 +54,7 @@
 #include <QPushButton>
 #include <QScopeGuard>
 #include <QListWidget>
+#include <QVBoxLayout>
 #include <QListView>
 #include <QMenu>
 #include <QMessageBox>
@@ -75,6 +76,41 @@
 #include <memory>
 #include <thread>
 #include <vector>
+
+namespace patchy::ui {
+class DealerCostTest {
+ public:
+  static QStringList simulate(OpenAiImagesDialog& dock) {
+    auto* board = new QDialog(&dock);
+    dock.dispatch_results_ = board;
+    new QVBoxLayout(board);
+    auto* receipt = new QLabel(board);
+    receipt->setObjectName("dealerGroupReceipt");
+    QStringList labels;
+    for (int i=0; i<2; ++i) {
+      auto& lane = dock.lanes_.emplace_back(std::make_unique<OpenAiImagesDialog::DispatchLane>());
+      openai::GenerateResult result;
+      result.output_tokens = result.total_tokens = 1306;
+      dock.task_provider_ = openai::Provider::OpenAI;
+      dock.task_model_ = "gpt-image-2.6-flare";
+      dock.remember_image_cost(result);
+      lane->currency = dock.task_currency_;
+      lane->cost_low = dock.task_cost_low_;
+      lane->cost_high = dock.task_cost_high_;
+      lane->estimated = dock.task_estimated_;
+      lane->finished = true;
+      auto* card = new QWidget(board);
+      (new QWidget(card))->setObjectName("dealerResultActions");
+      lane->progress = new QLabel(card);
+      lane->previews = new QListWidget(card);
+      lane->previews->addItem("Test");
+      dock.update_dispatch();
+      labels << lane->progress->text();
+    }
+    return labels << receipt->text();
+  }
+};
+}
 
 namespace {
 using namespace patchy::test::ui;
@@ -1701,12 +1737,66 @@ void run_openai_dialog_steps(patchy::ui::MainWindow& window, FakeApi& api, const
 // returned images land as layers (scaled to the canvas, alpha kept) in one undo step. With
 // references the request goes to the edits endpoint without a mask; an error shows in the
 // dialog; the key is remembered through the store.
-void ui_openai_cny_reference_cost() {
+void ui_openai_quick_model_switch() {
+  SettingsGroupRestorer accountSettings(QStringLiteral("imageAccounts"));
+  SettingsGroupRestorer imageSettings(QStringLiteral("openAiImages"));
+  SettingsGroupRestorer serviceSettings(QStringLiteral("imageServices"));
+  auto settings = patchy::ui::app_settings();
+  settings.setValue("imageAccounts/0/imageModelChoices", QStringList{openai::default_model()});
+  settings.setValue("openAiImages/model",openai::default_model());
+  patchy::ui::MainWindow window;
+  patchy::ui::OpenAiImagesDialog dock(&window,nullptr,true);
+  dock.findChild<QComboBox*>("imageServiceProvider")->setCurrentIndex(0);
+  dock.findChild<QLineEdit*>("openAiImagesKeyEdit")->setText("local-fixture");
+  dock.resize(282,810);
+  dock.show();
+  auto* box = dock.findChild<QCheckBox*>("imageAccountCheck0");
+  CHECK(box);
+  if (!box) return;
+  auto* arrow = box->parentWidget()->findChild<QToolButton*>("imageModelSwitch");
+  CHECK(arrow);
+  if (!arrow) return;
+  const bool enabled = box->isChecked();
+  auto& theme = patchy::ui::ThemeManager::instance();
+  const auto previous = theme.preference();
+  const auto restore = qScopeGuard([&]{ theme.set_preference(previous,false); });
+  for (auto scheme : {patchy::ui::ColorSchemePreference::Light,patchy::ui::ColorSchemePreference::Dark}) {
+    theme.set_preference(scheme,false);
+    QApplication::processEvents();
+    CHECK(arrow->isVisible() && arrow->width() >= 20);
+    arrow->clearFocus();
+    arrow->setAttribute(Qt::WA_UnderMouse,false);
+    const auto normal = arrow->grab().toImage();
+    arrow->setAttribute(Qt::WA_UnderMouse,true);
+    CHECK(normal != arrow->grab().toImage());
+    arrow->setAttribute(Qt::WA_UnderMouse,false);
+    arrow->setEnabled(false);
+    CHECK(normal != arrow->grab().toImage());
+    arrow->setEnabled(true);
+    arrow->click();
+    auto* menu = arrow->findChild<QMenu*>();
+    CHECK(menu && menu->isVisible());
+    if (!menu) return;
+    CHECK(normal != arrow->grab().toImage());
+    const auto target = scheme == patchy::ui::ColorSchemePreference::Light ? QStringLiteral("gpt-image-2.6-flare") : openai::default_model();
+    for (auto* a: menu->actions()) if (a->text()==target) a->trigger();
+    menu->close();
+    QCoreApplication::sendPostedEvents(nullptr,QEvent::DeferredDelete);
+    CHECK(settings.value("openAiImages/model").toString()==target);
+    CHECK(box->isChecked()==enabled && !arrow->isChecked());
+  }
+  const auto prices = patchy::ui::DealerCostTest::simulate(dock);
+  CHECK(prices[0].contains("US$0.03918") && prices[1].contains("US$0.03918"));
+  CHECK(prices[2].contains("US$0.07836"));
+  CHECK(!prices.join(" ").contains("¥"));
+}
+
+void ui_openai_single_currency_reference_cost() {
   const auto exact = openai::estimated_cost_summary(63290, 63290);
-  CHECK(exact.contains("0.06329 ≈ CN¥0.42"));
-  CHECK(exact.contains("6.7052") && exact.contains("2026-12-03"));
-  CHECK(openai::estimated_cost_summary(5000, 30000).contains("0.00500–0.03000 ≈ CN¥0.03–0.20"));
-  CHECK(openai::estimated_cost_summary(5, 5).contains("CN¥0.00003"));
+  CHECK(exact.endsWith("US$0.06329"));
+  CHECK(!exact.contains("¥") && !exact.contains("USD/CNY"));
+  CHECK(openai::estimated_cost_summary(5000, 30000).endsWith("US$0.00500–0.03000"));
+  CHECK(openai::estimated_cost_summary(5, 5).endsWith("US$0.00001"));
 }
 
 void ui_ai_first_submission_timestamp() {
@@ -1855,6 +1945,44 @@ void ui_layer_png_alignment() {
     save_widget_artifact(name+"_disabled",*png);
     CHECK(cut->geometry().center().y()==png->geometry().center().y());
     CHECK(cut->size()==png->size());
+  }
+}
+
+void ui_studio_reference_drop() {
+  using namespace patchy::ui;
+  MainWindow window;
+  show_window(window);
+  window.open_image_generation_studio();
+  auto* strip = window.findChild<QListWidget*>("imageStudioReferenceStrip");
+  CHECK(strip);
+  QTemporaryDir dir;
+  auto& theme = ThemeManager::instance();
+  const auto old = theme.preference();
+  const auto restore = qScopeGuard([&]{ theme.set_preference(old,false); });
+  for (const auto scheme : {ColorSchemePreference::Light,ColorSchemePreference::Dark}) {
+    theme.set_preference(scheme,false);
+    QApplication::processEvents();
+    CHECK(strip->isVisible() && strip->height() >= 132);
+    const int before = strip->count();
+    QMimeData mime;
+    QList<QUrl> urls;
+    for (int i=0;i<2;++i) {
+      QImage image(80,50,QImage::Format_ARGB32);
+      image.fill(i ? Qt::red : Qt::blue);
+      const auto path = dir.filePath(QString("ref %1.png").arg(before+i));
+      CHECK(image.save(path));
+      urls.append(QUrl::fromLocalFile(path));
+    }
+    mime.setUrls(urls);
+    auto* target = strip->viewport();
+    const auto at = target->rect().center();
+    QDragEnterEvent enter(at, Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
+    QApplication::sendEvent(target,&enter);
+    CHECK(enter.isAccepted());
+    QDropEvent drop(at, Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
+    QApplication::sendEvent(target,&drop);
+    CHECK(drop.isAccepted() && strip->count()==before+2);
+    CHECK(!strip->grab().isNull() && !strip->item(before)->icon().isNull());
   }
 }
 
@@ -2516,23 +2644,24 @@ void ui_dealer_card_theme_menu_filters_and_previews_local_art() {
   CHECK(themes && themes->isVisible() && themes->menu());
   CHECK(themes->menu()->findChild<QAction*>("dealerImportCardThemeFolder"));
   CHECK(themes->menu()->findChild<QAction*>("dealerImportCardThemeZip"));
-  auto* download = themes->menu()->findChild<QAction*>("dealerDownloadCardTheme");
-  CHECK(download);
-  bool editablePackField = false;
-  QTimer::singleShot(0, board, [&] {
-    // The download action now uses a real dialog with an editable, taller
-    // address field (not a read-only getItem list). Verify the official pack
-    // is prefilled and the user can type their own HTTPS link.
-    auto* picker = qobject_cast<QDialog*>(QApplication::activeModalWidget());
-    if (picker && picker->objectName() == QStringLiteral("dealerSupplementalAssetsPicker")) {
-      auto* combo = picker->findChild<QComboBox*>(QStringLiteral("dealerSupplementalAddress"));
-      editablePackField = combo && combo->isEditable() &&
-                          combo->currentText().contains(QStringLiteral("studio-assets-02.zip"));
-      picker->reject();
-    }
+  CHECK(!themes->menu()->findChild<QAction*>("dealerDownloadCardTheme"));
+  auto* clear = themes->menu()->findChild<QAction*>("dealerClearCardThemes");
+  CHECK(clear);
+  QTimer::singleShot(0, board, [] {
+    if (auto* box = qobject_cast<QMessageBox*>(QApplication::activeModalWidget())) box->reject();
   });
-  download->trigger();
-  CHECK(editablePackField);
+  clear->trigger();
+  CHECK(app_settings().value("imageServices/dealerCardThemeFolder").toString()==root);
+  const auto sandbox = QDir(root).filePath("private-test");
+  const auto back = dealer_card::custom_path(sandbox, "one");
+  const auto archive = dealer_card::library_path(sandbox);
+  CHECK(dealer_card::save_library(archive,"test"));
+  CHECK(dealer_card::save_custom(back,art));
+  const auto other = QFileInfo(back).dir().filePath("keep.png");
+  CHECK(art.save(other));
+  CHECK(dealer_card::clear_imports(sandbox));
+  CHECK(!QFileInfo::exists(back) && !QFileInfo::exists(archive));
+  CHECK(QFileInfo::exists(other) && QFileInfo::exists(QDir(root).filePath(seedPath)));
 
   const auto checkCard = [&](const QString& brand, const QString& expected, bool preview) {
     QFrame* card = nullptr;
@@ -2541,6 +2670,8 @@ void ui_dealer_card_theme_menu_filters_and_previews_local_art() {
       if (frame->isVisible() && id && QString::fromLatin1(id) == brand) { card = frame; break; }
     }
     CHECK(card);
+    auto* cover = card->findChild<QWidget*>("dealerCardBack");
+    CHECK(cover && cover->property("juniorAsset").toString()==brand+"-junior.webp");
     bool modelMatched = false;
     bool manualActions = false;
     bool showedPreview = false;
@@ -2555,7 +2686,7 @@ void ui_dealer_card_theme_menu_filters_and_previews_local_art() {
         const auto* restore = faces->findChild<QAction*>("dealerRestoreDefaultCard");
         manualActions = faces->findChild<QAction*>("dealerAddCustomCard") &&
                         faces->findChild<QAction*>("dealerChooseLocalArtworkFolder") && restore &&
-                        (brand != QStringLiteral("seed") || restore->text().contains(QStringLiteral("03 C")));
+                        faces->findChild<QMenu*>("dealerJuniorCards") && faces->findChild<QMenu*>("dealerJuniorCards")->actions().size()==9;
         if (preview && modelMatched) {
           faces->hide();
           menu->hide();
@@ -2576,6 +2707,16 @@ void ui_dealer_card_theme_menu_filters_and_previews_local_art() {
   };
   checkCard(QStringLiteral("seed"), seedPath, true);
   checkCard(QStringLiteral("openai"), gptPath, false);
+  if (const auto output=qEnvironmentVariable("PATCHY_CARD_QA"); !output.isEmpty()) {
+    auto& theme = ThemeManager::instance();
+    const auto previous = theme.preference();
+    const auto restore = qScopeGuard([&]{theme.set_preference(previous,false);});
+    for (auto scheme : {ColorSchemePreference::Light,ColorSchemePreference::Dark}) {
+      theme.set_preference(scheme,false);
+      QApplication::processEvents();
+      CHECK(board->grab().save(output+(scheme==ColorSchemePreference::Light?"/light.png":"/dark.png")));
+    }
+  }
   board->close();
 }
 
@@ -2687,7 +2828,7 @@ void ui_dealer_refreshes_live_board_after_compatible_account_save() {
     menu->close();
   });
   added->customContextMenuRequested(added->rect().center());
-  CHECK(brands == 14 && added->property("dealerSeatId").toString() == seatId);
+  CHECK(brands == 7 && added->property("dealerSeatId").toString() == seatId);
   QCheckBox* configured = nullptr;
   for (auto* check : added->findChildren<QCheckBox*>())
     if (check->accessibleName() == modelId) { configured = check; break; }
@@ -2923,7 +3064,8 @@ std::vector<patchy::test::TestCase> openai_images_tests() {
       {"ui_openai_request_bodies_send_references_without_a_mask", ui_openai_request_bodies_send_references_without_a_mask},
       {"ui_openai_responses_keep_alpha_usage_and_errors", ui_openai_responses_keep_alpha_usage_and_errors},
       {"ui_openai_reference_files_open_from_unicode_paths", ui_openai_reference_files_open_from_unicode_paths},
-      {"ui_openai_cny_reference_cost", ui_openai_cny_reference_cost},
+      {"ui_openai_quick_model_switch",ui_openai_quick_model_switch},
+      {"ui_openai_single_currency_reference_cost", ui_openai_single_currency_reference_cost},
       {"ui_dealer_supplemental_pack_zip_and_folder", ui_dealer_supplemental_pack_zip_and_folder},
       {"ui_dealer_card_theme_menu_filters_and_previews_local_art", ui_dealer_card_theme_menu_filters_and_previews_local_art},
       {"ui_dealer_refreshes_live_board_after_compatible_account_save", ui_dealer_refreshes_live_board_after_compatible_account_save},
@@ -2935,6 +3077,7 @@ std::vector<patchy::test::TestCase> openai_images_tests() {
       {"ui_ai_first_submission_timestamp", ui_ai_first_submission_timestamp},
       {"ui_canvas_compare_and_pin_clipboard", ui_canvas_compare_and_pin_clipboard},
       {"ui_layer_png_alignment", ui_layer_png_alignment},
+      {"ui_studio_reference_drop",ui_studio_reference_drop},
       {"ui_studio_picker_preview", ui_studio_picker_preview},
       {"ui_ai_panel_scope_preview", ui_ai_panel_scope_preview},
       {"ui_ai_expansion_and_remembered_key", ui_ai_expansion_and_remembered_key},

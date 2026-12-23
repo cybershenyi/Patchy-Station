@@ -19,7 +19,7 @@ QString contributors_link_html(const QString& link_color) {
   // and the README's copy from GitHub (docs/release-process.md), so never edit
   // them by hand.
   static constexpr Contributor kContributors[] = {
-      {"philipzae", "https://github.com/philipzae", 629},
+      {"philipzae", "https://github.com/philipzae", 633},
       {"malnaanah", "https://github.com/malnaanah", 27},
       {"KevDoy", "https://github.com/KevDoy", 22},
       {"gabi2d", "https://github.com/gabi2d", 22},
@@ -36,9 +36,10 @@ QString contributors_link_html(const QString& link_color) {
       {"c-sanchez", "https://github.com/c-sanchez", 3},
       {"aamacl", "https://github.com/aamacl", 3},
       {"sysman2007", "https://github.com/sysman2007", 3},
+      {"heshmatagha", "https://github.com/heshmatagha", 3},
+      {"sakurahomesay", "https://github.com/sakurahomesay", 3},
       {"alexanderadam", "https://github.com/alexanderadam", 2},
       {"WinterTreat", "https://github.com/WinterTreat", 2},
-      {"heshmatagha", "https://github.com/heshmatagha", 2},
       {"Oppa-YA", "https://github.com/Oppa-YA", 2},
       {"csbun", "https://github.com/csbun", 1},
       {"softwaregames1", "https://github.com/softwaregames1", 1},
@@ -62,6 +63,9 @@ QString contributors_link_html(const QString& link_color) {
       {"dragon57", "https://github.com/dragon57", 1},
       {"jlauha", "https://github.com/jlauha", 1},
       {"TheUnsleepingAlchemist", "https://github.com/TheUnsleepingAlchemist", 1},
+      {"fire", "https://github.com/fire", 1},
+      {"opsimathic", "https://github.com/opsimathic", 1},
+      {"athaliasby", "https://github.com/athaliasby", 1},
   };
 
   QStringList links;

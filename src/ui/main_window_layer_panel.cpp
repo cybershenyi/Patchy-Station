@@ -274,12 +274,29 @@ public:
   LayerRowThumbnail(int side, QWidget* parent) : QLabel(parent) {
     setMaximumSize(side, side);
     setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Preferred);
-    setScaledContents(true);
+    setAlignment(Qt::AlignCenter);
   }
   QSize sizeHint() const override { return maximumSize(); }
   QSize minimumSizeHint() const override { return {16, 16}; }
   bool hasHeightForWidth() const override { return true; }
   int heightForWidth(int w) const override { return w; }
+
+protected:
+  void paintEvent(QPaintEvent*) override {
+    QPainter painter(this);
+    drawFrame(&painter);
+    const auto image = pixmap();
+    const auto room = contentsRect();
+    if (image.isNull() || room.isEmpty()) return;
+    // The hit area stays square. Never stretch thin pixel layers or their masks.
+    auto size = image.deviceIndependentSize();
+    if (size.width() > room.width() || size.height() > room.height()) {
+      size.scale(room.size(), Qt::KeepAspectRatio);
+      painter.setRenderHint(QPainter::SmoothPixmapTransform);
+    }
+    const auto origin = QRectF(room).center() - QPointF(size.width()/2, size.height()/2);
+    painter.drawPixmap(QRectF(origin, size), image, QRectF(image.rect()));
+  }
 };
 
 class LayerRowElidingLabel final : public QLabel {
@@ -306,7 +323,7 @@ protected:
     painter.setFont(font());
     const auto flags = QStyle::visualAlignment(layoutDirection(), alignment()) | Qt::TextSingleLine;
     const auto visible_text =
-        painter.fontMetrics().elidedText(text(), Qt::ElideRight, text_rect.width(), Qt::TextSingleLine);
+        painter.fontMetrics().elidedText(text(), property("layerNameMiddle").toBool() ? Qt::ElideMiddle : Qt::ElideRight, text_rect.width(), Qt::TextSingleLine);
     style()->drawItemText(&painter, text_rect, flags, option.palette,
                           option.state.testFlag(QStyle::State_Enabled), visible_text, foregroundRole());
   }
@@ -710,6 +727,12 @@ void set_layer_lock_control_state(QToolButton* button, bool checked, bool mixed,
   }
   QSignalBlocker blocker(button);
   button->setChecked(checked);
+  const auto key = button->property("lockIconKey").toString();
+  if (!key.isEmpty()) {
+    const auto role = mixed ? &ThemePalette::layer_lock_badge_inherited :
+                      checked ? &ThemePalette::layer_lock_badge_active : &ThemePalette::icon_ink;
+    button->setIcon(layer_lock_icon(key, role));
+  }
   button->setProperty("mixed", mixed);
   button->setToolTip(mixed ? QObject::tr("%1\nMixed selection").arg(tooltip) : tooltip);
   button->style()->unpolish(button);
@@ -2382,6 +2405,7 @@ QWidget* make_layer_row_widget(const Layer& layer, QListWidgetItem* item, QWidge
 
   const auto display_name = QString::fromStdString(layer.name());
   auto* name = new LayerRowElidingLabel(display_name, row);
+  name->setProperty("layerNameMiddle", true);
   name->setObjectName(QStringLiteral("layerRowName"));
   name->setTextFormat(Qt::PlainText);
   // A long name must not push the FX button and disclosure out of the viewport.

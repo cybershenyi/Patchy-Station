@@ -26,6 +26,9 @@ bool MainWindowTestAccess::offer_high_quality_object_selection_model(MainWindow&
 }
 
 void MainWindowTestAccess::show_preferences(MainWindow& window) { window.show_preferences(); }
+bool MainWindowTestAccess::confirm_theme_scripts(QWidget* parent, const QString& theme_name) {
+  return MainWindow::confirm_theme_scripts(parent, theme_name);
+}
 
 std::size_t MainWindowTestAccess::watermark_checks_running(MainWindow& window) { return window.watermark_checks_.size(); }
 
@@ -59,6 +62,10 @@ void MainWindowTestAccess::allow_high_quality_offer_offscreen(MainWindow& window
 
 void MainWindowTestAccess::set_self_update_override(MainWindow& window, std::optional<bool> value) {
   window.self_update_override_for_tests_ = value;
+}
+
+void MainWindowTestAccess::set_homebrew_install_override(MainWindow& window, std::optional<bool> value) {
+  window.homebrew_install_override_for_tests_ = value;
 }
 
 void MainWindowTestAccess::set_update_download_folder(MainWindow& window, const QString& folder) {
@@ -452,13 +459,13 @@ bool MainWindowTestAccess::save_document_to_path(MainWindow& window, QString pat
 bool MainWindowTestAccess::export_document_to_path(MainWindow& window, QString path, ImageSaveOptions options) {
   return window.save_document_to_path(std::move(path), std::move(options),
                                       MainWindow::SaveToPathPolicy{/*flatten_confirmed=*/true, /*scripted=*/false,
-                                                                   /*export_copy=*/true});
+                                                                   /*export_copy=*/true, /*page=*/nullptr});
 }
 
 bool MainWindowTestAccess::save_document_to_path_flatten_confirmed(MainWindow& window, QString path, ImageSaveOptions options) {
   return window.save_document_to_path(std::move(path), std::move(options),
                                       MainWindow::SaveToPathPolicy{/*flatten_confirmed=*/true, /*scripted=*/false,
-                                                                   /*export_copy=*/false});
+                                                                   /*export_copy=*/false, /*page=*/nullptr});
 }
 
 QString MainWindowTestAccess::active_session_path(MainWindow& window) {

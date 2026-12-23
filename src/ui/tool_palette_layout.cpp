@@ -40,7 +40,13 @@ public:
 
 protected:
   QWidget* createWidget(QWidget* parent) override {
-    if (button_ == nullptr) {
+    // Only the palette gets the button. Qt's toolbar layout also adds a folded item to its
+    // overflow menu while the bar's main window has no room for the open columns (the canvas
+    // host squeezed to its minimum, or not shown yet). A menu that took the button pulled it
+    // out of the bar in the middle of the bar's layout pass: Qt dropped the bar's item for the
+    // tool, and the button ended up listed twice in the stash, deleted twice with the window
+    // (docs/tool-palette-position.md, "Narrow canvas and before the first show").
+    if (button_ == nullptr || parent == nullptr || parent != QObject::parent()) {
       return nullptr;
     }
     button_->setParent(parent);
@@ -411,6 +417,8 @@ void ToolPaletteLayout::apply_scroll() {
 
 bool ToolPaletteLayout::expanded() const { return extension_ != nullptr && extension_->isChecked(); }
 
+bool ToolPaletteLayout::overflow_menu_in_use() const { return extension_ != nullptr && extension_->menu() != nullptr; }
+
 bool ToolPaletteLayout::can_scroll_up() const { return scroll_mode() && !expanded() && scroll_offset_ > 0; }
 
 bool ToolPaletteLayout::can_scroll_down() const {
@@ -419,7 +427,9 @@ bool ToolPaletteLayout::can_scroll_down() const {
 }
 
 void ToolPaletteLayout::expand() {
-  if (palette_ == nullptr || extension_ == nullptr || expanded()) {
+  // No room for columns while Qt folds the overflow into its menu: a click would only check
+  // the button.
+  if (palette_ == nullptr || extension_ == nullptr || expanded() || overflow_menu_in_use()) {
     return;
   }
   // The columns hold every item, so scroll back to the top, then lay the bar out at once:
@@ -697,13 +707,15 @@ void ToolPaletteLayout::place_arrows() {
   if (scroll_down_arrow_ == nullptr || expand_arrow_ == nullptr || palette_ == nullptr) {
     return;
   }
-  // Both rows span the palette's width less its 1 px right border.
+  // Both rows span the palette's width less its 1 px border, on the right or, while the palette
+  // sits on the right of the window (GitHub issue 865), on the left.
+  const int left = palette_->property(kToolPaletteOnRightProperty).toBool() ? 1 : 0;
   const int width = std::max(1, palette_->width() - 1);
   // The down arrow covers Qt's extension band, so it shows exactly while the collapsed
   // column overflows below.
   if (scroll_arrows_shown() && !expanded() && extension_ != nullptr && !extension_->isHidden()) {
     const auto band = extension_->geometry();
-    scroll_down_arrow_->setGeometry(0, band.top(), width, band.height());
+    scroll_down_arrow_->setGeometry(left, band.top(), width, band.height());
     scroll_down_arrow_->show();
     scroll_down_arrow_->raise();
   } else {
@@ -713,7 +725,7 @@ void ToolPaletteLayout::place_arrows() {
   const auto* bar_layout = palette_->layout();
   if (bottom_reserve_ > 0 && bar_layout != nullptr) {
     const int top = palette_->height() - bar_layout->contentsMargins().bottom();
-    expand_arrow_->setGeometry(0, top, width, bottom_reserve_);
+    expand_arrow_->setGeometry(left, top, width, bottom_reserve_);
     expand_arrow_->show();
     expand_arrow_->raise();
   } else {
@@ -729,6 +741,15 @@ bool ToolPaletteLayout::eventFilter(QObject* watched, QEvent* event) {
       case QEvent::Move:
       case QEvent::Resize:
         schedule_scroll_update();
+        break;
+      case QEvent::MouseButtonPress:
+      case QEvent::MouseButtonDblClick:
+        // Qt's overflow menu would list a blank row for every folded tool (it gets no button):
+        // the press opens nothing until there is room for columns again.
+        if (overflow_menu_in_use()) {
+          event->accept();
+          return true;
+        }
         break;
       default:
         break;

@@ -255,16 +255,8 @@
         <translation>无法保存卡面图片。</translation>
     </message>
     <message>
-        <source>Cancel</source>
-        <translation>取消</translation>
-    </message>
-    <message>
         <source>Add custom card…</source>
         <translation>添加自定义卡面…</translation>
-    </message>
-    <message>
-        <source>Restore default card</source>
-        <translation>恢复默认卡面</translation>
     </message>
     <message>
         <source>Only use images or packs you own or have permission to use. The selected card stays on this device.</source>
@@ -289,26 +281,6 @@
     <message>
         <source>This image could not be previewed.</source>
         <translation>无法预览此图片。</translation>
-    </message>
-    <message>
-        <source>Supplemental assets</source>
-        <translation>补充素材</translation>
-    </message>
-    <message>
-        <source>Enter a valid HTTPS ZIP address without credentials or a fragment.</source>
-        <translation>请输入有效的 HTTPS ZIP 下载地址，不要包含凭据或片段标识符。</translation>
-    </message>
-    <message>
-        <source>Downloading supplemental assets…</source>
-        <translation>正在下载补充素材…</translation>
-    </message>
-    <message>
-        <source>Could not download the ZIP. Check the HTTPS address. Only GitHub Release asset redirects are allowed.</source>
-        <translation>无法下载 ZIP。请检查 HTTPS 地址。仅允许重定向到 GitHub Release 的发布资源。</translation>
-    </message>
-    <message>
-        <source>The downloaded ZIP is unsafe, exceeds the limits, or contains no recognized card artwork.</source>
-        <translation>下载的 ZIP 存在安全风险、超出限制或未包含可识别的卡面素材。</translation>
     </message>
     <message>
         <source>Could not save the supplemental pack on this device.</source>
@@ -363,10 +335,6 @@
         <translation>没有匹配的图片。请在「卡牌主题」中添加素材包。</translation>
     </message>
     <message>
-        <source>Restore default card (03 C)</source>
-        <translation>恢复默认卡面（03 C）</translation>
-    </message>
-    <message>
         <source>Card themes…</source>
         <translation>卡牌主题…</translation>
     </message>
@@ -379,32 +347,8 @@
         <translation>导入本地 ZIP…</translation>
     </message>
     <message>
-        <source>Download from GitHub Release or HTTPS…</source>
-        <translation>从 GitHub Release 或 HTTPS 链接下载…</translation>
-    </message>
-    <message>
         <source>Replace card face</source>
         <translation>替换卡面</translation>
-    </message>
-    <message>
-        <source>Download and import</source>
-        <translation>下载并导入</translation>
-    </message>
-    <message>
-        <source>Import complete. Right-click a card and choose Replace card face to use this artwork.</source>
-        <translation>导入成功。右键点击卡牌，选择「替换卡面」即可使用。</translation>
-    </message>
-    <message>
-        <source>Pick a pack to download, or enter your own trusted HTTPS link:</source>
-        <translation>选择要下载的素材包，或手动输入可信的 HTTPS 链接：</translation>
-    </message>
-    <message>
-        <source>https://… ZIP pack or GitHub Release attachment</source>
-        <translation>https://… ZIP 素材包或 GitHub Release 附件</translation>
-    </message>
-    <message>
-        <source>Continue</source>
-        <translation>继续</translation>
     </message>
     <message>
         <source>%1
@@ -413,14 +357,6 @@ Apply this artwork to this card only. Use it only if you have permission.</sourc
         <translation>%1
 
 此图片仅应用于当前卡牌。请仅在获得使用许可时使用。</translation>
-    </message>
-    <message>
-        <source>Source: %1
-
-Download only artwork you have permission to use. Continuing downloads, validates and imports the ZIP on this device. No cards are changed automatically.</source>
-        <translation>来源：%1
-
-请仅下载您有权使用的图片。继续后将下载、校验 ZIP 并导入本机素材库，不会自动更换任何卡牌。</translation>
     </message>
 </context>
 <context>
@@ -5692,10 +5628,7 @@ Download only artwork you have permission to use. Continuing downloads, validate
         <source>Animation from visible layers</source>
         <translation>由可见图层生成动画</translation>
     </message>
-    <message>
-        <source>Single flattened image</source>
-        <translation>单张拼合图像</translation>
-    </message>
+    
     <message>
         <source> s</source>
         <translation> 秒</translation>
@@ -9082,10 +9015,7 @@ Download only artwork you have permission to use. Continuing downloads, validate
         <source>Pages</source>
         <translation>页面</translation>
     </message>
-    <message>
-        <source>One page per open document</source>
-        <translation>每个打开的文档一页</translation>
-    </message>
+    
     <message>
         <source>Move Up</source>
         <translation>上移</translation>
@@ -11491,10 +11421,7 @@ Download only artwork you have permission to use. Continuing downloads, validate
         <source>Game Store Header</source>
         <translation>游戏商店标题图</translation>
     </message>
-    <message>
-        <source>Search all templates</source>
-        <translation>搜索所有模板</translation>
-    </message>
+    
     <message>
         <source>Search every template group by name or size (%CTRL%+F)</source>
         <translation>按名称或尺寸搜索所有模板组 (%CTRL%+F)</translation>
@@ -15242,14 +15169,8 @@ Download only artwork you have permission to use. Continuing downloads, validate
         <source>The scanner sent an incomplete image</source>
         <translation>扫描仪发送的图像不完整</translation>
     </message>
-    <message>
-        <source>Each visible top-level layer becomes one frame, with the top layer first. Hidden layers are skipped. A layer named &quot;all&quot; is drawn in every frame instead of being one, and each layer inside a group named &quot;all&quot; is its own frame. A layer name ending in a time, like &quot;blink 0.25s&quot;, overrides the default delay for that frame. The animation loops forever.</source>
-        <translation>每个可见的顶层图层成为一帧,最上方的图层为第一帧。隐藏图层会被跳过。名为 &quot;all&quot; 的图层不作为一帧，而是绘制在每一帧中；名为 &quot;all&quot; 的组中的每个图层各成一帧。以时间结尾的图层名称(如“blink 0.25s”)会覆盖该帧的默认延迟。动画将无限循环。</translation>
-    </message>
-    <message>
-        <source>Each visible top-level layer becomes one frame, with the top layer first. A layer named &quot;all&quot; is drawn in every frame instead of being one, and each layer inside a group named &quot;all&quot; is its own frame. A name ending in a time, like &quot;blink 0.033s&quot;, sets that frame&apos;s delay. Play count includes the first play.</source>
-        <translation>每个可见的顶层图层生成一帧，从最上面的图层开始。名为 &quot;all&quot; 的图层不作为一帧，而是绘制在每一帧中；名为 &quot;all&quot; 的组中的每个图层各成一帧。名称末尾的时间（如 &quot;blink 0.033s&quot;）指定该帧的显示时长。播放次数包含首次播放。</translation>
-    </message>
+    
+    
     <message>
         <source>Each visible top-level layer becomes one frame, with the top layer first. A layer named &quot;all&quot; is drawn in every frame instead of being one, and each layer inside a group named &quot;all&quot; is its own frame.</source>
         <translation>每个可见的顶层图层成为一帧，最上面的图层在前。名为 &quot;all&quot; 的图层不作为一帧，而是绘制在每一帧中；名为 &quot;all&quot; 的组中的每个图层各成一帧。</translation>
@@ -18319,6 +18240,66 @@ Each item&apos;s own View setting still applies.</source>
         <source>Warm Fade</source>
         <translation>暖色褪色</translation>
     </message>
+    
+    
+    
+    
+    
+    
+    <message numerus="yes">
+        <source>One page per open document (%n document(s))</source>
+        <translation>
+            <numerusform>每个打开的文档一页（%n 个文档）</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>One page per open document (only one is open)</source>
+        <translation>每个打开的文档一页（只打开了一个）</translation>
+    </message>
+    <message>
+        <source>Search all templates (%CTRL%+F)</source>
+        <translation>搜索所有模板 (%CTRL%+F)</translation>
+    </message>
+    <message>
+        <source>Each visible top-level layer becomes one frame, with the top layer first.</source>
+        <translation>每个可见的顶层图层成为一帧，最上方的图层为第一帧。</translation>
+    </message>
+    <message>
+        <source>Hidden layers are skipped.</source>
+        <translation>隐藏图层会被跳过。</translation>
+    </message>
+    <message>
+        <source>A layer named &quot;all&quot; is drawn in every frame instead of being one, and each layer inside a group named &quot;all&quot; is its own frame.</source>
+        <translation>名为 &quot;all&quot; 的图层不作为一帧，而是绘制在每一帧中；名为 &quot;all&quot; 的组中的每个图层各成一帧。</translation>
+    </message>
+    <message>
+        <source>A layer name ending in a time, like &quot;blink 0.25s&quot;, overrides the default delay for that frame.</source>
+        <translation>以时间结尾的图层名称（如“blink 0.25s”）会覆盖该帧的默认延迟。</translation>
+    </message>
+    <message>
+        <source>The animation loops forever.</source>
+        <translation>动画将无限循环。</translation>
+    </message>
+    <message>
+        <source>A name ending in a time, like &quot;blink 0.033s&quot;, sets that frame&apos;s delay.</source>
+        <translation>名称末尾的时间（如 &quot;blink 0.033s&quot;）指定该帧的显示时长。</translation>
+    </message>
+    <message>
+        <source>Play count includes the first play.</source>
+        <translation>播放次数包含首次播放。</translation>
+    </message>
+    <message>
+        <source>The colors the file is written with. Optimized picks them from the image, up to Colors; the other choices write their own colors.</source>
+        <translation>写入文件所用的颜色。“优化”从图像中选取颜色，最多为颜色数；其他选项写入各自的颜色。</translation>
+    </message>
+    <message>
+        <source>Optimized</source>
+        <translation>优化</translation>
+    </message>
+    <message>
+        <source>Preview:</source>
+        <translation>预览：</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -18852,6 +18833,10 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Icon &quot;%1&quot; refers to files or addresses outside itself (ignored).</source>
         <translation>图标 &quot;%1&quot; 引用了其外部的文件或地址(已忽略)。</translation>
+    </message>
+    <message>
+        <source>&quot;homepage&quot; must be an http or https address (ignored).</source>
+        <translation>“homepage”必须是 http 或 https 地址（已忽略）。</translation>
     </message>
 </context>
 <context>
@@ -22793,6 +22778,10 @@ Each item&apos;s own View setting still applies.</source>
         <source>Foreground color hex value</source>
         <translation>前景色十六进制值</translation>
     </message>
+    <message>
+        <source>Wheel</source>
+        <translation>色轮</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CommandSearch</name>
@@ -25095,6 +25084,30 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Turn the canvas upright again and turn its flips off</source>
         <translation>将画布转回正向并取消翻转</translation>
+    </message>
+    <message>
+        <source>Download a script or script package from a web address and add it</source>
+        <translation>从网址下载脚本或脚本包并添加</translation>
+    </message>
+    <message>
+        <source>Add a script or script package file to your scripts</source>
+        <translation>将脚本或脚本包文件添加到你的脚本中</translation>
+    </message>
+    <message>
+        <source>Dock the tool palette at the left side of the window</source>
+        <translation>将工具面板停靠在窗口左侧</translation>
+    </message>
+    <message>
+        <source>Dock the tool palette at the right side of the window</source>
+        <translation>将工具面板停靠在窗口右侧</translation>
+    </message>
+    <message>
+        <source>Dock the tool palette between the canvas and the side panels</source>
+        <translation>将工具面板停靠在画布和侧面板之间</translation>
+    </message>
+    <message>
+        <source>Generate, edit, cut out, split and upscale pictures with your Google Gemini key</source>
+        <translation>使用您的 Google Gemini 密钥生成、编辑、抠出、拆分和放大图像</translation>
     </message>
 </context>
 <context>
@@ -36774,6 +36787,18 @@ Each item&apos;s own View setting still applies.</source>
         <translation>未导出任何内容: 所选图层没有可见像素</translation>
     </message>
     <message>
+        <source>Could not crop artboard %1</source>
+        <translation>无法裁切画板 %1</translation>
+    </message>
+    <message>
+        <source>No visible artboards</source>
+        <translation>没有可见画板</translation>
+    </message>
+    <message>
+        <source>Exported %1 artboards to %2</source>
+        <translation>已将 %1 个画板导出到 %2</translation>
+    </message>
+    <message>
         <source>Exported %1 layers to %2</source>
         <translation>已将 %1 个图层导出到 %2</translation>
     </message>
@@ -39832,10 +39857,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>存回参考图目录</translation>
     </message>
     <message>
-        <source>Supplemental assets…</source>
-        <translation>补充素材…</translation>
-    </message>
-    <message>
         <source>Select an editable Smart Object to replay this action</source>
         <translation>选择可编辑的智能对象以回放此动作</translation>
     </message>
@@ -40921,6 +40942,98 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
         <source>Turn the view upright and turn its flips off (View &gt; Rotate View &gt; Reset View)</source>
         <translation>将视图转回正向并取消翻转 (视图 &gt; 旋转视图 &gt; 复位视图)</translation>
     </message>
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    <message>
+        <source>Patchy %1 is available. You are using version %2.
+
+This copy was installed with Homebrew. To update, copy this command, quit Patchy, and run it in Terminal:
+
+%3</source>
+        <translation>Patchy %1 已可用。您当前使用的版本为 %2。
+
+此副本是通过 Homebrew 安装的。要更新，请复制此命令，退出 Patchy，然后在“终端”中运行它:
+
+%3</translation>
+    </message>
+    <message>
+        <source>Install Script from &amp;URL...</source>
+        <translation>从 URL 安装脚本(&amp;U)...</translation>
+    </message>
+    <message>
+        <source>Install Script from &amp;File...</source>
+        <translation>从文件安装脚本(&amp;F)...</translation>
+    </message>
+    <message>
+        <source>Install Script from File</source>
+        <translation>从文件安装脚本</translation>
+    </message>
+    <message>
+        <source>Scripts and script packages (*.js *.patchyscript *.zip);;All files (*)</source>
+        <translation>脚本和脚本包 (*.js *.patchyscript *.zip);;所有文件 (*)</translation>
+    </message>
+    <message>
+        <source>Install Script</source>
+        <translation>安装脚本</translation>
+    </message>
+    <message>
+        <source>%1 is not a file.</source>
+        <translation>%1 不是文件。</translation>
+    </message>
+    <message>
+        <source>%1 is larger than 64 MB.</source>
+        <translation>%1 大于 64 MB。</translation>
+    </message>
+    <message>
+        <source>Installed %1. Its scripts are in File &gt; Scripts.</source>
+        <translation>已安装 %1。其脚本位于“文件 &gt; 脚本”。</translation>
+    </message>
+    <message>
+        <source>Left Edge</source>
+        <translation>左边缘</translation>
+    </message>
+    <message>
+        <source>Right Edge</source>
+        <translation>右边缘</translation>
+    </message>
+    <message>
+        <source>Beside Panels</source>
+        <translation>面板旁边</translation>
+    </message>
+    <message>
+        <source>Tool Palette Layout</source>
+        <translation>工具面板布局</translation>
+    </message>
+    
+    
+    
+    
+    
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>
@@ -41914,8 +42027,8 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
         <translation>全彩（实验性）</translation>
     </message>
     <message>
-        <source>Estimated US$%1 (standard rates before discounts)</source>
-        <translation>参考费用约 US$%1（标准价，折扣前）</translation>
+        <source>Estimated US$%1</source>
+        <translation>参考费用约 US$%1</translation>
     </message>
     <message>
         <source>See provider bill for cost.</source>
@@ -41926,8 +42039,8 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
         <translation>服务商未返回用量。</translation>
     </message>
     <message>
-        <source>Estimated ¥%1 (%2 input images, %3 output images)</source>
-        <translation>参考费用约 ¥%1（累计输入 %2 张，输出 %3 张）</translation>
+        <source>Estimated ¥%1</source>
+        <translation>参考费用约 ¥%1</translation>
     </message>
     <message>
         <source>Each generated result is billed separately</source>
@@ -42241,6 +42354,148 @@ Dashed · reference</source>
         <source>Click to view the selection at full size</source>
         <translation>点击可放大查看完整选区</translation>
     </message>
+    
+    
+    
+    
+    
+    
+    
+    
+    <message>
+        <source>Google did not accept this API key. Check that it was copied whole, or create a new one.</source>
+        <translation>Google 未接受此 API 密钥。请检查是否完整复制，或创建一个新密钥。</translation>
+    </message>
+    <message>
+        <source>Your Gemini API account is out of credit, so nothing was generated. Add credit to keep going.</source>
+        <translation>您的 Gemini API 账户余额不足，因此未生成任何内容。请充值后继续。</translation>
+    </message>
+    <message>
+        <source>Nano Banana 3 has no free tier. Turn on billing for this key&apos;s Google project, then try again.</source>
+        <translation>Nano Banana 3 没有免费层级。请为此密钥所属的 Google 项目启用结算，然后重试。</translation>
+    </message>
+    <message>
+        <source>This API key has used up its daily quota. Wait until it resets, or ask Google to raise it.</source>
+        <translation>此 API 密钥已用完每日配额。请等待配额重置，或向 Google 申请提高配额。</translation>
+    </message>
+    <message>
+        <source>Google is limiting requests from this key right now. Wait a moment and try again.</source>
+        <translation>Google 目前正在限制此密钥的请求。请稍候再试。</translation>
+    </message>
+    <message>
+        <source>Google&apos;s safety system declined this request. Try rewording the prompt or using other images.</source>
+        <translation>Google 的安全系统拒绝了此请求。请尝试改写提示词或使用其他图像。</translation>
+    </message>
+    <message>
+        <source>Gemini&apos;s reply held no picture. Try rewording the prompt.</source>
+        <translation>Gemini 的回复中没有图片。请尝试改写提示词。</translation>
+    </message>
+    <message>
+        <source>This API key cannot use this Gemini model.</source>
+        <translation>此 API 密钥无法使用此 Gemini 模型。</translation>
+    </message>
+    <message>
+        <source>Google had a problem on its side (HTTP %1). Try again in a moment.</source>
+        <translation>Google 方面出现问题 (HTTP %1)。请稍后重试。</translation>
+    </message>
+    <message>
+        <source>Google returned HTTP status %1.</source>
+        <translation>Google 返回了 HTTP 状态 %1。</translation>
+    </message>
+    <message>
+        <source>Gemini sent a reply Patchy could not read.</source>
+        <translation>Gemini 返回了 Patchy 无法读取的回复。</translation>
+    </message>
+    <message>
+        <source>Upscale takes pictures from 16 to 16384 px on a side, up to 67 megapixels, with one side at most 8 times the other.</source>
+        <translation>放大支持每边 16 到 16384 px、总计不超过 6700 万像素的图片，且一边最多为另一边的 8 倍。</translation>
+    </message>
+    <message>
+        <source>This picture is too small to upscale to 8K at once. Upscale it to 2K first, then upscale the result.</source>
+        <translation>这张图片太小，无法一次放大到 8K。请先放大到 2K，再放大所得结果。</translation>
+    </message>
+    <message>
+        <source>Gemini answered without a picture: %1</source>
+        <translation>Gemini 的回复中没有图片：%1</translation>
+    </message>
+    <message>
+        <source>Gemini sent no description.</source>
+        <translation>Gemini 没有返回描述。</translation>
+    </message>
+    <message>
+        <source>Set up billing</source>
+        <translation>设置结算</translation>
+    </message>
+    <message>
+        <source>Google did not answer in time.</source>
+        <translation>Google 未及时响应。</translation>
+    </message>
+    <message>
+        <source>Could not reach Google: %1</source>
+        <translation>无法连接到 Google: %1</translation>
+    </message>
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
 </context>
 <context>
     <name>patchy::ui::PaintMode</name>
@@ -42524,6 +42779,7 @@ Dashed · reference</source>
         <source>Set as Background Color</source>
         <translation>设为背景色</translation>
     </message>
+    
 </context>
 <context>
     <name>patchy::ui::PathsPanel</name>
@@ -44937,13 +45193,18 @@ Dashed · reference</source>
         <source>%1: layers needs colorMode: &quot;rgb&quot;; a TIFF with layers is saved in RGB.</source>
         <translation>%1：layers 需要 colorMode: &quot;rgb&quot;；带图层的 TIFF 以 RGB 保存。</translation>
     </message>
-    <message>
-        <source>%1: colors, dither and ditherAmount need pngColors: &quot;palette&quot; for PNG.</source>
-        <translation>%1：PNG 的 colors、dither 和 ditherAmount 需要 pngColors: &quot;palette&quot;。</translation>
-    </message>
+    
     <message>
         <source>%1: an animated PNG is full color, so animate cannot be combined with pngColors: &quot;palette&quot;.</source>
         <translation>%1：动画 PNG 为全彩色，因此 animate 不能与 pngColors: &quot;palette&quot; 同时使用。</translation>
+    </message>
+    <message>
+        <source>%1: option &quot;%2&quot; must be one of %3, or an array of 1 to 256 &quot;#rrggbb&quot; colors.</source>
+        <translation>%1：选项 &quot;%2&quot; 必须是 %3 之一，或由 1 到 256 个 &quot;#rrggbb&quot; 颜色组成的数组。</translation>
+    </message>
+    <message>
+        <source>%1: colors, dither, ditherAmount and palette need pngColors: &quot;palette&quot; for PNG.</source>
+        <translation>%1：PNG 的 colors、dither、ditherAmount 和 palette 需要 pngColors: &quot;palette&quot;。</translation>
     </message>
 </context>
 <context>
@@ -45443,6 +45704,279 @@ Dashed · reference</source>
     <message>
         <source>Don&apos;t show What&apos;s New after future updates</source>
         <translation>以后更新后不再显示“新功能”</translation>
+    </message>
+</context>
+<context>
+    <name>ScriptInstall</name>
+    <message>
+        <source>The script is larger than 16 MB.</source>
+        <translation>脚本大于 16 MB。</translation>
+    </message>
+    <message>
+        <source>This is not a script or a script package.</source>
+        <translation>这既不是脚本，也不是脚本包。</translation>
+    </message>
+    <message>
+        <source>This address returned a web page, not a script. Use the raw link to the file.</source>
+        <translation>该地址返回的是网页，而不是脚本。请使用文件的 raw 链接。</translation>
+    </message>
+    <message>
+        <source>The script is empty.</source>
+        <translation>脚本为空。</translation>
+    </message>
+    <message>
+        <source>The script package is larger than 64 MB.</source>
+        <translation>脚本包大于 64 MB。</translation>
+    </message>
+    <message>
+        <source>The script package is not a readable zip file.</source>
+        <translation>脚本包不是可读取的 zip 文件。</translation>
+    </message>
+    <message>
+        <source>The script package is past the package limits (64 MB in all, 16 MB a file, 2048 files).</source>
+        <translation>脚本包超出了包的限制（总计 64 MB，每个文件 16 MB，2048 个文件）。</translation>
+    </message>
+    <message>
+        <source>The script package uses encryption or a compression method Patchy cannot read.</source>
+        <translation>脚本包使用了 Patchy 无法读取的加密或压缩方式。</translation>
+    </message>
+    <message>
+        <source>A file in the script package is damaged.</source>
+        <translation>脚本包中有一个文件已损坏。</translation>
+    </message>
+    <message>
+        <source>The script package holds a path outside the package: %1</source>
+        <translation>脚本包中有指向包外的路径：%1</translation>
+    </message>
+    <message>
+        <source>The script package is empty.</source>
+        <translation>脚本包为空。</translation>
+    </message>
+    <message>
+        <source>The package&apos;s script.json is not a valid JSON object.</source>
+        <translation>包中的 script.json 不是有效的 JSON 对象。</translation>
+    </message>
+    <message>
+        <source>%1 in the package is not a text file.</source>
+        <translation>包中的 %1 不是文本文件。</translation>
+    </message>
+    <message>
+        <source>This is a theme package. Add it in Preferences &gt; Themes instead.</source>
+        <translation>这是主题包。请改在“首选项 &gt; 主题”中添加。</translation>
+    </message>
+    <message>
+        <source>The script package holds no scripts (.js files).</source>
+        <translation>脚本包中没有脚本（.js 文件）。</translation>
+    </message>
+    <message>
+        <source>This zip file holds no script.json or .js files.</source>
+        <translation>此 zip 文件中没有 script.json 或 .js 文件。</translation>
+    </message>
+    <message>
+        <source>Could not write %1: %2</source>
+        <translation>无法写入 %1：%2</translation>
+    </message>
+    <message>
+        <source>Enter the address of a script or script package.</source>
+        <translation>请输入脚本或脚本包的地址。</translation>
+    </message>
+    <message>
+        <source>Patchy installs scripts only from https:// addresses.</source>
+        <translation>Patchy 只从 https:// 地址安装脚本。</translation>
+    </message>
+    <message>
+        <source>The file is empty.</source>
+        <translation>文件为空。</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; is the name of a bundled scripts folder, where your edited copies of bundled scripts are kept. Rename the package and try again.</source>
+        <translation>“%1”是内置脚本文件夹的名称，你编辑过的内置脚本副本保存在那里。请重命名该包后重试。</translation>
+    </message>
+    <message>
+        <source>The scripts folder could not be found.</source>
+        <translation>找不到脚本文件夹。</translation>
+    </message>
+    <message>
+        <source>a folder has that name</source>
+        <translation>已有同名文件夹</translation>
+    </message>
+    <message>
+        <source>a file has that name</source>
+        <translation>已有同名文件</translation>
+    </message>
+    <message>
+        <source>the folder could not be made</source>
+        <translation>无法创建文件夹</translation>
+    </message>
+    <message>
+        <source>Could not replace %1. Close any program that uses a file in it and try again.</source>
+        <translation>无法替换 %1。请关闭正在使用其中文件的程序后重试。</translation>
+    </message>
+    <message>
+        <source>the folder could not be renamed</source>
+        <translation>无法重命名文件夹</translation>
+    </message>
+    <message>
+        <source>The address led to a page that is not https://.</source>
+        <translation>该地址指向了一个不是 https:// 的页面。</translation>
+    </message>
+    <message>
+        <source>Could not reach %1.</source>
+        <translation>无法连接 %1。</translation>
+    </message>
+    <message>
+        <source>The download is larger than %1 MB.</source>
+        <translation>下载内容大于 %1 MB。</translation>
+    </message>
+    <message>
+        <source>The address redirected too many times.</source>
+        <translation>该地址重定向次数过多。</translation>
+    </message>
+    <message>
+        <source>The server answered %1 for %2.</source>
+        <translation>服务器对 %2 返回了 %1。</translation>
+    </message>
+    <message>
+        <source>Could not download %1: %2</source>
+        <translation>无法下载 %1：%2</translation>
+    </message>
+</context>
+<context>
+    <name>ScriptInstallDialog</name>
+    <message>
+        <source>(none)</source>
+        <translation>（无）</translation>
+    </message>
+    <message>
+        <source>Install %1?</source>
+        <translation>要安装 %1 吗？</translation>
+    </message>
+    <message>
+        <source>Install</source>
+        <translation>安装</translation>
+    </message>
+    <message>
+        <source>Replace</source>
+        <translation>替换</translation>
+    </message>
+    <message>
+        <source>Something named %1 is already in your scripts folder. Replace it?</source>
+        <translation>脚本文件夹中已有名为 %1 的项目。要替换吗？</translation>
+    </message>
+    <message>
+        <source>Update %1 from %2 to %3?</source>
+        <translation>要将 %1 从 %2 更新到 %3 吗？</translation>
+    </message>
+    <message>
+        <source>Update</source>
+        <translation>更新</translation>
+    </message>
+    <message>
+        <source>%1 %2 is already installed. Install it again?</source>
+        <translation>%1 %2 已安装。要重新安装吗？</translation>
+    </message>
+    <message>
+        <source>Reinstall</source>
+        <translation>重新安装</translation>
+    </message>
+    <message>
+        <source>You have %1 installed. This is %2, an older version. Replace it anyway?</source>
+        <translation>你已安装 %1。这是 %2，是较旧的版本。仍要替换吗？</translation>
+    </message>
+    <message>
+        <source>%1 is already installed (installed version: %2, this version: %3). Replace it?</source>
+        <translation>%1 已安装（已安装版本：%2，此版本：%3）。要替换吗？</translation>
+    </message>
+    <message>
+        <source>%1, version %2</source>
+        <translation>%1，版本 %2</translation>
+    </message>
+    <message>
+        <source>by %1</source>
+        <translation>作者：%1</translation>
+    </message>
+    <message numerus="yes">
+        <source>and %n more script(s)</source>
+        <translation>
+            <numerusform>以及另外 %n 个脚本</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Install Script from URL</source>
+        <translation>从 URL 安装脚本</translation>
+    </message>
+    <message>
+        <source>The https:// address of a script (.js) or a script package (.patchyscript or .zip). A GitHub file page or a gist page works too.</source>
+        <translation>脚本（.js）或脚本包（.patchyscript 或 .zip）的 https:// 地址。GitHub 文件页面或 gist 页面也可以。</translation>
+    </message>
+    <message>
+        <source>Nothing is installed or run yet: the next step shows what the download holds.</source>
+        <translation>现在还不会安装或运行任何内容：下一步会显示下载的内容。</translation>
+    </message>
+    <message>
+        <source>Download</source>
+        <translation>下载</translation>
+    </message>
+    <message>
+        <source>Install Script</source>
+        <translation>安装脚本</translation>
+    </message>
+    <message>
+        <source>Everything in the installed folder %1 is replaced.</source>
+        <translation>已安装文件夹 %1 中的所有内容都会被替换。</translation>
+    </message>
+    <message>
+        <source>From: %1</source>
+        <translation>来源：%1</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; is made for Patchy %2 or later. This is Patchy %3, so parts of it may not work as intended.</source>
+        <translation>“%1”适用于 Patchy %2 或更高版本。当前是 Patchy %3，因此其中部分功能可能无法正常工作。</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n file(s), %1 in all:</source>
+        <translation>
+            <numerusform>%n 个文件，共 %1：</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Before you install</source>
+        <translation>安装之前</translation>
+    </message>
+    <message>
+        <source>change or delete the contents of your open documents</source>
+        <translation>更改或删除已打开文档的内容</translation>
+    </message>
+    <message>
+        <source>read, write and delete any file your user account can, on this computer and in network folders it can reach</source>
+        <translation>读取、写入和删除你的用户帐户可访问的任何文件，包括这台电脑上和它能访问的网络文件夹中的文件</translation>
+    </message>
+    <message>
+        <source>start the downloads of Patchy&apos;s own AI model files (it has no command for other web addresses)</source>
+        <translation>开始下载 Patchy 自己的 AI 模型文件（没有用于其他网址的命令）</translation>
+    </message>
+    <message>
+        <source>Once installed, a script runs with your permissions whenever you choose it. It can:</source>
+        <translation>安装后，每当你选择脚本时，它都会以你的权限运行。它可以：</translation>
+    </message>
+    <message>
+        <source>Because it can write files anywhere, a harmful script can do as much damage as any program you run. Patchy has not reviewed this script. Nothing runs during the install.</source>
+        <translation>由于它可以在任何位置写入文件，有害脚本造成的损害可以与你运行的任何程序一样大。Patchy 没有审查过此脚本。安装期间不会运行任何内容。</translation>
+    </message>
+    <message>
+        <source>I understand the risks and trust where this script came from</source>
+        <translation>我了解风险，并信任此脚本的来源</translation>
+    </message>
+</context>
+<context>
+    <name>ScriptMetadata</name>
+    <message>
+        <source>@homepage is not an http or https address (ignored): %1</source>
+        <translation>@homepage 不是 http 或 https 地址（已忽略）：%1</translation>
+    </message>
+    <message>
+        <source>@minPatchyVersion must be a version such as 1.20 (ignored): %1</source>
+        <translation>@minPatchyVersion 必须是 1.20 这样的版本号（已忽略）：%1</translation>
     </message>
 </context>
 </TS>

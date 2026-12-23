@@ -188,7 +188,7 @@ void label_result_layer(Layer& layer) {
   const auto brand = model_brand(prefix);
   if (!brand.id) return;
   const QString id = QString::fromLatin1(brand.id);
-  const QColor color = id == "openai" ? QColor("#FFC4FC") : id == "seed" ? QColor("#f44350") :  // color-literal-ok: stored layer label colors for model identity
+  const QColor color = id == "openai" ? QColor("#10A37F") : id == "seed" ? QColor("#f44350") :  // color-literal-ok: stored layer label colors for model identity
                        id == "qwen" ? QColor("#218fe6") : QColor::fromRgb(brand.accent);      // color-literal-ok: stored Qwen layer label color
   layer.metadata()[kLayerMetadataCustomLabel] = color.name().toStdString();
 }
@@ -2692,6 +2692,10 @@ void MainWindow::open_image_generation_studio() {
    public:
     using QPlainTextEdit::QPlainTextEdit;
    protected:
+    void insertFromMimeData(const QMimeData* source) override {
+      if (source->hasText()) insertPlainText(prompt_from_layer_name(source->text()));
+      else QPlainTextEdit::insertFromMimeData(source);
+    }
     void inputMethodEvent(QInputMethodEvent* event) override {
       if (!placeholderText().isEmpty()) hint = placeholderText();
       setPlaceholderText(event->preeditString().isEmpty() ? hint : QString());
@@ -2791,10 +2795,10 @@ void MainWindow::open_image_generation_studio() {
   referenceStrip->setFlow(QListView::LeftToRight);
   referenceStrip->setWrapping(false);
   referenceStrip->setMovement(QListView::Static);
-  referenceStrip->setIconSize({74,56});
-  referenceStrip->setGridSize({92,72});
-  referenceStrip->setMinimumHeight(104);
-  referenceStrip->setMaximumHeight(108);
+  referenceStrip->setIconSize({98,78});
+  referenceStrip->setGridSize({112,94});
+  referenceStrip->setMinimumHeight(132);
+  referenceStrip->setMaximumHeight(164);
   referenceStrip->setSelectionMode(QAbstractItemView::SingleSelection);
   auto* dropHint = new QLabel(l("拖入参考图", "Drop reference images here"), referenceStrip->viewport());
   dropHint->setAlignment(Qt::AlignCenter);
@@ -3083,7 +3087,7 @@ void MainWindow::open_image_generation_studio() {
     references->setText(l("参考图 %1", "%1 reference images").arg(referenceCount()));
     referenceStrip->clear();
     const auto addThumbnail = [=](const QImage& image, const QString& title) {
-      const auto thumbnail = QPixmap::fromImage(image.scaled({74,56}, Qt::KeepAspectRatio, Qt::SmoothTransformation));
+      const auto thumbnail = QPixmap::fromImage(image.scaled({98,78}, Qt::KeepAspectRatio, Qt::SmoothTransformation));
       auto* item = new QListWidgetItem(QIcon(thumbnail), QString{}, referenceStrip);
       item->setToolTip(title + QStringLiteral("%1 × %2").arg(image.width()).arg(image.height()));
     };

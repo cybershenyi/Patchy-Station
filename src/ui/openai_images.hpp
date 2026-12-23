@@ -96,6 +96,10 @@ struct GenerateRequest {
   bool animated_gif{false};
   int frame_count{9};
   int frame_duration_ms{200};
+  QString resolution;
+  QString aspect_ratio;
+  bool upscale{false};
+  bool split_layers{false};
 };
 
 struct GenerateResult {
@@ -109,6 +113,8 @@ struct GenerateResult {
   qint64 image_input{-1};
   double billed_cost{-1};
   QString billed_currency;
+  int failed_count{0};
+  QString failed_message;
 };
 
 // Edit and Remove (docs/openai-images.md#edit-and-remove). The fixed instructions: constant
@@ -356,6 +362,7 @@ class KeyStore {
   virtual bool clear() = 0;
 };
 [[nodiscard]] std::unique_ptr<KeyStore> make_system_key_store();
+std::unique_ptr<KeyStore> make_system_key_store(const QString&, const QString&);
 // <per-user app data>/openai-api-key (a persisted name), the plain-file store's file.
 [[nodiscard]] QString key_file_path();
 // The plain-file store at `path`: written atomically (QSaveFile) with owner-only read and
@@ -384,6 +391,28 @@ struct DescribeResult {
 };
 // The reply's output_text parts joined; a refusal or an empty reply sets `error`.
 [[nodiscard]] DescribeResult parse_describe_response(const QByteArray& body, QString* error);
+
+class ImageClient {
+ public:
+  ImageClient() = default;
+  virtual ~ImageClient() = default;
+  ImageClient(const ImageClient&) = delete;
+  ImageClient& operator=(const ImageClient&) = delete;
+
+  virtual void set_base_url(const QUrl& url) = 0;
+  virtual void set_api_key(const QString& key) = 0;
+  [[nodiscard]] virtual bool busy() const = 0;
+  // The image models this key can use.
+  virtual void list_models(std::function<void(QStringList)> done, std::function<void(QString)> failed) = 0;
+  virtual void generate(const GenerateRequest& request, std::function<void(GenerateResult)> done,
+                        std::function<void(QString)> failed) = 0;
+  // A written description of `image` (Describe).
+  virtual void describe(const QImage& image, std::function<void(DescribeResult)> done,
+                        std::function<void(QString)> failed) = 0;
+  virtual void cancel() = 0;
+  // The help link for the last failure, empty when none applies.
+  [[nodiscard]] virtual ErrorHelp last_error_help() const = 0;
+};
 
 class Client final {
  public:

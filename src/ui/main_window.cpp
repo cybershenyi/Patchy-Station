@@ -262,6 +262,7 @@
 #include "ui/splash_dialog.hpp"
 #include "ui/update_checker.hpp"
 #include "ui/status_document_info.hpp"
+#include "ui/space_key_grab.hpp"
 #include "ui/zoom_status_bar.hpp"
 #include "ui/tool_palette_footer.hpp"
 #include "ui/theme_manager.hpp"
@@ -940,7 +941,9 @@ protected:
     // The initial preedit may consume the selection in a different event from the commit.
     if (replaceSelection) composition_format_ = insertionFormat();
     const bool formatCommit = editsSelection && composition_format_.has_value() && !commit.isEmpty();
-    if (replaceSelection || formatCommit) editCursor.beginEditBlock();
+    const bool hasStars = !isReadOnly() && commit.contains(QLatin1Char('*'));
+    const auto typingFormat = composition_format_.value_or(insertionFormat());
+    if (replaceSelection || formatCommit || hasStars) editCursor.beginEditBlock();
     QTextEdit::inputMethodEvent(event);
     if (formatCommit) {
       auto inserted = textCursor();
@@ -953,7 +956,11 @@ protected:
     // commits. Keep the marked-text preview and subsequent typing in sync.
     if (composition_format_ && !textCursor().hasSelection() && (!preedit.isEmpty() || formatCommit))
       setCurrentCharFormat(*composition_format_);
-    if (replaceSelection || formatCommit) editCursor.endEditBlock();
+    if (hasStars) {
+      raiseAsterisks(commit);
+      setCurrentCharFormat(typingFormat);
+    }
+    if (replaceSelection || formatCommit || hasStars) editCursor.endEditBlock();
     if (preedit.isEmpty()) composition_format_.reset();
     int cursor = static_cast<int>(preedit.size());
     for (const auto& attribute : event->attributes()) {
@@ -1117,19 +1124,50 @@ protected:
     }
     const auto text = event->text();
     const auto modifiers = event->modifiers();
-    if (!isReadOnly() && textCursor().hasSelection() && !text.isEmpty() &&
+    if (!isReadOnly() && (textCursor().hasSelection() || text.contains(QLatin1Char('*'))) && !text.isEmpty() &&
         (text.front().isPrint() || text.front().isHighSurrogate()) &&
         !(modifiers & (Qt::ControlModifier | Qt::MetaModifier))) {
-      auto cursor = textCursor();
-      const auto format = insertionFormat();
-      cursor.insertText(text, format);
-      setTextCursor(cursor);
-      setCurrentCharFormat(format);
-      ensureCursorVisible();
+      insertStyledText(text);
       event->accept();
       return;
     }
     QTextEdit::keyPressEvent(event);
+  }
+
+  // Preserve the ASCII character. Only the baseline of the inserted stars changes.
+  void raiseAsterisks(const QString& text) {
+    auto run = textCursor();
+    const auto start = run.position() - text.size();
+    if (start < 0) return;
+    QTextCharFormat raised;
+    raised.setProperty(kTextFontBaselineFormatProperty, 1);
+    for (qsizetype i = 0; (i = text.indexOf(QLatin1Char('*'), i)) >= 0;) {
+      run.setPosition(static_cast<int>(start + i));
+      while (i < text.size() && text.at(i) == QLatin1Char('*')) ++i;
+      run.setPosition(static_cast<int>(start + i), QTextCursor::KeepAnchor);
+      run.mergeCharFormat(raised);
+    }
+  }
+
+  void insertStyledText(QString text) {
+    auto cursor = textCursor();
+    auto format = insertionFormat();
+    if (format.foreground().style() == Qt::NoBrush) {
+      const auto color = property("patchy.documentTextColor").value<QColor>();
+      if (color.isValid()) format.setForeground(color);
+    }
+    const int host = cursor.hasSelection() ? cursor.selectionStart() : qMax(0, cursor.position() - 1);
+    if (document()->characterAt(host) == QLatin1Char('*') &&
+        format.property(kTextFontBaselineFormatProperty).toInt() == 1)
+      format.setProperty(kTextFontBaselineFormatProperty, 0);
+    text.replace(QStringLiteral("\r\n"), QStringLiteral("\n"));
+    cursor.beginEditBlock();
+    cursor.insertText(text, format);
+    setTextCursor(cursor);
+    raiseAsterisks(text);
+    cursor.endEditBlock();
+    setCurrentCharFormat(format);
+    ensureCursorVisible();
   }
 
   QTextCharFormat insertionFormat() const {
@@ -1172,13 +1210,7 @@ protected:
       QTextEdit::insertFromMimeData(source);
       return;
     }
-    auto cursor = textCursor();
-    const bool replacing = cursor.hasSelection();
-    const auto format = insertionFormat();
-    cursor.insertText(source->text(), format);
-    setTextCursor(cursor);
-    if (replacing) setCurrentCharFormat(format);
-    ensureCursorVisible();
+    insertStyledText(source->text());
   }
 
   // The frame paint (QAbstractScrollArea routes it to QFrame::paintEvent, not to the viewport
@@ -5990,7 +6022,15 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
   workspace_splitter_ = new QSplitter(Qt::Horizontal, this);
   workspace_splitter_->setObjectName(QStringLiteral("workspaceSplitter"));
   workspace_splitter_->setHandleWidth(7);
-  workspace_splitter_->addWidget(document_tabs_);
+  // The document tabs sit in a window of their own inside the splitter, a QMainWindow used as
+  // a plain widget: its right toolbar area is the tool palette's Beside Panels spot (GitHub
+  // issue 865; docs/tool-palette-position.md), so the palette stays a toolbar of a main
+  // window in every spot and its overflow expansion works there as it does at the edges.
+  workspace_canvas_host_ = new QMainWindow(workspace_splitter_);
+  workspace_canvas_host_->setWindowFlags(Qt::Widget);
+  workspace_canvas_host_->setObjectName(QStringLiteral("workspaceCanvasHost"));
+  workspace_canvas_host_->setCentralWidget(document_tabs_);
+  workspace_splitter_->addWidget(workspace_canvas_host_);
   setCentralWidget(workspace_splitter_);
   connect(document_tabs_, &QTabWidget::currentChanged, this, [this](int index) { activate_document_tab(index); });
   connect(document_tabs_, &QTabWidget::tabCloseRequested, this, [this](int index) { close_document_tab(index); });
@@ -6830,6 +6870,25 @@ bool MainWindow::handle_spacebar_canvas_pan_event(QObject* watched, QEvent* even
     return false;
   }
 
+  if (watched == canvas_) {
+    // The override cursor of a Space hold follows the canvas (GitHub issue 865): where the
+    // pointer is, and each cursor the canvas sets for its Hand (a key going down or up, a
+    // drag changing mode or ending), which reaches the screen only through the override.
+    switch (event->type()) {
+      case QEvent::Enter:
+      case QEvent::Leave:
+        spacebar_canvas_pan_pointer_on_canvas_ = event->type() == QEvent::Enter;
+        [[fallthrough]];
+      case QEvent::CursorChange:
+        if (spacebar_canvas_pan_cursor_active_) {
+          refresh_spacebar_canvas_pan_cursor();
+        }
+        return false;
+      default:
+        break;
+    }
+  }
+
   auto* widget = qobject_cast<QWidget*>(watched);
   if (widget == nullptr) {
     // A mouse event reaches the window first and then the widget Qt routes it to; only that
@@ -6860,8 +6919,9 @@ bool MainWindow::handle_spacebar_canvas_pan_event(QObject* watched, QEvent* even
       }
       if (!key_event->isAutoRepeat()) {
         spacebar_canvas_pan_down_ = true;
+        begin_space_key_grab(widget);  // X11: Alt joining the held key stays Patchy's
         canvas_->set_spacebar_panning(true);
-        update_spacebar_canvas_pan_cursor(spacebar_canvas_pan_dragging_ ? Qt::ClosedHandCursor : Qt::OpenHandCursor);
+        refresh_spacebar_canvas_pan_cursor();
       }
       key_event->accept();
       return true;
@@ -6873,12 +6933,9 @@ bool MainWindow::handle_spacebar_canvas_pan_event(QObject* watched, QEvent* even
       }
       if (!key_event->isAutoRepeat()) {
         spacebar_canvas_pan_down_ = false;
+        end_space_key_grab(this);
         canvas_->set_spacebar_panning(false);
-        if (spacebar_canvas_pan_dragging_) {
-          update_spacebar_canvas_pan_cursor(Qt::ClosedHandCursor);
-        } else {
-          clear_spacebar_canvas_pan_cursor();
-        }
+        refresh_spacebar_canvas_pan_cursor();  // a drag in flight keeps its cursor to the release
       }
       key_event->accept();
       return true;
@@ -6895,38 +6952,49 @@ bool MainWindow::handle_spacebar_canvas_pan_event(QObject* watched, QEvent* even
         if (!canvas_->pointer_gesture_active()) {
           canvas_->set_spacebar_panning(true);
         }
+        // The canvas makes the drag its Hand's (a pan, or with Ctrl or Alt a zoom) and sets the
+        // cursor for it, which the override then shows.
         spacebar_canvas_pan_dragging_ = true;
-        update_spacebar_canvas_pan_cursor(Qt::ClosedHandCursor);
+        spacebar_canvas_pan_drag_on_canvas_ = true;
+        spacebar_canvas_pan_pointer_on_canvas_ = true;
+        refresh_spacebar_canvas_pan_cursor();
         return false;
       }
       if (!canvas_->begin_pan_at_global_position(mouse_event->globalPosition().toPoint())) {
         return false;
       }
       spacebar_canvas_pan_dragging_ = true;
-      update_spacebar_canvas_pan_cursor(Qt::ClosedHandCursor);
+      spacebar_canvas_pan_drag_on_canvas_ = false;
+      spacebar_canvas_pan_pointer_on_canvas_ = false;
+      refresh_spacebar_canvas_pan_cursor();
       mouse_event->accept();
       return true;
     }
     case QEvent::MouseMove: {
       auto* mouse_event = static_cast<QMouseEvent*>(event);
       if (!spacebar_canvas_pan_dragging_) {
+        // A hover: over the canvas the cursor is the canvas's Hand cursor, elsewhere the open hand.
+        if (spacebar_canvas_pan_pointer_on_canvas_ != target_is_canvas) {
+          spacebar_canvas_pan_pointer_on_canvas_ = target_is_canvas;
+          if (spacebar_canvas_pan_cursor_active_) {
+            refresh_spacebar_canvas_pan_cursor();
+          }
+        }
         return false;
       }
       if ((mouse_event->buttons() & Qt::LeftButton) == 0) {
         // The release went to another window: the drag is over, and the view stops here.
         spacebar_canvas_pan_dragging_ = false;
+        spacebar_canvas_pan_drag_on_canvas_ = false;
+        spacebar_canvas_pan_pointer_on_canvas_ = target_is_canvas;
         static_cast<void>(canvas_->end_pan());
-        if (spacebar_canvas_pan_down_) {
-          update_spacebar_canvas_pan_cursor(Qt::OpenHandCursor);
-        } else {
-          clear_spacebar_canvas_pan_cursor();
-        }
+        refresh_spacebar_canvas_pan_cursor();
         return false;
       }
       if (!target_in_window) {
         return false;
       }
-      update_spacebar_canvas_pan_cursor(Qt::ClosedHandCursor);
+      refresh_spacebar_canvas_pan_cursor();
       if (target_is_canvas) {
         return false;
       }
@@ -6942,20 +7010,15 @@ bool MainWindow::handle_spacebar_canvas_pan_event(QObject* watched, QEvent* even
         return false;
       }
       spacebar_canvas_pan_dragging_ = false;
+      spacebar_canvas_pan_drag_on_canvas_ = false;
+      spacebar_canvas_pan_pointer_on_canvas_ = target_is_canvas;
       if (target_is_canvas) {
-        if (spacebar_canvas_pan_down_) {
-          update_spacebar_canvas_pan_cursor(Qt::OpenHandCursor);
-        } else {
-          clear_spacebar_canvas_pan_cursor();
-        }
+        // The canvas ends its drag next and sets the cursor for the keys still held.
+        refresh_spacebar_canvas_pan_cursor();
         return false;
       }
       static_cast<void>(canvas_->end_pan());
-      if (spacebar_canvas_pan_down_) {
-        update_spacebar_canvas_pan_cursor(Qt::OpenHandCursor);
-      } else {
-        clear_spacebar_canvas_pan_cursor();
-      }
+      refresh_spacebar_canvas_pan_cursor();
       mouse_event->accept();
       return true;
     }
@@ -7061,15 +7124,34 @@ bool MainWindow::spacebar_canvas_pan_blocked_by_text_input(QWidget* widget) cons
   return false;
 }
 
-void MainWindow::update_spacebar_canvas_pan_cursor(Qt::CursorShape cursor) {
+void MainWindow::refresh_spacebar_canvas_pan_cursor() {
+  if (!spacebar_canvas_pan_down_ && !spacebar_canvas_pan_dragging_) {
+    clear_spacebar_canvas_pan_cursor();
+    return;
+  }
+  // The canvas decides what its Hand shows (apply_hand_cursor: the magnifier for Ctrl and Alt,
+  // the cursor of the drag's mode). It speaks for a drag pressed on it and for a hover over it,
+  // unless it dropped its Space state (it lost the keyboard) or kept the tool's own gesture.
+  const bool canvas_speaks = canvas_ != nullptr && canvas_->hand_cursor_shown() &&
+                             (spacebar_canvas_pan_dragging_ ? spacebar_canvas_pan_drag_on_canvas_
+                                                            : spacebar_canvas_pan_pointer_on_canvas_);
+  if (canvas_speaks) {
+    update_spacebar_canvas_pan_cursor(canvas_->cursor());
+  } else {
+    // Over a panel a press pans, whatever the keys: the open hand, or the closed one of that pan.
+    update_spacebar_canvas_pan_cursor(
+        QCursor(spacebar_canvas_pan_dragging_ ? Qt::ClosedHandCursor : Qt::OpenHandCursor));
+  }
+}
+
+void MainWindow::update_spacebar_canvas_pan_cursor(const QCursor& cursor) {
   // The spacebar pan and the pen-hover override share the single application
   // override-cursor slot; release the pen override before taking it over.
   set_canvas_pen_cursor_override(false);
-  const QCursor next_cursor(cursor);
   if (spacebar_canvas_pan_cursor_active_) {
-    QApplication::changeOverrideCursor(next_cursor);
+    QApplication::changeOverrideCursor(cursor);
   } else {
-    QApplication::setOverrideCursor(next_cursor);
+    QApplication::setOverrideCursor(cursor);
     spacebar_canvas_pan_cursor_active_ = true;
   }
 }
@@ -7233,6 +7315,8 @@ void MainWindow::clear_spacebar_canvas_pan_cursor() {
 void MainWindow::reset_spacebar_canvas_pan() {
   spacebar_canvas_pan_down_ = false;
   spacebar_canvas_pan_dragging_ = false;
+  spacebar_canvas_pan_drag_on_canvas_ = false;
+  end_space_key_grab(this);
   if (canvas_ != nullptr) {
     static_cast<void>(canvas_->end_pan());
     canvas_->set_spacebar_panning(false);
@@ -8908,6 +8992,22 @@ void MainWindow::configure_canvas(CanvasWidget* canvas) {
       }
     }
     return actions;
+  });
+  // The layer commands a selection tool offers anywhere on the document, and the Move tool
+  // on the active layer (desk card local-101): Duplicate Layer, then Convert to Smart Object,
+  // or on a smart object the Smart Objects submenu (the Layer menu's own actions, grayed as
+  // there when one does not apply).
+  canvas->set_layer_commands_context_actions_callback([this, canvas] {
+    if (canvas != canvas_ || !has_active_document()) {
+      return QList<QAction*>{};
+    }
+    refresh_smart_object_action_states();
+    const auto& doc = std::as_const(document());
+    const auto active_id = doc.active_layer_id();
+    const auto* active = active_id.has_value() ? doc.find_layer(*active_id) : nullptr;
+    const bool smart_object = active != nullptr && layer_is_smart_object(*active);
+    return QList<QAction*>{duplicate_layer_action_, smart_object ? canvas_smart_objects_menu_->menuAction()
+                                                                 : layer_convert_smart_object_action_};
   });
   // A path-tool right-click on a path: the Paths panel's commands for that path
   // (GitHub issue 396; docs/vector-commands.md, "Path context menu").
@@ -18973,6 +19073,7 @@ void MainWindow::update_document_action_state() {
   refresh_layer_alignment_action_states();
   refresh_merge_visible_action_state();  // two visible layers, or one with something to apply
   refresh_paste_without_document_state();  // a file path copied as text opens with no document
+  refresh_brush_window_actions();
 }
 
 void MainWindow::refresh_convert_for_smart_filters_action_state() {

@@ -255,16 +255,8 @@
         <translation>تعذّر حفظ صورة البطاقة.</translation>
     </message>
     <message>
-        <source>Cancel</source>
-        <translation>إلغاء</translation>
-    </message>
-    <message>
         <source>Add custom card…</source>
         <translation>إضافة صورة مخصّصة للبطاقة…</translation>
-    </message>
-    <message>
-        <source>Restore default card</source>
-        <translation>استعادة صورة البطاقة الافتراضية</translation>
     </message>
     <message>
         <source>Only use images or packs you own or have permission to use. The selected card stays on this device.</source>
@@ -289,26 +281,6 @@
     <message>
         <source>This image could not be previewed.</source>
         <translation>تعذّرت معاينة هذه الصورة.</translation>
-    </message>
-    <message>
-        <source>Supplemental assets</source>
-        <translation>مواد إضافية</translation>
-    </message>
-    <message>
-        <source>Enter a valid HTTPS ZIP address without credentials or a fragment.</source>
-        <translation>أدخل عنوان HTTPS صالحًا لملف ZIP لا يتضمن بيانات اعتماد أو جزءًا محددًا بالرمز #.</translation>
-    </message>
-    <message>
-        <source>Downloading supplemental assets…</source>
-        <translation>جارٍ تنزيل المواد الإضافية…</translation>
-    </message>
-    <message>
-        <source>Could not download the ZIP. Check the HTTPS address. Only GitHub Release asset redirects are allowed.</source>
-        <translation>تعذّر تنزيل ملف ZIP. تحقّق من عنوان HTTPS. لا يُسمح بإعادة التوجيه إلا إلى ملفات إصدارات GitHub.</translation>
-    </message>
-    <message>
-        <source>The downloaded ZIP is unsafe, exceeds the limits, or contains no recognized card artwork.</source>
-        <translation>ملف ZIP الذي نُزّل غير آمن أو يتجاوز الحدود أو لا يحتوي على صور بطاقات يمكن التعرّف عليها.</translation>
     </message>
     <message>
         <source>Could not save the supplemental pack on this device.</source>
@@ -363,10 +335,6 @@
         <translation>لا توجد صورة مطابقة. أضف حزمة من «سمات البطاقات».</translation>
     </message>
     <message>
-        <source>Restore default card (03 C)</source>
-        <translation>استعادة صورة البطاقة الافتراضية (03 C)</translation>
-    </message>
-    <message>
         <source>Card themes…</source>
         <translation>سمات البطاقات…</translation>
     </message>
@@ -379,32 +347,8 @@
         <translation>استيراد حزمة ZIP محلية…</translation>
     </message>
     <message>
-        <source>Download from GitHub Release or HTTPS…</source>
-        <translation>تنزيل من إصدار GitHub أو عبر HTTPS…</translation>
-    </message>
-    <message>
         <source>Replace card face</source>
         <translation>استبدال صورة البطاقة</translation>
-    </message>
-    <message>
-        <source>Download and import</source>
-        <translation>تنزيل واستيراد</translation>
-    </message>
-    <message>
-        <source>Import complete. Right-click a card and choose Replace card face to use this artwork.</source>
-        <translation>اكتمل الاستيراد. انقر على البطاقة بزر الفأرة الأيمن واختر استبدال صورة البطاقة.</translation>
-    </message>
-    <message>
-        <source>Pick a pack to download, or enter your own trusted HTTPS link:</source>
-        <translation>اختر حزمة للتنزيل، أو أدخل رابط HTTPS موثوقًا خاصًا بك:</translation>
-    </message>
-    <message>
-        <source>https://… ZIP pack or GitHub Release attachment</source>
-        <translation>https://… حزمة ZIP أو مرفق إصدار GitHub</translation>
-    </message>
-    <message>
-        <source>Continue</source>
-        <translation>متابعة</translation>
     </message>
     <message>
         <source>%1
@@ -413,14 +357,6 @@ Apply this artwork to this card only. Use it only if you have permission.</sourc
         <translation>%1
 
 طبّق هذه الصورة على هذه البطاقة فقط. لا تستخدمها إلا إذا كان لديك إذن بذلك.</translation>
-    </message>
-    <message>
-        <source>Source: %1
-
-Download only artwork you have permission to use. Continuing downloads, validates and imports the ZIP on this device. No cards are changed automatically.</source>
-        <translation>المصدر: %1
-
-نزّل فقط الصور التي لديك إذن لاستخدامها. يؤدي المتابعة إلى تنزيل ملف ZIP والتحقق منه واستيراده على هذا الجهاز. لن تتغيّر البطاقات تلقائيًا.</translation>
     </message>
 </context>
 <context>
@@ -9536,10 +9472,7 @@ Download only artwork you have permission to use. Continuing downloads, validate
         <source>Default frame delay:</source>
         <translation>تأخير الإطار الافتراضي:</translation>
     </message>
-    <message>
-        <source>Each visible top-level layer becomes one frame, with the top layer first. Hidden layers are skipped. A layer named &quot;all&quot; is drawn in every frame instead of being one, and each layer inside a group named &quot;all&quot; is its own frame. A layer name ending in a time, like &quot;blink 0.25s&quot;, overrides the default delay for that frame. The animation loops forever.</source>
-        <translation>كل طبقة مرئية في المستوى الأعلى تصبح إطارا واحدا، بدءا من الطبقة العليا. يتم تخطي الطبقات المخفية. الطبقة المسماة &quot;all&quot; ترسم في كل إطار بدلا من أن تكون إطارا، وكل طبقة داخل مجموعة مسماة &quot;all&quot; تكون إطارا مستقلا. اسم الطبقة المنتهي بزمن، مثل &quot;blink 0.25s&quot;، يتجاوز التأخير الافتراضي لذلك الإطار. تتكرر الحركة بلا نهاية.</translation>
-    </message>
+    
     <message>
         <source>Forever</source>
         <translation>إلى ما لا نهاية</translation>
@@ -9548,10 +9481,7 @@ Download only artwork you have permission to use. Continuing downloads, validate
         <source>Play count:</source>
         <translation>عدد مرات التشغيل:</translation>
     </message>
-    <message>
-        <source>Each visible top-level layer becomes one frame, with the top layer first. A layer named &quot;all&quot; is drawn in every frame instead of being one, and each layer inside a group named &quot;all&quot; is its own frame. A name ending in a time, like &quot;blink 0.033s&quot;, sets that frame&apos;s delay. Play count includes the first play.</source>
-        <translation>كل طبقة مرئية في المستوى الأعلى تصبح إطارا واحدا، بدءا من الطبقة العليا. الطبقة المسماة &quot;all&quot; ترسم في كل إطار بدلا من أن تكون إطارا، وكل طبقة داخل مجموعة مسماة &quot;all&quot; تكون إطارا مستقلا. الاسم المنتهي بزمن، مثل &quot;blink 0.033s&quot;، يعيّن تأخير ذلك الإطار. عدد مرات التشغيل يشمل التشغيل الأول.</translation>
-    </message>
+    
     <message>
         <source>Keep transparent</source>
         <translation>إبقاء الشفافية</translation>
@@ -9628,10 +9558,7 @@ Download only artwork you have permission to use. Continuing downloads, validate
         <source>Animation from visible layers</source>
         <translation>حركة من الطبقات المرئية</translation>
     </message>
-    <message>
-        <source>Single flattened image</source>
-        <translation>صورة واحدة مسطحة</translation>
-    </message>
+    
     <message>
         <source>Lossless (larger file)</source>
         <translation>بلا فقد (ملف أكبر)</translation>
@@ -12862,10 +12789,7 @@ Download only artwork you have permission to use. Continuing downloads, validate
         <source>A PDF imported as page folders shows only its first page; its hidden pages are still pages.</source>
         <translation>ملف PDF المستورد كمجلدات صفحات يعرض صفحته الأولى فقط؛ وصفحاته المخفية تبقى صفحات.</translation>
     </message>
-    <message>
-        <source>One page per open document</source>
-        <translation>صفحة لكل مستند مفتوح</translation>
-    </message>
+    
     <message>
         <source>Keep layers as editable objects</source>
         <translation>إبقاء الطبقات ككائنات قابلة للتحرير</translation>
@@ -13230,10 +13154,7 @@ Download only artwork you have permission to use. Continuing downloads, validate
         <source>New Document</source>
         <translation>مستند جديد</translation>
     </message>
-    <message>
-        <source>Search all templates</source>
-        <translation>البحث في كل القوالب</translation>
-    </message>
+    
     <message>
         <source>Search every template group by name or size (%CTRL%+F)</source>
         <translation>البحث في كل مجموعات القوالب بالاسم أو الحجم (%CTRL%+F)</translation>
@@ -18634,6 +18555,71 @@ Each item&apos;s own View setting still applies.</source>
         <source>Warm Fade</source>
         <translation>تلاشي دافئ</translation>
     </message>
+    
+    
+    
+    
+    
+    
+    <message numerus="yes">
+        <source>One page per open document (%n document(s))</source>
+        <translation>
+            <numerusform>صفحة لكل مستند مفتوح (لا توجد مستندات)</numerusform>
+            <numerusform>صفحة لكل مستند مفتوح (مستند واحد)</numerusform>
+            <numerusform>صفحة لكل مستند مفتوح (مستندان)</numerusform>
+            <numerusform>صفحة لكل مستند مفتوح (%n مستندات)</numerusform>
+            <numerusform>صفحة لكل مستند مفتوح (%n مستندا)</numerusform>
+            <numerusform>صفحة لكل مستند مفتوح (%n مستند)</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>One page per open document (only one is open)</source>
+        <translation>صفحة لكل مستند مفتوح (مستند واحد فقط مفتوح)</translation>
+    </message>
+    <message>
+        <source>Search all templates (%CTRL%+F)</source>
+        <translation>البحث في كل القوالب (%CTRL%+F)</translation>
+    </message>
+    <message>
+        <source>Each visible top-level layer becomes one frame, with the top layer first.</source>
+        <translation>كل طبقة مرئية في المستوى الأعلى تصبح إطارا واحدا، بدءا من الطبقة العليا.</translation>
+    </message>
+    <message>
+        <source>Hidden layers are skipped.</source>
+        <translation>يتم تخطي الطبقات المخفية.</translation>
+    </message>
+    <message>
+        <source>A layer named &quot;all&quot; is drawn in every frame instead of being one, and each layer inside a group named &quot;all&quot; is its own frame.</source>
+        <translation>الطبقة المسماة &quot;all&quot; ترسم في كل إطار بدلا من أن تكون إطارا، وكل طبقة داخل مجموعة مسماة &quot;all&quot; تكون إطارا مستقلا.</translation>
+    </message>
+    <message>
+        <source>A layer name ending in a time, like &quot;blink 0.25s&quot;, overrides the default delay for that frame.</source>
+        <translation>اسم الطبقة المنتهي بزمن، مثل &quot;blink 0.25s&quot;، يتجاوز التأخير الافتراضي لذلك الإطار.</translation>
+    </message>
+    <message>
+        <source>The animation loops forever.</source>
+        <translation>تتكرر الحركة بلا نهاية.</translation>
+    </message>
+    <message>
+        <source>A name ending in a time, like &quot;blink 0.033s&quot;, sets that frame&apos;s delay.</source>
+        <translation>الاسم المنتهي بزمن، مثل &quot;blink 0.033s&quot;، يعيّن تأخير ذلك الإطار.</translation>
+    </message>
+    <message>
+        <source>Play count includes the first play.</source>
+        <translation>عدد مرات التشغيل يشمل التشغيل الأول.</translation>
+    </message>
+    <message>
+        <source>The colors the file is written with. Optimized picks them from the image, up to Colors; the other choices write their own colors.</source>
+        <translation>الألوان التي يُكتب بها الملف. يختار الخيار «محسّن» الألوان من الصورة بحد أقصى عدد الألوان؛ أما الخيارات الأخرى فتكتب ألوانها الخاصة.</translation>
+    </message>
+    <message>
+        <source>Optimized</source>
+        <translation>محسّن</translation>
+    </message>
+    <message>
+        <source>Preview:</source>
+        <translation>معاينة:</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -19167,6 +19153,10 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Could not write &quot;%1&quot;.</source>
         <translation>تعذرت كتابة &quot;%1&quot;.</translation>
+    </message>
+    <message>
+        <source>&quot;homepage&quot; must be an http or https address (ignored).</source>
+        <translation>يجب أن يكون &quot;homepage&quot; عنوان http أو https (تم تجاهله).</translation>
     </message>
 </context>
 <context>
@@ -23223,6 +23213,10 @@ Each item&apos;s own View setting still applies.</source>
         <source>Foreground color hex value</source>
         <translation>القيمة الست عشرية للون المقدمة</translation>
     </message>
+    <message>
+        <source>Wheel</source>
+        <translation>عجلة</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CommandSearch</name>
@@ -25525,6 +25519,30 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Turn the canvas upright again and turn its flips off</source>
         <translation>إعادة لوحة الرسم إلى وضعها المستقيم وإيقاف عكسها</translation>
+    </message>
+    <message>
+        <source>Download a script or script package from a web address and add it</source>
+        <translation>تنزيل سكربت أو حزمة سكربتات من عنوان ويب وإضافتها</translation>
+    </message>
+    <message>
+        <source>Add a script or script package file to your scripts</source>
+        <translation>إضافة ملف سكربت أو حزمة سكربتات إلى سكربتاتك</translation>
+    </message>
+    <message>
+        <source>Dock the tool palette at the left side of the window</source>
+        <translation>تثبيت لوحة الأدوات على الجانب الأيسر من النافذة</translation>
+    </message>
+    <message>
+        <source>Dock the tool palette at the right side of the window</source>
+        <translation>تثبيت لوحة الأدوات على الجانب الأيمن من النافذة</translation>
+    </message>
+    <message>
+        <source>Dock the tool palette between the canvas and the side panels</source>
+        <translation>تثبيت لوحة الأدوات بين لوحة الرسم واللوحات الجانبية</translation>
+    </message>
+    <message>
+        <source>Generate, edit, cut out, split and upscale pictures with your Google Gemini key</source>
+        <translation>توليد الصور وتحريرها وقصّ أجزاء منها وفصلها وتكبيرها باستخدام مفتاح Google Gemini الخاص بك</translation>
     </message>
 </context>
 <context>
@@ -33267,6 +33285,18 @@ Each item&apos;s own View setting still applies.</source>
         <translation>الأقنعة المصدَّرة إلى %2: %1؛ الطبقات المتخطاة لعدم وجود هذا القناع: %3</translation>
     </message>
     <message>
+        <source>Could not crop artboard %1</source>
+        <translation>تعذر قص لوح الرسم %1</translation>
+    </message>
+    <message>
+        <source>No visible artboards</source>
+        <translation>لا توجد ألواح رسم مرئية</translation>
+    </message>
+    <message>
+        <source>Exported %1 artboards to %2</source>
+        <translation>تم تصدير %1 من ألواح الرسم إلى %2</translation>
+    </message>
+    <message>
         <source>Exported %1 layers to %2</source>
         <translation>الطبقات المصدَّرة إلى %2: %1</translation>
     </message>
@@ -40661,10 +40691,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>حفظ بجوار الصورة المرجعية</translation>
     </message>
     <message>
-        <source>Supplemental assets…</source>
-        <translation>مواد إضافية…</translation>
-    </message>
-    <message>
         <source>Select an editable Smart Object to replay this action</source>
         <translation>حدد كائنًا ذكيًا قابلاً للتحرير لتشغيل هذا الإجراء</translation>
     </message>
@@ -41671,6 +41697,98 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
         <source>Turn the view upright and turn its flips off (View &gt; Rotate View &gt; Reset View)</source>
         <translation>إعادة العرض إلى وضعه القائم وإيقاف عكسه (عرض &gt; تدوير العرض &gt; إعادة تعيين العرض)</translation>
     </message>
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    <message>
+        <source>Patchy %1 is available. You are using version %2.
+
+This copy was installed with Homebrew. To update, copy this command, quit Patchy, and run it in Terminal:
+
+%3</source>
+        <translation>يتوفر الإصدار %1 من Patchy. أنت تستخدم الإصدار %2.
+
+ثُبّتت هذه النسخة باستخدام Homebrew. للتحديث، انسخ هذا الأمر، ثم اخرج من Patchy، وشغّله في الطرفية:
+
+%3</translation>
+    </message>
+    <message>
+        <source>Install Script from &amp;URL...</source>
+        <translation>تثبيت سكربت من عنوان URL (&amp;U)...</translation>
+    </message>
+    <message>
+        <source>Install Script from &amp;File...</source>
+        <translation>تثبيت سكربت من ملف (&amp;F)...</translation>
+    </message>
+    <message>
+        <source>Install Script from File</source>
+        <translation>تثبيت سكربت من ملف</translation>
+    </message>
+    <message>
+        <source>Scripts and script packages (*.js *.patchyscript *.zip);;All files (*)</source>
+        <translation>السكربتات وحزم السكربتات (*.js *.patchyscript *.zip);;كل الملفات (*)</translation>
+    </message>
+    <message>
+        <source>Install Script</source>
+        <translation>تثبيت سكربت</translation>
+    </message>
+    <message>
+        <source>%1 is not a file.</source>
+        <translation>%1 ليس ملفًا.</translation>
+    </message>
+    <message>
+        <source>%1 is larger than 64 MB.</source>
+        <translation>حجم %1 أكبر من 64 ميغابايت.</translation>
+    </message>
+    <message>
+        <source>Installed %1. Its scripts are in File &gt; Scripts.</source>
+        <translation>تم تثبيت %1. سكربتاته في ملف &gt; السكربتات.</translation>
+    </message>
+    <message>
+        <source>Left Edge</source>
+        <translation>الحافة اليسرى</translation>
+    </message>
+    <message>
+        <source>Right Edge</source>
+        <translation>الحافة اليمنى</translation>
+    </message>
+    <message>
+        <source>Beside Panels</source>
+        <translation>بجانب اللوحات</translation>
+    </message>
+    <message>
+        <source>Tool Palette Layout</source>
+        <translation>تخطيط لوحة الأدوات</translation>
+    </message>
+    
+    
+    
+    
+    
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>
@@ -42687,8 +42805,8 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
         <translation>Drop reference images here</translation>
     </message>
     <message>
-        <source>Estimated US$%1 (standard rates before discounts)</source>
-        <translation>Estimated US$%1 (standard rates before discounts)</translation>
+        <source>Estimated US$%1</source>
+        <translation>Estimated US$%1</translation>
     </message>
     <message>
         <source>Image service</source>
@@ -42887,8 +43005,8 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
         <translation>Cancel all</translation>
     </message>
     <message>
-        <source>Estimated ¥%1 (%2 input images, %3 output images)</source>
-        <translation>Estimated ¥%1 (%2 input images, %3 output images)</translation>
+        <source>Estimated ¥%1</source>
+        <translation>Estimated ¥%1</translation>
     </message>
     <message>
         <source>Usage not reported.</source>
@@ -43006,6 +43124,148 @@ Dashed · reference</source>
         <source>Click to view the selection at full size</source>
         <translation>Click to view the selection at full size</translation>
     </message>
+    
+    
+    
+    
+    
+    
+    
+    
+    <message>
+        <source>Google did not accept this API key. Check that it was copied whole, or create a new one.</source>
+        <translation>لم يقبل Google مفتاح API هذا. تحقق من أنه نُسخ كاملا، أو أنشئ مفتاحا جديدا.</translation>
+    </message>
+    <message>
+        <source>Your Gemini API account is out of credit, so nothing was generated. Add credit to keep going.</source>
+        <translation>نفد رصيد حسابك في Gemini API، فلم يُولَّد شيء. أضف رصيدا للمتابعة.</translation>
+    </message>
+    <message>
+        <source>Nano Banana 3 has no free tier. Turn on billing for this key&apos;s Google project, then try again.</source>
+        <translation>لا توجد فئة مجانية لنموذج Nano Banana 3. فعّل الفوترة لمشروع Google الخاص بهذا المفتاح، ثم حاول مرة أخرى.</translation>
+    </message>
+    <message>
+        <source>This API key has used up its daily quota. Wait until it resets, or ask Google to raise it.</source>
+        <translation>استنفد مفتاح API هذا حصته اليومية. انتظر حتى تتجدد، أو اطلب من Google زيادتها.</translation>
+    </message>
+    <message>
+        <source>Google is limiting requests from this key right now. Wait a moment and try again.</source>
+        <translation>يقيّد Google الطلبات من هذا المفتاح حاليا. انتظر لحظة وحاول مرة أخرى.</translation>
+    </message>
+    <message>
+        <source>Google&apos;s safety system declined this request. Try rewording the prompt or using other images.</source>
+        <translation>رفض نظام الأمان في Google هذا الطلب. جرّب إعادة صياغة الموجّه أو استخدام صور أخرى.</translation>
+    </message>
+    <message>
+        <source>Gemini&apos;s reply held no picture. Try rewording the prompt.</source>
+        <translation>لم يتضمن رد Gemini أي صورة. جرّب إعادة صياغة الموجّه.</translation>
+    </message>
+    <message>
+        <source>This API key cannot use this Gemini model.</source>
+        <translation>لا يستطيع مفتاح API هذا استخدام نموذج Gemini هذا.</translation>
+    </message>
+    <message>
+        <source>Google had a problem on its side (HTTP %1). Try again in a moment.</source>
+        <translation>حدثت مشكلة لدى Google (HTTP %1). حاول مرة أخرى بعد لحظة.</translation>
+    </message>
+    <message>
+        <source>Google returned HTTP status %1.</source>
+        <translation>أعاد Google حالة HTTP %1.</translation>
+    </message>
+    <message>
+        <source>Gemini sent a reply Patchy could not read.</source>
+        <translation>أرسل Gemini ردا تعذرت على Patchy قراءته.</translation>
+    </message>
+    <message>
+        <source>Upscale takes pictures from 16 to 16384 px on a side, up to 67 megapixels, with one side at most 8 times the other.</source>
+        <translation>يقبل &quot;تكبير&quot; صورا يتراوح طول ضلعها بين 16 و16384 px، حتى 67 ميغابكسل، على ألا يزيد أحد الضلعين عن 8 أضعاف الآخر.</translation>
+    </message>
+    <message>
+        <source>This picture is too small to upscale to 8K at once. Upscale it to 2K first, then upscale the result.</source>
+        <translation>هذه الصورة أصغر من أن تُكبَّر إلى 8K دفعة واحدة. كبّرها إلى 2K أولا، ثم كبّر النتيجة.</translation>
+    </message>
+    <message>
+        <source>Gemini answered without a picture: %1</source>
+        <translation>أجاب Gemini دون صورة: %1</translation>
+    </message>
+    <message>
+        <source>Gemini sent no description.</source>
+        <translation>لم يرسل Gemini أي وصف.</translation>
+    </message>
+    <message>
+        <source>Set up billing</source>
+        <translation>إعداد الفوترة</translation>
+    </message>
+    <message>
+        <source>Google did not answer in time.</source>
+        <translation>لم يرد Google في الوقت المحدد.</translation>
+    </message>
+    <message>
+        <source>Could not reach Google: %1</source>
+        <translation>تعذر الوصول إلى Google: %1</translation>
+    </message>
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
 </context>
 <context>
     <name>patchy::ui::PaintMode</name>
@@ -43294,6 +43554,7 @@ Dashed · reference</source>
         <source>File: %1</source>
         <translation>الملف: %1</translation>
     </message>
+    
 </context>
 <context>
     <name>patchy::ui::PathsPanel</name>
@@ -45712,13 +45973,18 @@ Dashed · reference</source>
         <source>%1: an animated PNG is full color, so animate cannot be combined with pngColors: &quot;palette&quot;.</source>
         <translation>%1: ملف PNG المتحرك يكون بألوان كاملة، لذا لا يمكن الجمع بين animate و pngColors: &quot;palette&quot;.</translation>
     </message>
-    <message>
-        <source>%1: colors, dither and ditherAmount need pngColors: &quot;palette&quot; for PNG.</source>
-        <translation>%1: تتطلب colors و dither و ditherAmount الإعداد pngColors: &quot;palette&quot; لتنسيق PNG.</translation>
-    </message>
+    
     <message>
         <source>%1: blackInkOnly needs colorMode: &quot;cmyk&quot;.</source>
         <translation>%1: يتطلب blackInkOnly الإعداد colorMode: &quot;cmyk&quot;.</translation>
+    </message>
+    <message>
+        <source>%1: option &quot;%2&quot; must be one of %3, or an array of 1 to 256 &quot;#rrggbb&quot; colors.</source>
+        <translation>%1: يجب أن يكون الخيار &quot;%2&quot; إحدى القيم التالية: %3، أو مصفوفة من 1 إلى 256 لونًا بصيغة &quot;#rrggbb&quot;.</translation>
+    </message>
+    <message>
+        <source>%1: colors, dither, ditherAmount and palette need pngColors: &quot;palette&quot; for PNG.</source>
+        <translation>%1: تتطلب colors و dither و ditherAmount و palette الإعداد pngColors: &quot;palette&quot; لتنسيق PNG.</translation>
     </message>
 </context>
 <context>
@@ -46223,6 +46489,289 @@ Dashed · reference</source>
     <message>
         <source>Don&apos;t show What&apos;s New after future updates</source>
         <translation>عدم إظهار &quot;ما الجديد&quot; بعد التحديثات القادمة</translation>
+    </message>
+</context>
+<context>
+    <name>ScriptInstall</name>
+    <message>
+        <source>The script is larger than 16 MB.</source>
+        <translation>حجم السكربت أكبر من 16 ميغابايت.</translation>
+    </message>
+    <message>
+        <source>This is not a script or a script package.</source>
+        <translation>هذا ليس سكربتًا ولا حزمة سكربتات.</translation>
+    </message>
+    <message>
+        <source>This address returned a web page, not a script. Use the raw link to the file.</source>
+        <translation>أعاد هذا العنوان صفحة ويب وليس سكربتًا. استخدم الرابط الخام (raw) للملف.</translation>
+    </message>
+    <message>
+        <source>The script is empty.</source>
+        <translation>السكربت فارغ.</translation>
+    </message>
+    <message>
+        <source>The script package is larger than 64 MB.</source>
+        <translation>حجم حزمة السكربتات أكبر من 64 ميغابايت.</translation>
+    </message>
+    <message>
+        <source>The script package is not a readable zip file.</source>
+        <translation>حزمة السكربتات ليست ملف zip قابلًا للقراءة.</translation>
+    </message>
+    <message>
+        <source>The script package is past the package limits (64 MB in all, 16 MB a file, 2048 files).</source>
+        <translation>تتجاوز حزمة السكربتات حدود الحزم (64 ميغابايت إجمالًا، و16 ميغابايت للملف، و2048 ملفًا).</translation>
+    </message>
+    <message>
+        <source>The script package uses encryption or a compression method Patchy cannot read.</source>
+        <translation>تستخدم حزمة السكربتات تشفيرًا أو طريقة ضغط لا يستطيع Patchy قراءتها.</translation>
+    </message>
+    <message>
+        <source>A file in the script package is damaged.</source>
+        <translation>أحد الملفات في حزمة السكربتات تالف.</translation>
+    </message>
+    <message>
+        <source>The script package holds a path outside the package: %1</source>
+        <translation>تحتوي حزمة السكربتات على مسار خارج الحزمة: %1</translation>
+    </message>
+    <message>
+        <source>The script package is empty.</source>
+        <translation>حزمة السكربتات فارغة.</translation>
+    </message>
+    <message>
+        <source>The package&apos;s script.json is not a valid JSON object.</source>
+        <translation>ملف script.json في الحزمة ليس كائن JSON صالحًا.</translation>
+    </message>
+    <message>
+        <source>%1 in the package is not a text file.</source>
+        <translation>%1 في الحزمة ليس ملفًا نصيًا.</translation>
+    </message>
+    <message>
+        <source>This is a theme package. Add it in Preferences &gt; Themes instead.</source>
+        <translation>هذه حزمة سمة. أضفها من التفضيلات &gt; السمات بدلًا من ذلك.</translation>
+    </message>
+    <message>
+        <source>The script package holds no scripts (.js files).</source>
+        <translation>لا تحتوي حزمة السكربتات على سكربتات (ملفات .js).</translation>
+    </message>
+    <message>
+        <source>This zip file holds no script.json or .js files.</source>
+        <translation>لا يحتوي ملف zip هذا على script.json ولا على ملفات .js.</translation>
+    </message>
+    <message>
+        <source>Could not write %1: %2</source>
+        <translation>تعذرت كتابة %1: %2</translation>
+    </message>
+    <message>
+        <source>Enter the address of a script or script package.</source>
+        <translation>أدخل عنوان سكربت أو حزمة سكربتات.</translation>
+    </message>
+    <message>
+        <source>Patchy installs scripts only from https:// addresses.</source>
+        <translation>لا يثبّت Patchy السكربتات إلا من عناوين https://.</translation>
+    </message>
+    <message>
+        <source>The file is empty.</source>
+        <translation>الملف فارغ.</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; is the name of a bundled scripts folder, where your edited copies of bundled scripts are kept. Rename the package and try again.</source>
+        <translation>&quot;%1&quot; هو اسم مجلد سكربتات مضمّنة، تُحفظ فيه نسخك المعدّلة من السكربتات المضمّنة. أعد تسمية الحزمة وحاول مرة أخرى.</translation>
+    </message>
+    <message>
+        <source>The scripts folder could not be found.</source>
+        <translation>تعذر العثور على مجلد السكربتات.</translation>
+    </message>
+    <message>
+        <source>a folder has that name</source>
+        <translation>يوجد مجلد بهذا الاسم</translation>
+    </message>
+    <message>
+        <source>a file has that name</source>
+        <translation>يوجد ملف بهذا الاسم</translation>
+    </message>
+    <message>
+        <source>the folder could not be made</source>
+        <translation>تعذر إنشاء المجلد</translation>
+    </message>
+    <message>
+        <source>Could not replace %1. Close any program that uses a file in it and try again.</source>
+        <translation>تعذر استبدال %1. أغلق أي برنامج يستخدم ملفًا فيه وحاول مرة أخرى.</translation>
+    </message>
+    <message>
+        <source>the folder could not be renamed</source>
+        <translation>تعذرت إعادة تسمية المجلد</translation>
+    </message>
+    <message>
+        <source>The address led to a page that is not https://.</source>
+        <translation>أدى العنوان إلى صفحة لا تستخدم https://.</translation>
+    </message>
+    <message>
+        <source>Could not reach %1.</source>
+        <translation>تعذر الوصول إلى %1.</translation>
+    </message>
+    <message>
+        <source>The download is larger than %1 MB.</source>
+        <translation>حجم التنزيل أكبر من %1 ميغابايت.</translation>
+    </message>
+    <message>
+        <source>The address redirected too many times.</source>
+        <translation>أُعيد توجيه العنوان مرات كثيرة جدًا.</translation>
+    </message>
+    <message>
+        <source>The server answered %1 for %2.</source>
+        <translation>أجاب الخادم بالرمز %1 للعنوان %2.</translation>
+    </message>
+    <message>
+        <source>Could not download %1: %2</source>
+        <translation>تعذر تنزيل %1: %2</translation>
+    </message>
+</context>
+<context>
+    <name>ScriptInstallDialog</name>
+    <message>
+        <source>(none)</source>
+        <translation>(لا يوجد)</translation>
+    </message>
+    <message>
+        <source>Install %1?</source>
+        <translation>هل تريد تثبيت %1؟</translation>
+    </message>
+    <message>
+        <source>Install</source>
+        <translation>تثبيت</translation>
+    </message>
+    <message>
+        <source>Replace</source>
+        <translation>استبدال</translation>
+    </message>
+    <message>
+        <source>Something named %1 is already in your scripts folder. Replace it?</source>
+        <translation>يوجد بالفعل عنصر باسم %1 في مجلد السكربتات. هل تريد استبداله؟</translation>
+    </message>
+    <message>
+        <source>Update %1 from %2 to %3?</source>
+        <translation>هل تريد تحديث %1 من %2 إلى %3؟</translation>
+    </message>
+    <message>
+        <source>Update</source>
+        <translation>تحديث</translation>
+    </message>
+    <message>
+        <source>%1 %2 is already installed. Install it again?</source>
+        <translation>%1 %2 مثبّت بالفعل. هل تريد تثبيته مرة أخرى؟</translation>
+    </message>
+    <message>
+        <source>Reinstall</source>
+        <translation>إعادة التثبيت</translation>
+    </message>
+    <message>
+        <source>You have %1 installed. This is %2, an older version. Replace it anyway?</source>
+        <translation>لديك الإصدار %1 مثبّتًا. هذا هو الإصدار %2، وهو إصدار أقدم. هل تريد الاستبدال على أي حال؟</translation>
+    </message>
+    <message>
+        <source>%1 is already installed (installed version: %2, this version: %3). Replace it?</source>
+        <translation>%1 مثبّت بالفعل (الإصدار المثبّت: %2، هذا الإصدار: %3). هل تريد استبداله؟</translation>
+    </message>
+    <message>
+        <source>%1, version %2</source>
+        <translation>%1، الإصدار %2</translation>
+    </message>
+    <message>
+        <source>by %1</source>
+        <translation>بواسطة %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>and %n more script(s)</source>
+        <translation>
+            <numerusform>ولا سكربتات أخرى (%n)</numerusform>
+            <numerusform>وسكربت واحد آخر (%n)</numerusform>
+            <numerusform>وسكربتان آخران (%n)</numerusform>
+            <numerusform>و%n سكربتات أخرى</numerusform>
+            <numerusform>و%n سكربتًا آخر</numerusform>
+            <numerusform>و%n سكربت آخر</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Install Script from URL</source>
+        <translation>تثبيت سكربت من عنوان URL</translation>
+    </message>
+    <message>
+        <source>The https:// address of a script (.js) or a script package (.patchyscript or .zip). A GitHub file page or a gist page works too.</source>
+        <translation>عنوان https:// لسكربت (.js) أو لحزمة سكربتات (.patchyscript أو .zip). تصلح أيضًا صفحة ملف على GitHub أو صفحة gist.</translation>
+    </message>
+    <message>
+        <source>Nothing is installed or run yet: the next step shows what the download holds.</source>
+        <translation>لا يُثبَّت أو يُشغَّل أي شيء بعد: تعرض الخطوة التالية محتويات التنزيل.</translation>
+    </message>
+    <message>
+        <source>Download</source>
+        <translation>تنزيل</translation>
+    </message>
+    <message>
+        <source>Install Script</source>
+        <translation>تثبيت سكربت</translation>
+    </message>
+    <message>
+        <source>Everything in the installed folder %1 is replaced.</source>
+        <translation>يُستبدل كل ما في المجلد المثبّت %1.</translation>
+    </message>
+    <message>
+        <source>From: %1</source>
+        <translation>المصدر: %1</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; is made for Patchy %2 or later. This is Patchy %3, so parts of it may not work as intended.</source>
+        <translation>&quot;%1&quot; مصمَّم لـ Patchy %2 أو أحدث. هذا Patchy %3، لذا قد لا تعمل بعض أجزائه كما يجب.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n file(s), %1 in all:</source>
+        <translation>
+            <numerusform>%n ملف، %1 إجمالًا:</numerusform>
+            <numerusform>ملف واحد (%n)، %1 إجمالًا:</numerusform>
+            <numerusform>ملفان (%n)، %1 إجمالًا:</numerusform>
+            <numerusform>%n ملفات، %1 إجمالًا:</numerusform>
+            <numerusform>%n ملفًا، %1 إجمالًا:</numerusform>
+            <numerusform>%n ملف، %1 إجمالًا:</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Before you install</source>
+        <translation>قبل التثبيت</translation>
+    </message>
+    <message>
+        <source>change or delete the contents of your open documents</source>
+        <translation>تغيير محتويات مستنداتك المفتوحة أو حذفها</translation>
+    </message>
+    <message>
+        <source>read, write and delete any file your user account can, on this computer and in network folders it can reach</source>
+        <translation>قراءة أي ملف يصل إليه حساب المستخدم الخاص بك وكتابته وحذفه، على هذا الكمبيوتر وفي مجلدات الشبكة التي يمكنه الوصول إليها</translation>
+    </message>
+    <message>
+        <source>start the downloads of Patchy&apos;s own AI model files (it has no command for other web addresses)</source>
+        <translation>بدء تنزيل ملفات نماذج الذكاء الاصطناعي الخاصة بـ Patchy (ولا يملك أمرًا لعناوين ويب أخرى)</translation>
+    </message>
+    <message>
+        <source>Once installed, a script runs with your permissions whenever you choose it. It can:</source>
+        <translation>بعد التثبيت، يعمل السكربت بصلاحياتك كلما اخترته. ويمكنه:</translation>
+    </message>
+    <message>
+        <source>Because it can write files anywhere, a harmful script can do as much damage as any program you run. Patchy has not reviewed this script. Nothing runs during the install.</source>
+        <translation>لأنه يستطيع كتابة الملفات في أي مكان، يمكن لسكربت ضار أن يُحدث ضررًا بقدر أي برنامج تشغّله. لم يراجع Patchy هذا السكربت. لا يُشغَّل أي شيء أثناء التثبيت.</translation>
+    </message>
+    <message>
+        <source>I understand the risks and trust where this script came from</source>
+        <translation>أفهم المخاطر وأثق بمصدر هذا السكربت</translation>
+    </message>
+</context>
+<context>
+    <name>ScriptMetadata</name>
+    <message>
+        <source>@homepage is not an http or https address (ignored): %1</source>
+        <translation>@homepage ليس عنوان http أو https (تم تجاهله): %1</translation>
+    </message>
+    <message>
+        <source>@minPatchyVersion must be a version such as 1.20 (ignored): %1</source>
+        <translation>يجب أن يكون @minPatchyVersion إصدارًا مثل 1.20 (تم تجاهله): %1</translation>
     </message>
 </context>
 </TS>

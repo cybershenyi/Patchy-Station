@@ -255,6 +255,8 @@ A comment block at the top of a script describes it to the Script Manager and th
 // @description Converts a whole folder of images: opens every file matching
 // @description a pattern and exports it in the chosen format.
 // @author Jane Doe
+// @homepage https://example.com/jane
+// @version 1.2
 // @cli --script-arg folder=C:\photos --script-arg out=C:\photos\converted
 ```
 
@@ -263,6 +265,9 @@ A comment block at the top of a script describes it to the Script Manager and th
 | `@name` | Display name shown instead of the file name. |
 | `@description` | Hover-card blurb. Repeat the line to continue the text. |
 | `@author` | Credit line on the hover card. |
+| `@homepage` | The author's web page (`http://` or `https://` only). The author name becomes a link to it in the Script Manager and the install dialog; any other value is ignored with a warning in the Script Manager console. |
+| `@version` | The script's own version, such as `1.2`. Installing a script compares it with the installed copy. |
+| `@minPatchyVersion` | The oldest Patchy the script is made for, such as `1.20`. An older Patchy warns before installing it. |
 | `@window` | The script creates its own window or document (shown as a window badge). Scripts without it are expected to work on the active document. |
 | `@cli` | The argument part of the script's command-line example: everything after `--run-script <script>`. Repeat the line to continue it. Shown by the Script Manager's **C:\\** button; without it the example falls back to a plain `example.png` placeholder. |
 | `@hotkey` | The script's default keyboard shortcut in Qt's portable spelling (`Ctrl+Alt+D`, `Shift+F6`). See "Hotkeys for scripts" below. |
@@ -319,7 +324,7 @@ Field types: `number`, `slider`, `checkbox`, `choice`, `text`, `color`, `folder`
 | Global | What it is |
 | --- | --- |
 | `app` | The application: documents, dialogs, commands. |
-| `patchy` | The application (`patchy.app`, also available as `app`), workspace tools (`patchy.ui`, `patchy.io`, `patchy.scripts`, `patchy.recovery`, `patchy.brushes`, `patchy.ocr`, `patchy.perspective`), and filters (`patchy.plugins`, `patchy.gegl`, `patchy.gmic`). Scripts also use `patchy.args`, `patchy.setResult()`, `patchy.isMainScript()`, `patchy.version` and `patchy.apiVersion`. |
+| `patchy` | The application (`patchy.app`, also available as `app`), workspace tools (`patchy.ui`, `patchy.io`, `patchy.scripts`, `patchy.recovery`, `patchy.brushes`, `patchy.ocr`, `patchy.perspective`), and filters (`patchy.plugins`, `patchy.gegl`, `patchy.gmic`). Scripts also use `patchy.args`, `patchy.setResult()`, `patchy.isMainScript()`, `patchy.scriptFolder`, `patchy.version` and `patchy.apiVersion`. |
 | `console` | `log`, `info`, `warn`, `error`; output goes to the Script Manager console and to `--script-output`. |
 | `setTimeout` / `setInterval` / `clearTimeout` / `clearInterval` / `requestAnimationFrame` | Timers, like in a browser. The run stays alive while timers are pending. |
 | `include(path)` | Runs another script file in the same scope. Relative paths resolve against the running script, then your user scripts folder, then the bundled scripts, so `include("Effects/fancy-background.js")` works from anywhere. Your script's `OPTIONS` object is protected: an included file's own OPTIONS block does not replace it. |
@@ -350,6 +355,7 @@ Field types: `number`, `slider`, `checkbox`, `choice`, `text`, `color`, `folder`
 | `app.exportPdf(documents, path, options)` | Writes one PDF with a page per document (an array, or one document), each page sized from that document's pixels and resolution. Options: `lossless` (default true; false writes JPEG), `imageQuality` (`"lossless"`, `"high"`, `"medium"`, or `"low"`; wins over `lossless`), `keepOriginalImageData` (default true: an unchanged page imported from a PDF keeps its original image bytes), `searchableText` (default true: recognized text in the document's Recognized Text groups is written invisibly over each page image so PDF readers can search it), `editableLayers` (keep shapes and text as PDF objects, default false), `missingFontsAsImages`. Throws on bad arguments or a write failure. A folder of files becomes a PDF by opening each with `app.open` and passing the documents here. |
 | `app.buildBookPdf(folder, path, options)` | Writes the PDF of a book scan project folder (the folder File > Import > Scan a Book to PDF keeps its scans and `book.json` in): every page the same size, in the project's page order. Options override the saved output settings for this export only: `mode` (`"color"`, `"gray"`, or `"bw"` for one bit per pixel), `threshold` (1 to 255, black and white only), `dpi` (0 keeps the scan resolution), `imageQuality`, `pageSize` (`"median"`: the median of the measured pages, grown to fit every clearly larger page; `"largest"`, `"cover"`, or `[width, height]` in inches), `title`, `author`, `searchable` (recognize the text of every page and write it invisibly over the page image so PDF readers can search it; default: the project's saved choice), `ocrEngine` and `ocrLanguage` (default: the stored picks). A page given its own output in the review step keeps it; `mode` sets the rest. Returns the page count; throws on bad arguments, an unreadable project, a write failure, or when `searchable` is on and no text recognition engine can run. |
 | `app.undoEnabled` | Set `false` before the first edit to skip the undo snapshot for speed (games, huge batches). Those edits cannot be undone. Resets to `true` each run. |
+| `app.discardChanges()` | Rolls back every edit the run made so far, in every document it edited, and leaves no History state: the document, its History and its modified mark are as they were before the run's first edit. Use it for a Cancel button after a live preview. Layers the run added are gone, so their objects throw; edits after the call make a new History state. Returns false when some edit could not be rolled back and stays (made with `undoEnabled` false, older than the History holds, or a drag, transform or text edit open on that document). A save during the run still counts, so the document is then modified. |
 | `app.version` / `app.apiVersion` | Patchy's version string and the scripting API version (currently 1). |
 
 ### Documents
@@ -421,8 +427,8 @@ doc.exportAs("page.pdf", {imageQuality: "high", editableLayers: true});
 | `.bmp` | `encoding` (`"rgba32"`, `"rgb24"`, `"indexed8"`, `"indexed4"`, `"indexed2"`), `paletteMode` (`"exact"`, `"quantize"`, `"paletteFile"`), `palettePath` |
 | `.rttex` | `encoding` (`"rgba8"`, `"rgba4444"`, `"jpeg"`), `quality` (1 to 100), `powerOfTwo` (`"pad"`, `"stretch"`, `"none"`), `forceSquare`, `forceAlpha`, `compress` |
 | `.pdf` | the `app.exportPdf` keys: `imageQuality`, `lossless`, `editableLayers`, `keepOriginalImageData`, `searchableText`, `missingFontsAsImages`, `pages` (`"artboards"`, the default: one page per artboard when there are any; `"groups"`: one page per top-level group, hidden ones included, so a PDF imported as page folders goes back page by page; `"canvas"`: one page), `artboardPages` (the older true/false spelling) |
-| `.gif` | `animate` (visible top-level layers become frames, top first), `frameDelayMs`, `keepEarlierFrames` (each frame is drawn with the frames before it), `colors` (2 to 256), `dither` (`"none"`, `"diffusion"`), `ditherAmount` (0 to 100) |
-| `.png` | `pngColors` (`"full"`, the default, or `"palette"` for an indexed PNG up to 256 colors), and with `"palette"` also `colors`, `dither`, `ditherAmount`; `animate` (an animated PNG from the visible top-level layers, top first, full color), `frameDelayMs`, `loopCount` (0 loops forever), `keepEarlierFrames` |
+| `.gif` | `animate` (visible top-level layers become frames, top first), `frameDelayMs`, `keepEarlierFrames` (each frame is drawn with the frames before it), `colors` (2 to 256), `dither` (`"none"`, `"diffusion"`), `ditherAmount` (0 to 100), `palette` (`"optimized"`, the default; a built-in palette id such as `"pico8"`; or an array of up to 256 `"#rrggbb"` colors, written as they are) |
+| `.png` | `pngColors` (`"full"`, the default, or `"palette"` for an indexed PNG up to 256 colors), and with `"palette"` also `colors`, `dither`, `ditherAmount`, `palette`; `animate` (an animated PNG from the visible top-level layers, top first, full color), `frameDelayMs`, `loopCount` (0 loops forever), `keepEarlierFrames` |
 | `.tif`, `.tiff` | `layers`: keep the layers the way Photoshop does (the flattened image plus Photoshop's layer data; Photoshop and Patchy open the layers, other apps show the flattened image). `saveAs` defaults to `true` when the document has layers a flat file would lose; `exportAs` defaults to `false`. A TIFF with layers is RGB, so `layers: true` with `colorMode: "cmyk"` throws. |
 
 `.jpg`, `.png`, `.tif`, `.webp`, `.gif`, `.jxl` and `.avif` also take `metadata` (`"all"`, the default; `"copyright"`; `"basic"`, only the program, dates and the file's format, size and resolution; `"none"`): the File Info metadata written with the image. The color profile and resolution are always written.
@@ -579,7 +585,7 @@ preview. PNG export may reserve one extra palette entry for transparency.
 | `layer.replaceColor({points, color, size?, hardness?, mode?, sampling?, backgroundColor?, limits?, tolerance?, antiAlias?})` | The Color Replacement tool: one stroke with a round tip through `points` (`{x, y}` in document pixels) that repaints the pixels matching a sampled color with `color` and keeps alpha. `mode` is `"hue"`, `"saturation"`, `"color"` (default) or `"luminosity"`; `sampling` is `"continuous"` (default: the pixel under each dab), `"once"` (the pixel under the first dab) or `"background"` (needs `backgroundColor`); `limits` is `"discontiguous"`, `"contiguous"` (default) or `"findEdges"`; `tolerance` is 0..100 (default 30), `size` 1..1024 (default 40), `hardness` 0..100 (default 100), `antiAlias` defaults to true. A selection limits the change. The layer must be the active layer. Returns the changed bounds `{x, y, width, height}` (all zero when nothing matched); throws on an unknown option or a value out of range. |
 | `layer.eraseBackground({points, size?, hardness?, sampling?, backgroundColor?, limits?, tolerance?, protectColor?})` | The Background Eraser: one stroke with a round tip through `points` (`{x, y}` in document pixels) that erases the pixels matching a sampled color and keeps the rest under the tip. `sampling` is `"continuous"` (default: the pixel under each dab), `"once"` (the pixel under the first dab) or `"background"` (needs `backgroundColor`); `limits` is `"discontiguous"`, `"contiguous"` (default) or `"findEdges"`; `tolerance` is 0..100 (default 30), `size` 1..1024 (default 40), `hardness` 0..100 (default 100). `protectColor` names a color to keep (the tool's Protect Foreground Color): pixels at least as close to it as to the sampled color are not erased. A layer whose transparency is locked is painted with `backgroundColor` (default white) instead and keeps its alpha. A selection limits the erase. The layer must be the active layer. Returns the changed bounds `{x, y, width, height}` (all zero when nothing matched); throws on an unknown option or a value out of range. |
 | `layer.magicErase({x, y, tolerance?, antiAlias?, contiguous?, sampleAllLayers?, opacity?, backgroundColor?})` | The Magic Eraser: one click at `{x, y}` (document pixels) that erases the area the Fill tool would flood from there. `tolerance` is 0..255 (default 32), `contiguous` and `antiAlias` default to true, `sampleAllLayers` (default false) finds the area in the whole document while still erasing this layer, `opacity` is 0..100 (default 100). A layer whose transparency is locked is painted with `backgroundColor` (default white) instead. A selection limits the erase. The layer must be the active layer. Returns the changed bounds `{x, y, width, height}`; throws on an unknown option or a value out of range. |
-| `layer.removeObject(options?)` | Edit > Remove Object without its dialog: fills the document selection from its surroundings. `method` is `"contentAware"` (default: the deterministic exemplar fill, an exhaustive best-patch search nearby, no AI; falls back to nearest edge when nothing clean is in reach) or `"nearestEdge"` (the selection form of Spot Healing; calling it again on the same selection tries the next source, `{ attempt: n }` picks one, 0-based, wrapping). For content-aware, `attempt` is the variation (0 = best match, each n > 0 a different reproducible fill, the dialog's Reroll), `toneMatch` (0..100, default 0) scales the tone match after the fill (0 = raw fill), and `feather` (px, default 0) softens the fill's edge outward. The layer must be the active layer and a selection must exist. Returns `{method, patches, source, sourceCount, attempt}`. |
+| `layer.removeObject(options?)` | Edit > Remove Object without its dialog: fills the document selection from its surroundings. `method` is `"contentAware"` (default: copies matching texture from the image around the selection, deterministic, no AI; falls back to nearest edge when nothing clean is in reach) or `"nearestEdge"` (the selection form of Spot Healing; calling it again on the same selection tries the next source, `{ attempt: n }` picks one, 0-based, wrapping). For content-aware, `attempt` is the variation (0 = the normal fill, each n > 0 a different reproducible one, the dialog's Reroll), `toneMatch` (0..100, default 0) scales the tone match after the fill (0 = raw fill), and `feather` (px, default 0) softens the fill's edge outward. The layer must be the active layer and a selection must exist. Returns `{method, patches, source, sourceCount, attempt}`. |
 | `layer.getPixels()` / `layer.setPixels(imageData)` | Raw RGBA8 pixel access. `getPixels` returns `{x, y, width, height, data}` with an `ArrayBuffer` of `width * height * 4` bytes; `setPixels` replaces the layer's pixels with such a block. |
 | `layer.getLayerMask()` / `layer.setLayerMask(mask)` / `layer.removeLayerMask()` | The raster layer mask. `getLayerMask` returns `{x, y, width, height, data, defaultColor, density, feather, disabled}` (one byte per pixel, null without a mask). `setLayerMask` takes a coverage block (`{x, y, width, height, data}`; outside it is hidden unless `defaultColor: 255`) or `{fromSelection: true, invert?}`, plus `density` (0..100) and `feather` (pixels, applied when rendering, as in the Properties panel). Pixel, adjustment and group layers. |
 | `layer.traceToShapes(options)` | Trace Image to Shapes: turns the pixel layer into a group of solid shape layers, one per color, and returns the group (the source layer is hidden). Options: `mode` (`"color"`, `"grayscale"`, `"blackAndWhite"`), `colors` (2..256), `threshold`, `paths`, `corners`, `noise`, `smoothing` (denoise blur px), `mergeColors` (merge traced colors within this per-channel difference, 0 = off), `maxAnchors` (anchor budget, 0 = unlimited), `method` (`"abutting"` or `"overlapping"`), `snapCurvesToLines`, `ignoreWhite`, `paletteFromLayer` (with a selection: colors from the whole layer when true, the default; `false` picks colors only from the selected pixels). With a selection active only the selected area is traced. Example: `layer.traceToShapes({ mode: "blackAndWhite", ignoreWhite: true })`. |
@@ -639,6 +645,7 @@ doc.exportArtboards("out", {format: "png"});
 | `patchy.ui.setWindowSize(w, h)` | Resizes the main window. Meant for automation that captures the app at a known size. The window never goes below its minimum size, so a short request can come out taller. |
 | `patchy.ui.setSidePanelWidth(px)` | Sets the width of the right panel stack (Layers/Channels/Paths). |
 | `patchy.ui.captureWindow(path)` | Saves a PNG screenshot without raising or focusing the window. The capture leaves out the running script's own status-bar indicator (Running script, Stop, Pause, Slow). Waits up to 60 seconds for enabled Dynamic Vector Preview to settle; returns false on timeout or write failure. |
+| `patchy.ui.unattended` | True when no one is there to answer: the run came from `--run-script` (also when forwarded to a running Patchy) or other command-line automation. Read-only. A script that only works through its own window should finish at once when it is true, as the bundled Patchy Suite Core does. |
 | `patchy.ui.setStatusMessage(text)` | Shows a message in the status bar. Handy for progress readouts in long batches. |
 | `patchy.ui.expandPanel(name)` | Opens a panel of the right column like its Window menu entry: reopens it if closed, brings its tab to the front, and expands it. Names: `"layers"`, `"channels"`, `"paths"`, `"history"`, `"properties"`, `"info"`, `"palette"`, `"color"`, `"assets"` (exact and lowercase; anything else throws; the web build has no Assets panel). Layers, Channels and Paths share one tab group, so they expand together. Use it before `captureWindow` to show, say, the Properties panel. |
 | `patchy.ui.collapsePanel(name)` / `patchy.ui.closePanel(name)` | Collapse the panel to its title row, or close it. Same names. |
@@ -646,8 +653,8 @@ doc.exportArtboards("out", {format: "png"});
 | `patchy.ui.proofColors`, `patchy.ui.gamutWarning` | View > Proof Colors and View > Gamut Warning (read/write booleans). They change how every canvas is displayed, through the working CMYK profile: a soft proof of the print, and flat gray over colors the profile cannot reproduce. Pixels, previews, saves and exports are unchanged, so only window captures see them. `app.colorInCmykGamut(color)` answers the gamut question for one color. |
 | `patchy.ui.pixelGrid` | View > Show > Pixel Grid (read/write boolean, saved, on by default): thin lines between pixels at 600% zoom and up, each tinted from its own pixel so it shows on light and dark pixels. A view only; `app.runCommand("view.pixel_grid")` toggles it too. |
 | `patchy.ui.paintedPixelOutline` | View > Show > Painted Pixel Outline (read/write boolean, saved, off by default): an outline on screen around everything on the active layer that is not fully transparent, down to a single faint pixel. Useful with `captureWindow` to check an element for stray pixels. A view only; `app.runCommand("view.painted_pixel_outline")` toggles it too. |
-| `patchy.ui.toolPalette` | Window > Customize Tool Palette (read/write, saved): `{hiddenTools, layout, wheelScroll, ungroupTools, showGearButton, hiddenLayerButtons}` (`showGearButton` no longer does anything: it reads false and setting it is ignored). Assign any subset, e.g. `patchy.ui.toolPalette = {hiddenTools: ["tools.hand"], layout: "twoColumns"}`. Tool ids are hotkey ids (`"tools.hand"`); hidden tools keep their shortcuts. `layout` is `"oneColumn"` or `"twoColumns"`; `wheelScroll` scrolls a palette too short for its tools; `ungroupTools` (false by default) gives every tool its own button, with no tool group flyouts; layer button ids are `"new_layer"`, `"new_folder"`, `"new_adjustment"`, `"layer_styles"`, `"add_mask"`, `"duplicate"`, `"animation"`, `"delete"`, and the ones hidden by default: `"link"`, `"move_up"`, `"move_down"`, `"merge_down"`, `"merge_visible"`, `"rasterize"`. Unknown ids or layouts throw. |
-| `patchy.ui.zoom` | The active document's view zoom in percent (read/write, 0 with no document). Setting clamps to 0.01..12800; throws for NaN, non-positive values, or with no document. Only window captures see it. |
+| `patchy.ui.toolPalette` | Window > Tool Palette Layout > Customize Tool Palette (read/write, saved): `{hiddenTools, layout, wheelScroll, ungroupTools, showGearButton, hiddenLayerButtons, position}` (`showGearButton` no longer does anything: it reads false and setting it is ignored). Assign any subset, e.g. `patchy.ui.toolPalette = {hiddenTools: ["tools.hand"], layout: "twoColumns"}`. Tool ids are hotkey ids (`"tools.hand"`); hidden tools keep their shortcuts. `position` is Window > Tool Palette Layout: `"left"` (the default), `"rightEdge"` (the window's right edge, past the panels) or `"besidePanels"` (between the canvas and the panels); the layout saved at quit keeps it. `layout` is `"oneColumn"` or `"twoColumns"`; `wheelScroll` scrolls a palette too short for its tools; `ungroupTools` (false by default) gives every tool its own button, with no tool group flyouts; layer button ids are `"new_layer"`, `"new_folder"`, `"new_adjustment"`, `"layer_styles"`, `"add_mask"`, `"duplicate"`, `"animation"`, `"delete"`, and the ones hidden by default: `"link"`, `"move_up"`, `"move_down"`, `"merge_down"`, `"merge_visible"`, `"rasterize"`. Unknown ids or layouts throw. |
+| `patchy.ui.zoom` | The active document's view zoom in percent (read/write, 0 with no document). Setting clamps to 0.01..12800, and never below the zoom at which the document's longer side is 8 screen pixels (at most 100%); throws for NaN, non-positive values, or with no document. Only window captures see it. |
 | `patchy.ui.rotation` | The active document's view rotation in degrees, clockwise, in (-180, 180] (read/write, 0 with no document), the Rotate View tool's angle. Setting wraps any finite angle and turns the view about its center; throws for NaN or with no document. Only the view turns, never the pixels; only window captures see it. |
 | `patchy.ui.flipHorizontal` | View > Rotate View > Flip Horizontal for the active document (read/write boolean, false with no document): the view is mirrored left to right, combined with the rotation. Setting mirrors the view about its center; throws with no document. Only the view flips, never the pixels; only window captures see it. |
 | `patchy.ui.flipVertical` | View > Rotate View > Flip Vertical, the same way: the view mirrored top to bottom, combined with `flipHorizontal` and the rotation (both flips show what a half turn shows, but each keeps its own value). |
@@ -683,6 +690,9 @@ patchy.ui.viewCenter = {x: c.x + 200, y: c.y}; // pan right, same zoom
 | `onMove(x, y)` | Runs after the window moved (by the user or `moveTo`), with the new position; a drag reports a few times a second, not every pixel. |
 | `onWheel(x, y, deltaX, deltaY)` | The mouse wheel over the surface: `x`, `y` in surface pixels, the deltas in wheel steps (1 is one notch; a trackpad gives fractions). A positive `deltaY` is the wheel rolled away from you. Several events in one pass arrive summed. The wheel never scrolls anything else while it is over the window. Check `win.isKeyDown("Control")` or `"Shift"` for zoom or sideways scrolling; `"Control"` is the Command key on macOS. |
 | `onMouseDown`, `onMouseUp`, `onMouseMove` | `(x, y, button)`: the button that changed for down and up (1 left, 2 right, 4 middle), and for a move every button held, added together (0 when none is). |
+| `onKeyDown(key)`, `onKeyUp(key)` | Key names as Qt writes them (`"Left"`, `"Space"`, `"A"`, `"Del"`, `"Tab"`). While the window has the keyboard, every key typed without Ctrl, Alt or Command (Shift is fine) comes to the script and never runs a Patchy hotkey, so Delete, Tab and tool letters are the script's. With Ctrl, Alt or Command held a Patchy hotkey runs (Ctrl+S saves, Ctrl+Q quits), and a combination no hotkey uses comes to the script. |
+| Input while the script is busy | A key or click that arrives while script code is still running (a long render in a callback) is not lost: it reaches its callback once that code returns, in the order it happened, with mouse moves in between reduced to the latest one. `win.isKeyDown` sees a key at once. Nothing queued runs after the window closed. |
+| `onClose()` | Runs once after the window closed, whether by its title-bar X or `win.close()`, before the run can end, so the script can still edit and close documents (remove preview layers, close a helper document, or call `app.discardChanges()`). It is not called when the run is stopped or fails. |
 
 Every position is kept on a connected screen: a window placed or moved off screen moves back onto the nearest one. On Linux under Wayland the compositor places windows itself, so `x`, `y`, `moveTo` and `rememberPosition` have no effect there.
 
@@ -698,6 +708,23 @@ win.onResize = function (width, height) { draw(); };
 win.onWheel = function (x, y, dx, dy) { zoom = Math.max(0.1, zoom * Math.pow(1.1, dy)); draw(); win.present(); };
 win.onMove = function (x, y) { console.log("now at " + x + ", " + y + " on " + win.screen); };
 draw();
+```
+
+A tool with a live preview and OK and Cancel buttons cleans up when its window closes:
+
+```js
+var doc = app.activeDocument;
+var preview = doc.addLayer("(preview)");
+var accepted = false;
+var win = patchy.ui.createCanvas({width: 240, height: 80, title: "Tool"});
+// ... draw buttons; OK sets accepted = true and calls win.close(), Cancel just calls win.close()
+win.onClose = function () {
+  if (accepted) {
+    preview.name = "Result";             // keep the edit: one History state
+  } else {
+    app.discardChanges();                // the X or Cancel: no History state, no modified mark
+  }
+};
 ```
 
 Sound is best-effort per platform: Windows and macOS play through the OS directly, Linux needs `paplay`, `pw-play`, or `aplay` on the PATH (most desktops have one). No sound device just means silence, never an error, and setting the environment variable `PATCHY_NO_SOUND=1` mutes scripts entirely.
@@ -868,7 +895,7 @@ patchy.scripts.install("Mine/flatten-and-export.js",
 | Member | Meaning |
 | --- | --- |
 | `patchy.scripts.userFolder`, `bundledFolder` | The two script folders ("/" separators). |
-| `patchy.scripts.list()` / `rescan()` | Every script, bundled first: `{name, fileName, relativePath, path, bundled, modified, description, author, hotkey, defaultHotkey, commandId}`. Both rescan the folders and refresh the menu and hotkey commands. |
+| `patchy.scripts.list()` / `rescan()` | Every script, bundled first: `{name, fileName, relativePath, path, bundled, modified, description, author, homepage, version, hotkey, defaultHotkey, commandId}`. Both rescan the folders and refresh the menu and hotkey commands. |
 | `patchy.scripts.install(relativePath, source, {hotkey})` | Writes the file below `userFolder` (folders created as needed), rescans, binds the shortcut when given, and returns the entry. Throws for a path outside the folder, a non-.js name, a write failure, or a shortcut Patchy cannot bind. |
 | `patchy.scripts.setHotkey(relativePath, shortcut)` | The Preferences > Hotkeys override for the script (`""` clears it, restoring a `// @hotkey` line); returns the shortcut in effect, `""` when another override already owns the key. |
 | `patchy.scripts.getHotkey(relativePath)` | The shortcut in effect. |
@@ -877,7 +904,7 @@ A `// @hotkey` line in the source is the script's default; `install`'s `hotkey` 
 
 ### Command-line arguments (patchy.args)
 
-Each `--script-arg key=value` on the command line becomes `patchy.args.key` (always a string). `patchy.isMainScript()` is `true` in the script the user ran and `false` inside an `include()`d file, so one file can be both a library and a runnable script.
+Each `--script-arg key=value` on the command line becomes `patchy.args.key` (always a string). `patchy.isMainScript()` is `true` in the script the user ran and `false` inside an `include()`d file, so one file can be both a library and a runnable script. `patchy.scriptFolder` is the folder of the script file the user ran ("/" separators, `""` for a run without a file), so a script finds the files it ships with: `patchy.io.listFiles(patchy.scriptFolder + "/luts", "*.cube")`.
 
 
 ## Command line
@@ -921,9 +948,29 @@ When a GUI run stays busy for more than half a second, Patchy shows a progress p
 
 ## Where scripts live
 
-- **Your scripts**: the user scripts folder (File > Scripts > Browse Scripts Folder). Subfolders become submenus.
+- **Your scripts**: the user scripts folder (File > Scripts > Browse Scripts Folder). Subfolders become submenus. **Install Script from URL...** and **Install Script from File...** put a script or a script package there for you (see "Publishing a script" below).
 - **Bundled scripts**: shipped read-only next to the application, in `Games/`, `Demos/`, `Effects/`, and `Utilities/`.
 - **Editing a bundled script** never touches the shipped file: Save writes a copy into your user folder at the same relative path, and that copy runs instead, tagged "modified". Right-click it for **Revert to Bundled**.
+
+## Publishing a script
+
+Users install your script with File > Scripts > **Install Script from URL...** (an `https://` address) or **Install Script from File...**, or by dropping a `.patchyscript` file on Patchy or double-clicking it. Before anything is written, Patchy shows the script's name, author, version and description, the files, and what an installed script can do, and asks the user to confirm. Nothing runs during the install.
+
+- **One script**: publish the `.js` file with its header lines (`@name`, `@author`, `@homepage`, `@description`, `@version`, `@minPatchyVersion`). A GitHub file page or a gist page works as the address; Patchy downloads the raw file.
+- **A package** (several scripts, or a script with data such as LUTs): put the `.js` files and their folders in one folder, add a `script.json`, zip the folder and rename the zip to `.patchyscript`. A plain `.zip` works too. The files sit either at the zip root or inside exactly one top folder. Limits: 2048 files, 16 MB a file, 64 MB in all.
+
+```json
+{
+  "name": "Patchy Suite",
+  "version": "1.3",
+  "author": "Jane Doe",
+  "homepage": "https://example.com/jane",
+  "description": "All our adjustments in one window.",
+  "minPatchyVersion": "1.20"
+}
+```
+
+Every key is optional text. The package installs into a folder of your user scripts folder named after `"name"` (else the zip's one top folder, else the file name), and each `.js` in it appears in File > Scripts. Read your package's own files through `patchy.scriptFolder`, for example `patchy.scriptFolder + "/luts"`. To ship an update, keep the same `"name"` and raise `"version"`: Patchy offers to update from the installed version, and warns when the file is older. An update replaces the folder whole, so keep settings the user changes outside it, for example in `patchy.scripts.userFolder`.
 
 The bundled scripts double as examples. Good starting points: `Effects/duotone.js` (pixel processing), `Utilities/watermark.js` (text layers and options), `Utilities/batch-export.js` (folder batch work), `Utilities/quick-export-dds.js` (save options and a script on a hotkey), `Games/pong.js` (interactive windows).
 

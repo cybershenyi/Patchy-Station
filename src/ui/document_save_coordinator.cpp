@@ -253,21 +253,22 @@ void settle_unsupported_blend_modes(Document& snapshot, LayeredSaveFormat format
 std::optional<DocumentSaveResult> DocumentSaveCoordinator::write_prepared(
     std::int64_t session_id, const QString& path, const QString& extension,
     const ImageSaveOptions& effective_image_options, bool quiet, bool export_copy, bool discards_layers,
-    const std::optional<SaveWatermark>& watermark, bool stamp_save, bool proof_export) {
+    const std::optional<SaveWatermark>& watermark, bool stamp_save, bool proof_export, const Document* page) {
   auto* target = host_.find_session(session_id);
   if (target == nullptr) return std::nullopt;
   std::vector<std::string> writer_notices;
+  const auto& source_document = export_copy && page ? *page : std::as_const(target->document);
   std::optional<Document> proof_copy;
   if (proof_export && !is_photoshop_document_extension(extension)) {
     auto& proof = ProofWatermarks::instance();
     if (proof.current().enabled) {
-      proof_copy.emplace(std::as_const(target->document));
+      proof_copy.emplace(source_document);
       const bool animated = effective_image_options.gif_animate || effective_image_options.webp_animate ||
                             effective_image_options.jxl_animate || effective_image_options.apng_animate;
       add_proof_watermark(*proof_copy, proof.current(), proof.tile(), animated);
     }
   }
-  const auto& export_source = proof_copy ? *proof_copy : std::as_const(target->document);
+  const auto& export_source = proof_copy ? *proof_copy : source_document;
   const bool timing_in_place = !export_copy && EditSessionClock::isPsd(path) &&
       EditSessionClock::isInPlaceSave(target->path, path);
   if (is_photoshop_document_extension(extension)) {

@@ -154,6 +154,9 @@ constexpr const char* kBootstrapSource = R"JS(
     },
     isMainScript: function() { return !host.scriptIsIncluded(); }
   };
+  Object.defineProperty(g.patchy, 'scriptFolder', {
+    get: function() { return host.scriptFolder(); }, enumerable: true
+  });
   g.patchy.brushes = {};
   ['listTips','getTip','listPresets','getPreset','getCurrent','resolve','renderPreview',
    'createTip','importAbr','savePreset','updatePreset','duplicatePreset','removePreset','activate'].forEach(function(name) {
@@ -542,9 +545,10 @@ void ScriptEngineHost::check_run_completion() {
     finish_run();
     return;
   }
+  // A closed window whose onClose has not run yet still keeps the run alive.
   const bool windows_open = std::any_of(run_->windows.begin(), run_->windows.end(),
                                         [](const QPointer<ScriptCanvasWindow>& window) {
-                                          return window != nullptr && window->is_open();
+                                          return window != nullptr && window->keeps_run_alive();
                                         });
   if (!run_->timers.empty() || windows_open) {
     return;
@@ -1012,6 +1016,13 @@ bool ScriptEngineHost::scriptIsIncluded() const {
   return run_ != nullptr && run_->include_depth > 0;
 }
 
+QString ScriptEngineHost::scriptFolder() const {
+  if (run_ == nullptr || run_->path.isEmpty()) {
+    return {};
+  }
+  return QDir::fromNativeSeparators(QFileInfo(run_->path).absolutePath());
+}
+
 void ScriptEngineHost::play_tone(double frequency_hz, int duration_ms, double volume,
                                  const QString& wave) {
   pump_progress_indicator();
@@ -1456,13 +1467,16 @@ bool ScriptEngineHost::prepare_mutation(std::int64_t session_id) {
     if (!run_->undo_enabled) {
       // Undo opted out (app.undoEnabled = false): skip the snapshot, but the
       // session is still modified work that closing must protect.
+      run_->unrecorded_sessions.insert(session_id);
       window_.mark_session_modified(*session);
       return true;
     }
     if (run_->undo_group_sessions.count(session_id) == 0) {
       const auto label = slow_mode() ? tr("Script: %1 (step %2)").arg(run_->name).arg(run_->undo_steps[session_id] + 1)
                                     : tr("Script: %1").arg(run_->name);
+      const auto before_state = session->history.current_state_id();
       window_.push_undo_snapshot(*session, label);
+      run_->rollback_states.try_emplace(session_id, before_state);
       run_->snapshotted_sessions.insert(session_id);
       run_->undo_group_sessions.insert(session_id);
       ++run_->undo_steps[session_id];
@@ -1641,6 +1655,47 @@ void ScriptEngineHost::set_undo_enabled(bool enabled) noexcept {
   if (run_ != nullptr) {
     run_->undo_enabled = enabled;
   }
+}
+
+bool ScriptEngineHost::discard_run_changes() {
+  if (run_ == nullptr) {
+    return true;
+  }
+  pump_progress_indicator();
+  bool complete = true;
+  for (const auto session_id : run_->unrecorded_sessions) {
+    complete = complete && window_.session_with_id(session_id) == nullptr;
+  }
+  const auto previous_active = active_session_id();
+  const auto rollbacks = run_->rollback_states;
+  for (const auto& [session_id, state_id] : rollbacks) {
+    auto* session = window_.session_with_id(session_id);
+    if (session == nullptr) {
+      run_->rollback_states.erase(session_id);
+      continue;  // closed: nothing left to roll back
+    }
+    if (window_.active_session() != session) {
+      activate_session(session_id);
+    }
+    session = window_.session_with_id(session_id);
+    if (session == nullptr || !window_.discard_history_to_state(*session, state_id)) {
+      complete = false;
+      continue;
+    }
+    // The next edit starts a fresh "Script: name" state, and Stop's undo has nothing to undo.
+    run_->rollback_states.erase(session_id);
+    run_->snapshotted_sessions.erase(session_id);
+    run_->undo_group_sessions.erase(session_id);
+    run_->pending_mutations.erase(session_id);
+    run_->slow_mutations.erase(session_id);
+    run_->undo_steps.erase(session_id);
+    note_structure_changed(session_id);
+  }
+  if (previous_active != 0 && previous_active != active_session_id() &&
+      window_.session_with_id(previous_active) != nullptr) {
+    activate_session(previous_active);
+  }
+  return complete;
 }
 
 void ScriptEngineHost::note_pixels_changed(std::int64_t session_id, const QRect& dirty_document_rect, bool completed) {
@@ -4370,6 +4425,8 @@ QJSValue ScriptEngineHost::tool_palette_state() {
   // The palette's gear was removed; the key stays and always reads false (a permanent identifier).
   state.setProperty(QStringLiteral("showGearButton"), false);
   state.setProperty(QStringLiteral("hiddenLayerButtons"), list(customization.hidden_layer_buttons));
+  // Window > Tool Palette Layout (GitHub issue 865): "left", "rightEdge" or "besidePanels".
+  state.setProperty(QStringLiteral("position"), tool_palette_position_script_name(window_.tool_palette_position()));
   return state;
 }
 
@@ -4436,8 +4493,19 @@ void ScriptEngineHost::set_tool_palette_state(const QJSValue& state) {
   if (state.hasProperty(QStringLiteral("ungroupTools"))) {
     customization.ungroup_tools = state.property(QStringLiteral("ungroupTools")).toBool();
   }
+  auto position = window_.tool_palette_position();
+  if (state.hasProperty(QStringLiteral("position"))) {
+    const auto name = state.property(QStringLiteral("position")).toString();
+    if (!tool_palette_position_from_script_name(name, position)) {
+      unknown(name);
+      return;
+    }
+  }
   // showGearButton is accepted and ignored: the palette has no gear any more.
   window_.apply_tool_palette_customization(customization);
+  if (position != window_.tool_palette_position()) {
+    window_.set_tool_palette_position(position);
+  }
 }
 
 bool ScriptEngineHost::view_gamut_warning() const { return window_.view_gamut_warning_action_->isChecked(); }

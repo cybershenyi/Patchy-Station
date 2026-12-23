@@ -28,6 +28,7 @@
 #include "ui/channel_panel.hpp"
 #include "ui/hotkey_registry.hpp"
 #include "ui/image_save_options.hpp"
+#include "ui/image_tools_provider.hpp"
 #include "ui/watermark_settings.hpp"
 #include "ui/layer_style_dialog.hpp"
 #include "ui/layer_row_options.hpp"
@@ -43,6 +44,7 @@
 #include "ui/text_find_replace.hpp"
 #include "ui/text_paragraph_metrics.hpp"
 #include "ui/tool_palette_customization.hpp"
+#include "ui/tool_palette_position.hpp"
 #include "ui/unit_spin_box.hpp"
 #include "ui/update_installer.hpp"
 
@@ -311,6 +313,15 @@ public:
     return tool_palette_customization_;
   }
   [[nodiscard]] ToolPaletteLayout* tool_palette_layout() const noexcept { return tool_palette_layout_; }
+  // Where the tool palette sits (GitHub issue 865; docs/tool-palette-position.md): Window >
+  // Tool Palette Layout, the Customize Tool Palette dialog, the grip drag, patchy.ui.toolPalette.position. Moving it closes an
+  // open overflow expansion and keeps a hidden palette hidden; the layout record saves it.
+  [[nodiscard]] ToolPalettePosition tool_palette_position() const noexcept { return tool_palette_position_; }
+  void set_tool_palette_position(ToolPalettePosition position);
+  // The spot the palette takes at a position, in window coordinates (its collapsed width, the
+  // central area's height), and the spot nearest a window point: the grip drag's drop target.
+  [[nodiscard]] QRect tool_palette_spot_rect(ToolPalettePosition position) const;
+  [[nodiscard]] ToolPalettePosition nearest_tool_palette_position(const QPoint& window_position) const;
   // Preferences' toolbar icon size and tool group opening (GitHub issues 213 and 459), which
   // Preferences and the customize dialog both show: stores a changed value, applies both
   // live, and moves the controls of an open Preferences or customize dialog to match.
@@ -354,6 +365,8 @@ public:
   // Contents, documents made from history, layers or patterns): fitted when larger than the
   // view, 100% otherwise (GitHub issue 247), again once the event loop has laid the page out.
   void apply_opening_view(DocumentSession& target_session);
+  // Command-line, forwarded and macOS open-event files: documents and folders open, and each
+  // .patchyscript then opens the script install dialog (install_script_from_file), in order.
   void open_command_line_files(const QStringList& paths);
   // Bring this already-running window to the foreground and open the files a second launch handed off
   // via the single-instance channel (see src/app/main.cpp).
@@ -557,6 +570,13 @@ public:
   // Scans the script folders, refreshes the commands, and rebuilds an open Script
   // Manager tree: what every path that changes the folders calls afterwards.
   ScriptScan rescan_scripts();
+  // File > Scripts > Install Script from URL / from File (script_install.hpp,
+  // docs/scripting-packages.md): the download or the picked file, the confirmation with
+  // its risk box, the write, then a rescan so the menu lists the new scripts. An empty
+  // `path` asks for a file; a dropped .patchyscript passes its path. Return the installed
+  // path, empty when nothing was installed.
+  QString install_script_from_url();
+  QString install_script_from_file(const QString& path = QString());
   // Last opens the page the dialog was closed on (preferences/lastPage).
   enum class PreferencesPage { Last, Application, Hotkeys };
   // Preferences opened on the Hotkeys page with its search field prefilled (the Script
@@ -816,6 +836,7 @@ private:
   // while bind_action_translations stays in main_window_actions.cpp.
   void build_menu_bar_actions(ActionBuildContext& ctx);
   void build_tool_palette(ActionBuildContext& ctx);
+  void build_tool_palette_position_menu();
   void build_options_bar(ActionBuildContext& ctx);
   void bind_action_translations(ActionBuildContext& ctx);
   // Forgets the cached Linux preference so the next use_custom_window_chrome() re-reads
@@ -895,7 +916,12 @@ private:
   [[nodiscard]] bool spacebar_canvas_pan_target_in_window(QWidget* widget) const noexcept;
   [[nodiscard]] bool spacebar_canvas_pan_target_is_canvas(QWidget* widget) const noexcept;
   [[nodiscard]] bool spacebar_canvas_pan_blocked_by_text_input(QWidget* widget) const noexcept;
-  void update_spacebar_canvas_pan_cursor(Qt::CursorShape cursor);
+  // The application-wide cursor of a Space hold the window took for a panel: the canvas's own
+  // Hand cursor while the pointer is over the canvas or the drag began there (the magnifier
+  // for Ctrl and Alt, the cursor of the drag's mode), else the open hand, or the closed hand
+  // during a pan begun over a panel. Clears it once Space and the button are both up.
+  void refresh_spacebar_canvas_pan_cursor();
+  void update_spacebar_canvas_pan_cursor(const QCursor& cursor);
   void clear_spacebar_canvas_pan_cursor();
   void reset_spacebar_canvas_pan();
   void update_pen_cursor_override(QObject* watched, QEvent* event);
@@ -1664,6 +1690,7 @@ private:
     // per-session options stay untouched for every format, the way a flattened copy of a
     // layered document already behaves.
     bool export_copy;
+    const Document* page;
   };
   bool save_document_to_path(QString path, std::optional<ImageSaveOptions> image_options = std::nullopt,
                              SaveToPathPolicy policy = {});
@@ -1835,6 +1862,8 @@ private:
   // edit, show in folder, command line, hotkey, icon, revert) for that entry.
   void show_script_context_menu(QMenu* menu, const QPoint& position);
   void browse_user_scripts_folder();
+  // The shared tail of both installs: inspect, confirm, write, rescan.
+  QString install_script_bytes(const QByteArray& bytes, const QString& name_hint, const QString& source);
   // Legacy Photoshop plug-ins (main_window_plugins.cpp, docs/plugins.md). A
   // scan is a pure file read of each plug-in's property list; running one goes
   // through the out-of-process host.
@@ -3534,6 +3563,12 @@ private:
                                              const std::vector<LayerId>& editable_ids);
   void undo();
   void redo();
+  // A script's app.discardChanges() (docs/scripting-engine.md): steps the ACTIVE session's
+  // history back to the state with `state_id` as one restore and drops the redo states that
+  // leaves, so the History panel, revision and modified mark are as they were at that state.
+  // False when the state is gone (evicted), the session is not the active one, or a drag,
+  // transform or text edit holds the canvas.
+  bool discard_history_to_state(DocumentSession& target_session, std::int64_t state_id);
   void push_undo_snapshot(QString label);
   // Session-targeted overload: canvas edit callbacks resolve their OWNING session at
   // fire time, so an edit on a non-active canvas (or an async completion landing after
@@ -4333,12 +4368,16 @@ private:
   // Clone source settings (GitHub issue 424, docs/healing.md "Clone source settings"):
   // the gear popup's panel follows the active canvas.
   void refresh_clone_source_panel();
-  // Window > Brush Dynamics and Effects: picks the Brush tool from any other tool and opens the
-  // floating Brush Dynamics and Effects window (the Dynamics popup's panel; GitHub issue 506).
-  void show_brush_settings_window();
-  // Window > Brush Tips: the floating tip chooser, picking the Brush tool first when the active
-  // tool takes no tip.
-  void show_brush_tips_window();
+  // Window > Brush Dynamics and Effects: closes the floating Brush Dynamics and Effects window
+  // (the Dynamics popup's panel; GitHub issue 506) when it is open, whatever the tool (GitHub
+  // issue 869); otherwise picks the Brush tool from any other tool and opens it.
+  void toggle_brush_settings_window();
+  // Window > Brush Tips: the same for the floating tip chooser, picking the Brush tool first
+  // when the active tool takes no tip.
+  void toggle_brush_tips_window();
+  // Both entries' check mark (the window is showing) and enabled state: opening needs a
+  // document and no edit lock, closing an open window needs neither.
+  void refresh_brush_window_actions();
   // Which brush windows the active tool can use; called from refresh_options_bar.
   void refresh_brush_tool_windows(bool edit_allowed);
   // Reopens the brush windows that were open when Patchy last quit (first show only).
@@ -4519,6 +4558,10 @@ private:
   // so a popup never borrows a native menu bar submenu.
   QMenu* canvas_transform_menu_{nullptr};
   QMenu* canvas_rotate_flip_menu_{nullptr};
+  // The canvas menu's layer commands (desk card local-101): Layer > Duplicate Layer, and a
+  // copy of Layer > Smart Objects without Convert to Smart Object, shown for a smart object.
+  QAction* duplicate_layer_action_{nullptr};
+  QMenu* canvas_smart_objects_menu_{nullptr};
   // Context-menu-only commands (no hotkey ids, never in the menu bar).
   QAction* transform_context_apply_action_{nullptr};
   QAction* transform_context_cancel_action_{nullptr};
@@ -4635,6 +4678,11 @@ private:
   // group (Preferences, app_settings.hpp).
   bool use_shift_for_tool_switch_{true};
   QAction* customize_tool_palette_action_{nullptr};
+  ToolPalettePosition tool_palette_position_{ToolPalettePosition::Left};
+  // Window > Tool Palette Layout (Customize Tool Palette..., then the three spots) and the three
+  // position entries, indexed by ToolPalettePosition.
+  QMenu* tool_palette_position_menu_{nullptr};
+  std::array<QAction*, 3> tool_palette_position_actions_{};
   struct LayerFooterButton {
     const char* id;
     QAbstractButton* button;
@@ -5177,6 +5225,9 @@ private:
   // beside the document tabs; the splitter is the central widget.
   PanelColumn* panel_column_{nullptr};
   QSplitter* workspace_splitter_{nullptr};
+  // The document tabs' host inside workspace_splitter_ (its first widget); its right toolbar
+  // area holds the tool palette at ToolPalettePosition::BesidePanels.
+  QMainWindow* workspace_canvas_host_{nullptr};
   QToolButton* palette_mode_chip_{nullptr};
   QTimer* palette_compliance_timer_{nullptr};
   bool palette_compliance_clean_{true};
@@ -5361,6 +5412,7 @@ private:
   QPointer<QDialog> scripting_guide_dialog_;
   QPointer<QDialog> ai_setup_dialog_;
   QPointer<QDialog> openai_images_dialog_;
+  QPointer<QDialog> gemini_images_dialog_;
   QMenu* scripts_menu_{nullptr};
   QHash<QString, QAction*> script_actions_;  // hotkey command id -> persistent script action
   FilterRegistry filters_;
@@ -5841,6 +5893,11 @@ private:
   bool right_dock_width_follows_minimum_{true};
   bool spacebar_canvas_pan_down_{false};
   bool spacebar_canvas_pan_dragging_{false};
+  // The drag in flight was pressed on the canvas, which then owns it (pan, zoom marquee or
+  // live zoom); one pressed over a panel is the window's pan.
+  bool spacebar_canvas_pan_drag_on_canvas_{false};
+  // The pointer was last seen over the active canvas (its enter, leave and mouse events).
+  bool spacebar_canvas_pan_pointer_on_canvas_{false};
   bool spacebar_canvas_pan_cursor_active_{false};
   bool canvas_pen_cursor_active_{false};
   QTimer* pen_hover_tooltip_timer_{nullptr};
@@ -5906,6 +5963,8 @@ private:
   void request_application_exit();
   std::optional<UpdateInstallerLaunch> pending_update_install_;
   std::optional<bool> self_update_override_for_tests_;
+  // MainWindowTestAccess: stands in for running_copy_installed_by_homebrew() (macOS prompt).
+  std::optional<bool> homebrew_install_override_for_tests_;
   QAction* appimage_menu_entry_action_{nullptr};
   // The open startup offer; while it shows, the central widget is a holder with the bar
   // above workspace_splitter_.

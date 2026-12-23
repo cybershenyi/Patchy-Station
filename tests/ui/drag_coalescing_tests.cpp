@@ -657,16 +657,18 @@ void ui_text_box_rotate_drag_coalesces_queued_moves() {
 }
 
 // A marquee drag (it rebuilds the selection per move), the Magnetic Lasso's hover trace (an edge
-// search per move), panning, view rotation and the scrubby zoom (each re-lays out the view) apply
-// only the newest move of each event-loop pass, and stand where the same moves sent one by one
-// leave them. The Magnetic Lasso's anchors depend on the moves it solved, so it checks that its
-// moves coalesce and that a click after the burst lands where the pointer is.
+// search per move), panning, view rotation, the scrubby zoom and the Hand's Alt drag zoom (each
+// re-lays out the view) apply only the newest move of each event-loop pass, and stand where the
+// same moves sent one by one leave them. The Magnetic Lasso's anchors depend on the moves it
+// solved, so it checks that its moves coalesce and that a click after the burst lands where the
+// pointer is.
 void ui_view_and_selection_drags_coalesce_queued_moves() {
   struct Case {
     const char* name;
     CanvasTool tool;
     bool hover;  // the gesture is a click, then moves with no button held
     std::vector<std::size_t> compared;  // the state entries the drag sets (see `state` below)
+    Qt::KeyboardModifiers modifiers{Qt::NoModifier};  // held from the press to the release
   };
   // Rotation and zoom keep the view inside its pan limits at every step they take, so where the
   // canvas origin ends up depends on the steps; the angle and the zoom do not.
@@ -675,6 +677,7 @@ void ui_view_and_selection_drags_coalesce_queued_moves() {
       {"pan", CanvasTool::Pan, false, {4, 5}},
       {"rotate view", CanvasTool::RotateView, false, {7}},
       {"zoom scrub", CanvasTool::Zoom, false, {6}},
+      {"hand zoom drag", CanvasTool::Pan, false, {6}, Qt::AltModifier},  // GitHub issue 865
       {"magnetic lasso", CanvasTool::MagneticLasso, true, {}},
   };
   for (const auto& entry : cases) {
@@ -705,7 +708,7 @@ void ui_view_and_selection_drags_coalesce_queued_moves() {
       };
       const auto rotating = entry.tool == CanvasTool::RotateView;
       const auto start = rotating ? arc(0) : canvas.widget_position_for_document_point(QPoint(600, 400));
-      send_mouse(canvas, QEvent::MouseButtonPress, start, Qt::LeftButton, Qt::LeftButton);
+      send_mouse(canvas, QEvent::MouseButtonPress, start, Qt::LeftButton, Qt::LeftButton, entry.modifiers);
       if (entry.hover) {
         send_mouse(canvas, QEvent::MouseButtonRelease, start, Qt::LeftButton, Qt::NoButton);
       }
@@ -716,7 +719,7 @@ void ui_view_and_selection_drags_coalesce_queued_moves() {
       for (int move = 1; move <= 30; ++move) {
         position = rotating ? arc(move) : start + QPoint(move * 4, move * 3);
         auto* event = new QMouseEvent(QEvent::MouseMove, QPointF(position), QPointF(canvas.mapToGlobal(position)),
-                                      Qt::NoButton, buttons, Qt::NoModifier);
+                                      Qt::NoButton, buttons, entry.modifiers);
         if (queued) {
           QApplication::postEvent(&canvas, event);
         } else {
@@ -744,7 +747,7 @@ void ui_view_and_selection_drags_coalesce_queued_moves() {
         anchors_after_click = canvas.magnetic_lasso_anchor_count();
         send_key(canvas, Qt::Key_Escape);
       } else {
-        send_mouse(canvas, QEvent::MouseButtonRelease, position, Qt::LeftButton, Qt::NoButton);
+        send_mouse(canvas, QEvent::MouseButtonRelease, position, Qt::LeftButton, Qt::NoButton, entry.modifiers);
       }
       QApplication::processEvents();
       return std::tuple{coalesced, state, anchors_after_click - anchors_before_click};
@@ -819,7 +822,11 @@ void ui_canvas_drag_branches_follow_the_wayland_drag_rule() {
       {"paint_ctrl_click_.has_value() && !move_drag_pending_ && !moving_layer_", "not a drag"},
       {"!panning_ && (event->buttons() & Qt::RightButton) != 0 && (event->buttons() & Qt::LeftButton) == 0",
        "not a drag"},
-      {"hand_zoom_pending_", "not a drag"},
+      {"hand_drag_mode_ != HandDragMode::None && !handling_tablet_event_ && (event->buttons() & Qt::LeftButton) == 0",
+       "not a drag: ends a Hand drag whose release went to another window"},
+      {"hand_drag_mode_ != HandDragMode::None", "not a drag: the Hand's drag follows the keys (GitHub #865)"},
+      {"hand_drag_mode_ == HandDragMode::ZoomRect || hand_drag_mode_ == HandDragMode::ZoomScrub",
+       "coalesced: the Hand's marquee and live zoom (GitHub #865); its pan is panning_"},
       {"panning_ && !handling_tablet_event_ && event->buttons() == Qt::NoButton",
        "not a drag: ends a pan whose release went to another window (GitHub #847)"},
       {"panning_", "coalesced"},

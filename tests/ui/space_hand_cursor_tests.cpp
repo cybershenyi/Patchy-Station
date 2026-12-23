@@ -2,6 +2,8 @@
 // hand cursor and none of the tool's hover cursors, and the tool's cursor returns with the key.
 #include "ui/canvas_widget.hpp"
 #include "ui/main_window.hpp"
+#include "ui/space_key_grab.hpp"
+#include "ui/zoomable_image_preview.hpp"
 #include "test_harness.hpp"
 #include "ui_test_access.hpp"
 #include "ui_test_groups.hpp"
@@ -13,12 +15,19 @@
 #include <QCursor>
 #include <QDir>
 #include <QImage>
+#include <QKeyEvent>
+#include <QListWidget>
+#include <QMenu>
 #include <QPainter>
 #include <QPainterPath>
 #include <QPen>
 #include <QPixmap>
+#include <QScopeGuard>
 #include <QSpinBox>
+#include <QVBoxLayout>
+#include <QWindow>
 
+#include <cmath>
 #include <cstdio>
 #include <optional>
 #include <string>
@@ -474,6 +483,565 @@ void ui_space_hover_hides_move_hover_outline_until_release() {
   CHECK(outline_pixels() == outlined);
 }
 
+// Input for the tests where a panel has the keyboard when Space goes down: keys go to the
+// widget that has the keyboard, as the window system sends them, and mouse events go to the
+// canvas with the modifiers held.
+struct PanelSpaceInput {
+  CanvasWidget& canvas;
+  Qt::KeyboardModifiers held{Qt::NoModifier};
+
+  static Qt::KeyboardModifier bit_of(int key) {
+    return key == Qt::Key_Control ? Qt::ControlModifier : key == Qt::Key_Alt ? Qt::AltModifier : Qt::NoModifier;
+  }
+  void key_down(int key) {
+    send_key_press(*QApplication::focusWidget(), key, held);
+    held |= bit_of(key);
+  }
+  void key_up(int key) {
+    held &= ~Qt::KeyboardModifiers(bit_of(key));
+    send_key_release(*QApplication::focusWidget(), key, held);
+  }
+  void press(QPoint at) { send_mouse(canvas, QEvent::MouseButtonPress, at, Qt::LeftButton, Qt::LeftButton, held); }
+  void move(QPoint to) { send_mouse(canvas, QEvent::MouseMove, to, Qt::NoButton, Qt::LeftButton, held); }
+  void release(QPoint at) { send_mouse(canvas, QEvent::MouseButtonRelease, at, Qt::LeftButton, Qt::NoButton, held); }
+  // A move with no button down.
+  void rest(QPoint at) { send_mouse(canvas, QEvent::MouseMove, at, Qt::NoButton, Qt::NoButton, held); }
+};
+
+// With the keyboard on a panel when Space goes down, the Hand's drag on the canvas still follows
+// Ctrl and Alt (GitHub issue 865): pan, the zoom rectangle, the live zoom, and back to the pan.
+void ui_space_from_a_panel_drag_follows_the_keys() {
+  SettingsValueRestorer active_tool(QStringLiteral("tools/activeTool"));
+  Scene scene;
+  auto& canvas = *scene.canvas;
+  scene.pick("toolBrushAction");
+  canvas.set_zoom_scrubby(false);
+  auto* layer_list = scene.window.findChild<QListWidget*>(QStringLiteral("layerList"));
+  CHECK(layer_list != nullptr);
+  if (layer_list == nullptr) {
+    return;
+  }
+  PanelSpaceInput input{canvas};
+  const auto origin = [&scene] { return scene.at(0, 0); };
+  const auto zoom_is = [&canvas](double expected) { return std::abs(canvas.view_zoom() - expected) < 0.01; };
+  layer_list->setFocus(Qt::OtherFocusReason);
+  QApplication::processEvents();
+  CHECK(QApplication::focusWidget() == layer_list);
+  const QPoint p = scene.at(240, 180);
+  input.rest(p);
+  input.key_down(Qt::Key_Space);
+  CHECK(QApplication::focusWidget() == layer_list);
+
+  const auto start = origin();
+  input.press(p);
+  std::printf("[INFO] after the press on the canvas the keyboard is on %s\n",
+              QApplication::focusWidget() == &canvas       ? "the canvas"
+              : QApplication::focusWidget() == layer_list ? "the layer list"
+                                                          : "another widget");
+  input.move(p + QPoint(30, 20));
+  CHECK(origin() == start + QPoint(30, 20));  // no key: the pan
+  input.key_down(Qt::Key_Control);
+  input.move(p + QPoint(90, 70));
+  CHECK(origin() == start + QPoint(30, 20));  // Ctrl: the rectangle, the view holds still
+  CHECK(zoom_is(1.0));
+  input.key_up(Qt::Key_Control);
+  input.move(p + QPoint(100, 80));
+  CHECK(origin() == start + QPoint(40, 30));  // Ctrl up: the rectangle is dropped, the pan goes on
+  CHECK(zoom_is(1.0));
+  input.key_down(Qt::Key_Alt);
+  input.move(p + QPoint(140, 80));
+  CHECK(zoom_is(std::pow(1.01, 40)));  // Alt: the live zoom
+  input.key_up(Qt::Key_Alt);
+  const auto zoomed = canvas.view_zoom();
+  const auto panned = origin();
+  input.move(p + QPoint(150, 90));
+  CHECK(origin() == panned + QPoint(10, 10));
+  input.release(p + QPoint(150, 90));
+  CHECK(zoom_is(zoomed));
+
+  // The button released with Ctrl down zooms into the rectangle.
+  canvas.set_zoom(1.0);
+  canvas.center_document_in_view();
+  QApplication::processEvents();
+  input.key_down(Qt::Key_Control);
+  input.press(p + QPoint(-60, -40));
+  input.move(p + QPoint(60, 40));
+  CHECK(zoom_is(1.0));
+  input.release(p + QPoint(60, 40));
+  CHECK(canvas.view_zoom() > 1.5);
+  input.key_up(Qt::Key_Control);
+  input.key_up(Qt::Key_Space);
+  CHECK(canvas.tool() == CanvasTool::Brush);
+}
+
+// GitHub issue 865 follow-up: Space pressed while a panel has the keyboard is the window's key
+// (a drag anywhere in the window pans), and it puts an application-wide cursor up. Over the
+// canvas that cursor is the canvas's own Hand cursor: the open hand, the magnifier while Ctrl
+// or Alt is held (minus for Alt), the closed hand while panning and the magnifier during a
+// rectangle or a live zoom, changing on the key event itself. The keys still switch the drag.
+// A pan begun over a panel keeps its closed hand, and nothing is left up when it all ends.
+void ui_space_from_a_panel_shows_the_canvas_hand_cursor() {
+  SettingsValueRestorer active_tool(QStringLiteral("tools/activeTool"));
+  Scene scene;
+  auto& canvas = *scene.canvas;
+  scene.pick("toolBrushAction");
+  canvas.set_zoom_scrubby(false);
+  auto* layer_list = scene.window.findChild<QListWidget*>(QStringLiteral("layerList"));
+  CHECK(layer_list != nullptr && layer_list->viewport() != nullptr);
+  if (layer_list == nullptr || layer_list->viewport() == nullptr) {
+    return;
+  }
+  // What the pointer shows: the application's cursor while one is up, else the canvas's.
+  const auto shown = [&canvas] {
+    return QApplication::overrideCursor() != nullptr ? *QApplication::overrideCursor() : canvas.cursor();
+  };
+  const auto shows = [&shown](const CursorLook& look) { return same_look(look_of(shown()), look); };
+  PanelSpaceInput input{canvas};
+  const auto origin = [&scene] { return scene.at(0, 0); };
+  const auto focus_panel = [layer_list] {
+    layer_list->setFocus(Qt::OtherFocusReason);
+    QApplication::processEvents();
+    CHECK(QApplication::focusWidget() == layer_list);
+  };
+  const auto frame = [&canvas] {
+    canvas.set_zoom(1.0);
+    canvas.center_document_in_view();
+    QApplication::processEvents();
+  };
+
+  // The cursors to expect, from the canvas with the keyboard on it.
+  canvas.setFocus(Qt::OtherFocusReason);
+  QApplication::processEvents();
+  const QPoint p = scene.at(240, 180);
+  input.rest(p);
+  const auto brush = look_of(canvas.cursor());
+  input.key_down(Qt::Key_Space);
+  CHECK(canvas.cursor().shape() == Qt::OpenHandCursor);
+  input.key_down(Qt::Key_Control);
+  const auto zoom_in = look_of(canvas.cursor());
+  input.key_up(Qt::Key_Control);
+  input.key_down(Qt::Key_Alt);
+  const auto zoom_out = look_of(canvas.cursor());
+  input.key_up(Qt::Key_Alt);
+  input.key_up(Qt::Key_Space);
+  CHECK(zoom_in.shape == Qt::BitmapCursor && zoom_out.shape == Qt::BitmapCursor);
+  CHECK(!same_look(zoom_in, zoom_out));
+  CHECK(same_look(look_of(canvas.cursor()), brush));
+  CHECK(QApplication::overrideCursor() == nullptr);
+
+  // Space from the layer list, the pointer resting over the canvas: the keys change the cursor
+  // at once, with the pointer still.
+  focus_panel();
+  input.rest(p);
+  input.key_down(Qt::Key_Space);
+  CHECK(QApplication::overrideCursor() != nullptr);
+  CHECK(shown().shape() == Qt::OpenHandCursor);
+  input.rest(p + QPoint(1, 0));
+  CHECK(shown().shape() == Qt::OpenHandCursor);
+  input.key_down(Qt::Key_Control);
+  CHECK(shows(zoom_in));
+  input.key_up(Qt::Key_Control);
+  CHECK(shown().shape() == Qt::OpenHandCursor);
+  input.key_down(Qt::Key_Alt);
+  CHECK(shows(zoom_out));
+  input.key_up(Qt::Key_Alt);
+  CHECK(shown().shape() == Qt::OpenHandCursor);
+
+  // One drag through all three modes: the cursor follows, and so does the drag.
+  frame();
+  auto start = origin();
+  input.press(p);
+  CHECK(shown().shape() == Qt::ClosedHandCursor);
+  input.move(p + QPoint(30, 20));
+  CHECK(origin() == start + QPoint(30, 20));
+  CHECK(shown().shape() == Qt::ClosedHandCursor);
+  input.key_down(Qt::Key_Control);
+  CHECK(shows(zoom_in));
+  input.move(p + QPoint(90, 70));
+  CHECK(origin() == start + QPoint(30, 20));  // the rectangle: the view holds still
+  CHECK(std::abs(canvas.view_zoom() - 1.0) < 0.001);
+  CHECK(shows(zoom_in));
+  input.key_up(Qt::Key_Control);
+  CHECK(shown().shape() == Qt::ClosedHandCursor);
+  input.move(p + QPoint(100, 80));
+  CHECK(origin() == start + QPoint(40, 30));  // panning again, from the pointer
+  input.key_down(Qt::Key_Alt);
+  CHECK(shows(zoom_out));
+  input.move(p + QPoint(140, 80));
+  CHECK(std::abs(canvas.view_zoom() - std::pow(1.01, 40)) < 0.01);  // the live zoom
+  CHECK(shows(zoom_out));
+  input.key_up(Qt::Key_Alt);
+  CHECK(shown().shape() == Qt::ClosedHandCursor);
+  input.release(p + QPoint(140, 80));
+  CHECK(shown().shape() == Qt::OpenHandCursor);  // Space is still down
+
+  // A Ctrl drag from its press: the magnifier throughout, and the release zooms into the rectangle.
+  frame();
+  input.key_down(Qt::Key_Control);
+  CHECK(shows(zoom_in));
+  input.press(p + QPoint(-60, -40));
+  CHECK(shows(zoom_in));
+  input.move(p + QPoint(60, 40));
+  CHECK(shows(zoom_in));
+  input.release(p + QPoint(60, 40));
+  CHECK(canvas.view_zoom() > 1.5);
+  CHECK(shows(zoom_in));
+  input.key_up(Qt::Key_Control);
+  CHECK(shown().shape() == Qt::OpenHandCursor);
+  input.key_up(Qt::Key_Space);
+  CHECK(QApplication::overrideCursor() == nullptr);
+  CHECK(canvas.cursor().shape() != Qt::OpenHandCursor && canvas.cursor().shape() != Qt::ClosedHandCursor);
+
+  // Space let go before the button: the drag keeps its cursor, and the release leaves nothing up.
+  frame();
+  focus_panel();
+  input.rest(p);
+  input.key_down(Qt::Key_Space);
+  input.press(p);
+  input.move(p + QPoint(20, 10));
+  input.key_up(Qt::Key_Space);
+  CHECK(shown().shape() == Qt::ClosedHandCursor);
+  input.release(p + QPoint(20, 10));
+  CHECK(QApplication::overrideCursor() == nullptr);
+  input.rest(p + QPoint(21, 10));
+  input.rest(p + QPoint(20, 10));
+  CHECK(same_look(look_of(shown()), brush));
+
+  // A release that went to another window: the next move without the button ends the drag.
+  focus_panel();
+  input.rest(p);
+  input.key_down(Qt::Key_Space);
+  input.key_down(Qt::Key_Alt);
+  input.press(p);
+  input.move(p + QPoint(20, 0));
+  CHECK(shows(zoom_out));
+  input.rest(p + QPoint(40, 0));
+  CHECK(shows(zoom_out));  // a hover again: Alt and Space are still down
+  input.key_up(Qt::Key_Alt);
+  CHECK(shown().shape() == Qt::OpenHandCursor);
+  input.key_up(Qt::Key_Space);
+  CHECK(QApplication::overrideCursor() == nullptr);
+
+  // Another application taking over mid-drag ends everything.
+  frame();
+  focus_panel();
+  input.rest(p);
+  input.key_down(Qt::Key_Space);
+  input.key_down(Qt::Key_Control);
+  input.press(p);
+  input.move(p + QPoint(40, 30));
+  CHECK(shows(zoom_in));
+  {
+    QEvent deactivate(QEvent::ApplicationDeactivate);
+    QApplication::sendEvent(qApp, &deactivate);
+    QApplication::processEvents();
+  }
+  input.held = Qt::NoModifier;
+  CHECK(QApplication::overrideCursor() == nullptr);
+  send_mouse(canvas, QEvent::MouseButtonRelease, p + QPoint(40, 30), Qt::LeftButton, Qt::NoButton);
+  CHECK(std::abs(canvas.view_zoom() - 1.0) < 0.001);
+  CHECK(QApplication::overrideCursor() == nullptr);
+
+  // A pan begun over a panel is the window's: the closed hand, and it only pans, whatever the keys.
+  frame();
+  focus_panel();
+  input.key_down(Qt::Key_Space);
+  input.key_down(Qt::Key_Control);
+  start = origin();
+  const auto panel_point = layer_list->viewport()->rect().center();
+  send_mouse(*layer_list->viewport(), QEvent::MouseButtonPress, panel_point, Qt::LeftButton, Qt::LeftButton,
+             input.held);
+  CHECK(shown().shape() == Qt::ClosedHandCursor);
+  send_mouse(*layer_list->viewport(), QEvent::MouseMove, panel_point + QPoint(40, 25), Qt::NoButton, Qt::LeftButton,
+             input.held);
+  CHECK(shown().shape() == Qt::ClosedHandCursor);
+  CHECK(origin() == start + QPoint(40, 25));
+  CHECK(std::abs(canvas.view_zoom() - 1.0) < 0.001);
+  send_mouse(*layer_list->viewport(), QEvent::MouseButtonRelease, panel_point + QPoint(40, 25), Qt::LeftButton,
+             Qt::NoButton, input.held);
+  CHECK(std::abs(canvas.view_zoom() - 1.0) < 0.001);
+  CHECK(shown().shape() == Qt::OpenHandCursor);  // over the panel, where a press pans
+  input.key_up(Qt::Key_Control);
+  input.key_up(Qt::Key_Space);
+  CHECK(QApplication::overrideCursor() == nullptr);
+}
+
+// GitHub issue 865 follow-up: an X server repeats a held Space after Alt goes down, and the
+// desktop takes each repeat as its Alt+Space shortcut. On X11 Patchy therefore holds the
+// keyboard from the Space press to the release. The suites run offscreen, so a stand-in
+// backend counts what the window is asked: one grab at the press and none for the repeats, the
+// grab kept through Alt and the zoom drag, and let go at the release, when the canvas or the
+// window loses the keyboard, when the view is hidden, and when the key falls silent. A popup
+// keeps Qt's own grab. Without the backend (any platform but xcb) nothing is asked at all.
+void ui_space_hold_keeps_the_x11_keyboard_grab_until_the_hold_ends() {
+  SettingsValueRestorer active_tool(QStringLiteral("tools/activeTool"));
+  struct Calls {
+    int grabs{0};
+    int ungrabs{0};
+    QWindow* window{nullptr};
+    bool refuse{false};
+  };
+  static Calls calls;
+  calls = {};
+  const auto use_backend = [](int silence_limit_ms) {
+    patchy::ui::set_space_key_grab_backend_for_testing(
+        {[](QWindow* window) {
+           ++calls.grabs;
+           calls.window = window;
+           return !calls.refuse;
+         },
+         [](QWindow* window) {
+           ++calls.ungrabs;
+           calls.window = window;
+         }},
+        silence_limit_ms);
+  };
+  const auto restore_backend = qScopeGuard([] { patchy::ui::set_space_key_grab_backend_for_testing({}); });
+  const auto repeat = [](QWidget& widget, QEvent::Type type) {
+    QKeyEvent event(type, Qt::Key_Space, Qt::NoModifier, QString(), true);
+    QApplication::sendEvent(&widget, &event);
+    QApplication::processEvents();
+  };
+  const auto counts = [](int grabs, int ungrabs) { return calls.grabs == grabs && calls.ungrabs == ungrabs; };
+
+  Scene scene;
+  auto& canvas = *scene.canvas;
+  scene.pick("toolBrushAction");
+  canvas.set_zoom_scrubby(false);
+  auto* layer_list = scene.window.findChild<QListWidget*>(QStringLiteral("layerList"));
+  CHECK(layer_list != nullptr);
+  if (layer_list == nullptr) {
+    return;
+  }
+
+  // No backend and not xcb: the hold asks for nothing.
+  send_key_press(canvas, Qt::Key_Space);
+  CHECK(!patchy::ui::space_key_grab_active());
+  send_key_release(canvas, Qt::Key_Space);
+  CHECK(counts(0, 0));
+
+  use_backend(0);
+
+  // The press takes it once, on the canvas's window; repeats ask no more; the release lets go.
+  send_key_press(canvas, Qt::Key_Space);
+  CHECK(counts(1, 0));
+  CHECK(calls.window == scene.window.windowHandle());
+  CHECK(patchy::ui::space_key_grab_active());
+  for (int i = 0; i < 3; ++i) {
+    repeat(canvas, QEvent::KeyRelease);
+    repeat(canvas, QEvent::KeyPress);
+  }
+  CHECK(counts(1, 0));
+  CHECK(patchy::ui::space_key_grab_active());
+  // Alt joins and the drag zooms live, the keyboard still held.
+  const QPoint p = scene.at(240, 180);
+  send_key_press(canvas, Qt::Key_Alt);
+  send_mouse(canvas, QEvent::MouseButtonPress, p, Qt::LeftButton, Qt::LeftButton, Qt::AltModifier);
+  send_mouse(canvas, QEvent::MouseMove, p + QPoint(40, 0), Qt::NoButton, Qt::LeftButton, Qt::AltModifier);
+  repeat(canvas, QEvent::KeyRelease);
+  repeat(canvas, QEvent::KeyPress);
+  CHECK(std::abs(canvas.view_zoom() - std::pow(1.01, 40)) < 0.01);
+  send_mouse(canvas, QEvent::MouseButtonRelease, p + QPoint(40, 0), Qt::LeftButton, Qt::NoButton, Qt::AltModifier);
+  send_key_release(canvas, Qt::Key_Alt, Qt::NoModifier);
+  CHECK(counts(1, 0));
+  send_key_release(canvas, Qt::Key_Space);
+  CHECK(counts(1, 1));
+  CHECK(calls.window == scene.window.windowHandle());
+  CHECK(!patchy::ui::space_key_grab_active());
+  CHECK(canvas.tool() == CanvasTool::Brush);
+  canvas.set_zoom(1.0);
+  canvas.center_document_in_view();
+
+  // Space sliding a marquee drag holds it too (Alt draws that marquee from its center).
+  scene.pick("toolMarqueeAction");
+  send_mouse(canvas, QEvent::MouseButtonPress, scene.at(60, 60), Qt::LeftButton, Qt::LeftButton);
+  send_mouse(canvas, QEvent::MouseMove, scene.at(120, 110), Qt::NoButton, Qt::LeftButton);
+  send_key_press(canvas, Qt::Key_Space);
+  CHECK(counts(2, 1));
+  send_key_release(canvas, Qt::Key_Space);
+  CHECK(counts(2, 2));
+  send_mouse(canvas, QEvent::MouseButtonRelease, scene.at(120, 110), Qt::LeftButton, Qt::NoButton);
+  scene.pick("toolBrushAction");
+
+  // The canvas losing the keyboard ends the hold.
+  send_key_press(canvas, Qt::Key_Space);
+  CHECK(counts(3, 2));
+  layer_list->setFocus(Qt::OtherFocusReason);
+  QApplication::processEvents();
+  CHECK(counts(3, 3));
+  CHECK(!patchy::ui::space_key_grab_active());
+  // The key is still down and still repeating, to the panel now: nothing takes the grab back.
+  repeat(*layer_list, QEvent::KeyRelease);
+  repeat(*layer_list, QEvent::KeyPress);
+  send_key_release(*layer_list, Qt::Key_Space);
+  CHECK(counts(3, 3));
+
+  // Space pressed with a panel holding the keyboard is the window's Hand, and holds it as well.
+  send_key_press(*layer_list, Qt::Key_Space);
+  CHECK(counts(4, 3));
+  CHECK(calls.window == scene.window.windowHandle());
+  send_key_release(*layer_list, Qt::Key_Space);
+  CHECK(counts(4, 4));
+  canvas.setFocus();
+  QApplication::processEvents();
+
+  // The window deactivating ends it (the key's release goes to whoever has the keyboard then).
+  send_key_press(canvas, Qt::Key_Space);
+  CHECK(counts(5, 4));
+  {
+    QEvent deactivate(QEvent::WindowDeactivate);
+    QApplication::sendEvent(&scene.window, &deactivate);
+  }
+  CHECK(counts(5, 5));
+  CHECK(!patchy::ui::space_key_grab_active());
+  send_key_release(canvas, Qt::Key_Space);
+  CHECK(counts(5, 5));
+
+  // So does the application deactivating.
+  send_key_press(canvas, Qt::Key_Space);
+  CHECK(counts(6, 5));
+  {
+    QEvent deactivate(QEvent::ApplicationDeactivate);
+    QApplication::sendEvent(qApp, &deactivate);
+  }
+  CHECK(counts(6, 6));
+  send_key_release(canvas, Qt::Key_Space);
+  CHECK(counts(6, 6));
+  canvas.setFocus();
+  QApplication::processEvents();
+
+  // A hidden view lets go: its Space release may never come to it.
+  send_key_press(canvas, Qt::Key_Space);
+  CHECK(counts(7, 6));
+  canvas.hide();
+  CHECK(counts(7, 7));
+  canvas.show();
+  canvas.setFocus();
+  QApplication::processEvents();
+  send_key_release(canvas, Qt::Key_Space);
+  CHECK(counts(7, 7));
+
+  // A refused request is tried again at the next repeat, and nothing is let go that was never
+  // held.
+  calls.refuse = true;
+  send_key_press(canvas, Qt::Key_Space);
+  CHECK(counts(8, 7));
+  calls.refuse = false;
+  repeat(canvas, QEvent::KeyRelease);
+  repeat(canvas, QEvent::KeyPress);
+  CHECK(calls.grabs > 8 && calls.ungrabs == 7);
+  const int granted = calls.grabs;
+  repeat(canvas, QEvent::KeyRelease);
+  repeat(canvas, QEvent::KeyPress);
+  CHECK(counts(granted, 7));
+  send_key_release(canvas, Qt::Key_Space);
+  CHECK(counts(granted, 8));
+  calls.refuse = true;
+  send_key_press(canvas, Qt::Key_Space);
+  send_key_release(canvas, Qt::Key_Space);
+  CHECK(calls.grabs > granted && calls.ungrabs == 8);
+  calls.refuse = false;
+  calls.grabs = calls.ungrabs = 0;
+
+  // An open popup holds the keyboard by Qt's own grab: the hold neither takes it from the
+  // popup nor drops it under the popup, and takes it at the first repeat after the popup closed.
+  {
+    QMenu menu(&scene.window);
+    menu.addAction(QStringLiteral("Item"));
+    send_key_press(canvas, Qt::Key_Space);
+    CHECK(counts(1, 0));
+    menu.popup(scene.window.mapToGlobal(QPoint(40, 40)));
+    QApplication::processEvents();
+    CHECK(QApplication::activePopupWidget() == &menu);
+    const int before = calls.grabs;
+    const int let_go = calls.ungrabs;
+    if (patchy::ui::space_key_grab_active()) {
+      // The canvas kept its hold under the popup: the end must leave the popup's grab alone.
+      send_key_release(canvas, Qt::Key_Space);
+      CHECK(counts(before, let_go));
+    }
+    CHECK(!patchy::ui::space_key_grab_active());
+    send_key_press(canvas, Qt::Key_Space);
+    CHECK(patchy::ui::space_key_grab_active());
+    CHECK(counts(before, let_go));  // not taken from the popup
+    repeat(canvas, QEvent::KeyRelease);
+    repeat(canvas, QEvent::KeyPress);
+    CHECK(counts(before, let_go));
+    menu.close();
+    QApplication::processEvents();
+    CHECK(QApplication::activePopupWidget() == nullptr);
+    // macOS offscreen has no active window right after a popup closes, and a window that goes
+    // inactive ends the hold. Everywhere else it goes on.
+    const bool still_held = patchy::ui::space_key_grab_active();
+#if !defined(Q_OS_MACOS)
+    CHECK(still_held);
+#endif
+    if (still_held) {
+      repeat(canvas, QEvent::KeyRelease);
+      repeat(canvas, QEvent::KeyPress);
+      CHECK(counts(before + 1, let_go));  // the popup's grab went with it: taken now
+      send_key_release(canvas, Qt::Key_Space);
+      CHECK(counts(before + 1, let_go + 1));
+    } else {
+      send_key_release(canvas, Qt::Key_Space);
+      CHECK(counts(before, let_go));  // never taken from the popup, so nothing to let go
+    }
+    CHECK(!patchy::ui::space_key_grab_active());
+    canvas.setFocus();
+    QApplication::processEvents();
+  }
+
+  // A key that falls silent (a missed release) lets go by itself.
+  calls.grabs = calls.ungrabs = 0;
+  use_backend(60);
+  send_key_press(canvas, Qt::Key_Space);
+  CHECK(counts(1, 0));
+  process_events_for(30);
+  repeat(canvas, QEvent::KeyRelease);
+  repeat(canvas, QEvent::KeyPress);
+  process_events_for(40);
+  CHECK(counts(1, 0));  // a repeat inside the limit keeps it
+  process_events_for(200);
+  CHECK(counts(1, 1));
+  CHECK(!patchy::ui::space_key_grab_active());
+  send_key_release(canvas, Qt::Key_Space);
+  CHECK(counts(1, 1));
+
+  // A dialog preview with the canvas's navigation (Liquify) holds it for its own window.
+  calls.grabs = calls.ungrabs = 0;
+  use_backend(0);
+  {
+    QWidget host;
+    auto* layout = new QVBoxLayout(&host);
+    auto* preview = new patchy::ui::ZoomableImagePreview(&host);
+    layout->addWidget(preview);
+    QImage image(64, 48, QImage::Format_ARGB32_Premultiplied);
+    image.fill(Qt::white);
+    preview->set_image(image);
+    preview->set_canvas_navigation(patchy::ui::CanvasNavigation{});
+    host.resize(320, 240);
+    host.show();
+    host.activateWindow();
+    preview->setFocus();
+    QApplication::processEvents();
+    send_key_press(*preview, Qt::Key_Space);
+    if (calls.grabs == 0) {
+      std::printf("[INFO] the preview's window did not take the keyboard offscreen (active window: %s)\n",
+                  QApplication::activeWindow() == &host ? "the host" : "another");
+    }
+    CHECK(counts(1, 0));
+    CHECK(calls.window == host.windowHandle());
+    send_key_release(*preview, Qt::Key_Space);
+    CHECK(counts(1, 1));
+    // Closing the window with the key down lets go.
+    send_key_press(*preview, Qt::Key_Space);
+    CHECK(counts(2, 1));
+    host.close();
+    CHECK(counts(2, 2));
+    CHECK(!patchy::ui::space_key_grab_active());
+  }
+}
+
 }  // namespace
 
 std::vector<patchy::test::TestCase> space_hand_cursor_tests() {
@@ -484,5 +1052,9 @@ std::vector<patchy::test::TestCase> space_hand_cursor_tests() {
        ui_space_hover_leaves_a_polygonal_lasso_trace_following},
       {"ui_space_hover_hides_move_hover_outline_until_release",
        ui_space_hover_hides_move_hover_outline_until_release},
+      {"ui_space_from_a_panel_drag_follows_the_keys", ui_space_from_a_panel_drag_follows_the_keys},
+      {"ui_space_from_a_panel_shows_the_canvas_hand_cursor", ui_space_from_a_panel_shows_the_canvas_hand_cursor},
+      {"ui_space_hold_keeps_the_x11_keyboard_grab_until_the_hold_ends",
+       ui_space_hold_keeps_the_x11_keyboard_grab_until_the_hold_ends},
   };
 }

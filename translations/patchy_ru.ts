@@ -255,16 +255,8 @@
         <translation>Не удалось сохранить изображение карточки.</translation>
     </message>
     <message>
-        <source>Cancel</source>
-        <translation>Отмена</translation>
-    </message>
-    <message>
         <source>Add custom card…</source>
         <translation>Добавить свою карточку…</translation>
-    </message>
-    <message>
-        <source>Restore default card</source>
-        <translation>Восстановить карточку по умолчанию</translation>
     </message>
     <message>
         <source>Only use images or packs you own or have permission to use. The selected card stays on this device.</source>
@@ -289,26 +281,6 @@
     <message>
         <source>This image could not be previewed.</source>
         <translation>Не удалось показать предварительный просмотр этого изображения.</translation>
-    </message>
-    <message>
-        <source>Supplemental assets</source>
-        <translation>Дополнительные иллюстрации</translation>
-    </message>
-    <message>
-        <source>Enter a valid HTTPS ZIP address without credentials or a fragment.</source>
-        <translation>Введите действительный HTTPS-адрес ZIP-файла без учётных данных и фрагмента URL.</translation>
-    </message>
-    <message>
-        <source>Downloading supplemental assets…</source>
-        <translation>Скачивание дополнительных иллюстраций…</translation>
-    </message>
-    <message>
-        <source>Could not download the ZIP. Check the HTTPS address. Only GitHub Release asset redirects are allowed.</source>
-        <translation>Не удалось скачать ZIP-файл. Проверьте HTTPS-адрес. Разрешены только перенаправления на файлы релизов GitHub.</translation>
-    </message>
-    <message>
-        <source>The downloaded ZIP is unsafe, exceeds the limits, or contains no recognized card artwork.</source>
-        <translation>Скачанный ZIP-файл небезопасен, превышает ограничения или не содержит распознанных иллюстраций для карточек.</translation>
     </message>
     <message>
         <source>Could not save the supplemental pack on this device.</source>
@@ -363,10 +335,6 @@
         <translation>Нет подходящей иллюстрации. Добавьте пакет в разделе «Темы карточек».</translation>
     </message>
     <message>
-        <source>Restore default card (03 C)</source>
-        <translation>Восстановить стандартную карточку (03 C)</translation>
-    </message>
-    <message>
         <source>Card themes…</source>
         <translation>Темы карточек…</translation>
     </message>
@@ -379,32 +347,8 @@
         <translation>Импортировать локальный ZIP…</translation>
     </message>
     <message>
-        <source>Download from GitHub Release or HTTPS…</source>
-        <translation>Скачать из выпуска на GitHub или по HTTPS…</translation>
-    </message>
-    <message>
         <source>Replace card face</source>
         <translation>Заменить иллюстрацию карточки</translation>
-    </message>
-    <message>
-        <source>Download and import</source>
-        <translation>Скачать и импортировать</translation>
-    </message>
-    <message>
-        <source>Import complete. Right-click a card and choose Replace card face to use this artwork.</source>
-        <translation>Импорт завершён. Щёлкните карту правой кнопкой мыши и выберите замену изображения.</translation>
-    </message>
-    <message>
-        <source>Pick a pack to download, or enter your own trusted HTTPS link:</source>
-        <translation>Выберите пакет для загрузки или введите свою доверенную HTTPS-ссылку:</translation>
-    </message>
-    <message>
-        <source>https://… ZIP pack or GitHub Release attachment</source>
-        <translation>https://… ZIP-пакет или вложение выпуска GitHub</translation>
-    </message>
-    <message>
-        <source>Continue</source>
-        <translation>Продолжить</translation>
     </message>
     <message>
         <source>%1
@@ -413,14 +357,6 @@ Apply this artwork to this card only. Use it only if you have permission.</sourc
         <translation>%1
 
 Примените эту иллюстрацию только к данной карточке. Используйте её только при наличии разрешения.</translation>
-    </message>
-    <message>
-        <source>Source: %1
-
-Download only artwork you have permission to use. Continuing downloads, validates and imports the ZIP on this device. No cards are changed automatically.</source>
-        <translation>Источник: %1
-
-Скачивайте только изображения, которые вам разрешено использовать. При продолжении ZIP будет скачан, проверен и импортирован на это устройство. Карты не меняются автоматически.</translation>
     </message>
 </context>
 <context>
@@ -5888,10 +5824,7 @@ Download only artwork you have permission to use. Continuing downloads, validate
         <source>Animation from visible layers</source>
         <translation>Анимация из видимых слоев</translation>
     </message>
-    <message>
-        <source>Single flattened image</source>
-        <translation>Одно сведённое изображение</translation>
-    </message>
+    
     <message>
         <source> s</source>
         <translation> с</translation>
@@ -7692,10 +7625,7 @@ Download only artwork you have permission to use. Continuing downloads, validate
         <source>Pages</source>
         <translation>Страницы</translation>
     </message>
-    <message>
-        <source>One page per open document</source>
-        <translation>Одна страница на каждый открытый документ</translation>
-    </message>
+    
     <message numerus="yes">
         <source>One page per top-level layer group of the current document (%n group(s))</source>
         <translation>
@@ -11557,10 +11487,7 @@ Download only artwork you have permission to use. Continuing downloads, validate
         <source>Game Store Header</source>
         <translation>Шапка магазина игр</translation>
     </message>
-    <message>
-        <source>Search all templates</source>
-        <translation>Искать во всех шаблонах</translation>
-    </message>
+    
     <message>
         <source>Search every template group by name or size (%CTRL%+F)</source>
         <translation>Искать во всех группах шаблонов по названию или размеру (%CTRL%+F)</translation>
@@ -15334,14 +15261,8 @@ Download only artwork you have permission to use. Continuing downloads, validate
         <source>The scanner sent an incomplete image</source>
         <translation>Сканер передал неполное изображение</translation>
     </message>
-    <message>
-        <source>Each visible top-level layer becomes one frame, with the top layer first. Hidden layers are skipped. A layer named &quot;all&quot; is drawn in every frame instead of being one, and each layer inside a group named &quot;all&quot; is its own frame. A layer name ending in a time, like &quot;blink 0.25s&quot;, overrides the default delay for that frame. The animation loops forever.</source>
-        <translation>Каждый видимый слой верхнего уровня становится кадром, начиная с верхнего. Скрытые слои пропускаются. Слой с именем &quot;all&quot; не становится кадром, а рисуется в каждом кадре; каждый слой внутри группы с именем &quot;all&quot; становится отдельным кадром. Время в конце имени слоя, например «blink 0.25s», заменяет стандартную задержку этого кадра. Анимация повторяется бесконечно.</translation>
-    </message>
-    <message>
-        <source>Each visible top-level layer becomes one frame, with the top layer first. A layer named &quot;all&quot; is drawn in every frame instead of being one, and each layer inside a group named &quot;all&quot; is its own frame. A name ending in a time, like &quot;blink 0.033s&quot;, sets that frame&apos;s delay. Play count includes the first play.</source>
-        <translation>Каждый видимый слой верхнего уровня становится кадром, начиная с самого верхнего. Слой с именем &quot;all&quot; не становится кадром, а рисуется в каждом кадре; каждый слой внутри группы с именем &quot;all&quot; становится отдельным кадром. Время в конце имени, например &quot;blink 0.033s&quot;, задаёт длительность кадра. Число воспроизведений включает первое.</translation>
-    </message>
+    
+    
     <message>
         <source>Each visible top-level layer becomes one frame, with the top layer first. A layer named &quot;all&quot; is drawn in every frame instead of being one, and each layer inside a group named &quot;all&quot; is its own frame.</source>
         <translation>Каждый видимый слой верхнего уровня становится одним кадром, верхний слой первый. Слой с именем &quot;all&quot; не становится кадром, а рисуется в каждом кадре; каждый слой внутри группы с именем &quot;all&quot; становится отдельным кадром.</translation>
@@ -18445,6 +18366,68 @@ Each item&apos;s own View setting still applies.</source>
         <source>Warm Fade</source>
         <translation>Тёплое выцветание</translation>
     </message>
+    
+    
+    
+    
+    
+    
+    <message numerus="yes">
+        <source>One page per open document (%n document(s))</source>
+        <translation>
+            <numerusform>Одна страница на каждый открытый документ (%n документ)</numerusform>
+            <numerusform>Одна страница на каждый открытый документ (%n документа)</numerusform>
+            <numerusform>Одна страница на каждый открытый документ (%n документов)</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>One page per open document (only one is open)</source>
+        <translation>Одна страница на каждый открытый документ (открыт только один)</translation>
+    </message>
+    <message>
+        <source>Search all templates (%CTRL%+F)</source>
+        <translation>Искать во всех шаблонах (%CTRL%+F)</translation>
+    </message>
+    <message>
+        <source>Each visible top-level layer becomes one frame, with the top layer first.</source>
+        <translation>Каждый видимый слой верхнего уровня становится кадром, начиная с верхнего.</translation>
+    </message>
+    <message>
+        <source>Hidden layers are skipped.</source>
+        <translation>Скрытые слои пропускаются.</translation>
+    </message>
+    <message>
+        <source>A layer named &quot;all&quot; is drawn in every frame instead of being one, and each layer inside a group named &quot;all&quot; is its own frame.</source>
+        <translation>Слой с именем &quot;all&quot; не становится кадром, а рисуется в каждом кадре; каждый слой внутри группы с именем &quot;all&quot; становится отдельным кадром.</translation>
+    </message>
+    <message>
+        <source>A layer name ending in a time, like &quot;blink 0.25s&quot;, overrides the default delay for that frame.</source>
+        <translation>Время в конце имени слоя, например «blink 0.25s», заменяет стандартную задержку этого кадра.</translation>
+    </message>
+    <message>
+        <source>The animation loops forever.</source>
+        <translation>Анимация повторяется бесконечно.</translation>
+    </message>
+    <message>
+        <source>A name ending in a time, like &quot;blink 0.033s&quot;, sets that frame&apos;s delay.</source>
+        <translation>Время в конце имени, например &quot;blink 0.033s&quot;, задаёт длительность кадра.</translation>
+    </message>
+    <message>
+        <source>Play count includes the first play.</source>
+        <translation>Число воспроизведений включает первое.</translation>
+    </message>
+    <message>
+        <source>The colors the file is written with. Optimized picks them from the image, up to Colors; the other choices write their own colors.</source>
+        <translation>Цвета, которыми записывается файл. «Оптимизированная» берёт их из изображения, не больше значения «Цвета»; остальные варианты записывают свои цвета.</translation>
+    </message>
+    <message>
+        <source>Optimized</source>
+        <translation>Оптимизированная</translation>
+    </message>
+    <message>
+        <source>Preview:</source>
+        <translation>Просмотр:</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -18978,6 +18961,10 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Icon &quot;%1&quot; refers to files or addresses outside itself (ignored).</source>
         <translation>Значок &quot;%1&quot; ссылается на внешние файлы или адреса (пропущен).</translation>
+    </message>
+    <message>
+        <source>&quot;homepage&quot; must be an http or https address (ignored).</source>
+        <translation>«homepage» должен быть адресом http или https (пропущено).</translation>
     </message>
 </context>
 <context>
@@ -22965,6 +22952,10 @@ Each item&apos;s own View setting still applies.</source>
         <source>Foreground color hex value</source>
         <translation>Шестнадцатеричное значение основного цвета</translation>
     </message>
+    <message>
+        <source>Wheel</source>
+        <translation>Колесо</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CommandSearch</name>
@@ -25267,6 +25258,30 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Turn the canvas upright again and turn its flips off</source>
         <translation>Вернуть холст в прямое положение и отключить его отражения</translation>
+    </message>
+    <message>
+        <source>Download a script or script package from a web address and add it</source>
+        <translation>Скачать скрипт или пакет скриптов по веб-адресу и добавить его</translation>
+    </message>
+    <message>
+        <source>Add a script or script package file to your scripts</source>
+        <translation>Добавить файл скрипта или пакета скриптов к вашим скриптам</translation>
+    </message>
+    <message>
+        <source>Dock the tool palette at the left side of the window</source>
+        <translation>Закрепить палитру инструментов у левого края окна</translation>
+    </message>
+    <message>
+        <source>Dock the tool palette at the right side of the window</source>
+        <translation>Закрепить палитру инструментов у правого края окна</translation>
+    </message>
+    <message>
+        <source>Dock the tool palette between the canvas and the side panels</source>
+        <translation>Закрепить палитру инструментов между холстом и боковыми панелями</translation>
+    </message>
+    <message>
+        <source>Generate, edit, cut out, split and upscale pictures with your Google Gemini key</source>
+        <translation>Создавать, изменять, вырезать, разделять и увеличивать изображения с вашим ключом Google Gemini</translation>
     </message>
 </context>
 <context>
@@ -37026,6 +37041,18 @@ Each item&apos;s own View setting still applies.</source>
         <translation>Ничего не экспортировано: в выбранных слоях нет видимых пикселей</translation>
     </message>
     <message>
+        <source>Could not crop artboard %1</source>
+        <translation>Не удалось обрезать монтажную область %1</translation>
+    </message>
+    <message>
+        <source>No visible artboards</source>
+        <translation>Нет видимых монтажных областей</translation>
+    </message>
+    <message>
+        <source>Exported %1 artboards to %2</source>
+        <translation>Экспортировано монтажных областей в %2: %1</translation>
+    </message>
+    <message>
         <source>Exported %1 layers to %2</source>
         <translation>Экспортировано слоёв: %1, папка %2</translation>
     </message>
@@ -40122,10 +40149,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>Сохранить рядом с референсом</translation>
     </message>
     <message>
-        <source>Supplemental assets…</source>
-        <translation>Дополнительные иллюстрации…</translation>
-    </message>
-    <message>
         <source>Select an editable Smart Object to replay this action</source>
         <translation>Выберите редактируемый смарт-объект для воспроизведения этой операции</translation>
     </message>
@@ -41221,6 +41244,98 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
         <source>Turn the view upright and turn its flips off (View &gt; Rotate View &gt; Reset View)</source>
         <translation>Вернуть вид в прямое положение и отключить его отражения (Вид &gt; Поворот вида &gt; Сбросить вид)</translation>
     </message>
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    <message>
+        <source>Patchy %1 is available. You are using version %2.
+
+This copy was installed with Homebrew. To update, copy this command, quit Patchy, and run it in Terminal:
+
+%3</source>
+        <translation>Доступна версия Patchy %1. Вы используете версию %2.
+
+Эта копия установлена через Homebrew. Для обновления скопируйте эту команду, выйдите из Patchy и выполните её в Терминале:
+
+%3</translation>
+    </message>
+    <message>
+        <source>Install Script from &amp;URL...</source>
+        <translation>Установить скрипт по &amp;URL...</translation>
+    </message>
+    <message>
+        <source>Install Script from &amp;File...</source>
+        <translation>Установить скрипт из &amp;файла...</translation>
+    </message>
+    <message>
+        <source>Install Script from File</source>
+        <translation>Установить скрипт из файла</translation>
+    </message>
+    <message>
+        <source>Scripts and script packages (*.js *.patchyscript *.zip);;All files (*)</source>
+        <translation>Скрипты и пакеты скриптов (*.js *.patchyscript *.zip);;Все файлы (*)</translation>
+    </message>
+    <message>
+        <source>Install Script</source>
+        <translation>Установить скрипт</translation>
+    </message>
+    <message>
+        <source>%1 is not a file.</source>
+        <translation>%1 не является файлом.</translation>
+    </message>
+    <message>
+        <source>%1 is larger than 64 MB.</source>
+        <translation>%1 больше 64 МБ.</translation>
+    </message>
+    <message>
+        <source>Installed %1. Its scripts are in File &gt; Scripts.</source>
+        <translation>%1 установлен. Его скрипты находятся в меню Файл &gt; Скрипты.</translation>
+    </message>
+    <message>
+        <source>Left Edge</source>
+        <translation>Левый край</translation>
+    </message>
+    <message>
+        <source>Right Edge</source>
+        <translation>Правый край</translation>
+    </message>
+    <message>
+        <source>Beside Panels</source>
+        <translation>Рядом с панелями</translation>
+    </message>
+    <message>
+        <source>Tool Palette Layout</source>
+        <translation>Расположение палитры инструментов</translation>
+    </message>
+    
+    
+    
+    
+    
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>
@@ -42220,12 +42335,12 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
         <translation>Полный цвет (экспериментально)</translation>
     </message>
     <message>
-        <source>Estimated US$%1 (standard rates before discounts)</source>
-        <translation>Примерно %1 долл. США (стандартный тариф без скидок)</translation>
+        <source>Estimated US$%1</source>
+        <translation>Примерно %1 долл. США</translation>
     </message>
     <message>
-        <source>Estimated ¥%1 (%2 input images, %3 output images)</source>
-        <translation>Примерно %1 юаня (изображений на входе: %2, на выходе: %3)</translation>
+        <source>Estimated ¥%1</source>
+        <translation>Примерно %1 юаня</translation>
     </message>
     <message>
         <source>See provider bill for cost.</source>
@@ -42547,6 +42662,148 @@ Dashed · reference</source>
         <source>Click to view the selection at full size</source>
         <translation>Click to view the selection at full size</translation>
     </message>
+    
+    
+    
+    
+    
+    
+    
+    
+    <message>
+        <source>Google did not accept this API key. Check that it was copied whole, or create a new one.</source>
+        <translation>Google не принял этот ключ API. Проверьте, что он скопирован целиком, или создайте новый.</translation>
+    </message>
+    <message>
+        <source>Your Gemini API account is out of credit, so nothing was generated. Add credit to keep going.</source>
+        <translation>На счёте Gemini API закончились средства, поэтому ничего не создано. Пополните счёт, чтобы продолжить.</translation>
+    </message>
+    <message>
+        <source>Nano Banana 3 has no free tier. Turn on billing for this key&apos;s Google project, then try again.</source>
+        <translation>У Nano Banana 3 нет бесплатного уровня. Включите оплату для проекта Google, к которому относится этот ключ, и повторите попытку.</translation>
+    </message>
+    <message>
+        <source>This API key has used up its daily quota. Wait until it resets, or ask Google to raise it.</source>
+        <translation>Этот ключ API исчерпал дневную квоту. Дождитесь её обновления или попросите Google увеличить её.</translation>
+    </message>
+    <message>
+        <source>Google is limiting requests from this key right now. Wait a moment and try again.</source>
+        <translation>Google сейчас ограничивает запросы с этого ключа. Подождите немного и повторите попытку.</translation>
+    </message>
+    <message>
+        <source>Google&apos;s safety system declined this request. Try rewording the prompt or using other images.</source>
+        <translation>Система безопасности Google отклонила этот запрос. Попробуйте переформулировать описание или использовать другие изображения.</translation>
+    </message>
+    <message>
+        <source>Gemini&apos;s reply held no picture. Try rewording the prompt.</source>
+        <translation>Ответ Gemini не содержал изображения. Попробуйте переформулировать описание.</translation>
+    </message>
+    <message>
+        <source>This API key cannot use this Gemini model.</source>
+        <translation>Этот ключ API не может использовать эту модель Gemini.</translation>
+    </message>
+    <message>
+        <source>Google had a problem on its side (HTTP %1). Try again in a moment.</source>
+        <translation>На стороне Google возникла проблема (HTTP %1). Повторите попытку чуть позже.</translation>
+    </message>
+    <message>
+        <source>Google returned HTTP status %1.</source>
+        <translation>Google вернул код HTTP %1.</translation>
+    </message>
+    <message>
+        <source>Gemini sent a reply Patchy could not read.</source>
+        <translation>Gemini прислал ответ, который Patchy не смог прочитать.</translation>
+    </message>
+    <message>
+        <source>Upscale takes pictures from 16 to 16384 px on a side, up to 67 megapixels, with one side at most 8 times the other.</source>
+        <translation>«Увеличить» принимает изображения со стороной от 16 до 16384 px, до 67 мегапикселей, где одна сторона не более чем в 8 раз длиннее другой.</translation>
+    </message>
+    <message>
+        <source>This picture is too small to upscale to 8K at once. Upscale it to 2K first, then upscale the result.</source>
+        <translation>Это изображение слишком мало, чтобы сразу увеличить его до 8K. Сначала увеличьте его до 2K, а затем увеличьте результат.</translation>
+    </message>
+    <message>
+        <source>Gemini answered without a picture: %1</source>
+        <translation>Gemini ответил без изображения: %1</translation>
+    </message>
+    <message>
+        <source>Gemini sent no description.</source>
+        <translation>Gemini не прислал описание.</translation>
+    </message>
+    <message>
+        <source>Set up billing</source>
+        <translation>Настроить оплату</translation>
+    </message>
+    <message>
+        <source>Google did not answer in time.</source>
+        <translation>Google не ответил вовремя.</translation>
+    </message>
+    <message>
+        <source>Could not reach Google: %1</source>
+        <translation>Не удалось связаться с Google: %1</translation>
+    </message>
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
 </context>
 <context>
     <name>patchy::ui::PaintMode</name>
@@ -42832,6 +43089,7 @@ Dashed · reference</source>
         <source>Set as Background Color</source>
         <translation>Установить как цвет фона</translation>
     </message>
+    
 </context>
 <context>
     <name>patchy::ui::PathsPanel</name>
@@ -45247,13 +45505,18 @@ Dashed · reference</source>
         <source>%1: layers needs colorMode: &quot;rgb&quot;; a TIFF with layers is saved in RGB.</source>
         <translation>%1: для layers нужен colorMode: &quot;rgb&quot;; TIFF со слоями сохраняется в RGB.</translation>
     </message>
-    <message>
-        <source>%1: colors, dither and ditherAmount need pngColors: &quot;palette&quot; for PNG.</source>
-        <translation>%1: для PNG параметрам colors, dither и ditherAmount нужен pngColors: &quot;palette&quot;.</translation>
-    </message>
+    
     <message>
         <source>%1: an animated PNG is full color, so animate cannot be combined with pngColors: &quot;palette&quot;.</source>
         <translation>%1: анимированный PNG полноцветный, поэтому animate нельзя сочетать с pngColors: &quot;palette&quot;.</translation>
+    </message>
+    <message>
+        <source>%1: option &quot;%2&quot; must be one of %3, or an array of 1 to 256 &quot;#rrggbb&quot; colors.</source>
+        <translation>%1: параметр &quot;%2&quot; должен быть одним из: %3 или массивом из 1–256 цветов &quot;#rrggbb&quot;.</translation>
+    </message>
+    <message>
+        <source>%1: colors, dither, ditherAmount and palette need pngColors: &quot;palette&quot; for PNG.</source>
+        <translation>%1: для PNG параметрам colors, dither, ditherAmount и palette нужен pngColors: &quot;palette&quot;.</translation>
     </message>
 </context>
 <context>
@@ -45755,6 +46018,283 @@ Dashed · reference</source>
     <message>
         <source>Don&apos;t show What&apos;s New after future updates</source>
         <translation>Не показывать «Что нового» после следующих обновлений</translation>
+    </message>
+</context>
+<context>
+    <name>ScriptInstall</name>
+    <message>
+        <source>The script is larger than 16 MB.</source>
+        <translation>Скрипт больше 16 МБ.</translation>
+    </message>
+    <message>
+        <source>This is not a script or a script package.</source>
+        <translation>Это не скрипт и не пакет скриптов.</translation>
+    </message>
+    <message>
+        <source>This address returned a web page, not a script. Use the raw link to the file.</source>
+        <translation>По этому адресу находится веб-страница, а не скрипт. Используйте прямую (raw) ссылку на файл.</translation>
+    </message>
+    <message>
+        <source>The script is empty.</source>
+        <translation>Скрипт пуст.</translation>
+    </message>
+    <message>
+        <source>The script package is larger than 64 MB.</source>
+        <translation>Пакет скриптов больше 64 МБ.</translation>
+    </message>
+    <message>
+        <source>The script package is not a readable zip file.</source>
+        <translation>Пакет скриптов не является читаемым zip-файлом.</translation>
+    </message>
+    <message>
+        <source>The script package is past the package limits (64 MB in all, 16 MB a file, 2048 files).</source>
+        <translation>Пакет скриптов превышает ограничения (всего 64 МБ, 16 МБ на файл, 2048 файлов).</translation>
+    </message>
+    <message>
+        <source>The script package uses encryption or a compression method Patchy cannot read.</source>
+        <translation>В пакете скриптов используется шифрование или метод сжатия, который Patchy не может прочитать.</translation>
+    </message>
+    <message>
+        <source>A file in the script package is damaged.</source>
+        <translation>Файл в пакете скриптов повреждён.</translation>
+    </message>
+    <message>
+        <source>The script package holds a path outside the package: %1</source>
+        <translation>Пакет скриптов содержит путь за пределами пакета: %1</translation>
+    </message>
+    <message>
+        <source>The script package is empty.</source>
+        <translation>Пакет скриптов пуст.</translation>
+    </message>
+    <message>
+        <source>The package&apos;s script.json is not a valid JSON object.</source>
+        <translation>Файл script.json пакета не является корректным объектом JSON.</translation>
+    </message>
+    <message>
+        <source>%1 in the package is not a text file.</source>
+        <translation>%1 в пакете не является текстовым файлом.</translation>
+    </message>
+    <message>
+        <source>This is a theme package. Add it in Preferences &gt; Themes instead.</source>
+        <translation>Это пакет темы. Добавьте его в разделе Настройки &gt; Темы.</translation>
+    </message>
+    <message>
+        <source>The script package holds no scripts (.js files).</source>
+        <translation>Пакет скриптов не содержит скриптов (файлов .js).</translation>
+    </message>
+    <message>
+        <source>This zip file holds no script.json or .js files.</source>
+        <translation>Этот zip-файл не содержит ни script.json, ни файлов .js.</translation>
+    </message>
+    <message>
+        <source>Could not write %1: %2</source>
+        <translation>Не удалось записать %1: %2</translation>
+    </message>
+    <message>
+        <source>Enter the address of a script or script package.</source>
+        <translation>Введите адрес скрипта или пакета скриптов.</translation>
+    </message>
+    <message>
+        <source>Patchy installs scripts only from https:// addresses.</source>
+        <translation>Patchy устанавливает скрипты только с адресов https://.</translation>
+    </message>
+    <message>
+        <source>The file is empty.</source>
+        <translation>Файл пуст.</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; is the name of a bundled scripts folder, where your edited copies of bundled scripts are kept. Rename the package and try again.</source>
+        <translation>«%1» — имя папки встроенных скриптов, где хранятся ваши изменённые копии встроенных скриптов. Переименуйте пакет и повторите попытку.</translation>
+    </message>
+    <message>
+        <source>The scripts folder could not be found.</source>
+        <translation>Папка скриптов не найдена.</translation>
+    </message>
+    <message>
+        <source>a folder has that name</source>
+        <translation>с таким именем уже есть папка</translation>
+    </message>
+    <message>
+        <source>a file has that name</source>
+        <translation>с таким именем уже есть файл</translation>
+    </message>
+    <message>
+        <source>the folder could not be made</source>
+        <translation>не удалось создать папку</translation>
+    </message>
+    <message>
+        <source>Could not replace %1. Close any program that uses a file in it and try again.</source>
+        <translation>Не удалось заменить %1. Закройте программы, использующие файлы в этой папке, и повторите попытку.</translation>
+    </message>
+    <message>
+        <source>the folder could not be renamed</source>
+        <translation>не удалось переименовать папку</translation>
+    </message>
+    <message>
+        <source>The address led to a page that is not https://.</source>
+        <translation>Адрес привёл на страницу без https://.</translation>
+    </message>
+    <message>
+        <source>Could not reach %1.</source>
+        <translation>Не удалось подключиться к %1.</translation>
+    </message>
+    <message>
+        <source>The download is larger than %1 MB.</source>
+        <translation>Загружаемый файл больше %1 МБ.</translation>
+    </message>
+    <message>
+        <source>The address redirected too many times.</source>
+        <translation>Слишком много перенаправлений по этому адресу.</translation>
+    </message>
+    <message>
+        <source>The server answered %1 for %2.</source>
+        <translation>Сервер ответил %1 на запрос %2.</translation>
+    </message>
+    <message>
+        <source>Could not download %1: %2</source>
+        <translation>Не удалось скачать %1: %2</translation>
+    </message>
+</context>
+<context>
+    <name>ScriptInstallDialog</name>
+    <message>
+        <source>(none)</source>
+        <translation>(нет)</translation>
+    </message>
+    <message>
+        <source>Install %1?</source>
+        <translation>Установить %1?</translation>
+    </message>
+    <message>
+        <source>Install</source>
+        <translation>Установить</translation>
+    </message>
+    <message>
+        <source>Replace</source>
+        <translation>Заменить</translation>
+    </message>
+    <message>
+        <source>Something named %1 is already in your scripts folder. Replace it?</source>
+        <translation>В папке скриптов уже есть элемент с именем %1. Заменить его?</translation>
+    </message>
+    <message>
+        <source>Update %1 from %2 to %3?</source>
+        <translation>Обновить %1 с %2 до %3?</translation>
+    </message>
+    <message>
+        <source>Update</source>
+        <translation>Обновить</translation>
+    </message>
+    <message>
+        <source>%1 %2 is already installed. Install it again?</source>
+        <translation>%1 %2 уже установлен. Установить ещё раз?</translation>
+    </message>
+    <message>
+        <source>Reinstall</source>
+        <translation>Переустановить</translation>
+    </message>
+    <message>
+        <source>You have %1 installed. This is %2, an older version. Replace it anyway?</source>
+        <translation>У вас установлена версия %1. Это %2, более старая версия. Всё равно заменить?</translation>
+    </message>
+    <message>
+        <source>%1 is already installed (installed version: %2, this version: %3). Replace it?</source>
+        <translation>%1 уже установлен (установленная версия: %2, эта версия: %3). Заменить?</translation>
+    </message>
+    <message>
+        <source>%1, version %2</source>
+        <translation>%1, версия %2</translation>
+    </message>
+    <message>
+        <source>by %1</source>
+        <translation>автор: %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>and %n more script(s)</source>
+        <translation>
+            <numerusform>и ещё %n скрипт</numerusform>
+            <numerusform>и ещё %n скрипта</numerusform>
+            <numerusform>и ещё %n скриптов</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Install Script from URL</source>
+        <translation>Установить скрипт по URL</translation>
+    </message>
+    <message>
+        <source>The https:// address of a script (.js) or a script package (.patchyscript or .zip). A GitHub file page or a gist page works too.</source>
+        <translation>Адрес https:// скрипта (.js) или пакета скриптов (.patchyscript или .zip). Подойдёт и страница файла на GitHub или страница gist.</translation>
+    </message>
+    <message>
+        <source>Nothing is installed or run yet: the next step shows what the download holds.</source>
+        <translation>Пока ничего не устанавливается и не запускается: на следующем шаге будет показано содержимое загрузки.</translation>
+    </message>
+    <message>
+        <source>Download</source>
+        <translation>Скачать</translation>
+    </message>
+    <message>
+        <source>Install Script</source>
+        <translation>Установить скрипт</translation>
+    </message>
+    <message>
+        <source>Everything in the installed folder %1 is replaced.</source>
+        <translation>Всё содержимое установленной папки %1 будет заменено.</translation>
+    </message>
+    <message>
+        <source>From: %1</source>
+        <translation>Источник: %1</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; is made for Patchy %2 or later. This is Patchy %3, so parts of it may not work as intended.</source>
+        <translation>«%1» сделан для Patchy %2 или новее. Это Patchy %3, поэтому некоторые его части могут работать не так, как задумано.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n file(s), %1 in all:</source>
+        <translation>
+            <numerusform>%n файл, всего %1:</numerusform>
+            <numerusform>%n файла, всего %1:</numerusform>
+            <numerusform>%n файлов, всего %1:</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Before you install</source>
+        <translation>Перед установкой</translation>
+    </message>
+    <message>
+        <source>change or delete the contents of your open documents</source>
+        <translation>изменять или удалять содержимое открытых документов</translation>
+    </message>
+    <message>
+        <source>read, write and delete any file your user account can, on this computer and in network folders it can reach</source>
+        <translation>читать, записывать и удалять любые файлы, доступные вашей учётной записи, на этом компьютере и в доступных сетевых папках</translation>
+    </message>
+    <message>
+        <source>start the downloads of Patchy&apos;s own AI model files (it has no command for other web addresses)</source>
+        <translation>запускать загрузку собственных файлов моделей ИИ Patchy (команд для других веб-адресов у него нет)</translation>
+    </message>
+    <message>
+        <source>Once installed, a script runs with your permissions whenever you choose it. It can:</source>
+        <translation>После установки скрипт запускается с вашими правами каждый раз, когда вы его выбираете. Он может:</translation>
+    </message>
+    <message>
+        <source>Because it can write files anywhere, a harmful script can do as much damage as any program you run. Patchy has not reviewed this script. Nothing runs during the install.</source>
+        <translation>Поскольку он может записывать файлы куда угодно, вредоносный скрипт способен причинить столько же вреда, сколько любая запускаемая вами программа. Patchy не проверял этот скрипт. Во время установки ничего не запускается.</translation>
+    </message>
+    <message>
+        <source>I understand the risks and trust where this script came from</source>
+        <translation>Я понимаю риски и доверяю источнику этого скрипта</translation>
+    </message>
+</context>
+<context>
+    <name>ScriptMetadata</name>
+    <message>
+        <source>@homepage is not an http or https address (ignored): %1</source>
+        <translation>@homepage не является адресом http или https (пропущено): %1</translation>
+    </message>
+    <message>
+        <source>@minPatchyVersion must be a version such as 1.20 (ignored): %1</source>
+        <translation>@minPatchyVersion должна быть версией вида 1.20 (пропущено): %1</translation>
     </message>
 </context>
 </TS>

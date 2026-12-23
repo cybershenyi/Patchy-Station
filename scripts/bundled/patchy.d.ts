@@ -12,6 +12,10 @@
 //   // @name Breakout        display name shown instead of the file name
 //   // @description ...      hover-card blurb (repeat the line to continue it)
 //   // @author Jane Doe      hover-card credit line
+//   // @homepage https://...  the author's page (http or https only): the
+//                            author name links to it
+//   // @version 1.2          the script's own version (installs compare it)
+//   // @minPatchyVersion 1.20 the oldest Patchy the script is made for
 //   // @window               the script creates its own window or document
 //                            (shown as a window badge; scripts without it
 //                            work on the active document)
@@ -702,11 +706,12 @@ interface PatchyLayer {
   /**
    * Edit > Remove Object: fills the document selection from its surroundings
    * (the dialog's fill, without the dialog). `method` "contentAware"
-   * (default) is the deterministic exemplar fill (an exhaustive best-patch
-   * search over the nearby image, no AI); it falls back to "nearestEdge" when
+   * (default) copies matching texture from the image around the selection
+   * (deterministic, worked out from a small version of the image up to full
+   * size, no AI); it falls back to "nearestEdge" when
    * no clean source patch is in reach. For it, `attempt` is the variation:
-   * 0 (default) is the best-match fill and each N > 0 is a different,
-   * reproducible near-best fill (the dialog's Reroll); `toneMatch` (0..100,
+   * 0 (default) is the normal fill and each N > 0 is a different,
+   * reproducible one (the dialog's Reroll); `toneMatch` (0..100,
    * default 0) scales the tone match that follows the fill, 0 keeping the
    * raw fill; `feather` (px, default 0) softens the fill's edge outward from
    * the selection on top of the selection's own feather. "nearestEdge" is the
@@ -715,7 +720,7 @@ interface PatchyLayer {
    * tries the next source candidate, and `attempt` picks one explicitly
    * (0-based, wrapping); `feather` applies, `toneMatch` does not. The layer
    * must be the document's active layer and a selection must exist. Returns
-   * the method that ran, the number of patches copied (content-aware), the
+   * the method that ran, the number of patch searches made (content-aware), the
    * 1-based source used plus the candidate count (nearest edge), and the
    * 0-based `attempt` that ran.
    */
@@ -1046,8 +1051,15 @@ interface PatchySaveOptions {
   dither?: "none" | "diffusion";
   /** .gif and palette .png: how strongly diffusion spreads, 0..100 (default 100). */
   ditherAmount?: number;
+  /** .gif and palette .png: the colors to write. "optimized" (the default) picks up to `colors`
+   *  from the image; a built-in palette id ("nes", "c64", "gameboy", "pico8", "cga", "ega64",
+   *  "vga256", "zx_spectrum", "msx", "amstrad_cpc", "dawnbringer16", "dawnbringer32", "dink") or
+   *  an array of 1 to 256 "#rrggbb" colors (such as doc.getPalette().colors) is written as it is, in its order, and `colors` is ignored. Dither
+   *  applies either way. With transparency and 256 entries, the last entry gives way to the
+   *  transparent one. A Palette mode document always writes its own palette. */
+  palette?: string | string[];
   /** .png: "palette" writes an indexed PNG (up to 256 colors, pixels under 50% alpha transparent);
-   *  "full" (the default) writes full color. colors, dither and ditherAmount need "palette". */
+   *  "full" (the default) writes full color. colors, dither, ditherAmount and palette need "palette". */
   pngColors?: "full" | "palette";
   /** .jpg/.jpeg: progressive scans (a rough image shows first while a page loads). Default: the
    *  JPEG Options dialog's choice, off until the user turns it on there. */
@@ -1717,6 +1729,16 @@ interface PatchyApp {
    * Connector sessions reject false to preserve recoverable edit history.
    */
   undoEnabled: boolean;
+  /**
+   * Rolls back every edit this run made so far, in every document it edited, with no
+   * History state left behind: the document, its History and its modified mark are as
+   * they were before the run's first edit (a save during the run still counts, so the
+   * document is then modified). Layers the run added are gone, so their objects throw.
+   * Later edits in the same run make a new History state. Returns false when some edit
+   * could not be rolled back and stays: made with undoEnabled false, older than the
+   * History holds, or a drag, transform or text edit is open on that document.
+   */
+  discardChanges(): boolean;
   /** Opens a file; throws on failure. A Photoshop template (.psdt) opens as an untitled document with an empty path. RAW opens read the photo's .rawprefs sidecar or use defaults, without writing settings. Unattended PDF opens use default import settings. */
   open(path: string): PatchyDocument;
   /**
@@ -1997,7 +2019,9 @@ interface PatchyCanvasWindow {
   /** ~60fps tick; dt is milliseconds since the previous frame. The surface is
    *  presented automatically after each onFrame call. */
   onFrame: ((dt: number) => void) | undefined;
-  /** Key names follow Qt: "Up", "Down", "Space", "A", ... */
+  /** Key names follow Qt: "Up", "Down", "Space", "A", ... Keys typed without Ctrl, Alt or
+   *  Command (Shift is fine) always come here, never to Patchy's hotkeys; with one of those
+   *  held a Patchy hotkey (Ctrl+S) runs instead, and an unbound combination comes here. */
   onKeyDown: ((key: string) => void) | undefined;
   onKeyUp: ((key: string) => void) | undefined;
   /** Button values: 1 left, 2 right, 4 middle; move reports held buttons as a bit mask (0 when none). */
@@ -2013,6 +2037,10 @@ interface PatchyCanvasWindow {
   onResize: ((width: number, height: number) => void) | undefined;
   /** After the window moved (user drag or moveTo): the frame's new top-left corner. */
   onMove: ((x: number, y: number) => void) | undefined;
+  /** Once after the window closed (its title-bar X or close()), before the run can end:
+   *  the documents are still open for clean-up edits. Not called when the run is stopped
+   *  or fails. */
+  onClose: (() => void) | undefined;
   /** Moves the frame's top-left corner to a screen position, kept on a connected screen. */
   moveTo(x: number, y: number): void;
   close(): void;
@@ -2023,6 +2051,13 @@ interface PatchyCanvasWindow {
 }
 
 interface PatchyUi {
+  /**
+   * True when the run is unattended: started by --run-script (also when forwarded to a
+   * running Patchy) or other command-line automation, where no one can use a dialog or
+   * a script window. A script that needs its own window should finish at once (apply
+   * nothing, or its defaults) when this is true.
+   */
+  readonly unattended: boolean;
   /**
    * Opens a script window. resizable: the surface follows the window (onResize);
    * otherwise the window has a fixed size. x/y: the frame's screen position.
@@ -2120,7 +2155,8 @@ interface PatchyUi {
   panelState(name: PatchyPanelName): {open: boolean; front: boolean; expanded: boolean};
   /**
    * The active document's view zoom in percent, as the status bar shows it.
-   * Reads 0 with no document. Setting clamps to 0.01..12800 and throws for NaN,
+   * Reads 0 with no document. Setting clamps to 0.01..12800, and never below the zoom at
+   * which the document's longer side is 8 screen pixels (at most 100%), and throws for NaN,
    * non-positive values, or with no document. Use doc.activate() first to
    * target another document. Only window captures (captureWindow, the
    * connector's window preview) see the view; document previews never do.
@@ -2159,7 +2195,7 @@ interface PatchyUi {
    */
   viewCenter: {x: number; y: number} | null;
   /**
-   * Sets the zoom (percent, clamped to 0.01..12800 like `zoom`) and centers the view on
+   * Sets the zoom (percent, clamped like `zoom`) and centers the view on
    * document point (x, y), kept on the document like `viewCenter`. Correct at any view
    * rotation. Throws for non-finite numbers, a zoom of 0 or less, or with no document.
    */
@@ -2221,6 +2257,9 @@ interface PatchyUi {
     /** No longer used: the palette has no gear. Reads false; setting it does nothing. */
     showGearButton?: boolean;
     hiddenLayerButtons?: string[];
+    /** Window > Tool Palette Layout: the window's left edge (the default), its right edge past
+     * the panel column, or between the canvas and the panel column. Saved with the panel layout. */
+    position?: "left" | "rightEdge" | "besidePanels";
   };
   /** Show completed edits now; optionally hold the frame for 0..1000 ms (default 0).
    * Services Stop and painting without reentering script callbacks or adding history.
@@ -2310,6 +2349,10 @@ interface PatchyScriptEntry {
   modified: boolean;
   description: string;
   author: string;
+  /** The "// @homepage" address (http or https), "" when none or refused. */
+  homepage: string;
+  /** The "// @version" line, "" when absent. */
+  version: string;
   /** The shortcut in effect (Qt portable spelling such as "Ctrl+Alt+D"), "" when none. */
   hotkey: string;
   /** The script's own "// @hotkey" line, "" when absent. */
@@ -2655,6 +2698,13 @@ interface PatchyNamespace {
    *   if (patchy.isMainScript()) { ... }
    */
   isMainScript(): boolean;
+  /**
+   * The folder of the script file the user ran ("/" separators), so a script finds
+   * the files it ships with (a package's luts/); "" for a run without a file (an MCP
+   * source run, an untitled Script Manager buffer). Inside an include()d file it is
+   * still the folder of the script that was run.
+   */
+  readonly scriptFolder: string;
 }
 
 declare const app: PatchyApp;

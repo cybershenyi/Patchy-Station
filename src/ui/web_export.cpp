@@ -25,9 +25,11 @@
 #include "ui/image_save_option_keys.hpp"
 #include "ui/image_save_options_dialog.hpp"
 #include "ui/main_window_shared.hpp"
+#include "ui/palette_swatches.hpp"
 #include "ui/measurement_units.hpp"
 #include "ui/theme_palette.hpp"
 #include "ui/theme_qss.hpp"
+#include "ui/title_button_group_box.hpp"
 #include "ui/ui_text_size.hpp"
 #include "ui/unit_spin_box.hpp"
 #include "ui/zoomable_image_preview.hpp"
@@ -218,6 +220,22 @@ void convert_export_profile(Document& document,bool srgb,WebExportGamut gamut) {
       .arg(geometry.export_scale)
       .arg(geometry.export_trim_transparent ? 1 : 0)
       .arg(convert_to_srgb ? 1 : 0) + gamut_key(gamut);
+}
+
+// A chosen fixed palette (GIF and PNG Options' Palette row) as signature text: every color in
+// order, empty for the optimized palette, so equal signatures still mean equal bytes.
+[[nodiscard]] QString fixed_palette_signature(const std::vector<RgbColor>& colors) {
+  if (colors.empty()) {
+    return {};
+  }
+  QByteArray bytes;
+  bytes.reserve(static_cast<qsizetype>(colors.size()) * 3);
+  for (const auto& color : colors) {
+    bytes.append(static_cast<char>(color.red));
+    bytes.append(static_cast<char>(color.green));
+    bytes.append(static_cast<char>(color.blue));
+  }
+  return QStringLiteral("|fp") + QString::fromLatin1(bytes.toHex());
 }
 
 [[nodiscard]] QImage display_image(QImage image) {
@@ -828,7 +846,8 @@ WebExportJob web_export_size_job(const QString& extension, const ImageSaveOption
           .arg(options.webp_loop_count)
           .arg(options.jxl_loop_count)
           .arg(options.apng_loop_count)
-          .arg(options.animation_keep_earlier_frames ? 1 : 0);
+          .arg(options.animation_keep_earlier_frames ? 1 : 0) +
+      fixed_palette_signature(options.palette_fixed_colors);
   return job;
 }
 
@@ -1424,7 +1443,12 @@ WebExportResult WebExportPreviewEngine::encode(const Document& narrowed_source, 
     bytes = encode_with_proof(source, options);
   }
   if (job.size_only) {
-    // The File size of the save options dialogs needs only the bytes.
+    // The File size of the save options dialogs needs only the bytes, and GIF Options its
+    // Palette swatches (GitHub issue 863): the colors of the file read back, the first frame's
+    // for an animation, as Export for Web shows them.
+    if (job.format == WebExportFormat::Gif) {
+      result.palette = used_colors(decode_web_export_bytes(job.format, bytes));
+    }
     result.bytes = std::make_shared<const std::vector<std::uint8_t>>(std::move(bytes));
     return result;
   }
@@ -1789,44 +1813,6 @@ private:
   bool dragging_divider_{false};
 };
 
-// The colors a GIF or palette PNG uses, as a grid of small cells (32 per row, so 256 colors
-// take 8 rows). The cells show image colors (user data); the frame is a theme role.
-class PaletteSwatches final : public QWidget {
-public:
-  explicit PaletteSwatches(QWidget* parent) : QWidget(parent) {
-    setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
-    set_colors({});
-  }
-
-  void set_colors(std::vector<QRgb> colors) {
-    colors_ = std::move(colors);
-    setProperty("webExportPaletteCount", static_cast<int>(colors_.size()));
-    const int rows = std::max(1, static_cast<int>((colors_.size() + kColumns - 1) / kColumns));
-    setFixedHeight(rows * kPitch + 3);
-    update();
-  }
-
-  [[nodiscard]] QSize sizeHint() const override { return {kColumns * kPitch + 3, height()}; }
-
-protected:
-  void paintEvent(QPaintEvent*) override {
-    QPainter painter(this);
-    painter.fillRect(rect(), theme().field_bg);
-    painter.setPen(theme().group_box_border);
-    painter.drawRect(rect().adjusted(0, 0, -1, -1));
-    for (std::size_t index = 0; index < colors_.size(); ++index) {
-      const auto column = static_cast<int>(index % kColumns);
-      const auto row = static_cast<int>(index / kColumns);
-      painter.fillRect(QRect(2 + column * kPitch, 2 + row * kPitch, kPitch - 1, kPitch - 1), QColor(colors_[index]));
-    }
-  }
-
-private:
-  static constexpr int kColumns = 32;
-  static constexpr int kPitch = 9;
-  std::vector<QRgb> colors_;
-};
-
 // The shared Colors and Dither rows plus the swatches of one palette format.
 struct PaletteRows : PaletteColorRows {
   PaletteSwatches* swatches{nullptr};
@@ -1835,10 +1821,7 @@ struct PaletteRows : PaletteColorRows {
 PaletteRows add_palette_rows(QFormLayout* form, QWidget* parent, const QString& prefix, int colors, bool dither,
                              int amount) {
   PaletteRows rows{add_palette_color_rows(form, parent, prefix, colors, dither, amount)};
-  rows.swatches = new PaletteSwatches(parent);
-  rows.swatches->setObjectName(prefix + QStringLiteral("PaletteSwatches"));
-  rows.swatches->setToolTip(QObject::tr("The colors the file uses"));
-  form->addRow(QObject::tr("Palette:"), rows.swatches);
+  rows.swatches = add_palette_swatches_row(form, parent, prefix);
   return rows;
 }
 
@@ -2219,9 +2202,11 @@ std::optional<WebExportDialogResult> request_web_export(QWidget* parent, std::sh
                                       const char* timing_prefix, int loop_count) {
     auto* animate = new QCheckBox(QObject::tr("Animation from visible layers"), animation_group);
     animate->setObjectName(QLatin1String(check_name));
-    animate->setToolTip(QObject::tr("Each visible top-level layer becomes one frame, with the top layer first. "
-                                    "A layer named \"all\" is drawn in every frame instead of being one, and "
-                                    "each layer inside a group named \"all\" is its own frame."));
+    animate->setToolTip(readable_tooltip_html(
+        QObject::tr("Each visible top-level layer becomes one frame, with the top layer first. "
+                    "A layer named \"all\" is drawn in every frame instead of being one, and "
+                    "each layer inside a group named \"all\" is its own frame."),
+        animation_group));
     animation_layout->addWidget(animate);
     auto timing = create_animation_timing_controls(animation_group, kind, QLatin1String(timing_prefix),
                                                    settings.animation_frame_delay_ms, loop_count,

@@ -101,6 +101,7 @@
 #include "ui/raw_develop_dialog.hpp"
 #include "ui/raw_develop_settings.hpp"
 #include "ui/script_engine.hpp"
+#include "ui/script_install.hpp"
 #include "ui/filter_workflows.hpp"
 #include "ui/dialog_utils.hpp"
 #include <QAbstractButton>
@@ -1200,6 +1201,30 @@ QStringList font_or_zip_local_paths(const QMimeData* mime_data) {
       paths.push_back(path);
     }
   }
+  return paths;
+}
+
+// Dropped .patchyscript files: each opens the install dialog (docs/scripting-packages.md).
+// A dropped .zip stays a font drop (font_or_zip_local_paths); the web build has no
+// script install.
+QStringList script_package_local_paths(const QMimeData* mime_data) {
+  QStringList paths;
+#ifndef Q_OS_WASM
+  if (mime_data == nullptr || !mime_data->hasUrls()) {
+    return paths;
+  }
+  for (const auto& url : mime_data->urls()) {
+    if (!url.isLocalFile()) {
+      continue;
+    }
+    const auto path = QDir::toNativeSeparators(url.toLocalFile());
+    if (is_script_package_file_name(path) && QFileInfo(path).isFile() && !paths.contains(path)) {
+      paths.push_back(path);
+    }
+  }
+#else
+  Q_UNUSED(mime_data);
+#endif
   return paths;
 }
 
@@ -3787,6 +3812,7 @@ bool MainWindow::accept_open_file_drag(QDropEvent* event) {
   }
   if (event == nullptr || (supported_local_open_paths(event->mimeData()).isEmpty() &&
                            font_or_zip_local_paths(event->mimeData()).isEmpty() &&
+                           script_package_local_paths(event->mimeData()).isEmpty() &&
                            dropped_directory_paths(event->mimeData()).isEmpty())) {
     if (event != nullptr) {
       event->ignore();
@@ -4031,7 +4057,8 @@ bool MainWindow::open_dropped_files(QDropEvent* event, std::optional<std::int64_
   const auto paths = supported_local_open_paths(event->mimeData());
   const auto font_paths = font_or_zip_local_paths(event->mimeData());
   const auto directories = dropped_directory_paths(event->mimeData());
-  if (paths.isEmpty() && font_paths.isEmpty() && directories.isEmpty()) {
+  const auto script_packages = script_package_local_paths(event->mimeData());
+  if (paths.isEmpty() && font_paths.isEmpty() && directories.isEmpty() && script_packages.isEmpty()) {
     event->ignore();
     show_status_error(tr("Drop a supported image, Photoshop document, or font"));
     return false;
@@ -4049,7 +4076,7 @@ bool MainWindow::open_dropped_files(QDropEvent* event, std::optional<std::int64_
   // RAW/PDF/import dialog loop entered here. Own the paths, never the event or
   // its source-owned mime data, and cancel delivery if this window is destroyed.
   const bool pin_on_home = !place_target_session_id && start_panel_ && start_panel_->isVisible();
-  QTimer::singleShot(0, this, [this, paths, font_paths, directories, place_target_session_id, pin_on_home] {
+  QTimer::singleShot(0, this, [this, paths, font_paths, directories, script_packages, place_target_session_id, pin_on_home] {
     if (shutting_down_ || !isVisible()) {
       return;
     }
@@ -4060,6 +4087,12 @@ bool MainWindow::open_dropped_files(QDropEvent* event, std::optional<std::int64_
     if (pin_on_home && !directories.isEmpty()) start_panel_->pin_folders(directories);
     if (!font_paths.isEmpty()) {
       show_user_font_drop_result(user_fonts::add_user_fonts(font_paths));
+    }
+    for (const auto& package : script_packages) {
+      (void)install_script_from_file(package);
+      if (shutting_down_ || !isVisible()) {
+        return;  // the install dialog ran an event loop
+      }
     }
     // A canvas drop that places smart objects (GitHub issue 749) keeps only the files
     // Place Embedded does not take; they open below like any other drop. The target is
@@ -4138,19 +4171,44 @@ void MainWindow::show_user_font_drop_result(const user_fonts::AddFontsResult& re
 }
 
 void MainWindow::open_command_line_files(const QStringList& paths) {
-  begin_open_batch();
-  const auto open_batch = qScopeGuard([this] { end_open_batch(); });
-  for (const auto& path : paths) {
-    if (path.isEmpty()) {
+  // A .patchyscript, told by its name before anything stats it, opens the script install
+  // dialog: never the document open path, never a script run. Double-clicks, the macOS open
+  // event and single-instance forwarding all arrive here (docs/scripting-packages.md,
+  // "Double-click install"). The packages ask one after another, after the documents.
+  QStringList script_packages;
+  {
+    begin_open_batch();
+    const auto open_batch = qScopeGuard([this] { end_open_batch(); });
+    for (const auto& path : paths) {
+      if (path.isEmpty()) {
+        continue;
+      }
+      if (is_script_package_file_name(path)) {
+        if (!script_packages.contains(path)) {
+          script_packages.push_back(path);
+        }
+        continue;
+      }
+      const QFileInfo info(path);
+      // A directory argument opens its images as tabs (File > Open Folder).
+      if (info.isDir()) {
+        open_folder_path(info.absoluteFilePath());
+        continue;
+      }
+      open_document_path(info.absoluteFilePath());
+    }
+  }
+  for (const auto& package : script_packages) {
+    if (shutting_down_) {
+      return;  // an install dialog ran an event loop
+    }
+    if (unattended_automation()) {
+      // Nobody is there to read the risks and tick the box.
+      fprintf(stderr, "Not installing %s: a script package installs only after a person confirms it\n",
+              QDir::toNativeSeparators(package).toUtf8().constData());
       continue;
     }
-    const QFileInfo info(path);
-    // A directory argument opens its images as tabs (File > Open Folder).
-    if (info.isDir()) {
-      open_folder_path(info.absoluteFilePath());
-      continue;
-    }
-    open_document_path(info.absoluteFilePath());
+    (void)install_script_from_file(package);
   }
 }
 
@@ -4173,7 +4231,7 @@ void MainWindow::run_cli_export(const QString& output_path, const QString& appen
       export_options = image_save_defaults_for_document();
       export_options->tiff_layers = false;
     }
-    const bool saved = save_document_to_path(output_path, export_options, SaveToPathPolicy{/*flatten_confirmed=*/true, /*scripted=*/false, /*export_copy=*/true});
+    const bool saved = save_document_to_path(output_path, export_options, SaveToPathPolicy{/*flatten_confirmed=*/true, /*scripted=*/false, /*export_copy=*/true, nullptr});
     if (!saved) {
       fprintf(stderr, "Export failed: could not save %s\n", output_path.toUtf8().constData());
     }
@@ -6600,8 +6658,22 @@ void MainWindow::export_selected_layers(bool choose_format, LayerExportSource so
   // One layer is checked before any dialog: a layer with no pixels writes nothing. A mask
   // always has content (black is content), so it is never skipped as empty.
   std::optional<QImage> single_render;
+  const auto render_export = [&doc](const Layer& layer) {
+    if (!layer_is_artboard(layer)) {
+      auto image = render_layer_isolated(doc, layer);
+      // Imported PDFs often give the board and its image the same page name.
+      if (const auto* owner = artboard_owning_layer(doc, layer.id())) {
+        const auto r = owner->artboard()->rect;
+        if (!r.empty()) image = image.copy(r.x, r.y, r.width, r.height);
+      }
+      return image;
+    }
+    auto page = document_for_artboard(doc, layer.id());
+    if (auto* board = page.find_layer(layer.id())) board->set_visible(true);
+    return qimage_from_document(page, true);
+  };
   if (layers.size() == 1U && !mask_export) {
-    single_render = render_layer_isolated(doc, *layers.front());
+    single_render = render_export(*layers.front());
     if (visible_alpha_rect(*single_render).isEmpty()) {
       show_status_error(tr("The layer has no visible pixels to export"));
       return;
@@ -6628,7 +6700,7 @@ void MainWindow::export_selected_layers(bool choose_format, LayerExportSource so
     extension = extension_for_path(chosen_path);
     folder = QFileInfo(chosen_path).absolutePath();
     auto picked = prompt_image_save_options(this, extension, image_save_defaults_for_document(), /*for_export*/ true,
-                                            QSize(doc.width(), doc.height()));
+                                            single_render ? single_render->size() : QSize(doc.width(), doc.height()));
     if (!picked.has_value()) {
       return;
     }
@@ -6687,7 +6759,7 @@ void MainWindow::export_selected_layers(bool choose_format, LayerExportSource so
         ++written;
         continue;
       }
-      const auto image = single_render.has_value() ? *single_render : render_layer_isolated(doc, *layers[index]);
+      const auto image = single_render.has_value() ? *single_render : render_export(*layers[index]);
       const auto bounds = visible_alpha_rect(image);
       if (bounds.isEmpty()) {
         ++skipped;
@@ -6700,7 +6772,7 @@ void MainWindow::export_selected_layers(bool choose_format, LayerExportSource so
         layer_document.print_settings() = doc.print_settings();
         write_flat_image_file(layer_document, path, extension, options);
       } else {
-        path = quick_layer_png(image.copy(bounds), QFileInfo(path).completeBaseName(), false);
+        path = quick_layer_png(layer_is_artboard(*layers[index]) ? image : image.copy(bounds), QFileInfo(path).completeBaseName(), false);
         if (path.isEmpty()) return;
       }
       offer_browser_download_for_saved_file(path);
@@ -7199,7 +7271,7 @@ bool MainWindow::save_document_as() {
   }
   if (!still_saving_same_session() ||
       !save_document_to_path(path, image_options, SaveToPathPolicy{/*flatten_confirmed=*/discards_layers, /*scripted=*/false,
-                                                           /*export_copy=*/false})) {
+                                                           /*export_copy=*/false, nullptr})) {
     return false;
   }
   return true;
@@ -7715,7 +7787,7 @@ bool MainWindow::save_document_to_path(QString path, std::optional<ImageSaveOpti
                                                                     effective_image_options, quiet,
                                                                     policy.export_copy, discards_layers, watermark,
                                                                     save_metadata_mode != SaveMetadataMode::None,
-                                                                    policy.export_copy && property("studioExportSaving").toBool());
+                                                                    policy.export_copy && property("studioExportSaving").toBool(), policy.page);
     if (!saved.has_value()) {
       return false;
     }
@@ -8720,13 +8792,14 @@ void MainWindow::studio_quick_export(bool save_psd_and_close) {
   };
   // Reserve each new name exclusively so concurrent exports cannot replace an earlier file.
   int exportedQuality = -1;
-  const auto save_unique = [&](const QString& directory, const QString& suffix, bool copy) {
+  const auto save_unique = [&](const QString& directory, const QString& suffix, bool copy,
+                               const Document* page = nullptr, int number = 0) {
     QFile file;
-    if (!reserve_studio_file(file,directory,stem,suffix)) {
+    if (!reserve_studio_file(file,directory,number ? stem + QStringLiteral(" - %1").arg(number, 2, 10, QLatin1Char('0')) : stem,suffix)) {
       show_status_error(file.fileName() + ": " + file.errorString());
       return false;
     }
-    const auto policy = copy ? SaveToPathPolicy{true, true, true} : SaveToPathPolicy{};
+    const auto policy = copy ? SaveToPathPolicy{true, true, true, page} : SaveToPathPolicy{};
     std::optional<ImageSaveOptions> options;
     if (copy) {
       // F12 starts with full-size, non-quantized defaults, never a saved web preset.
@@ -8742,7 +8815,7 @@ void MainWindow::studio_quick_export(bool save_psd_and_close) {
       options->metadata_policy = save_psd_and_close ? default_export_metadata_policy() : metadata::MetadataPolicy::None;
       options->jpeg_exif_thumbnail_without_metadata = false;
     }
-    if (copy && !save_psd_and_close) {
+    if (copy && !page && !save_psd_and_close) {
       auto image = canvas_->current_composite();
       if (!image.isNull()) {
         const auto [bounds, visible] = source_geometry();
@@ -8770,7 +8843,35 @@ void MainWindow::studio_quick_export(bool save_psd_and_close) {
   const auto sessionId = session().session_id;
   if (save_psd_and_close && !save_unique(archive, "psd", false)) return;
   const QString psdPath = save_psd_and_close ? paths.front() : QString{};
-  const bool exportSaved = target && target == canvas_ && save_unique(folder, extension, true);
+  const auto export_pages = [&]() {
+    const auto boards = document_artboards(std::as_const(document()));
+    if (boards.size() < 2) return save_unique(folder, extension, true);
+    const Document snapshot = std::as_const(document());
+    int number = 0;
+    auto ordered = document_artboards(snapshot);
+    std::stable_sort(ordered.begin(), ordered.end(), [](const Layer* a, const Layer* b) {
+      const auto left = a->artboard()->rect;
+      const auto right = b->artboard()->rect;
+      return left.y == right.y ? left.x < right.x : left.y < right.y;
+    });
+    for (const auto* board : ordered) {
+      ++number;
+      if (!board->visible()) continue;
+      if (!target || target != canvas_ || session().session_id != sessionId) return false;
+      const auto rect = board->artboard()->rect;
+      auto page = document_for_artboard(snapshot, board->id(), true);
+      if (page.width() != rect.width || page.height() != rect.height) {
+        show_status_error(tr("Could not crop artboard %1").arg(number));
+        return false;
+      }
+      if (!save_unique(folder, extension, true, &page, number)) return false;
+    }
+    const auto count = paths.size() - (save_psd_and_close ? 1 : 0);
+    if (!count) show_status_error(tr("No visible artboards"));
+    else statusBar()->showMessage(tr("Exported %1 artboards to %2").arg(count).arg(folder));
+    return count > 0;
+  };
+  const bool exportSaved = target && target == canvas_ && export_pages();
   if (!exportSaved && !save_psd_and_close) return;
   QImage thumbnail;
   const auto path = exportSaved ? paths.front() : QString{};
@@ -9534,9 +9635,20 @@ void MainWindow::show_update_available(const UpdateInfo& update) {
   // The install advice is artifact-specific: Windows ships an installer exe, macOS a
   // drag-to-Applications DMG, Linux a Flatpak that updates from its repository.
 #if defined(Q_OS_MACOS)
-  const auto update_text = tr("Patchy %1 is available. You are using version %2.\n\n"
-                              "Download the DMG, quit Patchy, and drag the new Patchy into Applications.")
-                               .arg(update.version, QStringLiteral(PATCHY_VERSION));
+  // A copy the Homebrew cask installed (docs/auto-update.md, "Homebrew on macOS") updates
+  // with brew: a dmg installed by hand would leave brew's record behind. Download stays as a
+  // fallback.
+  const bool homebrew = homebrew_install_override_for_tests_.value_or(running_copy_installed_by_homebrew());
+  const auto install_command = homebrew_upgrade_command();
+  const auto update_text =
+      homebrew ? tr("Patchy %1 is available. You are using version %2.\n\n"
+                    "This copy was installed with Homebrew. To update, copy this command, "
+                    "quit Patchy, and run it in Terminal:\n\n%3")
+                     .arg(update.version, QStringLiteral(PATCHY_VERSION), install_command)
+               : tr("Patchy %1 is available. You are using version %2.\n\n"
+                    "Download the DMG, quit Patchy, and drag the new Patchy into Applications.")
+                     .arg(update.version, QStringLiteral(PATCHY_VERSION));
+  const bool offer_copy_command = homebrew;
 #elif defined(Q_OS_LINUX)
   // Every install from 1.05 on has the Patchy repository as its origin: the flatpakref
   // names it, and the bundle carries it as --repo-url, which also rewrites the origin of
@@ -9566,6 +9678,7 @@ void MainWindow::show_update_available(const UpdateInfo& update) {
                       .arg(update.version, QStringLiteral(PATCHY_VERSION), appimage);
   }
   const auto download_url = appimage.isEmpty() ? update.download_url : update_direct_download_url(update, true);
+  const bool offer_copy_command = appimage.isEmpty();
 #else
   const auto update_text =
       (self_update ? tr("Patchy %1 is available. You are using version %2.\n\n"
@@ -9579,8 +9692,8 @@ void MainWindow::show_update_available(const UpdateInfo& update) {
   // asks again, and the start panel and About window keep reporting the update.
   UpdateAvailableDialog dialog(update_text, tr("Don't ask again about version %1").arg(update.version), this);
   QPushButton* copy_button = nullptr;
-#if defined(Q_OS_LINUX)
-  if (appimage.isEmpty()) {
+#if defined(Q_OS_LINUX) || defined(Q_OS_MACOS)
+  if (offer_copy_command) {
     copy_button = dialog.addButton(tr("Copy Command"), QDialogButtonBox::AcceptRole);
     copy_button->setObjectName(QStringLiteral("updateCopyCommandButton"));
     dialog.setDefaultButton(copy_button);
@@ -9633,7 +9746,7 @@ void MainWindow::show_update_available(const UpdateInfo& update) {
   if (skip_check->isChecked()) {
     set_stored_update_skipped_version(update.version);
   }
-#if defined(Q_OS_LINUX)
+#if defined(Q_OS_LINUX) || defined(Q_OS_MACOS)
   if (copy_button != nullptr && dialog.clickedButton() == copy_button) {
     if (auto* clipboard = QApplication::clipboard(); clipboard != nullptr) {
       clipboard->setText(install_command);
@@ -9641,7 +9754,8 @@ void MainWindow::show_update_available(const UpdateInfo& update) {
     statusBar()->showMessage(tr("Install command copied to the clipboard"));
     return;
   }
-#else
+#endif
+#if !defined(Q_OS_LINUX)
   const auto& download_url = update.download_url;
 #endif
   QUrl browser_url;

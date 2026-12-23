@@ -1382,6 +1382,19 @@ QImage load_reference_image_file(const QString& path, QString* error) {
   return prepare_reference_image(image);
 }
 
+std::unique_ptr<KeyStore> make_system_key_store([[maybe_unused]] const QString& name, [[maybe_unused]] const QString& path) {
+#if defined(Q_OS_WIN)
+  return std::make_unique<WindowsKeyStore>(name.toStdWString());
+#elif defined(Q_OS_MACOS)
+  auto service = name.toCFString();
+  auto store = std::make_unique<MacKeyStore>(service);
+  CFRelease(service);
+  return store;
+#else
+  return std::make_unique<FileKeyStore>(path);
+#endif
+}
+
 std::unique_ptr<KeyStore> make_system_key_store() {
 #if defined(Q_OS_WIN)
   return std::make_unique<WindowsKeyStore>();

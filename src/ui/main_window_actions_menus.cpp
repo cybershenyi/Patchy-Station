@@ -20,6 +20,7 @@
 #include "ui/canvas_widget.hpp"
 #include "filters/gmic/gmic_engine.hpp"
 #include "ui/main_window_shared.hpp"
+#include "ui/menu_action_gate.hpp"
 #include "ui/start_panel.hpp"
 #include "ui/main_window_actions_internal.hpp"
 #include "ui/ocr_model_download.hpp"
@@ -593,6 +594,27 @@ void MainWindow::build_menu_bar_actions(ActionBuildContext& ctx) {
   register_hotkey(browse_scripts_action, "file.scripts.browse_folder");
   connect(browse_scripts_action, &QAction::triggered, this, [this] { browse_user_scripts_folder(); });
   bind_action_text(browse_scripts_action, QT_TRANSLATE_NOOP("patchy::ui::MainWindow", "&Browse Scripts Folder..."));
+  // Install a script or script package (docs/scripting-packages.md). Hidden in the web
+  // build: its scripts folder lives in the tab's memory and is gone on reload, and the
+  // browser fetch is held to other sites' cross-origin rules.
+  auto* install_script_url_action = scripts_menu_->addAction(tr("Install Script from &URL..."));
+  install_script_url_action->setObjectName(QStringLiteral("fileInstallScriptFromUrlAction"));
+  install_script_url_action->setMenuRole(QAction::NoRole);
+  register_hotkey(install_script_url_action, "file.scripts.install_from_url");
+  connect(install_script_url_action, &QAction::triggered, this, [this] { (void)install_script_from_url(); });
+  bind_action_text(install_script_url_action,
+                   QT_TRANSLATE_NOOP("patchy::ui::MainWindow", "Install Script from &URL..."));
+  auto* install_script_file_action = scripts_menu_->addAction(tr("Install Script from &File..."));
+  install_script_file_action->setObjectName(QStringLiteral("fileInstallScriptFromFileAction"));
+  install_script_file_action->setMenuRole(QAction::NoRole);
+  register_hotkey(install_script_file_action, "file.scripts.install_from_file");
+  connect(install_script_file_action, &QAction::triggered, this, [this] { (void)install_script_from_file(); });
+  bind_action_text(install_script_file_action,
+                   QT_TRANSLATE_NOOP("patchy::ui::MainWindow", "Install Script from &File..."));
+#ifdef Q_OS_WASM
+  install_script_url_action->setVisible(false);
+  install_script_file_action->setVisible(false);
+#endif
   scripts_menu_->addSeparator();
   connect(scripts_menu_, &QMenu::aboutToShow, this, [this] { rebuild_scripts_menu(); });
   file_menu->addSeparator();
@@ -1212,6 +1234,14 @@ void MainWindow::build_menu_bar_actions(ActionBuildContext& ctx) {
                        select_background_action_, remove_background_action_, select_object_action_}) {
     action->setProperty("patchy.quickMaskBlocked", true);
   }
+  // What the canvas right-click menu grays while it is open (menu_action_gate.hpp): these do
+  // nothing without a selection, Reselect nothing until one has been deselected. Their own
+  // enabled state stays as it is, for the hotkeys.
+  for (auto* action : {clear_selection_action, inverse_selection_action, transform_selection_action,
+                       stroke_selection_action, remove_object_action, select_object_action_}) {
+    action->setProperty(kActionNeedsSelectionProperty, true);
+  }
+  reselect_action->setProperty(kActionNeedsReselectProperty, true);
   const auto add_menu_command = [this](QMenu* menu, const char* source, const char* object_name, const char* hotkey_id,
                                        const char* status_source, std::function<void()> handler, bool block_channel_view = true) {
     auto* action = menu->addAction(QString());
@@ -1472,6 +1502,19 @@ void MainWindow::build_menu_bar_actions(ActionBuildContext& ctx) {
   layer_smart_objects_menu->addAction(layer_smart_object_to_layers_action_);
   layer_smart_objects_menu->addAction(layer_smart_object_to_normal_action_);
   connect(layer_smart_objects_menu, &QMenu::aboutToShow, this, [this] { refresh_smart_object_action_states(); });
+  // The canvas right-click menu's copy (desk card local-101): the same actions without
+  // Convert to Smart Object, which that menu lists by itself on a layer that is not one.
+  canvas_smart_objects_menu_ = new QMenu(tr("Smart Objects"), this);
+  canvas_smart_objects_menu_->setObjectName(QStringLiteral("canvasSmartObjectsMenu"));
+  bind_action_text(canvas_smart_objects_menu_->menuAction(),
+                   QT_TRANSLATE_NOOP("patchy::ui::MainWindow", "Smart Objects"));
+  canvas_smart_objects_menu_->menuAction()->setMenuRole(QAction::NoRole);
+  for (auto* action : layer_smart_objects_menu->actions()) {
+    if (action != layer_convert_smart_object_action_) {
+      canvas_smart_objects_menu_->addAction(action);
+    }
+  }
+  connect(canvas_smart_objects_menu_, &QMenu::aboutToShow, this, [this] { refresh_smart_object_action_states(); });
   // Commands on existing shapes (docs/vector-commands-shapes.md). A submenu keeps the
   // Layer menu inside its wasm-viewport row bound.
   auto* layer_shape_menu = new QMenu(tr("Shape"), layer_menu);
@@ -3118,16 +3161,17 @@ void MainWindow::build_menu_bar_actions(ActionBuildContext& ctx) {
   connect(openai_images_action, &QAction::triggered, this, [this] { open_openai_images_dialog(canvas_ && canvas_->has_selection()); });
   // Plugins > Companions (docs/companions.md); the Plugins menu owns it.
   auto* companion_menu = new CompanionMenu(plugins_menu, *this);
-  companion_menu->set_builtin_action(openai_images_action);
+  companion_menu->set_builtin_actions({openai_images_action});
 #else
-  // The web build has no companion apps to start and no network backend for the OpenAI
-  // requests. Its Companions submenu holds the one built-in entry, a desktop-only command.
+  // The web build has no companion apps to start and no network backend for the image tools'
+  // requests. Its Companions submenu holds the two built-in entries, desktop-only commands.
   auto* companions_menu = plugins_menu->addMenu(QCoreApplication::translate("patchy::ui::CompanionMenu", "&Companions"));
   companions_menu->setObjectName(QStringLiteral("companionsMenu"));
   companions_menu->menuAction()->setMenuRole(QAction::NoRole);
   bind_translated_text(companions_menu, QT_TRANSLATE_NOOP("patchy::ui::CompanionMenu", "&Companions"),
                        "patchy::ui::CompanionMenu");
   companions_menu->addAction(openai_images_action);
+
 #endif
 
   auto* zoom_in = view_menu->addAction(tr("Zoom &In"));
@@ -3835,13 +3879,15 @@ void MainWindow::build_menu_bar_actions(ActionBuildContext& ctx) {
   ctx.define_brush_tip_action = define_brush_tip_action;
   remove_object_action_ = remove_object_action;
   // The canvas context menu's selection section (a right-click on the
-  // selection): the menus' own QActions, so hotkeys and enable state stay in
-  // step; nullptr is a separator.
+  // selection, or with a selection tool anywhere on the document): the menus' own
+  // QActions, so hotkeys and enable state stay in step; nullptr is a separator. The
+  // last group is the Select menu's own first four, in its order.
   selection_context_actions_ = {remove_object_action, select_object_action_, nullptr,
                                 fill_layer_action,    clear_layer_action,
                                 stroke_selection_action, nullptr,
                                 free_transform_action_, transform_selection_action, nullptr,
-                                clear_selection_action, inverse_selection_action};
+                                select_all_action, clear_selection_action,
+                                reselect_action, inverse_selection_action};
   ctx.add_layer_action = add_layer_action;
   ctx.add_folder_action = add_folder_action;
   ctx.layer_new_menu = layer_new_menu;
@@ -3858,6 +3904,7 @@ void MainWindow::build_menu_bar_actions(ActionBuildContext& ctx) {
   ctx.add_mask_action = add_mask_action;
   ctx.edit_adjustment_action = edit_adjustment_action;
   ctx.duplicate_layer_action = duplicate_layer_action;
+  duplicate_layer_action_ = duplicate_layer_action;
   ctx.merge_visible_action = merge_visible_action;
   ctx.merge_down_action = merge_down_action;
   ctx.rename_layer_action = rename_layer_action;

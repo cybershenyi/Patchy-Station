@@ -255,16 +255,8 @@
         <translation>Das Kartenbild konnte nicht gespeichert werden.</translation>
     </message>
     <message>
-        <source>Cancel</source>
-        <translation>Abbrechen</translation>
-    </message>
-    <message>
         <source>Add custom card…</source>
         <translation>Eigene Karte hinzufügen…</translation>
-    </message>
-    <message>
-        <source>Restore default card</source>
-        <translation>Standardkarte wiederherstellen</translation>
     </message>
     <message>
         <source>Only use images or packs you own or have permission to use. The selected card stays on this device.</source>
@@ -289,26 +281,6 @@
     <message>
         <source>This image could not be previewed.</source>
         <translation>Für dieses Bild konnte keine Vorschau angezeigt werden.</translation>
-    </message>
-    <message>
-        <source>Supplemental assets</source>
-        <translation>Zusätzliche Motive</translation>
-    </message>
-    <message>
-        <source>Enter a valid HTTPS ZIP address without credentials or a fragment.</source>
-        <translation>Geben Sie eine gültige HTTPS-Adresse für eine ZIP-Datei ohne Zugangsdaten oder URL-Fragment ein.</translation>
-    </message>
-    <message>
-        <source>Downloading supplemental assets…</source>
-        <translation>Zusätzliche Motive werden heruntergeladen…</translation>
-    </message>
-    <message>
-        <source>Could not download the ZIP. Check the HTTPS address. Only GitHub Release asset redirects are allowed.</source>
-        <translation>Die ZIP-Datei konnte nicht heruntergeladen werden. Prüfen Sie die HTTPS-Adresse. Nur Weiterleitungen zu Dateien eines GitHub-Release sind zulässig.</translation>
-    </message>
-    <message>
-        <source>The downloaded ZIP is unsafe, exceeds the limits, or contains no recognized card artwork.</source>
-        <translation>Die heruntergeladene ZIP-Datei ist unsicher, überschreitet die Größenlimits oder enthält keine erkannten Kartenmotive.</translation>
     </message>
     <message>
         <source>Could not save the supplemental pack on this device.</source>
@@ -363,10 +335,6 @@
         <translation>Kein passendes Motiv. Fügen Sie unter „Kartendesigns“ ein Paket hinzu.</translation>
     </message>
     <message>
-        <source>Restore default card (03 C)</source>
-        <translation>Standardkarte wiederherstellen (03 C)</translation>
-    </message>
-    <message>
         <source>Card themes…</source>
         <translation>Kartendesigns…</translation>
     </message>
@@ -379,32 +347,8 @@
         <translation>Lokales ZIP importieren…</translation>
     </message>
     <message>
-        <source>Download from GitHub Release or HTTPS…</source>
-        <translation>Von einem GitHub-Release oder per HTTPS herunterladen…</translation>
-    </message>
-    <message>
         <source>Replace card face</source>
         <translation>Kartenmotiv ersetzen</translation>
-    </message>
-    <message>
-        <source>Download and import</source>
-        <translation>Herunterladen und importieren</translation>
-    </message>
-    <message>
-        <source>Import complete. Right-click a card and choose Replace card face to use this artwork.</source>
-        <translation>Import abgeschlossen. Klicken Sie mit der rechten Maustaste auf eine Karte und wählen Sie Kartenmotiv ersetzen.</translation>
-    </message>
-    <message>
-        <source>Pick a pack to download, or enter your own trusted HTTPS link:</source>
-        <translation>Wählen Sie ein Paket zum Herunterladen oder geben Sie Ihren eigenen vertrauenswürdigen HTTPS-Link ein:</translation>
-    </message>
-    <message>
-        <source>https://… ZIP pack or GitHub Release attachment</source>
-        <translation>https://… ZIP-Paket oder GitHub-Release-Anhang</translation>
-    </message>
-    <message>
-        <source>Continue</source>
-        <translation>Weiter</translation>
     </message>
     <message>
         <source>%1
@@ -413,14 +357,6 @@ Apply this artwork to this card only. Use it only if you have permission.</sourc
         <translation>%1
 
 Wenden Sie dieses Motiv nur auf diese Karte an. Verwenden Sie es nur, wenn Sie dazu berechtigt sind.</translation>
-    </message>
-    <message>
-        <source>Source: %1
-
-Download only artwork you have permission to use. Continuing downloads, validates and imports the ZIP on this device. No cards are changed automatically.</source>
-        <translation>Quelle: %1
-
-Laden Sie nur Bilder herunter, die Sie verwenden dürfen. Beim Fortfahren wird die ZIP-Datei heruntergeladen, geprüft und auf diesem Gerät importiert. Karten werden nicht automatisch geändert.</translation>
     </message>
 </context>
 <context>
@@ -5700,10 +5636,7 @@ Laden Sie nur Bilder herunter, die Sie verwenden dürfen. Beim Fortfahren wird d
         <source>Animation from visible layers</source>
         <translation>Animation aus sichtbaren Ebenen</translation>
     </message>
-    <message>
-        <source>Single flattened image</source>
-        <translation>Einzelnes reduziertes Bild</translation>
-    </message>
+    
     <message>
         <source> s</source>
         <translation> s</translation>
@@ -9106,10 +9039,7 @@ Laden Sie nur Bilder herunter, die Sie verwenden dürfen. Beim Fortfahren wird d
         <source>Pages</source>
         <translation>Seiten</translation>
     </message>
-    <message>
-        <source>One page per open document</source>
-        <translation>Eine Seite pro geöffnetem Dokument</translation>
-    </message>
+    
     <message>
         <source>Move Up</source>
         <translation>Nach oben</translation>
@@ -11524,10 +11454,7 @@ Laden Sie nur Bilder herunter, die Sie verwenden dürfen. Beim Fortfahren wird d
         <source>Game Store Header</source>
         <translation>Spiele-Store-Header</translation>
     </message>
-    <message>
-        <source>Search all templates</source>
-        <translation>Alle Vorlagen durchsuchen</translation>
-    </message>
+    
     <message>
         <source>Search every template group by name or size (%CTRL%+F)</source>
         <translation>Alle Vorlagengruppen nach Name oder Größe durchsuchen (%CTRL%+F)</translation>
@@ -15288,14 +15215,8 @@ Laden Sie nur Bilder herunter, die Sie verwenden dürfen. Beim Fortfahren wird d
         <source>The scanner sent an incomplete image</source>
         <translation>Der Scanner hat ein unvollständiges Bild gesendet</translation>
     </message>
-    <message>
-        <source>Each visible top-level layer becomes one frame, with the top layer first. Hidden layers are skipped. A layer named &quot;all&quot; is drawn in every frame instead of being one, and each layer inside a group named &quot;all&quot; is its own frame. A layer name ending in a time, like &quot;blink 0.25s&quot;, overrides the default delay for that frame. The animation loops forever.</source>
-        <translation>Jede sichtbare Ebene der obersten Hierarchieebene wird zu einem Frame, beginnend mit der obersten Ebene. Ausgeblendete Ebenen werden übersprungen. Eine Ebene namens &quot;all&quot; wird in jeden Frame gezeichnet, statt selbst einer zu sein, und jede Ebene in einer Gruppe namens &quot;all&quot; ist ein eigener Frame. Ein Ebenenname, der mit einer Zeitangabe endet, etwa &quot;blink 0.25s&quot;, überschreibt die Standardverzögerung für diesen Frame. Die Animation läuft in einer Endlosschleife.</translation>
-    </message>
-    <message>
-        <source>Each visible top-level layer becomes one frame, with the top layer first. A layer named &quot;all&quot; is drawn in every frame instead of being one, and each layer inside a group named &quot;all&quot; is its own frame. A name ending in a time, like &quot;blink 0.033s&quot;, sets that frame&apos;s delay. Play count includes the first play.</source>
-        <translation>Jede sichtbare Ebene auf oberster Ebene wird zu einem Bild, beginnend mit der obersten Ebene. Eine Ebene namens &quot;all&quot; wird in jedes Bild gezeichnet, statt selbst eines zu sein, und jede Ebene in einer Gruppe namens &quot;all&quot; ist ein eigenes Bild. Eine Zeitangabe am Namensende, etwa &quot;blink 0.033s&quot;, legt die Bilddauer fest. Die Anzahl enthält die erste Wiedergabe.</translation>
-    </message>
+    
+    
     <message>
         <source>Each visible top-level layer becomes one frame, with the top layer first. A layer named &quot;all&quot; is drawn in every frame instead of being one, and each layer inside a group named &quot;all&quot; is its own frame.</source>
         <translation>Jede sichtbare oberste Ebene wird zu einem Frame, die oberste Ebene zuerst. Eine Ebene namens &quot;all&quot; wird in jeden Frame gezeichnet, statt selbst einer zu sein, und jede Ebene in einer Gruppe namens &quot;all&quot; ist ein eigener Frame.</translation>
@@ -18382,6 +18303,67 @@ Die eigene Ansicht-Einstellung jedes Elements gilt weiterhin.</translation>
         <source>Warm Fade</source>
         <translation>Warm verblasst</translation>
     </message>
+    
+    
+    
+    
+    
+    
+    <message numerus="yes">
+        <source>One page per open document (%n document(s))</source>
+        <translation>
+            <numerusform>Eine Seite pro geöffnetem Dokument (%n Dokument)</numerusform>
+            <numerusform>Eine Seite pro geöffnetem Dokument (%n Dokumente)</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>One page per open document (only one is open)</source>
+        <translation>Eine Seite pro geöffnetem Dokument (nur eines ist geöffnet)</translation>
+    </message>
+    <message>
+        <source>Search all templates (%CTRL%+F)</source>
+        <translation>Alle Vorlagen durchsuchen (%CTRL%+F)</translation>
+    </message>
+    <message>
+        <source>Each visible top-level layer becomes one frame, with the top layer first.</source>
+        <translation>Jede sichtbare Ebene der obersten Hierarchieebene wird zu einem Frame, beginnend mit der obersten Ebene.</translation>
+    </message>
+    <message>
+        <source>Hidden layers are skipped.</source>
+        <translation>Ausgeblendete Ebenen werden übersprungen.</translation>
+    </message>
+    <message>
+        <source>A layer named &quot;all&quot; is drawn in every frame instead of being one, and each layer inside a group named &quot;all&quot; is its own frame.</source>
+        <translation>Eine Ebene namens &quot;all&quot; wird in jeden Frame gezeichnet, statt selbst einer zu sein, und jede Ebene in einer Gruppe namens &quot;all&quot; ist ein eigener Frame.</translation>
+    </message>
+    <message>
+        <source>A layer name ending in a time, like &quot;blink 0.25s&quot;, overrides the default delay for that frame.</source>
+        <translation>Ein Ebenenname, der mit einer Zeitangabe endet, etwa &quot;blink 0.25s&quot;, überschreibt die Standardverzögerung für diesen Frame.</translation>
+    </message>
+    <message>
+        <source>The animation loops forever.</source>
+        <translation>Die Animation läuft in einer Endlosschleife.</translation>
+    </message>
+    <message>
+        <source>A name ending in a time, like &quot;blink 0.033s&quot;, sets that frame&apos;s delay.</source>
+        <translation>Eine Zeitangabe am Namensende, etwa &quot;blink 0.033s&quot;, legt die Dauer dieses Frames fest.</translation>
+    </message>
+    <message>
+        <source>Play count includes the first play.</source>
+        <translation>Die Wiedergabeanzahl enthält die erste Wiedergabe.</translation>
+    </message>
+    <message>
+        <source>The colors the file is written with. Optimized picks them from the image, up to Colors; the other choices write their own colors.</source>
+        <translation>Die Farben, mit denen die Datei geschrieben wird. Optimiert wählt sie aus dem Bild, bis zu Farben; die anderen Optionen schreiben ihre eigenen Farben.</translation>
+    </message>
+    <message>
+        <source>Optimized</source>
+        <translation>Optimiert</translation>
+    </message>
+    <message>
+        <source>Preview:</source>
+        <translation>Vorschau:</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -18915,6 +18897,10 @@ Die eigene Ansicht-Einstellung jedes Elements gilt weiterhin.</translation>
     <message>
         <source>Icon &quot;%1&quot; refers to files or addresses outside itself (ignored).</source>
         <translation>Symbol &quot;%1&quot; verweist auf Dateien oder Adressen außerhalb seiner selbst (ignoriert).</translation>
+    </message>
+    <message>
+        <source>&quot;homepage&quot; must be an http or https address (ignored).</source>
+        <translation>&quot;homepage&quot; muss eine http- oder https-Adresse sein (ignoriert).</translation>
     </message>
 </context>
 <context>
@@ -22879,6 +22865,10 @@ Die eigene Ansicht-Einstellung jedes Elements gilt weiterhin.</translation>
         <source>Foreground color hex value</source>
         <translation>Hexwert der Vordergrundfarbe</translation>
     </message>
+    <message>
+        <source>Wheel</source>
+        <translation>Farbrad</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CommandSearch</name>
@@ -25181,6 +25171,30 @@ Die eigene Ansicht-Einstellung jedes Elements gilt weiterhin.</translation>
     <message>
         <source>Turn the canvas upright again and turn its flips off</source>
         <translation>Arbeitsfläche wieder gerade ausrichten und die Spiegelungen ausschalten</translation>
+    </message>
+    <message>
+        <source>Download a script or script package from a web address and add it</source>
+        <translation>Ein Skript oder Skriptpaket von einer Webadresse herunterladen und hinzufügen</translation>
+    </message>
+    <message>
+        <source>Add a script or script package file to your scripts</source>
+        <translation>Eine Skript- oder Skriptpaketdatei zu Ihren Skripten hinzufügen</translation>
+    </message>
+    <message>
+        <source>Dock the tool palette at the left side of the window</source>
+        <translation>Die Werkzeugpalette am linken Fensterrand andocken</translation>
+    </message>
+    <message>
+        <source>Dock the tool palette at the right side of the window</source>
+        <translation>Die Werkzeugpalette am rechten Fensterrand andocken</translation>
+    </message>
+    <message>
+        <source>Dock the tool palette between the canvas and the side panels</source>
+        <translation>Die Werkzeugpalette zwischen Arbeitsfläche und Seitenbedienfeldern andocken</translation>
+    </message>
+    <message>
+        <source>Generate, edit, cut out, split and upscale pictures with your Google Gemini key</source>
+        <translation>Bilder mit Ihrem Google-Gemini-Schlüssel erzeugen, bearbeiten, freistellen, aufteilen und hochskalieren</translation>
     </message>
 </context>
 <context>
@@ -36900,6 +36914,18 @@ Die eigene Ansicht-Einstellung jedes Elements gilt weiterhin.</translation>
         <translation>Nichts exportiert: Die ausgewählten Ebenen haben keine sichtbaren Pixel</translation>
     </message>
     <message>
+        <source>Could not crop artboard %1</source>
+        <translation>Zeichenfläche %1 konnte nicht zugeschnitten werden</translation>
+    </message>
+    <message>
+        <source>No visible artboards</source>
+        <translation>Keine sichtbaren Zeichenflächen</translation>
+    </message>
+    <message>
+        <source>Exported %1 artboards to %2</source>
+        <translation>%1 Zeichenflächen nach %2 exportiert</translation>
+    </message>
+    <message>
         <source>Exported %1 layers to %2</source>
         <translation>%1 Ebenen nach %2 exportiert</translation>
     </message>
@@ -39977,10 +40003,6 @@ Die eigene Ansicht-Einstellung jedes Elements gilt weiterhin.</translation>
         <translation>Neben Referenz speichern</translation>
     </message>
     <message>
-        <source>Supplemental assets…</source>
-        <translation>Zusätzliche Motive…</translation>
-    </message>
-    <message>
         <source>Select an editable Smart Object to replay this action</source>
         <translation>Zum Abspielen dieser Aktion ein bearbeitbares Smartobjekt auswählen</translation>
     </message>
@@ -41071,6 +41093,98 @@ In beiden Fällen schreibt Patchy eine Kopie; das geöffnete Dokument behält se
         <source>Turn the view upright and turn its flips off (View &gt; Rotate View &gt; Reset View)</source>
         <translation>Die Ansicht wieder gerade ausrichten und die Spiegelungen ausschalten (Ansicht &gt; Ansicht drehen &gt; Ansicht zurücksetzen)</translation>
     </message>
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    <message>
+        <source>Patchy %1 is available. You are using version %2.
+
+This copy was installed with Homebrew. To update, copy this command, quit Patchy, and run it in Terminal:
+
+%3</source>
+        <translation>Patchy %1 ist verfügbar. Sie verwenden Version %2.
+
+Diese Kopie wurde mit Homebrew installiert. Kopieren Sie zum Aktualisieren diesen Befehl, beenden Sie Patchy und führen Sie ihn im Terminal aus:
+
+%3</translation>
+    </message>
+    <message>
+        <source>Install Script from &amp;URL...</source>
+        <translation>Skript aus &amp;URL installieren...</translation>
+    </message>
+    <message>
+        <source>Install Script from &amp;File...</source>
+        <translation>Skript aus &amp;Datei installieren...</translation>
+    </message>
+    <message>
+        <source>Install Script from File</source>
+        <translation>Skript aus Datei installieren</translation>
+    </message>
+    <message>
+        <source>Scripts and script packages (*.js *.patchyscript *.zip);;All files (*)</source>
+        <translation>Skripte und Skriptpakete (*.js *.patchyscript *.zip);;Alle Dateien (*)</translation>
+    </message>
+    <message>
+        <source>Install Script</source>
+        <translation>Skript installieren</translation>
+    </message>
+    <message>
+        <source>%1 is not a file.</source>
+        <translation>%1 ist keine Datei.</translation>
+    </message>
+    <message>
+        <source>%1 is larger than 64 MB.</source>
+        <translation>%1 ist größer als 64 MB.</translation>
+    </message>
+    <message>
+        <source>Installed %1. Its scripts are in File &gt; Scripts.</source>
+        <translation>%1 installiert. Die Skripte finden Sie unter Datei &gt; Skripte.</translation>
+    </message>
+    <message>
+        <source>Left Edge</source>
+        <translation>Linker Rand</translation>
+    </message>
+    <message>
+        <source>Right Edge</source>
+        <translation>Rechter Rand</translation>
+    </message>
+    <message>
+        <source>Beside Panels</source>
+        <translation>Neben den Bedienfeldern</translation>
+    </message>
+    <message>
+        <source>Tool Palette Layout</source>
+        <translation>Anordnung der Werkzeugpalette</translation>
+    </message>
+    
+    
+    
+    
+    
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>
@@ -42067,12 +42181,12 @@ In beiden Fällen schreibt Patchy eine Kopie; das geöffnete Dokument behält se
         <translation>Vollfarbe (experimentell)</translation>
     </message>
     <message>
-        <source>Estimated US$%1 (standard rates before discounts)</source>
-        <translation>Ca. US$%1 (Standardtarif vor Rabatten)</translation>
+        <source>Estimated US$%1</source>
+        <translation>Ca. US$%1</translation>
     </message>
     <message>
-        <source>Estimated ¥%1 (%2 input images, %3 output images)</source>
-        <translation>Ca. ¥%1 (%2 Eingabebilder, %3 Ausgabebilder)</translation>
+        <source>Estimated ¥%1</source>
+        <translation>Ca. ¥%1</translation>
     </message>
     <message>
         <source>See provider bill for cost.</source>
@@ -42394,6 +42508,148 @@ Gestrichelt · Referenz</translation>
         <source>Click to view the selection at full size</source>
         <translation>Click to view the selection at full size</translation>
     </message>
+    
+    
+    
+    
+    
+    
+    
+    
+    <message>
+        <source>Google did not accept this API key. Check that it was copied whole, or create a new one.</source>
+        <translation>Google hat diesen API-Schlüssel nicht akzeptiert. Prüfen Sie, ob er vollständig kopiert wurde, oder erstellen Sie einen neuen.</translation>
+    </message>
+    <message>
+        <source>Your Gemini API account is out of credit, so nothing was generated. Add credit to keep going.</source>
+        <translation>Ihr Gemini-API-Konto hat kein Guthaben mehr, daher wurde nichts erzeugt. Laden Sie Guthaben auf, um fortzufahren.</translation>
+    </message>
+    <message>
+        <source>Nano Banana 3 has no free tier. Turn on billing for this key&apos;s Google project, then try again.</source>
+        <translation>Nano Banana 3 hat kein kostenloses Kontingent. Aktivieren Sie die Abrechnung für das Google-Projekt dieses Schlüssels und versuchen Sie es dann erneut.</translation>
+    </message>
+    <message>
+        <source>This API key has used up its daily quota. Wait until it resets, or ask Google to raise it.</source>
+        <translation>Dieser API-Schlüssel hat sein Tageskontingent aufgebraucht. Warten Sie, bis es zurückgesetzt wird, oder bitten Sie Google, es zu erhöhen.</translation>
+    </message>
+    <message>
+        <source>Google is limiting requests from this key right now. Wait a moment and try again.</source>
+        <translation>Google begrenzt gerade die Anfragen dieses Schlüssels. Warten Sie einen Moment und versuchen Sie es erneut.</translation>
+    </message>
+    <message>
+        <source>Google&apos;s safety system declined this request. Try rewording the prompt or using other images.</source>
+        <translation>Das Sicherheitssystem von Google hat diese Anfrage abgelehnt. Formulieren Sie die Beschreibung um oder verwenden Sie andere Bilder.</translation>
+    </message>
+    <message>
+        <source>Gemini&apos;s reply held no picture. Try rewording the prompt.</source>
+        <translation>Die Antwort von Gemini enthielt kein Bild. Formulieren Sie die Beschreibung um.</translation>
+    </message>
+    <message>
+        <source>This API key cannot use this Gemini model.</source>
+        <translation>Dieser API-Schlüssel kann dieses Gemini-Modell nicht verwenden.</translation>
+    </message>
+    <message>
+        <source>Google had a problem on its side (HTTP %1). Try again in a moment.</source>
+        <translation>Bei Google ist ein Problem aufgetreten (HTTP %1). Versuchen Sie es gleich noch einmal.</translation>
+    </message>
+    <message>
+        <source>Google returned HTTP status %1.</source>
+        <translation>Google hat den HTTP-Status %1 zurückgegeben.</translation>
+    </message>
+    <message>
+        <source>Gemini sent a reply Patchy could not read.</source>
+        <translation>Gemini hat eine Antwort gesendet, die Patchy nicht lesen konnte.</translation>
+    </message>
+    <message>
+        <source>Upscale takes pictures from 16 to 16384 px on a side, up to 67 megapixels, with one side at most 8 times the other.</source>
+        <translation>Hochskalieren nimmt Bilder mit 16 bis 16384 px pro Seite an, bis zu 67 Megapixel, wobei eine Seite höchstens 8-mal so lang wie die andere ist.</translation>
+    </message>
+    <message>
+        <source>This picture is too small to upscale to 8K at once. Upscale it to 2K first, then upscale the result.</source>
+        <translation>Dieses Bild ist zu klein, um es in einem Schritt auf 8K hochzuskalieren. Skalieren Sie es zuerst auf 2K und dann das Ergebnis hoch.</translation>
+    </message>
+    <message>
+        <source>Gemini answered without a picture: %1</source>
+        <translation>Gemini hat ohne Bild geantwortet: %1</translation>
+    </message>
+    <message>
+        <source>Gemini sent no description.</source>
+        <translation>Gemini hat keine Beschreibung gesendet.</translation>
+    </message>
+    <message>
+        <source>Set up billing</source>
+        <translation>Abrechnung einrichten</translation>
+    </message>
+    <message>
+        <source>Google did not answer in time.</source>
+        <translation>Google hat nicht rechtzeitig geantwortet.</translation>
+    </message>
+    <message>
+        <source>Could not reach Google: %1</source>
+        <translation>Google ist nicht erreichbar: %1</translation>
+    </message>
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
 </context>
 <context>
     <name>patchy::ui::PaintMode</name>
@@ -42678,6 +42934,7 @@ Gestrichelt · Referenz</translation>
         <source>Set as Background Color</source>
         <translation>Als Hintergrundfarbe festlegen</translation>
     </message>
+    
 </context>
 <context>
     <name>patchy::ui::PathsPanel</name>
@@ -45092,13 +45349,18 @@ Gestrichelt · Referenz</translation>
         <source>%1: layers needs colorMode: &quot;rgb&quot;; a TIFF with layers is saved in RGB.</source>
         <translation>%1: layers erfordert colorMode: &quot;rgb&quot;; eine TIFF-Datei mit Ebenen wird in RGB gespeichert.</translation>
     </message>
-    <message>
-        <source>%1: colors, dither and ditherAmount need pngColors: &quot;palette&quot; for PNG.</source>
-        <translation>%1: colors, dither und ditherAmount brauchen für PNG pngColors: &quot;palette&quot;.</translation>
-    </message>
+    
     <message>
         <source>%1: an animated PNG is full color, so animate cannot be combined with pngColors: &quot;palette&quot;.</source>
         <translation>%1: Ein animiertes PNG ist vollfarbig, daher lässt sich animate nicht mit pngColors: &quot;palette&quot; kombinieren.</translation>
+    </message>
+    <message>
+        <source>%1: option &quot;%2&quot; must be one of %3, or an array of 1 to 256 &quot;#rrggbb&quot; colors.</source>
+        <translation>%1: Option &quot;%2&quot; muss einer dieser Werte sein: %3, oder ein Array aus 1 bis 256 Farben im Format &quot;#rrggbb&quot;.</translation>
+    </message>
+    <message>
+        <source>%1: colors, dither, ditherAmount and palette need pngColors: &quot;palette&quot; for PNG.</source>
+        <translation>%1: colors, dither, ditherAmount und palette brauchen für PNG pngColors: &quot;palette&quot;.</translation>
     </message>
 </context>
 <context>
@@ -45599,6 +45861,281 @@ Gestrichelt · Referenz</translation>
     <message>
         <source>Don&apos;t show What&apos;s New after future updates</source>
         <translation>Neuerungen nach künftigen Updates nicht anzeigen</translation>
+    </message>
+</context>
+<context>
+    <name>ScriptInstall</name>
+    <message>
+        <source>The script is larger than 16 MB.</source>
+        <translation>Das Skript ist größer als 16 MB.</translation>
+    </message>
+    <message>
+        <source>This is not a script or a script package.</source>
+        <translation>Dies ist weder ein Skript noch ein Skriptpaket.</translation>
+    </message>
+    <message>
+        <source>This address returned a web page, not a script. Use the raw link to the file.</source>
+        <translation>Diese Adresse liefert eine Webseite, kein Skript. Verwenden Sie den Raw-Link zur Datei.</translation>
+    </message>
+    <message>
+        <source>The script is empty.</source>
+        <translation>Das Skript ist leer.</translation>
+    </message>
+    <message>
+        <source>The script package is larger than 64 MB.</source>
+        <translation>Das Skriptpaket ist größer als 64 MB.</translation>
+    </message>
+    <message>
+        <source>The script package is not a readable zip file.</source>
+        <translation>Das Skriptpaket ist keine lesbare ZIP-Datei.</translation>
+    </message>
+    <message>
+        <source>The script package is past the package limits (64 MB in all, 16 MB a file, 2048 files).</source>
+        <translation>Das Skriptpaket überschreitet die Paketgrenzen (insgesamt 64 MB, 16 MB pro Datei, 2048 Dateien).</translation>
+    </message>
+    <message>
+        <source>The script package uses encryption or a compression method Patchy cannot read.</source>
+        <translation>Das Skriptpaket verwendet eine Verschlüsselung oder Komprimierung, die Patchy nicht lesen kann.</translation>
+    </message>
+    <message>
+        <source>A file in the script package is damaged.</source>
+        <translation>Eine Datei im Skriptpaket ist beschädigt.</translation>
+    </message>
+    <message>
+        <source>The script package holds a path outside the package: %1</source>
+        <translation>Das Skriptpaket enthält einen Pfad außerhalb des Pakets: %1</translation>
+    </message>
+    <message>
+        <source>The script package is empty.</source>
+        <translation>Das Skriptpaket ist leer.</translation>
+    </message>
+    <message>
+        <source>The package&apos;s script.json is not a valid JSON object.</source>
+        <translation>Die script.json des Pakets ist kein gültiges JSON-Objekt.</translation>
+    </message>
+    <message>
+        <source>%1 in the package is not a text file.</source>
+        <translation>%1 im Paket ist keine Textdatei.</translation>
+    </message>
+    <message>
+        <source>This is a theme package. Add it in Preferences &gt; Themes instead.</source>
+        <translation>Dies ist ein Theme-Paket. Fügen Sie es stattdessen unter Einstellungen &gt; Themes hinzu.</translation>
+    </message>
+    <message>
+        <source>The script package holds no scripts (.js files).</source>
+        <translation>Das Skriptpaket enthält keine Skripte (.js-Dateien).</translation>
+    </message>
+    <message>
+        <source>This zip file holds no script.json or .js files.</source>
+        <translation>Diese ZIP-Datei enthält weder script.json noch .js-Dateien.</translation>
+    </message>
+    <message>
+        <source>Could not write %1: %2</source>
+        <translation>%1 konnte nicht geschrieben werden: %2</translation>
+    </message>
+    <message>
+        <source>Enter the address of a script or script package.</source>
+        <translation>Geben Sie die Adresse eines Skripts oder Skriptpakets ein.</translation>
+    </message>
+    <message>
+        <source>Patchy installs scripts only from https:// addresses.</source>
+        <translation>Patchy installiert Skripte nur von https://-Adressen.</translation>
+    </message>
+    <message>
+        <source>The file is empty.</source>
+        <translation>Die Datei ist leer.</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; is the name of a bundled scripts folder, where your edited copies of bundled scripts are kept. Rename the package and try again.</source>
+        <translation>&quot;%1&quot; ist der Name eines mitgelieferten Skriptordners, in dem Ihre bearbeiteten Kopien mitgelieferter Skripte liegen. Benennen Sie das Paket um und versuchen Sie es erneut.</translation>
+    </message>
+    <message>
+        <source>The scripts folder could not be found.</source>
+        <translation>Der Skriptordner wurde nicht gefunden.</translation>
+    </message>
+    <message>
+        <source>a folder has that name</source>
+        <translation>ein Ordner hat diesen Namen</translation>
+    </message>
+    <message>
+        <source>a file has that name</source>
+        <translation>eine Datei hat diesen Namen</translation>
+    </message>
+    <message>
+        <source>the folder could not be made</source>
+        <translation>der Ordner konnte nicht angelegt werden</translation>
+    </message>
+    <message>
+        <source>Could not replace %1. Close any program that uses a file in it and try again.</source>
+        <translation>%1 konnte nicht ersetzt werden. Schließen Sie alle Programme, die eine Datei darin verwenden, und versuchen Sie es erneut.</translation>
+    </message>
+    <message>
+        <source>the folder could not be renamed</source>
+        <translation>der Ordner konnte nicht umbenannt werden</translation>
+    </message>
+    <message>
+        <source>The address led to a page that is not https://.</source>
+        <translation>Die Adresse führte zu einer Seite, die nicht https:// ist.</translation>
+    </message>
+    <message>
+        <source>Could not reach %1.</source>
+        <translation>%1 ist nicht erreichbar.</translation>
+    </message>
+    <message>
+        <source>The download is larger than %1 MB.</source>
+        <translation>Der Download ist größer als %1 MB.</translation>
+    </message>
+    <message>
+        <source>The address redirected too many times.</source>
+        <translation>Die Adresse wurde zu oft weitergeleitet.</translation>
+    </message>
+    <message>
+        <source>The server answered %1 for %2.</source>
+        <translation>Der Server antwortete %1 für %2.</translation>
+    </message>
+    <message>
+        <source>Could not download %1: %2</source>
+        <translation>%1 konnte nicht heruntergeladen werden: %2</translation>
+    </message>
+</context>
+<context>
+    <name>ScriptInstallDialog</name>
+    <message>
+        <source>(none)</source>
+        <translation>(keine)</translation>
+    </message>
+    <message>
+        <source>Install %1?</source>
+        <translation>%1 installieren?</translation>
+    </message>
+    <message>
+        <source>Install</source>
+        <translation>Installieren</translation>
+    </message>
+    <message>
+        <source>Replace</source>
+        <translation>Ersetzen</translation>
+    </message>
+    <message>
+        <source>Something named %1 is already in your scripts folder. Replace it?</source>
+        <translation>In Ihrem Skriptordner gibt es bereits etwas namens %1. Ersetzen?</translation>
+    </message>
+    <message>
+        <source>Update %1 from %2 to %3?</source>
+        <translation>%1 von %2 auf %3 aktualisieren?</translation>
+    </message>
+    <message>
+        <source>Update</source>
+        <translation>Aktualisieren</translation>
+    </message>
+    <message>
+        <source>%1 %2 is already installed. Install it again?</source>
+        <translation>%1 %2 ist bereits installiert. Erneut installieren?</translation>
+    </message>
+    <message>
+        <source>Reinstall</source>
+        <translation>Neu installieren</translation>
+    </message>
+    <message>
+        <source>You have %1 installed. This is %2, an older version. Replace it anyway?</source>
+        <translation>Sie haben %1 installiert. Dies ist %2, eine ältere Version. Trotzdem ersetzen?</translation>
+    </message>
+    <message>
+        <source>%1 is already installed (installed version: %2, this version: %3). Replace it?</source>
+        <translation>%1 ist bereits installiert (installierte Version: %2, diese Version: %3). Ersetzen?</translation>
+    </message>
+    <message>
+        <source>%1, version %2</source>
+        <translation>%1, Version %2</translation>
+    </message>
+    <message>
+        <source>by %1</source>
+        <translation>von %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>and %n more script(s)</source>
+        <translation>
+            <numerusform>und %n weiteres Skript</numerusform>
+            <numerusform>und %n weitere Skripte</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Install Script from URL</source>
+        <translation>Skript aus URL installieren</translation>
+    </message>
+    <message>
+        <source>The https:// address of a script (.js) or a script package (.patchyscript or .zip). A GitHub file page or a gist page works too.</source>
+        <translation>Die https://-Adresse eines Skripts (.js) oder eines Skriptpakets (.patchyscript oder .zip). Eine GitHub-Dateiseite oder eine Gist-Seite funktioniert auch.</translation>
+    </message>
+    <message>
+        <source>Nothing is installed or run yet: the next step shows what the download holds.</source>
+        <translation>Noch wird nichts installiert oder ausgeführt: Der nächste Schritt zeigt, was der Download enthält.</translation>
+    </message>
+    <message>
+        <source>Download</source>
+        <translation>Herunterladen</translation>
+    </message>
+    <message>
+        <source>Install Script</source>
+        <translation>Skript installieren</translation>
+    </message>
+    <message>
+        <source>Everything in the installed folder %1 is replaced.</source>
+        <translation>Alles im installierten Ordner %1 wird ersetzt.</translation>
+    </message>
+    <message>
+        <source>From: %1</source>
+        <translation>Von: %1</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; is made for Patchy %2 or later. This is Patchy %3, so parts of it may not work as intended.</source>
+        <translation>&quot;%1&quot; ist für Patchy %2 oder neuer gemacht. Dies ist Patchy %3, daher funktionieren Teile davon möglicherweise nicht wie vorgesehen.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n file(s), %1 in all:</source>
+        <translation>
+            <numerusform>%n Datei, insgesamt %1:</numerusform>
+            <numerusform>%n Dateien, insgesamt %1:</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Before you install</source>
+        <translation>Vor der Installation</translation>
+    </message>
+    <message>
+        <source>change or delete the contents of your open documents</source>
+        <translation>den Inhalt Ihrer geöffneten Dokumente ändern oder löschen</translation>
+    </message>
+    <message>
+        <source>read, write and delete any file your user account can, on this computer and in network folders it can reach</source>
+        <translation>jede Datei lesen, schreiben und löschen, auf die Ihr Benutzerkonto Zugriff hat, auf diesem Computer und in erreichbaren Netzwerkordnern</translation>
+    </message>
+    <message>
+        <source>start the downloads of Patchy&apos;s own AI model files (it has no command for other web addresses)</source>
+        <translation>die Downloads von Patchys eigenen KI-Modelldateien starten (für andere Webadressen hat es keinen Befehl)</translation>
+    </message>
+    <message>
+        <source>Once installed, a script runs with your permissions whenever you choose it. It can:</source>
+        <translation>Nach der Installation läuft ein Skript mit Ihren Rechten, wann immer Sie es auswählen. Es kann:</translation>
+    </message>
+    <message>
+        <source>Because it can write files anywhere, a harmful script can do as much damage as any program you run. Patchy has not reviewed this script. Nothing runs during the install.</source>
+        <translation>Da es überall Dateien schreiben kann, kann ein schädliches Skript so viel Schaden anrichten wie jedes Programm, das Sie ausführen. Patchy hat dieses Skript nicht geprüft. Während der Installation wird nichts ausgeführt.</translation>
+    </message>
+    <message>
+        <source>I understand the risks and trust where this script came from</source>
+        <translation>Ich verstehe die Risiken und vertraue der Quelle dieses Skripts</translation>
+    </message>
+</context>
+<context>
+    <name>ScriptMetadata</name>
+    <message>
+        <source>@homepage is not an http or https address (ignored): %1</source>
+        <translation>@homepage ist keine http- oder https-Adresse (ignoriert): %1</translation>
+    </message>
+    <message>
+        <source>@minPatchyVersion must be a version such as 1.20 (ignored): %1</source>
+        <translation>@minPatchyVersion muss eine Version wie 1.20 sein (ignoriert): %1</translation>
     </message>
 </context>
 </TS>

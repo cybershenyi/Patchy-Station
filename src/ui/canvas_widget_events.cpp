@@ -33,6 +33,7 @@
 #include "ui/image_document_io.hpp"
 #include "ui/modifier_names.hpp"
 #include "ui/qt_geometry.hpp"
+#include "ui/space_key_grab.hpp"
 #include "ui/tool_cursors.hpp"
 #include "ui/touchpad_manipulation.hpp"
 #include "ui/wheel_input.hpp"
@@ -264,7 +265,9 @@ bool CanvasWidget::eventFilter(QObject* watched, QEvent* event) {
     // Another application took over mid-drag, and the release may never arrive here: stop
     // scrolling for the drag (GitHub issue 809). Its next move tracks it again.
     end_drag_edge_scroll();
-    // Nor does a pan go on once the button is no longer this application's (GitHub issue 847).
+    // Nor does a pan go on once the button is no longer this application's (GitHub issue 847),
+    // or the Hand's drag in any other mode.
+    end_hand_drag();
     (void)end_pan();
   }
   if (event->type() == QEvent::UpdateRequest && !navigation_frame_window_.isNull() &&
@@ -348,15 +351,22 @@ bool CanvasWidget::eventFilter(QObject* watched, QEvent* event) {
     }
   }
   // The Hand (the tool, or Space held over another tool) shows the magnifier
-  // while Ctrl or Alt would make a click zoom (GitHub issue 304).
+  // while Ctrl or Alt would make a click zoom (GitHub issue 304). Its drag in flight follows
+  // the two keys (GitHub issue 865): the mode, the cursor and the marquee change on the key
+  // event itself, with the pointer still. A middle-button or pen pan ignores them.
   if ((event->type() == QEvent::KeyPress || event->type() == QEvent::KeyRelease) && isVisible() &&
-      (tool_ == CanvasTool::Pan || spacebar_panning_) && !panning_ && !hand_zoom_pending_) {
+      (tool_ == CanvasTool::Pan || spacebar_panning_ || hand_drag_mode_ != HandDragMode::None)) {
     auto* key_event = static_cast<QKeyEvent*>(event);
     if (!key_event->isAutoRepeat() && (key_event->key() == Qt::Key_Control || key_event->key() == Qt::Key_Alt)) {
       // The event reports the modifier state before this key; fold it in.
       const auto bit = key_event->key() == Qt::Key_Alt ? Qt::AltModifier : Qt::ControlModifier;
-      apply_hand_cursor(event->type() == QEvent::KeyPress ? (key_event->modifiers() | bit)
-                                                          : (key_event->modifiers() & ~bit));
+      const auto modifiers = event->type() == QEvent::KeyPress ? (key_event->modifiers() | bit)
+                                                               : (key_event->modifiers() & ~bit);
+      if (hand_drag_mode_ != HandDragMode::None) {
+        sync_hand_drag_mode(modifiers);
+      } else if (!panning_) {
+        apply_hand_cursor(modifiers);
+      }
       return QWidget::eventFilter(watched, event);
     }
   }
@@ -579,6 +589,13 @@ bool CanvasWidget::event(QEvent* event) {
       event->accept();
       return true;
     }
+    if (hand_drag_mode_ != HandDragMode::None && key_event->key() == Qt::Key_Alt) {
+      // Alt switches the Hand's drag to the live zoom and back (GitHub issue 865). Taken here,
+      // the bare key never reaches the menu bar, which would take the keyboard when Alt comes
+      // up with the pointer still.
+      event->accept();
+      return true;
+    }
     if (pending_pixel_shape_ != nullptr &&
         (key_event->key() == Qt::Key_Escape || key_event->key() == Qt::Key_Return ||
          key_event->key() == Qt::Key_Enter)) {
@@ -669,7 +686,8 @@ double CanvasWidget::continuous_scroll_zoom_factor(double pixels) noexcept {
 }
 
 bool CanvasWidget::view_gesture_blocked_by_pointer() const noexcept {
-  return pointer_gesture_active() || panning_ || zooming_ || hand_zoom_pending_ || pen_zoom_dragging_ ||
+  return pointer_gesture_active() || panning_ || zooming_ || hand_drag_mode_ != HandDragMode::None ||
+         pen_zoom_dragging_ ||
          brush_adjust_dragging_;
 }
 
@@ -959,6 +977,8 @@ void CanvasWidget::mousePressEvent(QMouseEvent* event) {
   if (event->button() == Qt::LeftButton) {
     // A new press also retires a pending selection whose release was lost.
     cancel_move_layer_selection();
+    // And a Hand drag whose release was lost, so this press's drag is never read as its zoom.
+    end_hand_drag();
   }
 
   // Right-click on a ruler opens the unit menu (Photoshop's gesture); it must win
@@ -1061,12 +1081,12 @@ void CanvasWidget::mousePressEvent(QMouseEvent* event) {
   }
 
   if (spacebar_panning_ || tool_ == CanvasTool::Pan || (event->buttons() & Qt::MiddleButton) != 0) {
-    // Ctrl or Alt with the Hand zooms like a Zoom-tool click, on release
-    // (GitHub issue 304); a middle-button pan ignores the modifiers.
-    if (event->button() == Qt::LeftButton && (event->buttons() & Qt::MiddleButton) == 0 &&
-        hand_click_zooms(event->modifiers())) {
-      hand_zoom_pending_ = true;
-      hand_zoom_out_ = (event->modifiers() & Qt::AltModifier) != 0;
+    // The Hand's left-button drag pans, and with Ctrl or Alt it zooms: a click is one
+    // Zoom-tool step on release (GitHub issue 304), a Ctrl drag draws the Zoom tool's marquee
+    // (a live zoom with Scrubby Zoom on) and an Alt drag zooms live (GitHub issue 865). The
+    // keys can change while the button is down. A middle-button pan ignores them.
+    if (event->button() == Qt::LeftButton && (event->buttons() & Qt::MiddleButton) == 0) {
+      begin_hand_drag(*event);
       event->accept();
       return;
     }
@@ -2538,8 +2558,35 @@ void CanvasWidget::mouseMoveEvent(QMouseEvent* event) {
     event->accept();
     return;
   }
-  if (hand_zoom_pending_) {
-    // A Hand zoom click: travel before the release neither pans nor reaches the tool.
+  if (hand_drag_mode_ != HandDragMode::None && !handling_tablet_event_ && (event->buttons() & Qt::LeftButton) == 0) {
+    // The Hand's drag whose release went to another window: it is over and this move is a
+    // hover, so the view never pans or zooms under a pointer with no button down, and the
+    // marquee goes. A move made from a tablet event is left to the pen's own release.
+    end_hand_drag();
+  }
+  if (hand_drag_mode_ != HandDragMode::None) {
+    // The mode follows the keys (GitHub issue 865). The key event already switched it; this
+    // covers a key that changed while another window had the keyboard. The switch is made at
+    // the pointer's last position, so this move is the new mode's first.
+    sync_hand_drag_mode(event->modifiers());
+    if (!hand_drag_travelled_ &&
+        (event->pos() - hand_drag_press_pos_).manhattanLength() >= kZoomClickSlopPx) {
+      hand_drag_travelled_ = true;
+    }
+  }
+  if (hand_drag_mode_ == HandDragMode::ZoomRect || hand_drag_mode_ == HandDragMode::ZoomScrub) {
+    // Neither mode pans or reaches the tool. The pan mode is the panning_ branch below.
+    if (hand_drag_mode_ == HandDragMode::ZoomRect) {
+      if (document_ != nullptr) {
+        zoom_current_ = clamped_document_point(*document_, document_position(event->pos()));
+      }
+      update();
+    } else if (hand_drag_travelled_) {
+      // Scrubby Zoom's move, started: under the click threshold the release is a click, and the
+      // first move past it applies all the travel since the mode began (no dead zone).
+      bool started = true;
+      update_zoom_scrub(event->position(), started);
+    }
     last_mouse_position_ = event->pos();
     event->accept();
     return;
@@ -2948,6 +2995,15 @@ void CanvasWidget::mouseMoveEvent(QMouseEvent* event) {
     shape_from_center_ = (event->modifiers() & Qt::AltModifier) != 0 &&
                          (tool_ == CanvasTool::Rectangle || tool_ == CanvasTool::Ellipse ||
                           tool_ == CanvasTool::CustomShape);
+    if (!spacebar_repositioning_drag_rect_) {
+      // The moving point snaps, and so does the drawn shape's center where it is the midpoint
+      // of the press and the point (GitHub issue 864 follow-up).
+      const auto anchor = shape_draw_center_snap_anchor();
+      snap = anchor.has_value()
+                 ? snapped_document_point_with_matches(document_point, anchor->x(), anchor->y())
+                 : snapped_document_point_with_matches(document_point);
+      shape_current_ = snap.point;
+    }
     // The line the moving corner, end or vertex snapped to shows as the Move tool's
     // alignment guide (GitHub issue 864); a Space reposition snaps nothing and shows none.
     update_shape_draw_snap_guides(snap);
@@ -2970,15 +3026,7 @@ void CanvasWidget::mouseMoveEvent(QMouseEvent* event) {
         const auto run_token = (++next_move_copy_run_token) | (std::uint64_t{1} << 63U);
         auto roots = std::move(move_drag_duplicate_roots_);
         move_drag_duplicate_roots_.clear();
-        // The press may still carry Option from the previous drag. Confirm
-        // once at the drag threshold, before creating a copy or an undo step.
-        bool duplicate = event->modifiers().testFlag(Qt::AltModifier);
-#ifdef Q_OS_MACOS
-        if (duplicate && event->spontaneous() && QApplication::platformName() == QStringLiteral("cocoa")) {
-          duplicate = QApplication::queryKeyboardModifiers().testFlag(Qt::AltModifier);
-        }
-#endif
-        if (duplicate && move_duplicate_requested_callback_ && move_duplicate_requested_callback_(std::move(roots), run_token)) {
+        if (move_duplicate_requested_callback_ && move_duplicate_requested_callback_(std::move(roots), run_token)) {
           if (const auto copies = movable_layer_ids(); !copies.empty()) {
             begin_move_drag(copies, move_start_, move_press_widget_position_);
             move_drag_copy_run_token_ = run_token;
@@ -3342,18 +3390,9 @@ void CanvasWidget::mouseMoveEvent(QMouseEvent* event) {
   } else if (zooming_ && document_ != nullptr) {
     clear_move_hover_outline();
     if (zoom_scrubbing_) {
-      // Horizontal travel drives the zoom (right = in, left = out). The first
-      // move past the click slop applies the accumulated delta at once, so the
-      // gesture has no dead zone; zoom_drag_last_pos_ holds the press point
-      // until then.
-      if (!zoom_scrub_started_ &&
-          (event->pos() - zoom_drag_last_pos_.toPoint()).manhattanLength() >= kZoomClickSlopPx) {
-        zoom_scrub_started_ = true;
-      }
-      if (zoom_scrub_started_) {
-        apply_zoom_drag_step(event->position().x() - zoom_drag_last_pos_.x());
-        zoom_drag_last_pos_ = event->position();
-      }
+      // Horizontal travel drives the zoom (right = in, left = out), from the first move
+      // past the click slop.
+      update_zoom_scrub(event->position(), zoom_scrub_started_);
     } else {
       zoom_current_ = clamped_document_point(*document_, document_point);
       update();
@@ -3446,6 +3485,7 @@ void CanvasWidget::hideEvent(QHideEvent* event) {
   // Never leave the pointer locked on a surface that is going away (GitHub issue 637).
   end_brush_adjust_drag(true);
   end_drag_edge_scroll();  // nor a hidden view scrolling under a drag (GitHub issue 809)
+  end_space_key_grab(this);  // nor the keyboard held for a Space this view no longer sees
   QWidget::hideEvent(event);
 }
 
@@ -3560,11 +3600,10 @@ void CanvasWidget::mouseReleaseEvent(QMouseEvent* event) {
     event->accept();
     return;
   }
-  if (hand_zoom_pending_) {
+  if (hand_drag_mode_ != HandDragMode::None) {
+    // The Hand's drag ends with its left button, in whichever mode the keys left it.
     if (event->button() == Qt::LeftButton || (event->buttons() & Qt::LeftButton) == 0) {
-      hand_zoom_pending_ = false;
-      zoom_click_step(event->position(), hand_zoom_out_);
-      emit_info_for_widget_position(event->pos());
+      finish_hand_drag(*event);
     }
     event->accept();
     return;
@@ -4483,16 +4522,10 @@ void CanvasWidget::mouseReleaseEvent(QMouseEvent* event) {
     const bool scrubbed = zoom_scrubbing_ && zoom_scrub_started_;
     zoom_scrubbing_ = zoom_scrub_started_ = false;
     if (document_ != nullptr && !scrubbed) {
-      zoom_current_ = clamped_document_point(*document_, document_position(event->pos()));
+      // Alt is always a point zoom-out, never a marquee, and a drag too small for a marquee
+      // (zoom_to_marquee) is a click.
       const bool zoom_out = zoom_tool_zoom_out_active(event->modifiers());
-      const auto widget_drag = (event->pos() - widget_position(zoom_start_)).manhattanLength();
-      const auto zoom_rect = normalized_rect(zoom_start_, zoom_current_);
-      // Alt is always a point zoom-out, never a marquee. A drag counts as a
-      // marquee when it covers real distance and spans more than a pixel in at
-      // least one axis, so a thin strip clamped to an edge still zooms to fit.
-      if (!zoom_out && widget_drag >= kZoomClickSlopPx && (zoom_rect.width() > 1 || zoom_rect.height() > 1)) {
-        zoom_to_document_rect(zoom_rect);
-      } else {
+      if (zoom_out || !zoom_to_marquee(event->pos())) {
         zoom_click_step(event->position(), zoom_out);
       }
     }
@@ -4506,19 +4539,22 @@ void CanvasWidget::mouseReleaseEvent(QMouseEvent* event) {
     const auto end_shape_add = qScopeGuard([this] { shape_press_adds_to_shape_ = false; });
     clear_move_snap_guides();  // the drawing drag's alignment guides end with it (GitHub issue 864)
     const auto document_point = document_position(event->pos());
-    const auto snapped_point = snapped_document_point(document_point);
+    shape_shift_constrained_ = (event->modifiers() & Qt::ShiftModifier) != 0 && shape_drag_takes_shift();
+    shape_from_center_ = (event->modifiers() & Qt::AltModifier) != 0 &&
+                         (tool_ == CanvasTool::Rectangle || tool_ == CanvasTool::Ellipse ||
+                          tool_ == CanvasTool::CustomShape);
     if (spacebar_repositioning_drag_rect_) {
       const auto delta = document_point - spacebar_reposition_last_document_position_;
       shape_start_ += delta;
       shape_current_ += delta;
       spacebar_repositioning_drag_rect_ = false;
     } else {
-      shape_current_ = snapped_point;
+      // The same snap as the moves, the drawn shape's center included (GitHub issue 864).
+      const auto anchor = shape_draw_center_snap_anchor();
+      shape_current_ = anchor.has_value()
+                           ? snapped_document_point_with_matches(document_point, anchor->x(), anchor->y()).point
+                           : snapped_document_point(document_point);
     }
-    shape_shift_constrained_ = (event->modifiers() & Qt::ShiftModifier) != 0 && shape_drag_takes_shift();
-    shape_from_center_ = (event->modifiers() & Qt::AltModifier) != 0 &&
-                         (tool_ == CanvasTool::Rectangle || tool_ == CanvasTool::Ellipse ||
-                          tool_ == CanvasTool::CustomShape);
     const auto erase = false;
     // The vector bounds of a drag's rect: its corners as edge coordinates, so the width is
     // right - left. A Fixed Ratio or Fixed Size rect is W x H whole pixels (GitHub issue 716:
@@ -5660,6 +5696,9 @@ void CanvasWidget::keyPressEvent(QKeyEvent* event) {
 }
 
 void CanvasWidget::begin_space_key_hold(Qt::KeyboardModifiers modifiers) {
+  // X11: the held key's repeats stay Patchy's, so Alt joining it opens no desktop launcher or
+  // window menu (GitHub issue 865). It lets go by itself at the release.
+  begin_space_key_grab(this);
   if (selecting_) {
     spacebar_repositioning_drag_rect_ = true;
     spacebar_reposition_last_document_position_ = document_position(last_mouse_position_);
@@ -5709,6 +5748,9 @@ void CanvasWidget::keyReleaseEvent(QKeyEvent* event) {
   }
   if (!event->isAutoRepeat() && event->key() == layer_nudge_hold_key_) {
     end_layer_nudge_hold();
+  }
+  if (event->key() == Qt::Key_Space && !event->isAutoRepeat()) {
+    end_space_key_grab(this);
   }
   // Space released mid-path-marquee goes back to resizing WITHOUT set_tool:
   // that would drop the Pen's Ctrl latch and strand the drag.
@@ -6079,9 +6121,11 @@ void CanvasWidget::cancel_pointer_gestures() {
   if (dragging_guide_) {
     cancel_guide_drag();
   }
-  panning_ = zooming_ = hand_zoom_pending_ = false;
+  panning_ = zooming_ = false;
+  hand_drag_mode_ = HandDragMode::None;
   zoom_scrubbing_ = zoom_scrub_started_ = false;
   spacebar_repositioning_drag_rect_ = spacebar_panning_ = false;
+  end_space_key_grab(this);
   sync_canvas_drag_edge_scroll(nullptr);
   update();
 }
@@ -6126,7 +6170,7 @@ void CanvasWidget::focusOutEvent(QFocusEvent* event) {
   }
   spacebar_repositioning_drag_rect_ = false;
   spacebar_panning_ = false;
-  hand_zoom_pending_ = false;
+  end_space_key_grab(this);
   dragging_text_rect_ = false;
   // In-flight crop drags end on focus loss; the established session survives
   // (like the transform box).
@@ -6144,9 +6188,14 @@ void CanvasWidget::focusOutEvent(QFocusEvent* event) {
   // A pan only moves the view: it outlives the keyboard moving away (a filter dialog taking it
   // back mid-drag, GitHub issue 847) and ends at its release, at the first move without its
   // button or when the application deactivates.
+  // The Hand's drag goes on with it as a pan; its marquee or live zoom ends here.
   const bool was_panning = panning_;
+  const bool was_hand_pan = hand_drag_mode_ == HandDragMode::Pan;
   cancel_pointer_gestures();
   panning_ = was_panning;
+  if (was_panning && was_hand_pan) {
+    hand_drag_mode_ = HandDragMode::Pan;
+  }
   if (was_painting) {
     // A click cut short keeps its held first dab, like a released one.
     const auto held_dab = finish_brush_tip_stroke(effective_tool_for_input() == CanvasTool::Eraser);
@@ -6297,7 +6346,8 @@ void CanvasWidget::timerEvent(QTimerEvent* event) {
     }
     if ((!quick_mask_active_ && (!selection_.isEmpty() || (selection_brushing_ && selection_brush_live_paths_valid_)) &&
          selection_edges_drawn()) ||
-        lassoing_ || magnetic_lassoing_ || polygon_lassoing_ || (zooming_ && !zoom_scrubbing_)) {
+        lassoing_ || magnetic_lassoing_ || polygon_lassoing_ || (zooming_ && !zoom_scrubbing_) ||
+        hand_drag_mode_ == HandDragMode::ZoomRect) {
       update();
     }
     event->accept();

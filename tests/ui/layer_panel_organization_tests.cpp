@@ -1,3 +1,4 @@
+#include "ui/theme_manager.hpp"
 #include <QClipboard>
 #include <QDialog>
 #include <QScrollBar>
@@ -1637,6 +1638,21 @@ void ui_layer_thumbnails_preview_the_whole_document() {
     return label->pixmap(Qt::ReturnByValue);
   };
 
+  // Check the painted widget too: the source pixmap can be correct while QLabel
+  // stretches it into a square. Keep the same window open across theme changes.
+  auto& themes = patchy::ui::ThemeManager::instance();
+  const auto old_theme = themes.preference();
+  for (auto scheme : {patchy::ui::ColorSchemePreference::Dark, patchy::ui::ColorSchemePreference::Light}) {
+    themes.set_preference(scheme, false);
+    QApplication::processEvents();
+    auto* row = layer_list->itemWidget(require_layer_item(*layer_list, QStringLiteral("Banner")));
+    auto* label = row->findChild<QLabel*>("layerContentThumbnail");
+    const auto shown = label->grab().toImage();
+    CHECK(shown.pixelColor(shown.width()/2, shown.height()/2) == fill);
+    CHECK(shown.pixelColor(shown.width()/2, shown.height()/4) != fill);
+  }
+  themes.set_preference(old_theme, false);
+  QApplication::processEvents();
   const auto content = thumbnail_pixmap(QStringLiteral("Banner"), QStringLiteral("layerContentThumbnail"));
   CHECK(content.size() == QSize(28, 7));
   CHECK(thumbnail_pixmap(QStringLiteral("Banner"), QStringLiteral("layerMaskThumbnail")).size() == QSize(28, 7));

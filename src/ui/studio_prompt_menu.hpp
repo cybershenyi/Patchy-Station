@@ -3,9 +3,20 @@
 #include "ui/app_settings.hpp"
 #include <QInputDialog>
 #include <QMenu>
+#include <QMimeData>
 #include <QPlainTextEdit>
 
 namespace patchy::ui {
+inline QString prompt_from_layer_name(const QString& text) {
+  static const QStringList prefixes{"GPT","豆包","千问","中转","Grok","Gemini","FLUX","混元","OpenAI","ChatGPT",
+      "Seedream","Qwen","Hunyuan","MiniMax","DeepSeek","Claude","GLM","Kimi","MiMo","百度","Relay"};
+  const auto dash = text.indexOf('-');
+  if (dash <= 0 || !prefixes.contains(text.left(dash).trimmed(), Qt::CaseInsensitive)) return text;
+  auto start=dash+1;
+  while (start<text.size() && (text[start]==' ' || text[start]=='\t')) ++start;
+  return text.mid(start).trimmed().isEmpty() ? text : text.mid(start);
+}
+
 inline void install_prompt_menu(QPlainTextEdit* edit) {
   edit->setContextMenuPolicy(Qt::CustomContextMenu);
   QObject::connect(edit, &QWidget::customContextMenuRequested, edit, [edit](QPoint pos) {
