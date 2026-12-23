@@ -142,3 +142,7 @@
 这个分支由我独立维护，基于 Seth A. Robinson 的 [Patchy](https://github.com/SethRobinson/Patchy)。一步（OneStep）、大爆炸、AI发牌手、图钉的灵感来自锤子科技的 SmartisanOS，自动布局参考了 Figma。再次感谢原作者和所有开源贡献者。
 
 [MIT 许可证](LICENSE) · [第三方组件声明](NOTICE-THIRD-PARTY.md) · [回到顶部](#patchy-station)
+
+## 相同的常用功能，不同的技术底座
+
+我还维护着另一款开源修图工具 [PhotoCraft Station](https://github.com/cybershenyi/PhotoCraft-Station)，基于 PhotoCraft（Rust / egui） 开发。两边都有「一步」「大爆炸」「AI 发牌手」和快速导出，常用的修图流程可以沿用。
