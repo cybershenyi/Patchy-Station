@@ -659,6 +659,7 @@ protected:
   void paintEvent(QPaintEvent* event) override {
     Q_UNUSED(event);
     QPainter painter(this);
+    painter.fillRect(rect(), theme().levels_graph_bg);
     painter.setRenderHint(QPainter::Antialiasing, true);
 
     const auto graph = graph_rect();
@@ -880,6 +881,7 @@ protected:
   void paintEvent(QPaintEvent* event) override {
     Q_UNUSED(event);
     QPainter painter(this);
+    painter.fillRect(rect(), theme().levels_graph_bg);
     painter.setRenderHint(QPainter::Antialiasing, true);
 
     const auto bar = bar_rect();

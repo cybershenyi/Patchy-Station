@@ -3,7 +3,10 @@
 #include "ui/icon_theme.hpp"
 #include "ui/theme_palette.hpp"
 
+#include <QAbstractButton>
+#include <QApplication>
 #include <QComboBox>
+#include <QFocusEvent>
 #include <QFormLayout>
 #include <QDockWidget>
 #include <QDoubleSpinBox>
@@ -45,6 +48,66 @@ void AppStyle::polish(QWidget* widget) {
   }
 }
 
+namespace {
+
+class KeyboardFocusMarks final : public QObject {
+ public:
+  using QObject::QObject;
+
+  bool eventFilter(QObject* watched, QEvent* event) override {
+    switch (event->type()) {
+      case QEvent::KeyPress:
+        last_input_was_key_ = true;
+        return false;
+      case QEvent::MouseButtonPress:
+      case QEvent::MouseButtonDblClick:
+      case QEvent::TouchBegin:
+      case QEvent::TabletPress:
+        last_input_was_key_ = false;
+        return false;
+      case QEvent::FocusIn:
+        break;
+      default:
+        return false;
+    }
+    auto* button = qobject_cast<QAbstractButton*>(watched);
+    if (button == nullptr) {
+      return false;
+    }
+    const auto reason = static_cast<QFocusEvent*>(event)->reason();
+    if (reason == Qt::PopupFocusReason || reason == Qt::ActiveWindowFocusReason) {
+      return false;
+    }
+    // Qt also gives a newly activated window its first focus with the Tab reason
+    // (focusNextPrevChild), so a Tab or Backtab focus counts only after a key press: a dialog
+    // opened by a click shows no mark on its first button (GitHub issue 862 follow-up).
+    const bool tab = reason == Qt::TabFocusReason || reason == Qt::BacktabFocusReason;
+    const bool keyboard = (tab && last_input_was_key_) || reason == Qt::ShortcutFocusReason;
+    if (button->property(kKeyboardFocusProperty).toBool() != keyboard) {
+      button->setProperty(kKeyboardFocusProperty, keyboard);
+      // The sheet's attribute selectors are matched at polish time.
+      button->style()->unpolish(button);
+      button->style()->polish(button);
+      button->update();
+    }
+    return false;
+  }
+
+ private:
+  // The last press of any kind was a key (none yet: not a key).
+  bool last_input_was_key_ = false;
+};
+
+}  // namespace
+
+void install_keyboard_focus_marks() {
+  static KeyboardFocusMarks* marks = nullptr;
+  if (marks == nullptr && qApp != nullptr) {
+    marks = new KeyboardFocusMarks(qApp);
+    qApp->installEventFilter(marks);
+  }
+}
+
 int AppStyle::pixelMetric(PixelMetric metric, const QStyleOption* option, const QWidget* widget) const {
   if (metric == PM_ScrollView_ScrollBarOverlap && inside_dock(widget)) return 0;
   // QToolBarLayout asks with the bar, QToolBarExtension::sizeHint with the button itself.
@@ -52,6 +115,11 @@ int AppStyle::pixelMetric(PixelMetric metric, const QStyleOption* option, const 
     const auto* bar = widget->property(kToolBarExtensionHiddenProperty).isValid() ? widget : widget->parentWidget();
     if (bar != nullptr && bar->property(kToolBarExtensionHiddenProperty).toBool()) {
       return 0;
+    }
+  }
+  if (metric == PM_ToolBarHandleExtent && widget != nullptr) {
+    if (const auto extent = widget->property(kToolPaletteHandleExtentProperty); extent.isValid()) {
+      return extent.toInt();
     }
   }
   return QProxyStyle::pixelMetric(metric, option, widget);
@@ -108,8 +176,11 @@ QIcon AppStyle::standardIcon(StandardPixmap standard_icon, const QStyleOption* o
   // points right too (GitHub issue 122: the old down arrow suggested the tools
   // would slide up). The tool palette flips it to a left arrow while expanded
   // (apply_extension_chevron in main_window_actions_tool_palette.cpp).
+  // On the right side of the window the columns open to the left (GitHub issue 865).
   if (standard_icon == SP_ToolBarVerticalExtensionButton) {
-    return themed_svg_icon(QStringLiteral("chevron-right"));
+    const auto* bar = widget != nullptr ? widget->parentWidget() : nullptr;
+    const bool on_right = bar != nullptr && bar->property(kToolPaletteOnRightProperty).toBool();
+    return themed_svg_icon(on_right ? QStringLiteral("chevron-left") : QStringLiteral("chevron-right"));
   }
   return QProxyStyle::standardIcon(standard_icon, option, widget);
 }
@@ -144,6 +215,38 @@ void AppStyle::drawPrimitive(PrimitiveElement element, const QStyleOption* optio
     painter->fillRect(QRect(row.left() + kSideMargin, row.top() + (row.height() - 1) / 2,
                             std::max(0, row.width() - 2 * kSideMargin), 1),
                       theme().menu_separator);
+    return;
+  }
+  // A spin box framed by the app stylesheet (the Color panel's number boxes) gets its step
+  // arrows from the base style. Fusion, the Linux desktop style and the style of every
+  // offscreen run (Qt's offscreen platform names no other), receives an arrow rect one frame
+  // width too small and draws nothing in it, so the buttons came out blank (the internal
+  // screenshots of GitHub issue 404). Hand it the frame back; the Windows style draws there
+  // already.
+  if ((element == PE_IndicatorSpinUp || element == PE_IndicatorSpinDown) && option != nullptr &&
+      baseStyle()->name().compare(QStringLiteral("fusion"), Qt::CaseInsensitive) == 0) {
+    const int frame = baseStyle()->pixelMetric(PM_DefaultFrameWidth, option, widget);
+    if (const auto* spin = qstyleoption_cast<const QStyleOptionSpinBox*>(option)) {
+      QStyleOptionSpinBox widened(*spin);
+      widened.rect = spin->rect.adjusted(-frame, -frame, frame, frame);
+      QProxyStyle::drawPrimitive(element, &widened, painter, widget);
+      return;
+    }
+    QStyleOption widened(*option);
+    widened.rect = option->rect.adjusted(-frame, -frame, frame, frame);
+    QProxyStyle::drawPrimitive(element, &widened, painter, widget);
+    return;
+  }
+  // The tool palette's drag grip (GitHub issue 865): two short lines across the handle band
+  // in the separator color, Patchy's own mark rather than the platform's dotted handle.
+  if (element == PE_IndicatorToolBarHandle && option != nullptr && painter != nullptr && widget != nullptr &&
+      widget->property(kToolPaletteHandleExtentProperty).isValid()) {
+    const QRect band = option->rect;
+    const int length = std::min(band.width(), std::max(8, band.width() * 2 / 5));
+    const int left = band.left() + (band.width() - length) / 2;
+    const int middle = band.top() + band.height() / 2;
+    painter->fillRect(QRect(left, middle - 2, length, 1), theme().tool_palette_separator);
+    painter->fillRect(QRect(left, middle + 1, length, 1), theme().tool_palette_separator);
     return;
   }
   QProxyStyle::drawPrimitive(element, option, painter, widget);

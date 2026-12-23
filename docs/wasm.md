@@ -283,15 +283,16 @@ section in a new tab (`desktop_download_url`); OK closes the box. Code:
   see [OCR engines](ocr-engines.md)); Filter > G'MIC Filter Library (no engine;
   its own message in `gmicDesktopOnlyMessageBox`) and GEGL Filters
   (`filterGeglFiltersAction`, a row only wasm has, where desktop builds have the
-  submenu; GEGL runs in a helper process); Plugins > Companions > OpenAI Image Tools
-  (no TLS backend, no QProcess; a plain submenu stands in for `CompanionMenu`);
+  submenu; GEGL runs in a helper process); Plugins > Companions > OpenAI and Gemini Image
+  Tools (no TLS backend, no QProcess; a plain submenu stands in for `CompanionMenu`);
   Window > Arrange > Float in Window, Float All in Windows, Tile and Cascade (float
   windows are off, below); Help > Set up AI Control (no connector). The document
   tab menu's Float in Window answers with the same prompt.
 - **Still hidden:** File > Open from Clipboard (Qt's browser clipboard is a cache
   filled by paste events, so the command could open stale pixels; Ctrl+V pastes),
   Window > Arrange > Dock to Tabs and Consolidate All to Tabs (they could never be
-  enabled), the tab menu's Rename File, and options inside dialogs (Object
+  enabled), the tab menu's Rename File, File > Scripts > Install Script from URL and
+  from File (the scripts folder is in MEMFS, gone on reload), and options inside dialogs (Object
   Selection's High Quality model, the watermark models, Choose Profile File, the
   theme import buttons).
 - **Shared pieces:** the PDF open failure adds the same button through
@@ -376,6 +377,12 @@ section in a new tab (`desktop_download_url`); OK closes the box. Code:
   only moves the frame back on screen. This is also why dialogs
   are shown through `exec_dialog`/`run_non_modal_dialog`, never a bare
   `QDialog::exec`.
+- **A window moved in its Show event keeps a stale size.** `QMenu::exec` (every
+  QToolButton menu) creates the window at a new widget's default 100 x 30 before the
+  menu is sized; a `move()` while the menu shows reaches the window as
+  `QWindow::setPosition` with that size, and the wasm plugin keeps it where native
+  platforms resize again as the window maps. Give the window the whole rect first
+  (`ToolFlyoutMenuPlacement`, [tool-flyouts.md](tool-flyouts.md)).
 - **Right panel toggles repaint the whole window.** The wasm backing
   store keeps stale pixels where a relayout moved content, so `create_docks`
   calls `update()` whenever a panel expands, collapses, closes or reopens

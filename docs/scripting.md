@@ -14,6 +14,7 @@ Related documents:
 
 - [scripting-engine.md](scripting-engine.md): the binding engine design rules.
 - [scripting-api-changes.md](scripting-api-changes.md): the API change log, and the one-line list of earlier behavioral changes it rolls into.
+- [scripting-packages.md](scripting-packages.md): Install Script from URL / File, the `.patchyscript` package format and its double-click registration, versions, the risk box, and publishing for script authors.
 
 ## Where things live
 
@@ -37,8 +38,18 @@ Related documents:
   refuses (`script_callback_ready` false) stays pending. Without `resizable` the dialog layout is
   `SetFixedSize`. Positions go through `keep_dialog_position_on_screen` (the dialog clamp);
   `rememberPosition` uses the persisted key `script_window_position_key` (the script's path
-  below the user or bundled scripts folder, so an AppImage's new mount path keeps it). Tests:
-  `tests/ui/scripting_tests_canvas_window.cpp`.
+  below the user or bundled scripts folder, so an AppImage's new mount path keeps it). Every
+  main window hotkey is a `Qt::ApplicationShortcut`, so the window claims the ShortcutOverride
+  of every key typed without Ctrl, Alt or Meta (`script_window_claims_key`): Delete, Tab and
+  tool letters reach `onKeyDown`, never Edit > Clear, Hide Panels or a tool; Ctrl, Alt and
+  Command combinations still run their hotkeys. `onClose` runs after any close but the run's
+  teardown, deferred through `close_timer_` until no script code is on the stack (`close()`
+  closes from inside a callback); `keeps_run_alive` holds the run open until it has run.
+  Keys and clicks the engine would refuse (script code on the stack, a pause, a processing
+  wait) wait in `pending_input_` and reach the script in arrival order once it is free
+  (`input_timer_`); a queued move gives way to a newer one, the queue holds 64 at most, and
+  a close or the run's end drops it. `keys_down_` (isKeyDown) updates at once.
+  Tests: `tests/ui/scripting_tests_canvas_window.cpp`.
 - `src/ui/script_editor_dialog.{hpp,cpp}` + `src/ui/js_syntax_highlighter.{hpp,cpp}`: the
   Script Manager UI (folder tree, shadow-override saves, context menu, run status area).
   The C:\ button and the "Command Line Example..." entry open the copyable-command dialog
@@ -66,9 +77,13 @@ Related documents:
   through `script_folder_display_name` for localization). Convention: only `Games/`
   scripts create their own document or window; every other bundled script works on the
   ACTIVE document and alerts "Open a document first." when none is open, except that a
-  Utilities script may create a document that IS its stated output (`contact-sheet.js`).
-  Every bundled script must finish cleanly unattended under `--run-script` (cancelled
-  pickers return "", showDialog answers its defaults). User scripts live in the per-user
+  Utilities script may create a document that IS its stated output (`contact-sheet.js`),
+  and an Effects script may edit the active document from its own window when Seth
+  approves it (only `Effects/patchy-suite-core.js`, Mike Bertrand's suite: its window's X
+  and Cancel leave no layers, helper documents or History step, through `onClose` and
+  `app.discardChanges()`). Every bundled script must finish cleanly unattended under
+  `--run-script` (cancelled pickers return "", showDialog answers its defaults; a
+  window script checks `patchy.ui.unattended` and applies nothing). User scripts live in the per-user
   app-data folder under `scripts/` (`MainWindow::user_scripts_directory()`).
 - Tests: `tests/ui/scripting_tests_*.cpp` and `script_pixel_io_tests.cpp`, which
   `scripting_tests.cpp` registers in a fixed order (later tests consume settings and
@@ -84,8 +99,14 @@ Header directives live in the `//` comment block at the top of a script, read by
   menu (falls back to the file base name). Files sort by display name.
 - `// @description ...`: the hover-card blurb; repeated lines join with a space.
 - `// @author ...`: the hover-card credit line.
+- `// @homepage https://...`, `// @version 1.2`, `// @minPatchyVersion 1.20`: the author's
+  page (a link on the author name, http and https only), the script's own version and the
+  oldest Patchy it is made for; installs compare them
+  ([scripting-packages.md](scripting-packages.md)). A refused value goes to
+  `ScriptMetadata::warnings`, printed in the Script Manager console when the script loads.
 - `// @window`: the script creates its own window or document (a window badge); scripts
-  without it work on the active document. Set on the three Games plus contact-sheet.js.
+  without it work on the active document. Set on the three Games, contact-sheet.js and
+  patchy-suite-core.js.
 - `// @cli ...`: the argument part of the command-line example, everything after
   `--run-script <script>`, verbatim (repeated lines join like `@description`).
   `script_cli_example_command` (script_folders.cpp) builds exe path + `--run-script` +
@@ -109,6 +130,10 @@ Every bundled script carries `@name`/`@description`/`@author`, and every one has
 committed icon PNG, procedural artwork generated by `scripts/dev/make-script-icons.js`
 (dev tooling, never staged) via `--run-script`. After adding a bundled script, add its
 directives, extend the generator, and re-run it (its header comment shows the command).
+Patchy Suite Core's icon is the one its author's full Patchy Suite package uses, drawn by
+`scripts/dev/make-patchy-suite-icon.py` instead.
+A contributed script keeps its author's `@author` and gets its credit line in
+[legal-licensing.md](legal-licensing.md#bundled-scripts).
 
 ## Script options (OPTIONS block + showOptions)
 
@@ -311,7 +336,8 @@ shell, on Windows only; POSIX shells run a quoted first token.
 Scripts run with the application's privileges, like Photoshop or Affinity scripts: the
 sandbox is "only run scripts you trust", not a permission system. The engine exposes no
 file, network, or process API beyond the documented `patchy.io` and `patchy.scripts`
-helpers and document save/export paths. The single-instance pipe is per-user. Theme
+helpers and document save/export paths. The single-instance pipe is per-user. The install
+confirmation states this to the user before every install ([scripting-packages.md](scripting-packages.md#rules)). Theme
 packages' scripts are the exception: they run in a separate locked-down engine with only
 `patchy.theme` (no files, documents or user-script globals), a per-call time budget, rate
 limits and a trust prompt ([theme-files-scripts.md](theme-files-scripts.md#theme-scripts)).
@@ -337,6 +363,6 @@ limits and a trust prompt ([theme-files-scripts.md](theme-files-scripts.md#theme
 
 Not built: document/save/command hooks for user scripts with a reentrancy design (theme
 scripts have event hooks in their own engine, [theme-files-scripts.md](theme-files-scripts.md#theme-scripts)),
-persistent script storage, macro recording, non-blocking batches, script packaging, an editor REPL.
+persistent script storage, macro recording, non-blocking batches, an editor REPL.
 Anti-goals: never freeze or fork the API surface, no undocumented escape hatches, and
 scripts stay plain user-editable files.

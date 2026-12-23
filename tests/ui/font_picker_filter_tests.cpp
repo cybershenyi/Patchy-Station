@@ -1529,7 +1529,15 @@ void ui_font_display_names_round_trip_to_the_listed_family() {
   CHECK(none.display_name(yahei) == yahei);
   CHECK(none.family_for_display_name(QStringLiteral("Microsoft YaHei")) == QStringLiteral("Microsoft YaHei"));
   CHECK(none.sorted(families) == families);
-  CHECK(!none.matches_search(yahei, QStringLiteral("yahei")));
+  // Pinyin search is available independently of localized display names.
+  CHECK(none.matches_search(yahei, QStringLiteral("yahei")));
+  CHECK(!none.matches_search(yahei, QStringLiteral("simsun")));
+  CHECK(none.matches_search("MT New Digital Display", "美团"));
+  CHECK(none.matches_search("Alibaba PuHuiTi", "阿里"));
+  CHECK(none.matches_search("MiSans", "后来者"));
+  CHECK(none.matches_search("MiSans", "总有机会"));
+  CHECK(none.matches_search("HarmonyOS Sans", "遥遥领先"));
+  CHECK(none.matches_search("HarmonyOS Sans", "永远追不上"));
 }
 
 // GitHub issue 691 follow-up 2: a family folded into a listed twin of the same face has no row

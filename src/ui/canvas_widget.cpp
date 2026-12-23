@@ -653,8 +653,12 @@ void CanvasWidget::set_document_internal(Document* document, bool preserve_frame
   if (brush_adjust_dragging_) {
     end_brush_adjust_drag(false);
   }
+  const auto zoom_before_constrain = zoom_;
   if (isVisible()) {
     constrain_pan();
+  }
+  if (zoom_ != zoom_before_constrain) {
+    notify_view_changed();  // a smaller document lifted the view to its zoom floor (GitHub issue 865)
   }
   sync_scroll_bars();  // this path constrains pan without notify_view_changed()
   update();
@@ -2687,7 +2691,8 @@ void CanvasWidget::emit_info_for_widget_position(QPoint widget_position) const {
   } else if (document_ != nullptr && dragging_text_rect_) {
     info.active_rect = normalized_rect(text_rect_start_, snapped_document_point(document_point));
     info.active_rect_label = tr("Text");
-  } else if (document_ != nullptr && zooming_ && !zoom_scrubbing_) {
+  } else if (document_ != nullptr &&
+             ((zooming_ && !zoom_scrubbing_) || hand_drag_mode_ == HandDragMode::ZoomRect)) {
     info.active_rect = normalized_rect(zoom_start_, document_point);
     info.active_rect_label = tr("Zoom");
   } else if (document_ != nullptr && !selection_.isEmpty()) {

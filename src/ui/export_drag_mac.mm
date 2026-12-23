@@ -55,7 +55,8 @@ using patchy::ui::ReceiptMouse;
 @implementation PatchyExportSource
 - (NSDragOperation)draggingSession:(NSDraggingSession*)session
     sourceOperationMaskForDraggingContext:(NSDraggingContext)context {
-  return NSDragOperationCopy;
+  // A receipt is outbound only. A cancelled self-drop keeps the card available.
+  return context == NSDraggingContextWithinApplication ? NSDragOperationNone : NSDragOperationCopy;
 }
 - (void)draggingSession:(NSDraggingSession*)session endedAtPoint:(NSPoint)point
               operation:(NSDragOperation)operation {

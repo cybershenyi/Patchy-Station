@@ -43,11 +43,11 @@ inline ModelBrand model_brand(const QString& identity) {
 inline QString result_layer_name(const QString& model, const QString& prompt, const QString& operation) {
   const auto brand = model_brand(model);
   const QString id = QString::fromLatin1(brand.id ? brand.id : "");
-  static const QHash<QString, QString> names{{"openai","gpt"},{"seed","豆包"},{"qwen","千问"},
+  static const QHash<QString, QString> names{{"openai","GPT"},{"seed","豆包"},{"qwen","千问"},
       {"hunyuan","混元"},{"gemini","Gemini"},{"flux","FLUX"},{"minimax","MiniMax"},{"grok","Grok"}};
   auto words = prompt.simplified();
   if (words.isEmpty()) words = operation;
-  return names.value(id, model.isEmpty() ? QStringLiteral("gpt") : model) + "-" + words;
+  return names.value(id, model.isEmpty() ? QStringLiteral("GPT") : model) + "-" + words;
 }
 
 inline QColor model_brand_accent(const QString& provider, const QString& model) {

@@ -24,6 +24,7 @@
 #include <QAbstractSpinBox>
 #include <QAction>
 #include <QApplication>
+#include <QApplicationStateChangeEvent>
 #include <QComboBox>
 #include <QFontMetrics>
 #include <QCursor>
@@ -3025,6 +3026,10 @@ ThemedQss spin_presets_button_style() {
     QToolButton[spinPresetsButton="true"]:hover {
       border-color: @button_hover_border;
     }
+    /* The application sheet's keyboard focus mark, restated: this sheet outranks it. */
+    QToolButton[spinPresetsButton="true"][keyboardFocus="true"]:focus {
+      border-color: @dlg_focus_ring;
+    }
     QToolButton[spinPresetsButton="true"]:disabled {
       background: @spinbox_disabled_bg;
     }
@@ -3204,6 +3209,8 @@ ThemedQss spin_step_button_style() {
     QPushButton:hover { background: @button_hover_bg; border-color: @button_hover_border; }
     QPushButton:pressed { background: @accent_pressed_bg; border-color: @accent_border_bright; }
     QPushButton:disabled { background: @spin_button_disabled_bg; border-top-color: @spin_button_disabled_bevel; }
+    /* The application sheet's keyboard focus mark, restated: this sheet outranks it. */
+    QPushButton[keyboardFocus="true"]:focus { border-color: @dlg_focus_ring; }
   )"));
 }
 
@@ -4328,12 +4335,127 @@ namespace {
 struct NonModalDialogLoopFrame {
   QEventLoop* loop{nullptr};
   std::exception_ptr pending;
+  QPointer<QDialog> dialog;
 };
 
 std::vector<NonModalDialogLoopFrame*>& non_modal_dialog_loop_frames() {
   thread_local std::vector<NonModalDialogLoopFrame*> frames;
   return frames;
 }
+
+// See kNonModalDialogReturnDelayMs in dialog_utils.hpp (GitHub issue 862 follow-up). Watches
+// the application leave and come back; when it left from an open run_non_modal_dialog dialog
+// and the window system hands activation back to a window under that dialog (KWin gives an
+// Alt+Tab back to the main window), activation goes back to the dialog, unless a press into
+// that window (a click on the canvas or its frame) brought the application back.
+class NonModalDialogReturnKeeper final : public QObject {
+ public:
+  static NonModalDialogReturnKeeper& instance() {
+    static auto* keeper = new NonModalDialogReturnKeeper(qApp);
+    return *keeper;
+  }
+
+  bool eventFilter(QObject* watched, QEvent* event) override {
+    switch (event->type()) {
+      case QEvent::ApplicationStateChange:
+        if (watched == qApp) {
+          application_state_changed(static_cast<QApplicationStateChangeEvent*>(event)->applicationState());
+        }
+        break;
+      case QEvent::MouseButtonPress:
+      case QEvent::MouseButtonDblClick:
+      case QEvent::NonClientAreaMouseButtonPress:
+      case QEvent::NonClientAreaMouseButtonDblClick:
+      case QEvent::TabletPress:
+      case QEvent::TouchBegin:
+        if (watched->isWidgetType()) {
+          // A press into any Patchy window means the user picked where to be. Wayland can
+          // deliver the press that activates a window before the application turns active,
+          // so the time of the last one counts too.
+          returning_ = nullptr;
+          last_press_.start();
+        }
+        break;
+      default:
+        break;
+    }
+    return QObject::eventFilter(watched, event);
+  }
+
+ private:
+  explicit NonModalDialogReturnKeeper(QObject* parent) : QObject(parent) {
+    qApp->installEventFilter(this);
+    connect(qApp, &QGuiApplication::focusWindowChanged, this, [this](QWindow* window) {
+      if (window != nullptr) {
+        last_focus_window_ = window;
+      }
+    });
+  }
+
+  // The innermost open run_non_modal_dialog dialog whose window had focus last.
+  QDialog* dialog_left_from() const {
+    if (last_focus_window_ == nullptr) {
+      return nullptr;
+    }
+    const auto& frames = non_modal_dialog_loop_frames();
+    for (auto frame = frames.rbegin(); frame != frames.rend(); ++frame) {
+      QDialog* dialog = (*frame)->dialog;
+      if (dialog != nullptr && dialog->isVisible() && dialog->windowHandle() == last_focus_window_) {
+        return dialog;
+      }
+    }
+    return nullptr;
+  }
+
+  void application_state_changed(Qt::ApplicationState state) {
+    if (state != Qt::ApplicationActive) {
+      left_from_ = dialog_left_from();
+      returning_ = nullptr;
+      return;
+    }
+    QPointer<QDialog> dialog = left_from_;
+    left_from_ = nullptr;
+    if (dialog == nullptr ||
+        (last_press_.isValid() && last_press_.elapsed() < kNonModalDialogReturnDelayMs)) {
+      return;
+    }
+    returning_ = dialog;
+    QTimer::singleShot(kNonModalDialogReturnDelayMs, this, [this] { finish_return(); });
+  }
+
+  void finish_return() {
+    QPointer<QDialog> dialog = returning_;
+    returning_ = nullptr;
+    if (dialog == nullptr || !dialog->isVisible() || dialog->isMinimized() ||
+        QGuiApplication::applicationState() != Qt::ApplicationActive ||
+        QGuiApplication::mouseButtons() != Qt::NoButton) {
+      return;
+    }
+    auto* active = QApplication::activeWindow();
+    if (active == nullptr || active == dialog) {
+      return;
+    }
+    // Only a window the dialog sits over: a float window, another dialog or another app the
+    // user went to keeps its activation.
+    bool under_dialog = false;
+    for (auto* owner = dialog->parentWidget(); owner != nullptr; owner = owner->parentWidget()) {
+      if (owner->window() == active) {
+        under_dialog = true;
+        break;
+      }
+    }
+    if (!under_dialog) {
+      return;
+    }
+    dialog->raise();
+    dialog->activateWindow();
+  }
+
+  QPointer<QWindow> last_focus_window_;
+  QPointer<QDialog> left_from_;
+  QPointer<QDialog> returning_;
+  QElapsedTimer last_press_;
+};
 
 }  // namespace
 
@@ -4365,7 +4487,8 @@ int run_non_modal_dialog(QDialog& dialog) {
   }
   QEventLoop loop;
   QObject::connect(&dialog, &QDialog::finished, &loop, &QEventLoop::quit);
-  NonModalDialogLoopFrame frame{&loop, nullptr};
+  NonModalDialogLoopFrame frame{&loop, nullptr, &dialog};
+  NonModalDialogReturnKeeper::instance();
   non_modal_dialog_loop_frames().push_back(&frame);
   // qScopeGuard, not a statement after exec(): the pop must also happen when
   // the rethrow below unwinds this frame.
@@ -4521,56 +4644,6 @@ QMessageBox::StandardButton warning_with_rename(QWidget* parent, const QString& 
     }
     for (auto* button : answer_buttons) {
       if (button) button->setMinimumWidth(widest);
-    }
-  }
-  if (object_name == QStringLiteral("saveChangesMessageBox")) {
-    if (auto* rename = dialog.button(QMessageBox::Retry)) {
-      rename->setObjectName(QStringLiteral("renameFromImage"));
-      rename->setText(QCoreApplication::translate("patchy::ui::MainWindow", "Rename"));
-    }
-    if (auto* archive = dialog.button(QMessageBox::SaveAll)) {
-      archive->setObjectName("saveToDailyPsd");
-      archive->setText(QObject::tr("Save to today’s PSD folder"));
-      archive->setToolTip(QDir::toNativeSeparators(studio_today_psd_directory()));
-      // The macOS message-box layout can retain the short stock “Save All”
-      // width after relabeling. Measure the final localized label and chrome.
-      archive->ensurePolished();
-      const int caption = archive->fontMetrics().horizontalAdvance(archive->text());
-      archive->setMinimumWidth(std::max(archive->sizeHint().width(),caption + ui_text_length(28)));
-      archive->updateGeometry();
-    }
-    // Keep the original QMessageBox buttons in its button box so standard
-    // results, default activation and plain letter accelerators still work.
-    auto* button_box = dialog.findChild<QDialogButtonBox*>();
-    auto* layout = button_box ? qobject_cast<QBoxLayout*>(button_box->layout()) : nullptr;
-    if (layout && dialog.button(QMessageBox::Retry) && dialog.button(QMessageBox::SaveAll)) {
-      while (auto* item = layout->takeAt(0)) delete item;
-      layout->setDirection(QBoxLayout::TopToBottom);
-      layout->setSpacing(ui_text_length(6));
-      // The long archive caption must not widen every short answer.
-      int answer_width = ui_text_length(74);
-      for (auto role : {QMessageBox::Discard, QMessageBox::Cancel, QMessageBox::Save}) {
-        if (auto* button = dialog.button(role)) {
-          answer_width = std::max(answer_width, button->fontMetrics().horizontalAdvance(button->text()) + ui_text_length(28));
-        }
-      }
-      const auto add_row = [&](std::initializer_list<QMessageBox::StandardButton> roles) {
-        auto* row = new QHBoxLayout;
-        row->setSpacing(ui_text_length(7));
-        row->addStretch();
-        for (auto role : roles) {
-          if (auto* button = dialog.button(role)) {
-            const int label_width = button->fontMetrics().horizontalAdvance(button->text());
-            button->setFixedWidth(std::max(answer_width, label_width + ui_text_length(28)));
-            row->addWidget(button);
-          }
-        }
-        layout->addLayout(row);
-      };
-      add_row({QMessageBox::Retry, QMessageBox::SaveAll});
-      add_row({QMessageBox::Discard, QMessageBox::NoToAll, QMessageBox::Cancel, QMessageBox::Save});
-      button_box->updateGeometry();
-      dialog.layout()->activate();
     }
   }
   dialog.installEventFilter(new MessageBoxLetterKeyFilter(dialog));

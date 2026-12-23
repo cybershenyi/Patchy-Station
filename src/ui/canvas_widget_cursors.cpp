@@ -14,6 +14,7 @@
 #include "ui/theme_script_host.hpp"
 #include "ui/tool_cursors.hpp"
 #include "ui/icon_theme.hpp"
+#include "ui/view_zoom_gestures.hpp"
 
 #include <QApplication>
 #include <QColor>
@@ -338,6 +339,15 @@ bool CanvasWidget::apply_selection_cursor_for_mode(SelectionMode mode) {
 }
 
 void CanvasWidget::apply_hand_cursor(Qt::KeyboardModifiers modifiers) {
+  if (hand_drag_mode_ != HandDragMode::None) {
+    // A drag in flight shows what it does now, whatever the keys say (Space may be up).
+    if (hand_drag_mode_ == HandDragMode::Pan) {
+      setCursor(Qt::ClosedHandCursor);
+    } else {
+      apply_zoom_cursor(hand_drag_alt_);
+    }
+    return;
+  }
   if (hand_click_zooms(modifiers)) {
     apply_zoom_cursor((modifiers & Qt::AltModifier) != 0);
   } else {
@@ -386,27 +396,9 @@ void CanvasWidget::restore_tool_hover(Qt::KeyboardModifiers modifiers) {
 }
 
 void CanvasWidget::apply_zoom_cursor(bool zoom_out) {
-  QPixmap pixmap(24, 24);
-  pixmap.fill(Qt::transparent);
-  QPainter painter(&pixmap);
-  painter.setRenderHint(QPainter::Antialiasing);
-  // Two passes: a dark stroke first to lay a halo, then the light ink on top so
-  // the magnifier (and its +/- badge) stays legible over any canvas colour. The
-  // badge is a + for zoom in and a - for zoom out (Alt held, or the Zoom Out
-  // mode without Alt).
-  const auto draw = [&](const QPen& pen) {
-    painter.setPen(pen);
-    painter.drawEllipse(QRect(4, 4, 11, 11));
-    painter.drawLine(13, 13, 21, 21);
-    painter.drawLine(7, 10, 13, 10);
-    if (!zoom_out) {
-      painter.drawLine(10, 7, 10, 13);
-    }
-  };
-  draw(QPen(QColor(20, 23, 28), 3));
-  draw(QPen(QColor(245, 248, 252), 1.6));
-  painter.end();
-  setCursor(QCursor(pixmap, 10, 10));
+  // The badge is a - while a click zooms out (Alt held, or the Zoom Out mode without Alt).
+  // The dialog previews show the same cursor (view_zoom_gestures.hpp).
+  setCursor(zoom_magnifier_cursor(zoom_out));
 }
 
 void CanvasWidget::apply_move_tool_cursor(QPoint widget_position) {
@@ -453,16 +445,14 @@ void CanvasWidget::update_tool_cursor() {
     setCursor(Qt::ArrowCursor);  // the rulers and their corner, whatever the tool (GitHub issue 472)
     return;
   }
-  if (transient_read_callback_) {
-    setCursor(transient_read_cursor_);
+  if (hand_drag_mode_ != HandDragMode::None) {
+    // The Hand's drag keeps the cursor of its mode until the button comes up, also when Space
+    // is let go first (GitHub issue 865).
+    apply_hand_cursor(Qt::NoModifier);
     return;
   }
-  if (!spacebar_panning_ && canvas_color_picker_active(*this)) {
-    setCursor(eyedropper_cursor());
-    return;
-  }
-  if (sample_loupe_hides_cursor_) {
-    setCursor(Qt::BlankCursor);  // the sample loupe stands in for the pointer (GitHub issue 320)
+  if (ruler_hover_ && rulers_visible_ && !spacebar_panning_ && !transient_read_callback_) {
+    setCursor(Qt::ArrowCursor);  // the rulers and their corner, whatever the tool (GitHub issue 472)
     return;
   }
   if (spacebar_panning_ || tool_ == CanvasTool::Pan) {

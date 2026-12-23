@@ -117,6 +117,7 @@ public:
                     QDockWidget *paragraph)
       : QObject(window), window_(window), character_(character),
         paragraph_(paragraph) {
+    setObjectName("studioDockColumns");
     tabOrders_=app_settings().value(QStringLiteral("studio/dockTabOrder")).toMap();
     refresh_.setSingleShot(true);
     connect(&refresh_, &QTimer::timeout, this, [this] { refreshHeaders(); });
@@ -140,6 +141,22 @@ public:
     });
     window_->installEventFilter(this);
     refresh_.start(0);
+  }
+  static StudioDockColumns* of(QMainWindow* window) {
+    return static_cast<StudioDockColumns*>(window->findChild<QObject*>("studioDockColumns",Qt::FindDirectChildrenOnly));
+  }
+  void installRail(QDockWidget* owner,const QStringList& members) {
+    app_settings().setValue(key(owner),members);
+    setCollapsed(owner,members);
+  }
+  void restoreWorkspaceRails(const QString& preset) {
+    const auto saved=app_settings().value("studio/workspaces/rails/"+preset);
+    if (!saved.isValid()) return restoreCollapsed();
+    const auto rails=saved.toMap();
+    for (auto* d : panels_) {
+      const auto members=rails.value(d->objectName()).toStringList();
+      if (!d->isHidden() && !members.isEmpty()) installRail(d,members);
+    }
   }
   void expandCollapsed() {
     for (auto* dock : panels_)
@@ -596,6 +613,10 @@ private:
   }
   void capHeight(QDockWidget* dock) {
     if (!dock->widget()) return;
+    if (window_->tabifiedDockWidgets(dock).contains(window_->findChild<QDockWidget*>("studio.propertiesDock"))) {
+      dock->setMaximumHeight(QWIDGETSIZE_MAX);
+      return;
+    }
     int height = dock->widget()->sizeHint().height();
     for (auto* tab : window_->tabifiedDockWidgets(dock)) {
       if ((tab == character_ || tab == paragraph_) && tab->widget() && !tab->isHidden())
@@ -608,6 +629,7 @@ private:
     if (!scroll && dock->widget()) scroll = dock->widget()->findChild<QScrollArea*>();
     if (!scroll || !scroll->widget()) return;
     bool stacked = onScreen(dock) && !collapsed(dock);
+    if (stacked && window_->tabifiedDockWidgets(dock).contains(character_)) stacked = false;
     if (stacked) {
       stacked = std::ranges::any_of(panels_, [this,dock](auto* other) {
         return other != dock && onScreen(other) && sameColumn(dock,other) &&
@@ -819,7 +841,9 @@ private:
       const bool validOrder = order.size() == ids.size() &&
           QSet<QString>(order.begin(),order.end()) == QSet<QString>(ids.begin(),ids.end());
       const auto saved = app_settings().value("studio/activeTab/" + key).toString();
-      const auto first = ids.contains(saved) ? saved : validOrder ? order.front() : group.front()->objectName();
+      const auto preferred = group.contains(character_) && ids.contains("studio.propertiesDock")
+          ? QStringLiteral("studio.propertiesDock") : group.front()->objectName();
+      const auto first = ids.contains(saved) ? saved : validOrder ? order.front() : preferred;
       for (auto* member : group) if (member->objectName() == first) member->raise();
     }
   }
@@ -909,6 +933,8 @@ private:
       icon->installEventFilter(this);
       layout->addWidget(icon);
       connect(icon,&QToolButton::clicked,this,[this,d,icon,p=QPointer<QDockWidget>(panel)] {
+        if (p && !p->widget())
+          if (auto* prepare=p->findChild<QAction*>("prepareRailContent")) prepare->trigger();
         if (!card_) card_ = new StudioPanelCard(window_);
         card_->activate(d,p,icon,collapsedBodies_.value(d));
       });

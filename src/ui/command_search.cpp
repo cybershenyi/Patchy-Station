@@ -130,6 +130,10 @@ constexpr CommandDescription kCommandDescriptions[] = {
     {"file.page_setup", QT_TRANSLATE_NOOP("patchy::ui::CommandSearch", "Choose paper size and orientation")},
     {"file.scripts.editor", QT_TRANSLATE_NOOP("patchy::ui::CommandSearch", "Run, edit and organize scripts")},
     {"file.scripts.browse_folder", QT_TRANSLATE_NOOP("patchy::ui::CommandSearch", "Show the scripts folder on disk")},
+    {"file.scripts.install_from_url",
+     QT_TRANSLATE_NOOP("patchy::ui::CommandSearch", "Download a script or script package from a web address and add it")},
+    {"file.scripts.install_from_file",
+     QT_TRANSLATE_NOOP("patchy::ui::CommandSearch", "Add a script or script package file to your scripts")},
     {"file.close_all", QT_TRANSLATE_NOOP("patchy::ui::CommandSearch", "Close every open document")},
     // Edit
     {"edit.undo", QT_TRANSLATE_NOOP("patchy::ui::CommandSearch", "Take back the last change")},
@@ -509,6 +513,9 @@ constexpr CommandDescription kCommandDescriptions[] = {
     {"plugins.rescan", QT_TRANSLATE_NOOP("patchy::ui::CommandSearch", "Look for new or removed plug-ins")},
     {"plugins.openai_images",
      QT_TRANSLATE_NOOP("patchy::ui::CommandSearch", "Generate pictures from a text prompt with your OpenAI key")},
+    {"plugins.gemini_images",
+     QT_TRANSLATE_NOOP("patchy::ui::CommandSearch",
+                       "Generate, edit, cut out, split and upscale pictures with your Google Gemini key")},
     {"pluginsLegacyWindowsOnlyNote", QT_TRANSLATE_NOOP("patchy::ui::CommandSearch", "8BF plug-ins need Windows")},
     // View
     {"view.zoom_in", QT_TRANSLATE_NOOP("patchy::ui::CommandSearch", "Magnify the view")},
@@ -594,6 +601,12 @@ constexpr CommandDescription kCommandDescriptions[] = {
     {"window.show_panel_titles",
      QT_TRANSLATE_NOOP("patchy::ui::CommandSearch", "Hide or show the name row above each side panel")},
     {"windowToolPaletteAction", QT_TRANSLATE_NOOP("patchy::ui::CommandSearch", "Show or hide the tool palette")},
+    {"window.tool_palette_left",
+     QT_TRANSLATE_NOOP("patchy::ui::CommandSearch", "Dock the tool palette at the left side of the window")},
+    {"window.tool_palette_right_edge",
+     QT_TRANSLATE_NOOP("patchy::ui::CommandSearch", "Dock the tool palette at the right side of the window")},
+    {"window.tool_palette_beside_panels",
+     QT_TRANSLATE_NOOP("patchy::ui::CommandSearch", "Dock the tool palette between the canvas and the side panels")},
     {"windowToolOptionsAction", QT_TRANSLATE_NOOP("patchy::ui::CommandSearch", "Show or hide the options bar")},
     // Help
     {"help.patchy_help", QT_TRANSLATE_NOOP("patchy::ui::CommandSearch", "Open the feature guide in your web browser")},

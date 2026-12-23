@@ -10,6 +10,7 @@
 #include "ui/color_panel.hpp"
 #include "ui/filter_workflows.hpp"
 #include "ui/font_picker.hpp"
+#include "ui/font_display_names.hpp"
 #include "ui/user_fonts.hpp"
 #include "formats/miniz/miniz.h"
 #include "formats/acv_curves_io.hpp"
@@ -49,6 +50,8 @@
 #include <QSizeGrip>
 #include <QMouseEvent>
 #include <QMimeData>
+#include <QInputMethodEvent>
+#include "ui/text_layout.hpp"
 #include <QIODevice>
 #include <QKeyEvent>
 #include <QPointer>
@@ -856,7 +859,10 @@ void ui_text_font_picker_popup_filters_and_commits() {
   int verdana_row = -1;
   for (int row = 0; row < model->rowCount(); ++row) {
     const auto family = model->index(row, 0).data(Qt::DisplayRole).toString();
-    CHECK(family.contains(QStringLiteral("erda"), Qt::CaseInsensitive));
+    // Localized family names are searchable by their full pinyin too.
+    const auto shown=model->index(row,0).data(patchy::ui::kFontPickerShownNameRole).toString();
+    CHECK(family.contains(QStringLiteral("erda"), Qt::CaseInsensitive) ||
+          patchy::ui::font_search_spellings(shown).contains(QStringLiteral("erda"),Qt::CaseInsensitive));
     if (family == QStringLiteral("Verdana")) {
       verdana_row = row;
     }
@@ -2928,6 +2934,65 @@ void ui_expensive_text_style_preview_never_blanks_while_typing() {
   save_widget_artifact("ui_expensive_text_style_preview", *canvas);
 }
 
+void ui_text_editor_paste_superscript_asterisk() {
+  patchy::Document document(420, 240, patchy::PixelFormat::rgba8());
+  document.add_pixel_layer("Background", solid_pixels(420, 240, patchy::PixelFormat::rgba8(), QColor(Qt::white)));
+
+  patchy::ui::MainWindow window;
+  window.add_document_session(std::move(document), QStringLiteral("Rich Emoji Clipboard"));
+  show_window(window);
+  auto* canvas = require_canvas(window);
+
+  require_action_by_text(window, QStringLiteral("Type"))->trigger();
+  canvas->set_primary_color(QColor(12, 34, 56));
+  const auto text_widget_point = canvas->widget_position_for_document_point(QPoint(80, 90));
+  send_mouse(*canvas, QEvent::MouseButtonPress, text_widget_point, Qt::LeftButton, Qt::LeftButton);
+  send_mouse(*canvas, QEvent::MouseButtonRelease, text_widget_point, Qt::LeftButton, Qt::NoButton);
+  QApplication::processEvents();
+
+  auto* editor = canvas->findChild<QTextEdit*>(QStringLiteral("inlineTextEditor"));
+  auto* text_size = window.findChild<QDoubleSpinBox*>(QStringLiteral("textSizeSpin"));
+  CHECK(editor != nullptr);
+  CHECK(text_size != nullptr);
+  auto cursor = editor->textCursor();
+  editor->setFocus(Qt::OtherFocusReason);
+  editor->selectAll();
+  const auto type = [&](int key, const QString& text) {
+    QKeyEvent event(QEvent::KeyPress,key,Qt::NoModifier,text);
+    QApplication::sendEvent(editor,&event);
+  };
+  type(Qt::Key_1,"197");
+  type(Qt::Key_Asterisk,"*");
+  type(Qt::Key_5,"50");
+  cursor = editor->textCursor();
+  cursor.setPosition(3);
+  cursor.setPosition(4,QTextCursor::KeepAnchor);
+  editor->setTextCursor(cursor);
+  send_key(*editor, Qt::Key_C, Qt::ControlModifier);
+  CHECK(QApplication::clipboard()->text()=="*");
+  cursor.movePosition(QTextCursor::End);
+  editor->setTextCursor(cursor);
+  send_key(*editor, Qt::Key_V, Qt::ControlModifier);
+  type(Qt::Key_8,"8cm");
+  CHECK(editor->toPlainText()=="197*50*8cm");
+  for (int i=0; i<10; ++i) {
+    cursor.setPosition(i);
+    cursor.setPosition(i+1,QTextCursor::KeepAnchor);
+    CHECK(cursor.charFormat().property(patchy::ui::kTextFontBaselineFormatProperty).toInt() == (i==3 || i==6 ? 1 : 0));
+  }
+  QInputMethodEvent commit;
+  commit.setCommitString(QStringLiteral("中*2"));
+  QApplication::sendEvent(editor,&commit);
+  CHECK(editor->toPlainText()=="197*50*8cm中*2");
+  for (int i=10; i<13; ++i) {
+    cursor.setPosition(i);
+    cursor.setPosition(i+1,QTextCursor::KeepAnchor);
+    CHECK(cursor.charFormat().property(patchy::ui::kTextFontBaselineFormatProperty).toInt() == (i==11 ? 1 : 0));
+  }
+  send_key(*editor, Qt::Key_Escape);
+  QApplication::clipboard()->clear();
+}
+
 void ui_text_editor_paste_uses_current_format_for_rich_emoji_clipboard() {
   patchy::Document document(420, 240, patchy::PixelFormat::rgba8());
   document.add_pixel_layer("Background", solid_pixels(420, 240, patchy::PixelFormat::rgba8(), QColor(Qt::white)));
@@ -3514,6 +3579,7 @@ std::vector<patchy::test::TestCase> text_editor_font_picker_tests() {
       {"ui_text_commit_unchanged_adds_no_history_step", ui_text_commit_unchanged_adds_no_history_step},
       {"ui_expensive_text_style_preview_never_blanks_while_typing",
        ui_expensive_text_style_preview_never_blanks_while_typing},
+      {"ui_text_editor_paste_superscript_asterisk", ui_text_editor_paste_superscript_asterisk},
       {"ui_text_editor_paste_uses_current_format_for_rich_emoji_clipboard",
        ui_text_editor_paste_uses_current_format_for_rich_emoji_clipboard},
       {"ui_text_tool_drag_creates_resizable_wrapped_text_box",

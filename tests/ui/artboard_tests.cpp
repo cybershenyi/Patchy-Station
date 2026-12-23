@@ -1,3 +1,4 @@
+#include <QTreeWidget>
 // Artboards in the UI (docs/artboards.md): the Artboard tool, the Move tool's artboard
 // moves and auto-nesting, the Layer and Image commands, the Layers and Properties panels,
 // New Document's Artboards option, Artboards to Files, print pages, the Multi-Page PDF
@@ -1007,6 +1008,91 @@ void ui_new_document_auto_accept_ignores_remembered_artboards() {
 // File > Export > Artboards to Files writes one file per artboard named for it, at the
 // artboard's size, never overwriting in Add mode; Print's artboard pages write one sheet
 // per artboard, each its own size when the paper matches.
+void ui_web_export_selected_page() {
+  QTemporaryDir temp;
+  CHECK(temp.isValid());
+  SettingsValueRestorer restore(QStringLiteral("studio/manualExportRoot"));
+  SettingsGroupRestorer settings(QStringLiteral("exportForWeb"));
+  patchy::ui::app_settings().remove("exportForWeb");
+  auto seed = board_document(380, 150);
+  add_board(seed, "First", {0, 0, 128, 128}, patchy::ArtboardBackground::White, QColor(Qt::red));
+  add_board(seed, "Second", {200, 10, 140, 100}, patchy::ArtboardBackground::White, QColor(Qt::blue));
+  const auto file = patchy::ui::to_filesystem_path(temp.filePath("sample.psd"));
+  patchy::psd::DocumentIo::write_layered_rgb8_file(seed, file);
+  auto loaded = patchy::psd::DocumentIo::read_file(file);
+  const auto* second = top_level(loaded, "Second");
+  CHECK(second && second->artboard());
+  if (!second || !second->artboard()) return;
+  const auto id = second->id();
+  patchy::ui::MainWindow window;
+  show_window(window);
+  window.add_document_session(std::move(loaded), QStringLiteral("sample.psd"));
+  MainWindowTestAccess::select_layers(window, {id}, id);
+  QApplication::processEvents();
+  auto step = std::make_shared<std::function<bool()>>();
+  *step = [&] {
+    auto* dialog = find_top_level_dialog(QStringLiteral("webExportDialog"));
+    if (!dialog) return false;
+    auto* list = dialog->findChild<QTreeWidget*>("webExportFormatList");
+    auto* save = dialog->findChild<QPushButton*>("webExportSaveButton");
+    auto* folder = dialog->findChild<QLineEdit*>("webExportDirectory");
+    auto* name = dialog->findChild<QLineEdit*>("webExportFileName");
+    if (!list || !save || !folder || !name) { dialog->reject(); return true; }
+    for (int i = 0; i < list->topLevelItemCount(); ++i) {
+      auto* row = list->topLevelItem(i);
+      if (row->data(0, Qt::UserRole).toString() == "png") list->setCurrentItem(row);
+    }
+    folder->setText(temp.path());
+    name->setText("selected");
+    if (!save->isEnabled()) return false;
+    save->click();
+    return true;
+  };
+  drive_modal(step);
+  require_action(window, "fileExportForWebAction")->trigger();
+  const QImage image(temp.filePath("selected.png"));
+  CHECK(image.size() == QSize(140, 100));
+  CHECK(image.pixelColor(5, 5) == QColor(Qt::blue));
+  CHECK(MainWindowTestAccess::document(window).width() == 380);
+}
+
+void ui_quick_export_offset_pages() {
+  QTemporaryDir temp;
+  CHECK(temp.isValid());
+  SettingsValueRestorer restore(QStringLiteral("studio/imageExportRoot"));
+  patchy::ui::app_settings().setValue(QStringLiteral("studio/imageExportRoot"), temp.path());
+  patchy::ui::MainWindow window;
+  show_window(window);
+  auto seed = board_document(480, 100);
+  std::vector<patchy::LayerId> ids;
+  for (int i = 0; i < 4; ++i) {
+    ids.push_back(add_board(seed, ("Page " + std::to_string(i+1)).c_str(),
+                            patchy::Rect{i*120, 7, 80+i, 60+i}, patchy::ArtboardBackground::White, QColor(255,0,0)));
+  }
+  window.add_document_session(std::move(seed), QStringLiteral("Report"));
+  QApplication::processEvents();
+  auto* button = window.findChild<QToolButton*>("studioQuickExport");
+  CHECK(button != nullptr);
+  if (!button) return;
+  button->click();
+  const QDir folder(temp.path());
+  const auto files = folder.entryList(QDir::Files, QDir::Name);
+  CHECK(files.size() == 4);
+  for (int i = 0; i < files.size(); ++i) {
+    const QImage page(folder.filePath(files[i]));
+    CHECK(page.size() == QSize(80+i, 60+i));
+    CHECK(page.pixelColor(3,3) == QColor(Qt::red));
+    CHECK(page.pixelColor(70,55) == QColor(Qt::white));
+  }
+  MainWindowTestAccess::select_layers(window, {ids[2]}, ids[2]);
+  QApplication::processEvents();
+  auto* action = window.findChild<QAction*>("layerQuickExportPngAction");
+  CHECK(action != nullptr);
+  if (action) action->trigger();
+  const QImage third(folder.filePath("Page 3.png"));
+  CHECK(third.size() == QSize(82,62));
+}
+
 void ui_artboard_exports_to_files_and_print_pages() {
   QTemporaryDir temp;
   CHECK(temp.isValid());
@@ -2848,6 +2934,8 @@ std::vector<patchy::test::TestCase> artboard_ui_tests() {
       {"ui_artboard_new_document_option", ui_artboard_new_document_option},
       {"ui_new_document_auto_accept_ignores_remembered_artboards",
        ui_new_document_auto_accept_ignores_remembered_artboards},
+      {"ui_web_export_selected_page", ui_web_export_selected_page},
+      {"ui_quick_export_offset_pages", ui_quick_export_offset_pages},
       {"ui_artboard_exports_to_files_and_print_pages", ui_artboard_exports_to_files_and_print_pages},
       {"ui_artboard_multipage_pdf_source", ui_artboard_multipage_pdf_source},
       {"ui_artboard_commands_and_hotkeys_registered", ui_artboard_commands_and_hotkeys_registered},

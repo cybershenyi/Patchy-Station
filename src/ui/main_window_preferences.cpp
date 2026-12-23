@@ -51,7 +51,6 @@
 #include "ui/qt_paths.hpp"
 #include "ui/hotkey_editor.hpp"
 #include "ui/icon_theme.hpp"
-#include "ui/dealer_supplemental_assets.hpp"
 #include "ui/object_selection_model_download.hpp"
 #include "ai/ocr_models.hpp"
 #include "ui/ocr_controls.hpp"
@@ -1690,13 +1689,6 @@ void MainWindow::show_preferences(PreferencesPage page, const QString& hotkey_se
   tools_form->addRow(quick_mask_options_layout);
   tools_layout->addWidget(tools_group);
 #if !defined(Q_OS_WASM)
-  auto* supplemental_assets = new QPushButton(tr("Supplemental assets…"), tools_page);
-  supplemental_assets->setObjectName(QStringLiteral("preferencesSupplementalAssets"));
-  connect(supplemental_assets, &QPushButton::clicked, &dialog, [&dialog] {
-    show_dealer_supplemental_assets(&dialog);
-  });
-  tools_layout->addWidget(supplemental_assets, 0, Qt::AlignLeft);
-
   // Object Selection's downloaded High Quality model (docs/ai-selection-models.md): its status
   // and a way to delete it (exactly its own files; Object Selection falls back to Standard).
   configure_automatic_selection_models();

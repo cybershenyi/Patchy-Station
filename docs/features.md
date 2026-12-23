@@ -2,6 +2,8 @@
 
 Selection tools offer generative fill, AI removal and content-aware fill. The Type tool shows active layer typography. Character and Properties share three horizontal text resizing modes.
 
+Right-click the prompt field to add, edit or delete saved prompts, including the built-in examples.
+
 Photo critique shows the canvas, animated score, four comments and usage.
 
 Home hides document tabs and keeps the session open. Choose Return to editor to resume. Release notes include an offline gallery with wrapping tabs.

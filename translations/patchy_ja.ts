@@ -255,16 +255,8 @@
         <translation>カード画像を保存できませんでした。</translation>
     </message>
     <message>
-        <source>Cancel</source>
-        <translation>キャンセル</translation>
-    </message>
-    <message>
         <source>Add custom card…</source>
         <translation>カスタムカード画像を追加…</translation>
-    </message>
-    <message>
-        <source>Restore default card</source>
-        <translation>既定のカード画像に戻す</translation>
     </message>
     <message>
         <source>Only use images or packs you own or have permission to use. The selected card stays on this device.</source>
@@ -289,26 +281,6 @@
     <message>
         <source>This image could not be previewed.</source>
         <translation>この画像をプレビューできませんでした。</translation>
-    </message>
-    <message>
-        <source>Supplemental assets</source>
-        <translation>追加素材</translation>
-    </message>
-    <message>
-        <source>Enter a valid HTTPS ZIP address without credentials or a fragment.</source>
-        <translation>認証情報やフラグメントを含まない有効な ZIP の HTTPS URL を入力してください。</translation>
-    </message>
-    <message>
-        <source>Downloading supplemental assets…</source>
-        <translation>追加素材をダウンロード中…</translation>
-    </message>
-    <message>
-        <source>Could not download the ZIP. Check the HTTPS address. Only GitHub Release asset redirects are allowed.</source>
-        <translation>ZIP をダウンロードできませんでした。HTTPS URL を確認してください。リダイレクトは GitHub リリースのアセットへのものに限り許可されます。</translation>
-    </message>
-    <message>
-        <source>The downloaded ZIP is unsafe, exceeds the limits, or contains no recognized card artwork.</source>
-        <translation>ダウンロードした ZIP は、安全性に問題がある、制限を超えている、または認識できるカード画像を含んでいません。</translation>
     </message>
     <message>
         <source>Could not save the supplemental pack on this device.</source>
@@ -363,10 +335,6 @@
         <translation>該当する画像がありません。「カードテーマ」からパックを追加してください。</translation>
     </message>
     <message>
-        <source>Restore default card (03 C)</source>
-        <translation>既定のカード画像に戻す（03 C）</translation>
-    </message>
-    <message>
         <source>Card themes…</source>
         <translation>カードテーマ…</translation>
     </message>
@@ -379,32 +347,8 @@
         <translation>ローカル ZIP をインポート…</translation>
     </message>
     <message>
-        <source>Download from GitHub Release or HTTPS…</source>
-        <translation>GitHub リリースまたは HTTPS からダウンロード…</translation>
-    </message>
-    <message>
         <source>Replace card face</source>
         <translation>カード画像の差し替え</translation>
-    </message>
-    <message>
-        <source>Download and import</source>
-        <translation>ダウンロードして読み込む</translation>
-    </message>
-    <message>
-        <source>Import complete. Right-click a card and choose Replace card face to use this artwork.</source>
-        <translation>読み込みが完了しました。カードを右クリックし、カード画像の変更を選択してください。</translation>
-    </message>
-    <message>
-        <source>Pick a pack to download, or enter your own trusted HTTPS link:</source>
-        <translation>ダウンロードするパックを選択するか、信頼できる HTTPS リンクを入力してください：</translation>
-    </message>
-    <message>
-        <source>https://… ZIP pack or GitHub Release attachment</source>
-        <translation>https://… ZIP パックまたは GitHub Release 添付ファイル</translation>
-    </message>
-    <message>
-        <source>Continue</source>
-        <translation>続行</translation>
     </message>
     <message>
         <source>%1
@@ -413,14 +357,6 @@ Apply this artwork to this card only. Use it only if you have permission.</sourc
         <translation>%1
 
 この画像はこのカードにのみ適用されます。使用許可がある場合に限り使用してください。</translation>
-    </message>
-    <message>
-        <source>Source: %1
-
-Download only artwork you have permission to use. Continuing downloads, validates and imports the ZIP on this device. No cards are changed automatically.</source>
-        <translation>提供元: %1
-
-使用許可のある画像のみダウンロードしてください。続行すると ZIP を取得・検証し、この端末に読み込みます。カードは自動で変更されません。</translation>
     </message>
 </context>
 <context>
@@ -1690,10 +1626,7 @@ Download only artwork you have permission to use. Continuing downloads, validate
         <source>Animation from visible layers</source>
         <translation>表示レイヤーからアニメーション</translation>
     </message>
-    <message>
-        <source>Single flattened image</source>
-        <translation>単一の統合画像</translation>
-    </message>
+    
     <message>
         <source> s</source>
         <translation> 秒</translation>
@@ -9082,10 +9015,7 @@ Download only artwork you have permission to use. Continuing downloads, validate
         <source>Pages</source>
         <translation>ページ</translation>
     </message>
-    <message>
-        <source>One page per open document</source>
-        <translation>開いているドキュメントごとに 1 ページ</translation>
-    </message>
+    
     <message>
         <source>Move Up</source>
         <translation>上へ</translation>
@@ -11491,10 +11421,7 @@ Download only artwork you have permission to use. Continuing downloads, validate
         <source>Game Store Header</source>
         <translation>ゲームストアヘッダー</translation>
     </message>
-    <message>
-        <source>Search all templates</source>
-        <translation>すべてのテンプレートを検索</translation>
-    </message>
+    
     <message>
         <source>Search every template group by name or size (%CTRL%+F)</source>
         <translation>すべてのテンプレートグループを名前またはサイズで検索 (%CTRL%+F)</translation>
@@ -15242,14 +15169,8 @@ Download only artwork you have permission to use. Continuing downloads, validate
         <source>The scanner sent an incomplete image</source>
         <translation>スキャナーから送られた画像が不完全です</translation>
     </message>
-    <message>
-        <source>Each visible top-level layer becomes one frame, with the top layer first. Hidden layers are skipped. A layer named &quot;all&quot; is drawn in every frame instead of being one, and each layer inside a group named &quot;all&quot; is its own frame. A layer name ending in a time, like &quot;blink 0.25s&quot;, overrides the default delay for that frame. The animation loops forever.</source>
-        <translation>表示されているトップレベルの各レイヤーが 1 フレームになり、いちばん上のレイヤーが最初のフレームです。非表示のレイヤーは使われません。「all」という名前のレイヤーはフレームにならず、すべてのフレームに描画されます。「all」という名前のグループ内の各レイヤーは、それぞれ 1 フレームになります。レイヤー名が「blink 0.25s」のように時間で終わる場合、そのフレームでは既定のフレーム間隔の代わりにその時間が使われます。アニメーションは無限にループします。</translation>
-    </message>
-    <message>
-        <source>Each visible top-level layer becomes one frame, with the top layer first. A layer named &quot;all&quot; is drawn in every frame instead of being one, and each layer inside a group named &quot;all&quot; is its own frame. A name ending in a time, like &quot;blink 0.033s&quot;, sets that frame&apos;s delay. Play count includes the first play.</source>
-        <translation>表示されている最上位レイヤーを、上から順に1フレームずつ書き出します。「all」という名前のレイヤーはフレームにならず、すべてのフレームに描画されます。「all」という名前のグループ内の各レイヤーは、それぞれ 1 フレームになります。「blink 0.033s」のように名前の末尾に時間を指定すると、そのフレームの表示時間になります。再生回数には初回の再生も含まれます。</translation>
-    </message>
+    
+    
     <message>
         <source>Each visible top-level layer becomes one frame, with the top layer first. A layer named &quot;all&quot; is drawn in every frame instead of being one, and each layer inside a group named &quot;all&quot; is its own frame.</source>
         <translation>表示中の最上位レイヤーがそれぞれ 1 フレームになり、一番上のレイヤーが最初です。「all」という名前のレイヤーはフレームにならず、すべてのフレームに描画されます。「all」という名前のグループ内の各レイヤーは、それぞれ 1 フレームになります。</translation>
@@ -17079,10 +17000,6 @@ Download only artwork you have permission to use. Continuing downloads, validate
         <translation>参考画像</translation>
     </message>
     <message>
-        <source>Save to today’s PSD folder</source>
-        <translation>今日の PSD フォルダーに保存</translation>
-    </message>
-    <message>
         <source>Keep document profile</source>
         <translation>Keep document profile</translation>
     </message>
@@ -18319,6 +18236,66 @@ Each item&apos;s own View setting still applies.</source>
         <source>Warm Fade</source>
         <translation>暖色フェード</translation>
     </message>
+    
+    
+    
+    
+    
+    
+    <message numerus="yes">
+        <source>One page per open document (%n document(s))</source>
+        <translation>
+            <numerusform>開いているドキュメントごとに 1 ページ (%n 個のドキュメント)</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>One page per open document (only one is open)</source>
+        <translation>開いているドキュメントごとに 1 ページ (開いているのは 1 つだけです)</translation>
+    </message>
+    <message>
+        <source>Search all templates (%CTRL%+F)</source>
+        <translation>すべてのテンプレートを検索 (%CTRL%+F)</translation>
+    </message>
+    <message>
+        <source>Each visible top-level layer becomes one frame, with the top layer first.</source>
+        <translation>表示されているトップレベルの各レイヤーが 1 フレームになり、いちばん上のレイヤーが最初のフレームです。</translation>
+    </message>
+    <message>
+        <source>Hidden layers are skipped.</source>
+        <translation>非表示のレイヤーは使われません。</translation>
+    </message>
+    <message>
+        <source>A layer named &quot;all&quot; is drawn in every frame instead of being one, and each layer inside a group named &quot;all&quot; is its own frame.</source>
+        <translation>「all」という名前のレイヤーはフレームにならず、すべてのフレームに描画されます。「all」という名前のグループ内の各レイヤーは、それぞれ 1 フレームになります。</translation>
+    </message>
+    <message>
+        <source>A layer name ending in a time, like &quot;blink 0.25s&quot;, overrides the default delay for that frame.</source>
+        <translation>レイヤー名が「blink 0.25s」のように時間で終わる場合、そのフレームでは既定のフレーム間隔の代わりにその時間が使われます。</translation>
+    </message>
+    <message>
+        <source>The animation loops forever.</source>
+        <translation>アニメーションは無限にループします。</translation>
+    </message>
+    <message>
+        <source>A name ending in a time, like &quot;blink 0.033s&quot;, sets that frame&apos;s delay.</source>
+        <translation>「blink 0.033s」のように名前の末尾に時間を指定すると、そのフレームの表示時間になります。</translation>
+    </message>
+    <message>
+        <source>Play count includes the first play.</source>
+        <translation>再生回数には初回の再生も含まれます。</translation>
+    </message>
+    <message>
+        <source>The colors the file is written with. Optimized picks them from the image, up to Colors; the other choices write their own colors.</source>
+        <translation>ファイルを書き出すときの色です。「最適化」は画像から色数までの色を選びます。ほかの選択肢はそれぞれの色をそのまま書き出します。</translation>
+    </message>
+    <message>
+        <source>Optimized</source>
+        <translation>最適化</translation>
+    </message>
+    <message>
+        <source>Preview:</source>
+        <translation>プレビュー:</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -18852,6 +18829,10 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Icon &quot;%1&quot; refers to files or addresses outside itself (ignored).</source>
         <translation>アイコン &quot;%1&quot; は外部のファイルまたはアドレスを参照しています (無視しました)。</translation>
+    </message>
+    <message>
+        <source>&quot;homepage&quot; must be an http or https address (ignored).</source>
+        <translation>&quot;homepage&quot; は http または https のアドレスにしてください (無視します)。</translation>
     </message>
 </context>
 <context>
@@ -22793,6 +22774,10 @@ Each item&apos;s own View setting still applies.</source>
         <source>Foreground color hex value</source>
         <translation>描画色の16進数値</translation>
     </message>
+    <message>
+        <source>Wheel</source>
+        <translation>ホイール</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CommandSearch</name>
@@ -25095,6 +25080,30 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Turn the canvas upright again and turn its flips off</source>
         <translation>カンバスの回転を元に戻し、反転を解除する</translation>
+    </message>
+    <message>
+        <source>Download a script or script package from a web address and add it</source>
+        <translation>Web アドレスからスクリプトやスクリプトパッケージをダウンロードして追加します</translation>
+    </message>
+    <message>
+        <source>Add a script or script package file to your scripts</source>
+        <translation>スクリプトまたはスクリプトパッケージのファイルを自分のスクリプトに追加します</translation>
+    </message>
+    <message>
+        <source>Dock the tool palette at the left side of the window</source>
+        <translation>ツールパレットをウィンドウの左側にドッキング</translation>
+    </message>
+    <message>
+        <source>Dock the tool palette at the right side of the window</source>
+        <translation>ツールパレットをウィンドウの右側にドッキング</translation>
+    </message>
+    <message>
+        <source>Dock the tool palette between the canvas and the side panels</source>
+        <translation>ツールパレットをカンバスとサイドパネルの間にドッキング</translation>
+    </message>
+    <message>
+        <source>Generate, edit, cut out, split and upscale pictures with your Google Gemini key</source>
+        <translation>Google Gemini キーを使って画像を生成、編集、切り抜き、分割、高解像度化</translation>
     </message>
 </context>
 <context>
@@ -36774,6 +36783,18 @@ Each item&apos;s own View setting still applies.</source>
         <translation>何も書き出されませんでした: 選択したレイヤーに表示ピクセルがありません</translation>
     </message>
     <message>
+        <source>Could not crop artboard %1</source>
+        <translation>アートボード %1 を切り抜けませんでした</translation>
+    </message>
+    <message>
+        <source>No visible artboards</source>
+        <translation>表示中のアートボードがありません</translation>
+    </message>
+    <message>
+        <source>Exported %1 artboards to %2</source>
+        <translation>%1 個のアートボードを %2 に書き出しました</translation>
+    </message>
+    <message>
         <source>Exported %1 layers to %2</source>
         <translation>%1 個のレイヤーを %2 に書き出しました</translation>
     </message>
@@ -39666,8 +39687,12 @@ Each item&apos;s own View setting still applies.</source>
         <translation>Backup and Migration</translation>
     </message>
     <message>
-        <source>Author Recommended (Default)</source>
-        <translation>Author Recommended (Default)</translation>
+        <source>Default</source>
+        <translation>デフォルト</translation>
+    </message>
+    <message>
+        <source>Author Recommended</source>
+        <translation>作者のおすすめ</translation>
     </message>
     <message>
         <source>Essentials</source>
@@ -39830,10 +39855,6 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Save Beside Reference</source>
         <translation>参照画像と同じ場所に保存</translation>
-    </message>
-    <message>
-        <source>Supplemental assets…</source>
-        <translation>追加素材…</translation>
     </message>
     <message>
         <source>Select an editable Smart Object to replay this action</source>
@@ -40921,6 +40942,98 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
         <source>Turn the view upright and turn its flips off (View &gt; Rotate View &gt; Reset View)</source>
         <translation>ビューの回転を元に戻し、反転を解除します (表示 &gt; 回転ビュー &gt; ビューをリセット)</translation>
     </message>
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    <message>
+        <source>Patchy %1 is available. You are using version %2.
+
+This copy was installed with Homebrew. To update, copy this command, quit Patchy, and run it in Terminal:
+
+%3</source>
+        <translation>Patchy %1 が利用可能です。現在のバージョンは %2 です。
+
+このコピーは Homebrew でインストールされています。更新するには、このコマンドをコピーして Patchy を終了し、ターミナルで実行してください:
+
+%3</translation>
+    </message>
+    <message>
+        <source>Install Script from &amp;URL...</source>
+        <translation>URL からスクリプトをインストール(&amp;U)...</translation>
+    </message>
+    <message>
+        <source>Install Script from &amp;File...</source>
+        <translation>ファイルからスクリプトをインストール(&amp;F)...</translation>
+    </message>
+    <message>
+        <source>Install Script from File</source>
+        <translation>ファイルからスクリプトをインストール</translation>
+    </message>
+    <message>
+        <source>Scripts and script packages (*.js *.patchyscript *.zip);;All files (*)</source>
+        <translation>スクリプトとスクリプトパッケージ (*.js *.patchyscript *.zip);;すべてのファイル (*)</translation>
+    </message>
+    <message>
+        <source>Install Script</source>
+        <translation>スクリプトをインストール</translation>
+    </message>
+    <message>
+        <source>%1 is not a file.</source>
+        <translation>%1 はファイルではありません。</translation>
+    </message>
+    <message>
+        <source>%1 is larger than 64 MB.</source>
+        <translation>%1 は 64 MB を超えています。</translation>
+    </message>
+    <message>
+        <source>Installed %1. Its scripts are in File &gt; Scripts.</source>
+        <translation>%1 をインストールしました。スクリプトは ファイル &gt; スクリプト にあります。</translation>
+    </message>
+    <message>
+        <source>Left Edge</source>
+        <translation>左端</translation>
+    </message>
+    <message>
+        <source>Right Edge</source>
+        <translation>右端</translation>
+    </message>
+    <message>
+        <source>Beside Panels</source>
+        <translation>パネルの横</translation>
+    </message>
+    <message>
+        <source>Tool Palette Layout</source>
+        <translation>ツールパレットのレイアウト</translation>
+    </message>
+    
+    
+    
+    
+    
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>
@@ -41914,12 +42027,12 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
         <translation>フルカラー (試験的)</translation>
     </message>
     <message>
-        <source>Estimated US$%1 (standard rates before discounts)</source>
-        <translation>概算 US$%1（割引前の標準料金）</translation>
+        <source>Estimated US$%1</source>
+        <translation>概算 US$%1</translation>
     </message>
     <message>
-        <source>Estimated ¥%1 (%2 input images, %3 output images)</source>
-        <translation>概算 ¥%1（入力 %2 枚、出力 %3 枚）</translation>
+        <source>Estimated ¥%1</source>
+        <translation>概算 ¥%1</translation>
     </message>
     <message>
         <source>See provider bill for cost.</source>
@@ -42241,6 +42354,148 @@ Dashed · reference</source>
         <source>Click to view the selection at full size</source>
         <translation>Click to view the selection at full size</translation>
     </message>
+    
+    
+    
+    
+    
+    
+    
+    
+    <message>
+        <source>Google did not accept this API key. Check that it was copied whole, or create a new one.</source>
+        <translation>Google はこの API キーを受け付けませんでした。全体がコピーされているか確認するか、新しいキーを作成してください。</translation>
+    </message>
+    <message>
+        <source>Your Gemini API account is out of credit, so nothing was generated. Add credit to keep going.</source>
+        <translation>Gemini API アカウントのクレジットが不足しているため、何も生成されませんでした。続けるにはクレジットを追加してください。</translation>
+    </message>
+    <message>
+        <source>Nano Banana 3 has no free tier. Turn on billing for this key&apos;s Google project, then try again.</source>
+        <translation>Nano Banana 3 に無料枠はありません。このキーの Google プロジェクトで課金を有効にしてから、再試行してください。</translation>
+    </message>
+    <message>
+        <source>This API key has used up its daily quota. Wait until it resets, or ask Google to raise it.</source>
+        <translation>この API キーは 1 日の割り当てを使い切りました。リセットされるまで待つか、Google に引き上げを依頼してください。</translation>
+    </message>
+    <message>
+        <source>Google is limiting requests from this key right now. Wait a moment and try again.</source>
+        <translation>Google が現在このキーからのリクエストを制限しています。少し待ってから再試行してください。</translation>
+    </message>
+    <message>
+        <source>Google&apos;s safety system declined this request. Try rewording the prompt or using other images.</source>
+        <translation>Google の安全システムがこのリクエストを拒否しました。プロンプトを言い換えるか、別の画像を使ってください。</translation>
+    </message>
+    <message>
+        <source>Gemini&apos;s reply held no picture. Try rewording the prompt.</source>
+        <translation>Gemini の応答に画像が含まれていませんでした。プロンプトを言い換えてください。</translation>
+    </message>
+    <message>
+        <source>This API key cannot use this Gemini model.</source>
+        <translation>この API キーではこの Gemini モデルを使えません。</translation>
+    </message>
+    <message>
+        <source>Google had a problem on its side (HTTP %1). Try again in a moment.</source>
+        <translation>Google 側で問題が発生しました (HTTP %1)。少し待ってから再試行してください。</translation>
+    </message>
+    <message>
+        <source>Google returned HTTP status %1.</source>
+        <translation>Google が HTTP ステータス %1 を返しました。</translation>
+    </message>
+    <message>
+        <source>Gemini sent a reply Patchy could not read.</source>
+        <translation>Gemini から Patchy が読み取れない応答が返されました。</translation>
+    </message>
+    <message>
+        <source>Upscale takes pictures from 16 to 16384 px on a side, up to 67 megapixels, with one side at most 8 times the other.</source>
+        <translation>高解像度化できるのは、一辺が 16 から 16384 px、合計 67 メガピクセルまでで、長辺が短辺の 8 倍以内の画像です。</translation>
+    </message>
+    <message>
+        <source>This picture is too small to upscale to 8K at once. Upscale it to 2K first, then upscale the result.</source>
+        <translation>この画像は小さすぎて一度に 8K にはできません。まず 2K に高解像度化し、その結果をもう一度高解像度化してください。</translation>
+    </message>
+    <message>
+        <source>Gemini answered without a picture: %1</source>
+        <translation>Gemini の応答に画像がありませんでした: %1</translation>
+    </message>
+    <message>
+        <source>Gemini sent no description.</source>
+        <translation>Gemini から説明が返されませんでした。</translation>
+    </message>
+    <message>
+        <source>Set up billing</source>
+        <translation>課金を設定</translation>
+    </message>
+    <message>
+        <source>Google did not answer in time.</source>
+        <translation>Google から時間内に応答がありませんでした。</translation>
+    </message>
+    <message>
+        <source>Could not reach Google: %1</source>
+        <translation>Google に接続できませんでした: %1</translation>
+    </message>
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
 </context>
 <context>
     <name>patchy::ui::PaintMode</name>
@@ -42524,6 +42779,7 @@ Dashed · reference</source>
         <source>Set as Background Color</source>
         <translation>背景色に設定</translation>
     </message>
+    
 </context>
 <context>
     <name>patchy::ui::PathsPanel</name>
@@ -44937,13 +45193,18 @@ Dashed · reference</source>
         <source>%1: layers needs colorMode: &quot;rgb&quot;; a TIFF with layers is saved in RGB.</source>
         <translation>%1: layers には colorMode: &quot;rgb&quot; が必要です。レイヤー付き TIFF は RGB で保存されます。</translation>
     </message>
-    <message>
-        <source>%1: colors, dither and ditherAmount need pngColors: &quot;palette&quot; for PNG.</source>
-        <translation>%1: PNG で colors、dither、ditherAmount を使うには pngColors: &quot;palette&quot; が必要です。</translation>
-    </message>
+    
     <message>
         <source>%1: an animated PNG is full color, so animate cannot be combined with pngColors: &quot;palette&quot;.</source>
         <translation>%1: アニメーション PNG はフルカラーのため、animate は pngColors: &quot;palette&quot; と組み合わせられません。</translation>
+    </message>
+    <message>
+        <source>%1: option &quot;%2&quot; must be one of %3, or an array of 1 to 256 &quot;#rrggbb&quot; colors.</source>
+        <translation>%1: オプション &quot;%2&quot; は %3 のいずれか、または 1 から 256 個の &quot;#rrggbb&quot; 形式の色の配列でなければなりません。</translation>
+    </message>
+    <message>
+        <source>%1: colors, dither, ditherAmount and palette need pngColors: &quot;palette&quot; for PNG.</source>
+        <translation>%1: PNG で colors、dither、ditherAmount、palette を使うには pngColors: &quot;palette&quot; が必要です。</translation>
     </message>
 </context>
 <context>
@@ -45443,6 +45704,279 @@ Dashed · reference</source>
     <message>
         <source>Don&apos;t show What&apos;s New after future updates</source>
         <translation>今後の更新後に「新機能」を表示しない</translation>
+    </message>
+</context>
+<context>
+    <name>ScriptInstall</name>
+    <message>
+        <source>The script is larger than 16 MB.</source>
+        <translation>スクリプトが 16 MB を超えています。</translation>
+    </message>
+    <message>
+        <source>This is not a script or a script package.</source>
+        <translation>これはスクリプトでもスクリプトパッケージでもありません。</translation>
+    </message>
+    <message>
+        <source>This address returned a web page, not a script. Use the raw link to the file.</source>
+        <translation>このアドレスはスクリプトではなく Web ページを返しました。ファイルの raw リンクを使ってください。</translation>
+    </message>
+    <message>
+        <source>The script is empty.</source>
+        <translation>スクリプトが空です。</translation>
+    </message>
+    <message>
+        <source>The script package is larger than 64 MB.</source>
+        <translation>スクリプトパッケージが 64 MB を超えています。</translation>
+    </message>
+    <message>
+        <source>The script package is not a readable zip file.</source>
+        <translation>スクリプトパッケージは読み取れる zip ファイルではありません。</translation>
+    </message>
+    <message>
+        <source>The script package is past the package limits (64 MB in all, 16 MB a file, 2048 files).</source>
+        <translation>スクリプトパッケージがパッケージの上限 (合計 64 MB、1 ファイル 16 MB、2048 ファイル) を超えています。</translation>
+    </message>
+    <message>
+        <source>The script package uses encryption or a compression method Patchy cannot read.</source>
+        <translation>スクリプトパッケージには、Patchy が読めない暗号化または圧縮方式が使われています。</translation>
+    </message>
+    <message>
+        <source>A file in the script package is damaged.</source>
+        <translation>スクリプトパッケージ内のファイルが壊れています。</translation>
+    </message>
+    <message>
+        <source>The script package holds a path outside the package: %1</source>
+        <translation>スクリプトパッケージにパッケージ外を指すパスがあります: %1</translation>
+    </message>
+    <message>
+        <source>The script package is empty.</source>
+        <translation>スクリプトパッケージが空です。</translation>
+    </message>
+    <message>
+        <source>The package&apos;s script.json is not a valid JSON object.</source>
+        <translation>パッケージの script.json が有効な JSON オブジェクトではありません。</translation>
+    </message>
+    <message>
+        <source>%1 in the package is not a text file.</source>
+        <translation>パッケージ内の %1 はテキストファイルではありません。</translation>
+    </message>
+    <message>
+        <source>This is a theme package. Add it in Preferences &gt; Themes instead.</source>
+        <translation>これはテーマパッケージです。環境設定 &gt; テーマから追加してください。</translation>
+    </message>
+    <message>
+        <source>The script package holds no scripts (.js files).</source>
+        <translation>スクリプトパッケージにスクリプト (.js ファイル) がありません。</translation>
+    </message>
+    <message>
+        <source>This zip file holds no script.json or .js files.</source>
+        <translation>この zip ファイルには script.json も .js ファイルもありません。</translation>
+    </message>
+    <message>
+        <source>Could not write %1: %2</source>
+        <translation>%1 に書き込めませんでした: %2</translation>
+    </message>
+    <message>
+        <source>Enter the address of a script or script package.</source>
+        <translation>スクリプトまたはスクリプトパッケージのアドレスを入力してください。</translation>
+    </message>
+    <message>
+        <source>Patchy installs scripts only from https:// addresses.</source>
+        <translation>Patchy は https:// のアドレスからのみスクリプトをインストールします。</translation>
+    </message>
+    <message>
+        <source>The file is empty.</source>
+        <translation>ファイルが空です。</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; is the name of a bundled scripts folder, where your edited copies of bundled scripts are kept. Rename the package and try again.</source>
+        <translation>「%1」は付属スクリプトのフォルダー名で、付属スクリプトを編集したコピーが保存されています。パッケージ名を変えてもう一度試してください。</translation>
+    </message>
+    <message>
+        <source>The scripts folder could not be found.</source>
+        <translation>スクリプトフォルダーが見つかりません。</translation>
+    </message>
+    <message>
+        <source>a folder has that name</source>
+        <translation>同じ名前のフォルダーがあります</translation>
+    </message>
+    <message>
+        <source>a file has that name</source>
+        <translation>同じ名前のファイルがあります</translation>
+    </message>
+    <message>
+        <source>the folder could not be made</source>
+        <translation>フォルダーを作成できませんでした</translation>
+    </message>
+    <message>
+        <source>Could not replace %1. Close any program that uses a file in it and try again.</source>
+        <translation>%1 を置き換えられませんでした。中のファイルを使っているプログラムを閉じて、もう一度試してください。</translation>
+    </message>
+    <message>
+        <source>the folder could not be renamed</source>
+        <translation>フォルダーの名前を変更できませんでした</translation>
+    </message>
+    <message>
+        <source>The address led to a page that is not https://.</source>
+        <translation>アドレスの移動先が https:// ではないページでした。</translation>
+    </message>
+    <message>
+        <source>Could not reach %1.</source>
+        <translation>%1 に接続できませんでした。</translation>
+    </message>
+    <message>
+        <source>The download is larger than %1 MB.</source>
+        <translation>ダウンロードが %1 MB を超えています。</translation>
+    </message>
+    <message>
+        <source>The address redirected too many times.</source>
+        <translation>アドレスのリダイレクトが多すぎます。</translation>
+    </message>
+    <message>
+        <source>The server answered %1 for %2.</source>
+        <translation>サーバーは %2 に対して %1 を返しました。</translation>
+    </message>
+    <message>
+        <source>Could not download %1: %2</source>
+        <translation>%1 をダウンロードできませんでした: %2</translation>
+    </message>
+</context>
+<context>
+    <name>ScriptInstallDialog</name>
+    <message>
+        <source>(none)</source>
+        <translation>(なし)</translation>
+    </message>
+    <message>
+        <source>Install %1?</source>
+        <translation>%1 をインストールしますか？</translation>
+    </message>
+    <message>
+        <source>Install</source>
+        <translation>インストール</translation>
+    </message>
+    <message>
+        <source>Replace</source>
+        <translation>置き換え</translation>
+    </message>
+    <message>
+        <source>Something named %1 is already in your scripts folder. Replace it?</source>
+        <translation>スクリプトフォルダーにはすでに %1 という名前のものがあります。置き換えますか？</translation>
+    </message>
+    <message>
+        <source>Update %1 from %2 to %3?</source>
+        <translation>%1 を %2 から %3 に更新しますか？</translation>
+    </message>
+    <message>
+        <source>Update</source>
+        <translation>更新</translation>
+    </message>
+    <message>
+        <source>%1 %2 is already installed. Install it again?</source>
+        <translation>%1 %2 はすでにインストールされています。もう一度インストールしますか？</translation>
+    </message>
+    <message>
+        <source>Reinstall</source>
+        <translation>再インストール</translation>
+    </message>
+    <message>
+        <source>You have %1 installed. This is %2, an older version. Replace it anyway?</source>
+        <translation>インストール済みのバージョンは %1 です。これは %2 で、古いバージョンです。それでも置き換えますか？</translation>
+    </message>
+    <message>
+        <source>%1 is already installed (installed version: %2, this version: %3). Replace it?</source>
+        <translation>%1 はすでにインストールされています (インストール済み: %2、このバージョン: %3)。置き換えますか？</translation>
+    </message>
+    <message>
+        <source>%1, version %2</source>
+        <translation>%1、バージョン %2</translation>
+    </message>
+    <message>
+        <source>by %1</source>
+        <translation>作者: %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>and %n more script(s)</source>
+        <translation>
+            <numerusform>ほか %n 個のスクリプト</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Install Script from URL</source>
+        <translation>URL からスクリプトをインストール</translation>
+    </message>
+    <message>
+        <source>The https:// address of a script (.js) or a script package (.patchyscript or .zip). A GitHub file page or a gist page works too.</source>
+        <translation>スクリプト (.js) またはスクリプトパッケージ (.patchyscript または .zip) の https:// アドレス。GitHub のファイルページや gist のページも使えます。</translation>
+    </message>
+    <message>
+        <source>Nothing is installed or run yet: the next step shows what the download holds.</source>
+        <translation>まだ何もインストールも実行もされません。次の手順でダウンロードの内容が表示されます。</translation>
+    </message>
+    <message>
+        <source>Download</source>
+        <translation>ダウンロード</translation>
+    </message>
+    <message>
+        <source>Install Script</source>
+        <translation>スクリプトをインストール</translation>
+    </message>
+    <message>
+        <source>Everything in the installed folder %1 is replaced.</source>
+        <translation>インストール済みフォルダー %1 の中身はすべて置き換えられます。</translation>
+    </message>
+    <message>
+        <source>From: %1</source>
+        <translation>入手元: %1</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; is made for Patchy %2 or later. This is Patchy %3, so parts of it may not work as intended.</source>
+        <translation>「%1」は Patchy %2 以降用に作られています。この Patchy は %3 なので、一部が正しく動かない可能性があります。</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n file(s), %1 in all:</source>
+        <translation>
+            <numerusform>%n 個のファイル、合計 %1:</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Before you install</source>
+        <translation>インストールの前に</translation>
+    </message>
+    <message>
+        <source>change or delete the contents of your open documents</source>
+        <translation>開いているドキュメントの内容を変更または削除する</translation>
+    </message>
+    <message>
+        <source>read, write and delete any file your user account can, on this computer and in network folders it can reach</source>
+        <translation>あなたのユーザーアカウントがアクセスできるあらゆるファイルを、このコンピューター上でも、届くネットワークフォルダー内でも、読み取り、書き込み、削除する</translation>
+    </message>
+    <message>
+        <source>start the downloads of Patchy&apos;s own AI model files (it has no command for other web addresses)</source>
+        <translation>Patchy 独自の AI モデルファイルのダウンロードを開始する (その他の Web アドレスに使えるコマンドはありません)</translation>
+    </message>
+    <message>
+        <source>Once installed, a script runs with your permissions whenever you choose it. It can:</source>
+        <translation>インストール後、スクリプトはあなたが選ぶたびにあなたの権限で実行されます。スクリプトにできること:</translation>
+    </message>
+    <message>
+        <source>Because it can write files anywhere, a harmful script can do as much damage as any program you run. Patchy has not reviewed this script. Nothing runs during the install.</source>
+        <translation>どこにでもファイルを書き込めるため、有害なスクリプトは、あなたが実行するどのプログラムとも同じくらいの被害を与えられます。Patchy はこのスクリプトを確認していません。インストール中に実行されるものはありません。</translation>
+    </message>
+    <message>
+        <source>I understand the risks and trust where this script came from</source>
+        <translation>リスクを理解し、このスクリプトの入手元を信頼します</translation>
+    </message>
+</context>
+<context>
+    <name>ScriptMetadata</name>
+    <message>
+        <source>@homepage is not an http or https address (ignored): %1</source>
+        <translation>@homepage が http または https のアドレスではありません (無視します): %1</translation>
+    </message>
+    <message>
+        <source>@minPatchyVersion must be a version such as 1.20 (ignored): %1</source>
+        <translation>@minPatchyVersion は 1.20 のようなバージョンにしてください (無視します): %1</translation>
     </message>
 </context>
 </TS>

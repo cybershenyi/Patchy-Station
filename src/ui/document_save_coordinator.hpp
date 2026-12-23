@@ -71,7 +71,7 @@ public:
   [[nodiscard]] std::optional<DocumentSaveResult> write_prepared(
       std::int64_t session_id, const QString& path, const QString& extension,
       const ImageSaveOptions& options, bool quiet, bool export_copy, bool discards_layers,
-      const std::optional<SaveWatermark>& watermark = std::nullopt, bool stamp_save = true, bool proof_export = false);
+      const std::optional<SaveWatermark>& watermark = std::nullopt, bool stamp_save = true, bool proof_export = false, const Document* page = nullptr);
   static void mark_saved(DocumentSession& session);
 private:
   SaveHost& host_;

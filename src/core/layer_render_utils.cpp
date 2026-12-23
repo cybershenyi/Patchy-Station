@@ -247,21 +247,21 @@ std::shared_ptr<const FeatheredLayerMask> compute_feathered_layer_mask(
 // A box pass only depends on pixels within its radius. Keep the sum of all
 // the radii around both the edited pixels and the output patch.
 std::shared_ptr<const FeatheredLayerMask> patch_feathered_layer_mask(
-    const LayerMask& mask, const FeatheredLayerMask& previous, Rect dirty) {
+    const LayerMask& mask, std::shared_ptr<FeatheredLayerMask> result, Rect dirty) {
+  const auto& previous = *result;
   const auto radii = mask_feather_box_radii(mask.feather);
   const auto reach = radii[0] + radii[1] + radii[2];
   const Rect domain{mask.bounds.x + previous.offset_x, mask.bounds.y + previous.offset_y,
                     previous.pixels.width(), previous.pixels.height()};
   const auto output = intersect_rect(outset_rect(dirty, reach), domain);
   if (output.empty()) {
-    return std::make_shared<FeatheredLayerMask>(previous);
+    return result;
   }
   const auto input = intersect_rect(outset_rect(output, reach), domain);
   if (input == domain) {
     return compute_feathered_layer_mask(mask);
   }
   const auto patch = compute_feathered_layer_mask(mask, input);
-  auto result = std::make_shared<FeatheredLayerMask>(previous);
   const auto pixel_size = bytes_per_pixel(result->pixels.format());
   for (int y = output.y; y < output.y + output.height; ++y) {
     const auto from = patch->pixels.row(y - input.y).data() + (output.x - input.x) * pixel_size;
@@ -295,20 +295,23 @@ public:
                      std::uint64_t previous_revision, Rect dirty) {
     auto previous_key = key;
     previous_key.revision = previous_revision;
-    std::shared_ptr<const FeatheredLayerMask> previous;
+    std::shared_ptr<FeatheredLayerMask> previous;
     {
       const std::scoped_lock lock(mutex_);
       const auto entry = std::find_if(entries_.begin(), entries_.end(),
                                       [&](const Node& node) { return node.key == previous_key; });
       if (entry == entries_.end()) return;
-      previous = entry->value;
+      // Retire this revision before patching. Copy just the PixelBuffer handle.
+      // Readers holding the old snapshot still force a safe detach on write.
+      previous = std::make_shared<FeatheredLayerMask>(*entry->value);
+      entries_.erase(entry);
     }
-    (void)fetch_or_compute(key, mask, previous.get(), dirty);
+    (void)fetch_or_compute(key, mask, std::move(previous), dirty);
   }
 
   [[nodiscard]] std::shared_ptr<const FeatheredLayerMask> fetch_or_compute(
       const FeatheredMaskKey& key, const LayerMask& mask,
-      const FeatheredLayerMask* previous = nullptr, Rect dirty = {}) {
+      std::shared_ptr<FeatheredLayerMask> previous = {}, Rect dirty = {}) {
     // Per-pixel callers hit the same layer repeatedly; skip the lock for them.
     thread_local FeatheredMaskKey last_key;
     thread_local std::shared_ptr<const FeatheredLayerMask> last_value;
@@ -332,7 +335,10 @@ public:
     lock.unlock();
     // Tiles of the same frame share one blur. Other masks can still render concurrently.
     try {
-      auto value = previous ? patch_feathered_layer_mask(mask, *previous, dirty)
+      // The per-thread read cache must not keep the retired plane shared
+      // across every dab. Other threads keep their immutable snapshots.
+      if (previous) last_value.reset();
+      auto value = previous ? patch_feathered_layer_mask(mask, std::move(previous), dirty)
                             : compute_feathered_layer_mask(mask);
       lock.lock();
       if (value) {

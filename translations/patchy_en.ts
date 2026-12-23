@@ -255,15 +255,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Cancel</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Add custom card…</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Restore default card</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -288,26 +280,6 @@
     </message>
     <message>
         <source>This image could not be previewed.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Supplemental assets</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Enter a valid HTTPS ZIP address without credentials or a fragment.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Downloading supplemental assets…</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Could not download the ZIP. Check the HTTPS address. Only GitHub Release asset redirects are allowed.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>The downloaded ZIP is unsafe, exceeds the limits, or contains no recognized card artwork.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -363,10 +335,6 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Restore default card (03 C)</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Card themes…</source>
         <translation type="unfinished"></translation>
     </message>
@@ -379,43 +347,13 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Download from GitHub Release or HTTPS…</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Replace card face</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Download and import</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Import complete. Right-click a card and choose Replace card face to use this artwork.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Pick a pack to download, or enter your own trusted HTTPS link:</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>https://… ZIP pack or GitHub Release attachment</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Continue</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <source>%1
 
 Apply this artwork to this card only. Use it only if you have permission.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Source: %1
-
-Download only artwork you have permission to use. Continuing downloads, validates and imports the ZIP on this device. No cards are changed automatically.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -5696,10 +5634,7 @@ Download only artwork you have permission to use. Continuing downloads, validate
         <source>Animation from visible layers</source>
         <translation type="unfinished"></translation>
     </message>
-    <message>
-        <source>Single flattened image</source>
-        <translation type="unfinished"></translation>
-    </message>
+    
     <message>
         <source> s</source>
         <translation type="unfinished"></translation>
@@ -9102,10 +9037,7 @@ Download only artwork you have permission to use. Continuing downloads, validate
         <source>Pages</source>
         <translation type="unfinished"></translation>
     </message>
-    <message>
-        <source>One page per open document</source>
-        <translation type="unfinished"></translation>
-    </message>
+    
     <message>
         <source>Move Up</source>
         <translation type="unfinished"></translation>
@@ -11520,10 +11452,7 @@ Download only artwork you have permission to use. Continuing downloads, validate
         <source>Game Store Header</source>
         <translation type="unfinished"></translation>
     </message>
-    <message>
-        <source>Search all templates</source>
-        <translation type="unfinished"></translation>
-    </message>
+    
     <message>
         <source>Search every template group by name or size (%CTRL%+F)</source>
         <translation type="unfinished"></translation>
@@ -15284,14 +15213,8 @@ Download only artwork you have permission to use. Continuing downloads, validate
         <source>The scanner sent an incomplete image</source>
         <translation type="unfinished"></translation>
     </message>
-    <message>
-        <source>Each visible top-level layer becomes one frame, with the top layer first. Hidden layers are skipped. A layer named &quot;all&quot; is drawn in every frame instead of being one, and each layer inside a group named &quot;all&quot; is its own frame. A layer name ending in a time, like &quot;blink 0.25s&quot;, overrides the default delay for that frame. The animation loops forever.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Each visible top-level layer becomes one frame, with the top layer first. A layer named &quot;all&quot; is drawn in every frame instead of being one, and each layer inside a group named &quot;all&quot; is its own frame. A name ending in a time, like &quot;blink 0.033s&quot;, sets that frame&apos;s delay. Play count includes the first play.</source>
-        <translation type="unfinished"></translation>
-    </message>
+    
+    
     <message>
         <source>Each visible top-level layer becomes one frame, with the top layer first. A layer named &quot;all&quot; is drawn in every frame instead of being one, and each layer inside a group named &quot;all&quot; is its own frame.</source>
         <translation type="unfinished"></translation>
@@ -17131,10 +17054,6 @@ Download only artwork you have permission to use. Continuing downloads, validate
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Save to today’s PSD folder</source>
-        <translation>Save to today’s PSD folder</translation>
-    </message>
-    <message>
         <source>Keep document profile</source>
         <translation>Keep document profile</translation>
     </message>
@@ -18356,6 +18275,67 @@ Each item&apos;s own View setting still applies.</source>
         <source>Warm Fade</source>
         <translation type="unfinished"></translation>
     </message>
+    
+    
+    
+    
+    
+    
+    <message numerus="yes">
+        <source>One page per open document (%n document(s))</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>One page per open document (only one is open)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Search all templates (%CTRL%+F)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Each visible top-level layer becomes one frame, with the top layer first.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Hidden layers are skipped.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>A layer named &quot;all&quot; is drawn in every frame instead of being one, and each layer inside a group named &quot;all&quot; is its own frame.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>A layer name ending in a time, like &quot;blink 0.25s&quot;, overrides the default delay for that frame.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The animation loops forever.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>A name ending in a time, like &quot;blink 0.033s&quot;, sets that frame&apos;s delay.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Play count includes the first play.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The colors the file is written with. Optimized picks them from the image, up to Colors; the other choices write their own colors.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Optimized</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Preview:</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -18888,6 +18868,10 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Icon &quot;%1&quot; refers to files or addresses outside itself (ignored).</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>&quot;homepage&quot; must be an http or https address (ignored).</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -22853,6 +22837,10 @@ Each item&apos;s own View setting still applies.</source>
         <source>Foreground color hex value</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>Wheel</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CommandSearch</name>
@@ -25154,6 +25142,30 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Turn the canvas upright again and turn its flips off</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Download a script or script package from a web address and add it</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Add a script or script package file to your scripts</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Dock the tool palette at the left side of the window</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Dock the tool palette at the right side of the window</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Dock the tool palette between the canvas and the side panels</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Generate, edit, cut out, split and upscale pictures with your Google Gemini key</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -36874,6 +36886,18 @@ Each item&apos;s own View setting still applies.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Could not crop artboard %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No visible artboards</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Exported %1 artboards to %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Exported %1 layers to %2</source>
         <translation type="unfinished"></translation>
     </message>
@@ -39783,8 +39807,12 @@ Each item&apos;s own View setting still applies.</source>
         <translation>Backup and Migration</translation>
     </message>
     <message>
-        <source>Author Recommended (Default)</source>
-        <translation>Author Recommended (Default)</translation>
+        <source>Default</source>
+        <translation>Default</translation>
+    </message>
+    <message>
+        <source>Author Recommended</source>
+        <translation>Author Recommended</translation>
     </message>
     <message>
         <source>Essentials</source>
@@ -39948,10 +39976,6 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Save Beside Reference</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Supplemental assets…</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -40977,6 +41001,94 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
         <source>Turn the view upright and turn its flips off (View &gt; Rotate View &gt; Reset View)</source>
         <translation type="unfinished"></translation>
     </message>
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    <message>
+        <source>Patchy %1 is available. You are using version %2.
+
+This copy was installed with Homebrew. To update, copy this command, quit Patchy, and run it in Terminal:
+
+%3</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Install Script from &amp;URL...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Install Script from &amp;File...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Install Script from File</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Scripts and script packages (*.js *.patchyscript *.zip);;All files (*)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Install Script</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 is not a file.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 is larger than 64 MB.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Installed %1. Its scripts are in File &gt; Scripts.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Left Edge</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Right Edge</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Beside Panels</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Tool Palette Layout</source>
+        <translation type="unfinished"></translation>
+    </message>
+    
+    
+    
+    
+    
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>
@@ -41973,11 +42085,11 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Estimated US$%1 (standard rates before discounts)</source>
+        <source>Estimated US$%1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Estimated ¥%1 (%2 input images, %3 output images)</source>
+        <source>Estimated ¥%1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -42298,6 +42410,148 @@ Dashed · reference</source>
         <source>Click to view the selection at full size</source>
         <translation>Click to view the selection at full size</translation>
     </message>
+    
+    
+    
+    
+    
+    
+    
+    
+    <message>
+        <source>Google did not accept this API key. Check that it was copied whole, or create a new one.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Your Gemini API account is out of credit, so nothing was generated. Add credit to keep going.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Nano Banana 3 has no free tier. Turn on billing for this key&apos;s Google project, then try again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This API key has used up its daily quota. Wait until it resets, or ask Google to raise it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Google is limiting requests from this key right now. Wait a moment and try again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Google&apos;s safety system declined this request. Try rewording the prompt or using other images.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Gemini&apos;s reply held no picture. Try rewording the prompt.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This API key cannot use this Gemini model.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Google had a problem on its side (HTTP %1). Try again in a moment.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Google returned HTTP status %1.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Gemini sent a reply Patchy could not read.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Upscale takes pictures from 16 to 16384 px on a side, up to 67 megapixels, with one side at most 8 times the other.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This picture is too small to upscale to 8K at once. Upscale it to 2K first, then upscale the result.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Gemini answered without a picture: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Gemini sent no description.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Set up billing</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Google did not answer in time.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Could not reach Google: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
 </context>
 <context>
     <name>patchy::ui::PaintMode</name>
@@ -42582,6 +42836,7 @@ Dashed · reference</source>
         <source>Set as Background Color</source>
         <translation type="unfinished"></translation>
     </message>
+    
 </context>
 <context>
     <name>patchy::ui::PathsPanel</name>
@@ -44996,12 +45251,17 @@ Dashed · reference</source>
         <source>%1: layers needs colorMode: &quot;rgb&quot;; a TIFF with layers is saved in RGB.</source>
         <translation type="unfinished"></translation>
     </message>
+    
     <message>
-        <source>%1: colors, dither and ditherAmount need pngColors: &quot;palette&quot; for PNG.</source>
+        <source>%1: an animated PNG is full color, so animate cannot be combined with pngColors: &quot;palette&quot;.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>%1: an animated PNG is full color, so animate cannot be combined with pngColors: &quot;palette&quot;.</source>
+        <source>%1: option &quot;%2&quot; must be one of %3, or an array of 1 to 256 &quot;#rrggbb&quot; colors.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1: colors, dither, ditherAmount and palette need pngColors: &quot;palette&quot; for PNG.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -45501,6 +45761,281 @@ Dashed · reference</source>
     </message>
     <message>
         <source>Don&apos;t show What&apos;s New after future updates</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>ScriptInstall</name>
+    <message>
+        <source>The script is larger than 16 MB.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This is not a script or a script package.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This address returned a web page, not a script. Use the raw link to the file.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The script is empty.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The script package is larger than 64 MB.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The script package is not a readable zip file.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The script package is past the package limits (64 MB in all, 16 MB a file, 2048 files).</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The script package uses encryption or a compression method Patchy cannot read.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>A file in the script package is damaged.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The script package holds a path outside the package: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The script package is empty.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The package&apos;s script.json is not a valid JSON object.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 in the package is not a text file.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This is a theme package. Add it in Preferences &gt; Themes instead.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The script package holds no scripts (.js files).</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This zip file holds no script.json or .js files.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Could not write %1: %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Enter the address of a script or script package.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Patchy installs scripts only from https:// addresses.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The file is empty.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; is the name of a bundled scripts folder, where your edited copies of bundled scripts are kept. Rename the package and try again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The scripts folder could not be found.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>a folder has that name</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>a file has that name</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>the folder could not be made</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Could not replace %1. Close any program that uses a file in it and try again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>the folder could not be renamed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The address led to a page that is not https://.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Could not reach %1.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The download is larger than %1 MB.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The address redirected too many times.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The server answered %1 for %2.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Could not download %1: %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>ScriptInstallDialog</name>
+    <message>
+        <source>(none)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Install %1?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Install</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Replace</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Something named %1 is already in your scripts folder. Replace it?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Update %1 from %2 to %3?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Update</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 %2 is already installed. Install it again?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Reinstall</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>You have %1 installed. This is %2, an older version. Replace it anyway?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 is already installed (installed version: %2, this version: %3). Replace it?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1, version %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>by %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message numerus="yes">
+        <source>and %n more script(s)</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Install Script from URL</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The https:// address of a script (.js) or a script package (.patchyscript or .zip). A GitHub file page or a gist page works too.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Nothing is installed or run yet: the next step shows what the download holds.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Download</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Install Script</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Everything in the installed folder %1 is replaced.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>From: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; is made for Patchy %2 or later. This is Patchy %3, so parts of it may not work as intended.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message numerus="yes">
+        <source>%n file(s), %1 in all:</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Before you install</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>change or delete the contents of your open documents</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>read, write and delete any file your user account can, on this computer and in network folders it can reach</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>start the downloads of Patchy&apos;s own AI model files (it has no command for other web addresses)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Once installed, a script runs with your permissions whenever you choose it. It can:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Because it can write files anywhere, a harmful script can do as much damage as any program you run. Patchy has not reviewed this script. Nothing runs during the install.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>I understand the risks and trust where this script came from</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>ScriptMetadata</name>
+    <message>
+        <source>@homepage is not an http or https address (ignored): %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>@minPatchyVersion must be a version such as 1.20 (ignored): %1</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

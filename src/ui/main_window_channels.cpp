@@ -1,3 +1,4 @@
+#include "ui/app_settings.hpp"
 #include "ui/levels_input_control.hpp"
 #include "ui/channel_panel.hpp"
 #include "ui/brush_tip_library.hpp"
@@ -1408,7 +1409,11 @@ void MainWindow::one_click_channel_cutout() {
     views->button(2)->setText(tr("Mask"));
   };
   translateViews();
-  views->button(1)->setChecked(true);
+  const int last_preview = app_settings().value("channelCutout/preview", 1).toInt();
+  views->button(last_preview >= 0 && last_preview <= 2 ? last_preview : 1)->setChecked(true);
+  connect(views, &QButtonGroup::idClicked, &dialog, [](int id) {
+    app_settings().setValue("channelCutout/preview", id);
+  });
   left->addLayout(viewRow);
   auto* preview = new QLabel(&dialog);
   preview->setObjectName(QStringLiteral("channelCutoutPreview"));

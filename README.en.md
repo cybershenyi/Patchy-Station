@@ -1,10 +1,10 @@
 # Patchy Station
 
-Version 1.57.99 adds 38 brush presets, smoother Metal painting and panning on Mac, and drag-and-drop import for .atn actions and .kys shortcuts. Open What's New on the welcome screen to browse previous releases.
+Version 1.60.100 for Mac adds original-image comparison and improves the default workspace, AI Dealer and artboard exports. [Windows x64 download](https://github.com/cybershenyi/Patchy-Station/releases/tag/studio-v1.57.99)
 
 <img src="packaging/branding/patchy-pro.png" alt="Patchy Station" width="112" align="right">
 
-[中文](README.md) · [Downloads](https://github.com/cybershenyi/Patchy-Station/releases) · [1.57.99 release notes](docs/releases/studio-v1.57.99-en.md)
+[中文](README.md) · [Downloads](https://github.com/cybershenyi/Patchy-Station/releases) · [1.60.100 release notes](docs/releases/studio-v1.60.100-en.md)
 
 **Patchy Station is an open-source PSD editor for macOS and Windows. I maintain it independently as a fork of Seth A. Robinson’s Patchy.**
 

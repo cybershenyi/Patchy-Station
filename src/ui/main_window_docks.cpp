@@ -177,6 +177,8 @@ constexpr int kPropertiesDockPreferredHeight = 230;
 
 constexpr int kPaletteDockPreferredHeight = 320;
 // The Color panel stays compact: a short field reads fine and leaves the height to Layers.
+// This is the Hue Cube's height; the slider views and the Wheel ask for their own
+// (ColorDockPanel::fitted_height).
 constexpr int kColorDockPreferredHeight = 170;
 constexpr int kColorDockMaximumHeight = 280;
 // The Color panel's view (ColorDockPanel::view_token; GitHub issue 404). Never renamed.
@@ -960,6 +962,12 @@ constexpr char kWindowPanelIdProperty[] = "patchy.windowPanelId";
 void MainWindow::show_panel(const QString& panel_id) {
   if (auto *native = findChild<QDockWidget *>("studio." + panel_id)) {
     release_home_screen_chrome(native);
+    for (auto* icon : findChildren<QToolButton*>("studioPanelIcon")) {
+      if (icon->isVisible() && icon->property("panelId").toString()==native->objectName()) {
+        if (!icon->isChecked()) icon->click();
+        return;
+      }
+    }
     native->show();
     native->raise();
     return;
@@ -1058,6 +1066,17 @@ void MainWindow::install_window_panel_entries() {
     });
     window_panel_actions_.push_back(action);
   }
+  // The two floating brush windows show and hide like the panels (GitHub issue 869). Picking a
+  // checkable entry flips its check mark, so put it back: the window's own visibility sets it.
+  // refresh_brush_window_actions also enables them, so they are not document actions.
+  const auto toggles_brush_window = [this](QAction* action, void (MainWindow::*toggle)()) {
+    action->setCheckable(true);
+    action->setAutoRepeat(false);  // a held key must not flash the window
+    connect(action, &QAction::triggered, this, [this, toggle] {
+      refresh_brush_window_actions();
+      QTimer::singleShot(0, this, toggle);
+    });
+  };
   // Brush Dynamics and Effects is the Brush tool's Dynamics panel as a floating window (its id
   // and object name keep the old "brush settings" wording: persisted identifiers).
   window_brush_settings_action_ = new QAction(window_menu);
@@ -1065,9 +1084,7 @@ void MainWindow::install_window_panel_entries() {
   window_brush_settings_action_->setMenuRole(QAction::NoRole);
   bind_action_text(window_brush_settings_action_, QT_TRANSLATE_NOOP("patchy::ui::MainWindow", "Brush Dynamics and Effects"));
   register_hotkey(window_brush_settings_action_, "window.brush_settings", QKeySequence());
-  register_document_action(window_brush_settings_action_);
-  connect(window_brush_settings_action_, &QAction::triggered, this,
-          [this] { QTimer::singleShot(0, this, [this] { show_brush_settings_window(); }); });
+  toggles_brush_window(window_brush_settings_action_, &MainWindow::toggle_brush_settings_window);
   window_panel_actions_.push_back(window_brush_settings_action_);
   // Brush Tips opens the tip picker's chooser as a floating window (GitHub issue 506
   // follow-up); no default key.
@@ -1076,10 +1093,9 @@ void MainWindow::install_window_panel_entries() {
   window_brush_tips_action_->setMenuRole(QAction::NoRole);
   bind_action_text(window_brush_tips_action_, QT_TRANSLATE_NOOP("patchy::ui::MainWindow", "Brush Tips"));
   register_hotkey(window_brush_tips_action_, "window.brush_tips", QKeySequence());
-  register_document_action(window_brush_tips_action_);
-  connect(window_brush_tips_action_, &QAction::triggered, this,
-          [this] { QTimer::singleShot(0, this, [this] { show_brush_tips_window(); }); });
+  toggles_brush_window(window_brush_tips_action_, &MainWindow::toggle_brush_tips_window);
   window_panel_actions_.push_back(window_brush_tips_action_);
+  refresh_brush_window_actions();
   // The two toolbars follow the sorted panels as a fixed pair between separators (GitHub
   // issue 513); the Reset Panels separator closes the pair.
   window_toolbars_separator_ = new QAction(window_menu);
@@ -1157,6 +1173,9 @@ void MainWindow::sort_window_panel_entries() {
   }
   std::vector<QAction*> trailing{window_toolbars_separator_};
   trailing.insert(trailing.end(), window_toolbar_actions_.begin(), window_toolbar_actions_.end());
+  if (tool_palette_position_menu_ != nullptr) {
+    trailing.push_back(tool_palette_position_menu_->menuAction());
+  }
   trailing.push_back(window_reset_panels_separator_);
   trailing.push_back(window_show_panel_titles_action_);
   trailing.push_back(window_reset_panels_action_);
@@ -1175,6 +1194,10 @@ void MainWindow::add_window_toolbar_entries(QMenu& menu) const {
   menu.addSeparator();
   for (auto* action : window_toolbar_actions_) {
     menu.addAction(action);
+  }
+  // Where the tool palette sits (GitHub issue 865), right under the toolbars.
+  if (tool_palette_position_menu_ != nullptr) {
+    menu.addMenu(tool_palette_position_menu_);
   }
 }
 
@@ -1611,6 +1634,12 @@ void MainWindow::write_panel_layout() {
   settings.setValue(panel_groups_key(), groups);
   settings.setValue(panel_heights_key(), panel_column_->save_heights());
   settings.setValue(show_panel_titles_key(), panel_column_->titles_visible());
+  // Where the tool palette sits (GitHub issue 865): left, the default, is no key.
+  if (tool_palette_position_ == ToolPalettePosition::Left) {
+    settings.remove(tool_palette_position_key());
+  } else {
+    settings.setValue(tool_palette_position_key(), tool_palette_position_token(tool_palette_position_));
+  }
   if (right_dock_width_follows_minimum_ || right_dock_pinned_width_ <= 0) {
     settings.remove(panel_column_width_key());
   } else {
@@ -1641,6 +1670,9 @@ void MainWindow::read_panel_layout() {
   }
   // A view choice, not part of the versioned layout: it stands whatever the version.
   set_panel_titles_visible(settings.value(show_panel_titles_key(), true).toBool());
+  // So is the tool palette's spot (GitHub issue 865): a record without it, or from before it,
+  // keeps the palette on the left.
+  set_tool_palette_position(tool_palette_position_from_token(settings.value(tool_palette_position_key()).toString()));
   if (version != kPanelLayoutVersion && version != kPanelLayoutVersionBeforeAssets &&
       version != kPanelLayoutVersionBeforeTabOrder && version != kPanelLayoutVersionBeforeColor) {
     return;
@@ -1763,8 +1795,7 @@ void MainWindow::reset_panels() {
   }
   const auto state = property("studioDefaultDockLayout").toByteArray();
   if (!state.isEmpty()) {
-    restoreState(state);
-    size_default_studio_workspace();
+    arrange_studio_workspace(active_workspace());
   }
   // The titles first, so the heights below are measured with the rows in place.
   set_panel_titles_visible(true);
@@ -1775,6 +1806,8 @@ void MainWindow::reset_panels() {
   panel_column_->set_section_order(default_panel_order_);
   apply_collapsed_panels(default_collapsed_panels_);
   panel_column_->bring_to_front(QString::fromLatin1(kFirstPanel));
+  // The tool palette back on the left edge (GitHub issue 865), then both bars shown.
+  set_tool_palette_position(ToolPalettePosition::Left);
   for (const auto& toolbar : kDefaultToolbars) {
     if (auto* bar = findChild<QToolBar*>(QLatin1String(toolbar.name)); bar != nullptr) {
       if (toolBarArea(bar) != toolbar.area || bar->isFloating()) {
@@ -2291,10 +2324,11 @@ void MainWindow::create_docks() {
     button->setProperty("layerLockControl", true);
     button->setCheckable(true);
     button->setToolButtonStyle(Qt::ToolButtonIconOnly);
+    button->setProperty("lockIconKey", icon_key);
     button->setIcon(layer_lock_icon(icon_key, &ThemePalette::icon_ink));
     button->setIconSize(QSize(16, 16));
     button->setToolTip(tooltip);
-    button->setFixedSize(24, 24);
+    button->setFixedSize(26, 26);
     connect(button, &QToolButton::toggled, this, [this, flag](bool checked) {
       set_active_layer_lock_flag(flag, checked);
     });
@@ -2315,10 +2349,11 @@ void MainWindow::create_docks() {
   lock_all_button_->setProperty("layerLockControl", true);
   lock_all_button_->setCheckable(true);
   lock_all_button_->setToolButtonStyle(Qt::ToolButtonIconOnly);
+  lock_all_button_->setProperty("lockIconKey", QStringLiteral("all"));
   lock_all_button_->setIcon(layer_lock_icon(QStringLiteral("all"), &ThemePalette::icon_ink));
   lock_all_button_->setIconSize(QSize(16, 16));
   bind_tooltip(lock_all_button_, QT_TR_NOOP("Lock all"));
-  lock_all_button_->setFixedSize(24, 24);
+  lock_all_button_->setFixedSize(26, 26);
   connect(lock_all_button_, &QToolButton::toggled, this, [this](bool checked) { set_active_layer_lock_all(checked); });
   register_document_widget(lock_all_button_);
   lock_controls->addWidget(lock_transparent_pixels_button_);
@@ -4117,8 +4152,8 @@ void MainWindow::create_color_dock(std::vector<PanelSpec>& specs) {
           app_settings().value(QString::fromLatin1(kColorPanelViewKey)).toString())) {
     color_dock_panel_->set_view(*view);
   }
-  // The slider views ask for their own height, the cube for the spec's; a view picked
-  // while the panel is open and in front resizes it at once.
+  // The slider views and the wheel ask for their own height, the cube for the spec's; a view
+  // picked while the panel is open and in front resizes it at once.
   connect(color_dock_panel_, &ColorDockPanel::view_changed, this, [this](ColorDockPanel::View view) {
     app_settings().setValue(QString::fromLatin1(kColorPanelViewKey), ColorDockPanel::view_token(view));
     if (panel_column_ != nullptr) {

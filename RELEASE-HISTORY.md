@@ -2,6 +2,85 @@
 
 [Patchy Station releases](https://github.com/cybershenyi/Patchy-Station/releases)
 
+## 1.60.100 - December 23, 2026
+
+- Default workspace now groups properties above layers. Author Recommended remains available as the second preset.
+- Compact AI model rows align dropdown arrows and place the three reference ranges beside Surroundings.
+- New text starts in black without recoloring existing layers. Browse a taller font list and avoid a crash when closing the picker.
+- Compare the original with the current result from the new icon.
+- Updated AI Dealer artwork and dark backgrounds for Qwen, FLUX and Hunyuan.
+- Big Bang resizes after recognition. Replace Model comes first in the card menu. The GPT card now has a silver border.
+- Export individual artboards and preview fonts without closing the picker.
+
+## 1.60.100.011 - December 23, 2026
+
+- Default workspace now groups properties above layers. Author Recommended remains available as the second preset.
+- Compact AI model rows align dropdown arrows and place the three reference ranges beside Surroundings.
+- New text starts in black without recoloring existing layers. Browse a taller font list and avoid a crash when closing the picker.
+- Compare the original with the current result from the new icon. Click the status message to view event history.
+- Updated AI Dealer artwork and dark backgrounds for Qwen, FLUX and Hunyuan.
+
+## 1.60.100.010 - December 23, 2026
+
+Big Bang now opens near its toolbar button on first use. Estimated costs in previous AI tasks follow the interface language. Font search supports additional Huawei and Xiaomi keywords.
+
+## 1.60.100.009 - December 23, 2026
+
+Export previews and image files use the selected artboard, including when a child layer is selected. Export As crops numbered page folders. OpenAI edits use the selected crop for prompted rectangular edits.
+
+## 1.60.100.008 - December 23, 2026
+
+Right-click the prompt field to add, edit or delete saved prompts, including the built-in examples.
+
+## 1.60.100.007 - December 23, 2026
+
+Web export uses a top-right floating card and opts into Finder per export. Choose image endpoints, models and account portraits in API Console. Fixed Agent Plan image routing and credential checks. Added native Qwen image requests.
+
+## 1.60.100.006 - December 23, 2026
+
+Select 4, 6 or 8 seats directly in AI Dealer. The reference and prompt fields are taller. The close prompt no longer offers rename or daily PSD archiving.
+
+## 1.60.100.005 - December 23, 2026
+
+- Reuse unchanged group filters when painting masks in layered documents.
+
+## 1.60.100.004 - December 23, 2026
+
+- Reduced copying while painting a feathered mask with a brush.
+- Fixed a canvas jump when starting or repeating a Space or Hand tool drag.
+
+## 1.60.100.003 - December 23, 2026
+
+- Ignore returned export receipt drags in the editor.
+
+## 1.60.100.002 - December 23, 2026
+
+- Rename dealer cards and identify the alternate Seedream artwork in the built-in menu.
+
+## 1.60.100.001 - December 23, 2026
+
+- 合入上游 1.60 的 PSD 兼容、移除对象和画布交互更新。
+- 发牌手内置幼年卡牌，AI 图像工具改为紧凑双列布局。
+
+## 1.57.100.002 - December 23, 2026
+
+- AI 发牌手内置新版幼年卡牌，移除联网下载入口，支持清空本机导入的素材。
+
+## 1.57.100.001 - December 23, 2026
+
+#### 画布与导出
+
+- 改进 Mac 拖动画布松手时的画面衔接，减少空白闪帧。
+- 多画板快速导出逐页保存。右键导出单页按画板边界裁切，避免页面偏移或大片留白。
+- 位图和蒙版的缩略图保持原始比例。
+
+#### 文字与 AI 工具
+
+- 输入和复制星号时保留上标，后续数字恢复正常基线。
+- 图像工具可在厂商名称旁切换模型。返图费用按原币显示。
+- 粘贴图层名时去掉模型前缀，新建图层统一使用 GPT 大写标记。OpenAI 图层标记加入绿色。
+- 创作台放大参考图拖放区域，可直接从访达拖入图片。更新 19 张幼年卡背。
+
 ## 1.57.99 - December 22, 2026
 
 #### 重新设计画笔面板
@@ -563,6 +642,54 @@ I used to switch back and forth and hunt for the same spot every time I wanted t
 - Separate Quick Export from Export settings and report output color profiles.
 - Improve Regular font matching on macOS and remove dark fringes on text with group color overlays.
 - Merge Patchy 1.53 improvements to shapes, selection brushes, PSD compatibility and canvas navigation.
+
+## 1.59 - December 22, 2026
+
+- **Liquify.** The Liquify window zooms and pans like the canvas: the mouse wheel, Space and a drag, Ctrl++, Ctrl+-, Ctrl+0 and Ctrl+1, and a Zoom row with Fit and 100%. Zoomed in, the preview shows the layer's own pixels, and a small brush now changes a large layer. ([Issue 867](https://github.com/SethRobinson/Patchy/issues/867))
+- **Hand tool and Space.** With the Hand tool, or Space held with any tool, a Ctrl-drag draws a rectangle to zoom into and an Alt-drag zooms smoothly about the point where it starts. With Scrubby Zoom ticked the Ctrl-drag zooms smoothly too. Press or let go of the keys during a drag to switch between panning and zooming. ([Issue 865](https://github.com/SethRobinson/Patchy/issues/865))
+- **Shapes.** A line's midpoint and the center of a rectangle, ellipse or custom shape snap while you draw, so a shape drawn from its corner can be centered on the canvas or another layer. Resizing a shape by its box handles shows the alignment guide. ([Issue 864](https://github.com/SethRobinson/Patchy/issues/864))
+- **Tool palette.** Beside the panels, the palette hides with the Home Screen, Hide Panels and Full Screen, and keeps every tool when the canvas is squeezed narrow. ([Issue 865](https://github.com/SethRobinson/Patchy/issues/865))
+- **Color panel.** The Wheel view centers the wheel and its boxes on a wide panel. ([Issue 865](https://github.com/SethRobinson/Patchy/issues/865))
+- **Keyboard focus.** A dialog opened with a click shows no focus mark on its first button until you press Tab. ([Issue 862](https://github.com/SethRobinson/Patchy/issues/862))
+
+## 1.58 - December 21, 2026
+
+- **Tool palette position.** The tool palette can sit at the left, at the right edge or beside the panels: drag its grip there, or pick the place in Window > Tool Palette Layout, which also holds Customize Tool Palette. The Customize Tool Palette dialog has the same Position choice. ([Issue 865](https://github.com/SethRobinson/Patchy/issues/865))
+- **View.** View > Rotate View > Flip Horizontal and Flip Vertical mirror the view without changing the image, and Reset View turns them off. Panning keeps part of the canvas in view inside the rulers and scroll bars, and zooming out stops at 8 pixels. ([Issue 865](https://github.com/SethRobinson/Patchy/issues/865))
+- **Color panel.** A Wheel view in the gear menu shows the Foreground Color window's wheel, with the hex and R, G, B boxes in a column beside it. ([Issue 865](https://github.com/SethRobinson/Patchy/issues/865))
+- **Font list.** Sort by Language groups every font under its language, yours first, and the language of the section you are in stays at the top while you scroll. ([Issue 865](https://github.com/SethRobinson/Patchy/issues/865))
+- **Copy drags.** Ctrl+Alt drag with a painting tool moves a copy of the selected layers, and Alt-drag and Ctrl+Alt copies are one undo step. ([Issue 865](https://github.com/SethRobinson/Patchy/issues/865))
+- **Alignment guides.** Drawing a line, rectangle, ellipse, polygon or custom shape, and dragging a line's ends, show the alignment guide when the point snaps to another layer, the canvas or the selection. ([Issue 864](https://github.com/SethRobinson/Patchy/issues/864))
+- **GIF and PNG Options.** Choose the palette: optimized (still the default), the current one, a built-in one or one from a file. GIF, WebP and JPEG XL Options have one "Animation from visible layers" check, and info marks and long tooltips show as a wrapped panel. ([Issue 863](https://github.com/SethRobinson/Patchy/issues/863), [Issue 856](https://github.com/SethRobinson/Patchy/issues/856))
+- **Keyboard focus.** Buttons, check boxes and radio buttons show which one has keyboard focus in every dialog, on Linux too, with one mark and no dotted frame. Alt+Tab back to Patchy returns to an open non-modal dialog, and New Document's search hint names Ctrl+F. ([Issue 862](https://github.com/SethRobinson/Patchy/issues/862))
+- **Layers panel.** The filter menu has plain Properties names, a new order and a Clipped entry. ([Issue 866](https://github.com/SethRobinson/Patchy/issues/866))
+- **Brush menu.** The brush right-click menu moves when you drag its background or frame with the left button, and a second right-click on the canvas only closes it.
+- **Linux.** The Flatpak opens PDFs.
+- **Homebrew.** On a Mac, `brew install --cask patchy` installs Patchy, and `brew upgrade --cask patchy` updates it. ([Issue 9](https://github.com/SethRobinson/Patchy/issues/9))
+
+## 1.57 - December 19, 2026
+
+- **Install scripts.** File > Scripts > Install Script from URL and Install Script from File install a script, or a `.patchyscript` package of several scripts with the folders they read, from an https address (GitHub file and gist pages included) or a file. Dropping a `.patchyscript` file on the window, or double-clicking one, opens the same install. Before anything is written, a confirmation shows the source, each script's name, author (linked to their page), version and description, its files, whether it updates or replaces what you already have, and plainly what an installed script can do; Install stays off until you tick that you trust it.
+- **Patchy Suite Core.** Mike Bertrand's Patchy Suite ships in File > Scripts > Effects: eight photo tools in one window (LUT, Sky Recovery, Shadows & Highlights, Punchy Tone, Strong Clarity, Subject Boost, Hair Detail and Whiten Teeth). Each has a live preview and works on the result of the ones above it, OK keeps the result as one History step, and Cancel or closing the window leaves the photo as it was.
+- **Color Lookup.** 18 built-in looks, such as Warm Fade, Split Tone Gold/Teal and Black & White Red Filter, sit in the Color Lookup list beside your own .cube and .3dl files.
+- **GIF Options.** Colors, Dither with Amount and a preview of the palette, as in Export for Web, remembered for the next GIF. Export As GIF of a one-layer image opens it too. ([Issue 863](https://github.com/SethRobinson/Patchy/issues/863))
+- **New Document.** Tab moves through the dialog in the order it is laid out, a row of chips is one Tab stop with Left and Right moving the choice, and a card list reached with Tab shows which card has focus without picking it. ([Issue 862](https://github.com/SethRobinson/Patchy/issues/862))
+- **PDF.** On macOS, an editable PDF export keeps text as real text instead of glyph outlines. Export Multi-Page PDF dims One page per open document when only one document is open. ([Issue 832](https://github.com/SethRobinson/Patchy/issues/832))
+- **Script windows.** Keys in a script window go to the script and never run Patchy's hotkeys, and keys and clicks that arrive while the script is busy wait and arrive in order. Scripts get `win.onClose`, `app.discardChanges`, `app.listBuiltinLuts`, `patchy.ui.unattended` and `patchy.scriptFolder`.
+- **Updates on macOS.** When Patchy was installed with Homebrew, the update prompt shows the `brew upgrade --cask patchy` command to copy, with the download kept as a fallback. ([Issue 9](https://github.com/SethRobinson/Patchy/issues/9))
+- **Web version.** Tool flyouts open at full size the first time.
+
+## 1.56 - December 19, 2026
+
+- **Missing fonts.** When a document uses fonts this computer lacks, the Missing Fonts dialog offers the ones Google Fonts has, or a free font with the same character widths or a similar design, and downloads only the fonts you pick, with their license text. They are added to Patchy alone; tick Also install for all apps to put them in your fonts folder for your other programs too. FontMatch, Patchy's list of font names, says what it knows about each missing font. Before you edit text in a missing font, Patchy asks which font to edit it with, and Download and Use downloads the offered font and goes on with the edit. The font list marks fonts that only Patchy has with a small P. ([Issue 844](https://github.com/SethRobinson/Patchy/issues/844))
+- **Find Matching Font.** It can also search Google Fonts for fonts you do not have (after one download of about 38 MB, searched on your computer) and download the one you pick. Read Text keeps the whole line, Read Text Settings picks its engine and language, and when the selection holds several lines, Pick One Line shows it enlarged so you can drag a box around one. Create Text Layer puts a text layer with the text you typed over the line, in the matched font, size and color. The dialog also opens from a drag or a right-click. ([Issue 844](https://github.com/SethRobinson/Patchy/issues/844))
+- **Font list.** Recent fonts sit in their own pane above the list, with a divider you can drag for more or fewer of them. Recognize Text picks its font from the same searchable list.
+- **Import PDF.** Text comes in as fewer, more editable layers: a line stays one text layer across font, size and style changes, evenly spaced lines that share a left edge, center or right edge become one paragraph layer with that alignment, the layers list top down, and clips that cut nothing no longer become masks. Times New Roman Bold and Italic name their real family. Import Notes show once, leave out the choices you just made and offer Don't show this again, and page thumbnails sit on white or a checkerboard. ([Issue 859](https://github.com/SethRobinson/Patchy/issues/859), [issue 851](https://github.com/SethRobinson/Patchy/issues/851), [issue 849](https://github.com/SethRobinson/Patchy/issues/849), [issue 852](https://github.com/SethRobinson/Patchy/issues/852), [issue 853](https://github.com/SethRobinson/Patchy/issues/853))
+- **Export options.** WebP and AVIF Options get Quality with - and + buttons and quality presets, and AVIF's Speed is a slider. JPEG XL Options lists Compression, Quality and Effort first, with the animation rows in their own group. Export As PNG opens PNG Options: Full color, or Palette with a color count and dithering. The JPEG, WebP, GIF, JPEG 2000, AVIF, JPEG XL and PNG options show the file size the save would write, next to OK. ([Issue 854](https://github.com/SethRobinson/Patchy/issues/854), [issue 855](https://github.com/SethRobinson/Patchy/issues/855), [issue 856](https://github.com/SethRobinson/Patchy/issues/856))
+- **PDF Options.** The dialog shows only the choices that apply to the pages you picked and keeps Save in view, with Preset at the top and the image settings always editable. Radio buttons dim and outline like check boxes. ([Issue 832](https://github.com/SethRobinson/Patchy/issues/832), [issue 831](https://github.com/SethRobinson/Patchy/issues/831))
+- **Layers panel.** Hiding a layer inside a clipping-base, styled or knockout folder updates the canvas at once. An eye inside a hidden folder is dimmed, and its tooltip and the status bar name the folder to show. Opening or closing a folder updates only that folder's rows. ([Issue 860](https://github.com/SethRobinson/Patchy/issues/860), [issue 859](https://github.com/SethRobinson/Patchy/issues/859))
+- **Tools and menus.** A double-click inside the Crop or Perspective Crop box applies the crop. A shape tool's options bar edits only a selected shape of its own kind and leaves other shapes alone. No two menu entries share an underlined letter, and an open menu gets its letters before the tool hotkeys. ([Issue 858](https://github.com/SethRobinson/Patchy/issues/858), [issue 857](https://github.com/SethRobinson/Patchy/issues/857))
+- **Home Screen.** A PDF's thumbnail stays its own first page after it is opened in Grayscale, and Open in File Explorer selects the file on Linux. ([Issue 850](https://github.com/SethRobinson/Patchy/issues/850), [issue 861](https://github.com/SethRobinson/Patchy/issues/861))
 
 ## 1.55 - December 16, 2026
 

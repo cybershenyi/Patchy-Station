@@ -4790,12 +4790,13 @@ void MainWindow::populate_layer_color_actions(QMenu* menu) {
     const auto ids = selected_or_active_layer_ids();
     const auto& doc = std::as_const(document());
     auto colors = app_settings().value("layersPanel/customLabels").toStringList();
+    if (!colors.contains(QStringLiteral("#10a37f"),Qt::CaseInsensitive)) colors.prepend(QStringLiteral("#10a37f"));
     for (const auto id : ids) {
       if (const auto* layer = doc.find_layer(id)) {
         const auto item = layer->metadata().find(kLayerMetadataCustomLabel);
         if (item == layer->metadata().end()) continue;
         const auto value = QString::fromStdString(item->second);
-        if (!colors.contains(value)) colors.prepend(value);
+        if (!colors.contains(value,Qt::CaseInsensitive)) colors.prepend(value);
       }
     }
     for (const auto& hex : colors) {

@@ -1,5 +1,6 @@
 // The layer row context menu's size and submenus (#461) and the layer export actions in its
 // Export submenu (#462): Quick Export as PNG and Export As....
+#include "core/artboard.hpp"
 #include "core/layer_metadata.hpp"
 #include "core/vector_live_shapes.hpp"
 #include "core/vector_raster.hpp"
@@ -861,6 +862,42 @@ void ui_layer_export_as_uses_chosen_format_and_options() {
   CHECK(read_png(directory.filePath(QStringLiteral("typed.png"))).size() == QSize(10, 6));
   auto settings = patchy::ui::app_settings();
   settings.setValue(QStringLiteral("saveOptions/exportTrim"), false);
+
+  patchy::Document report(480, 100, patchy::PixelFormat::rgba8());
+  auto third = patchy::make_artboard_group(report.allocate_layer_id(), "Page 3", {240,7,82,62});
+  const auto board = third.id();
+  patchy::Layer child(report.allocate_layer_id(), "Ink", solid_pixels(40,30,patchy::PixelFormat::rgba8(),QColor(Qt::red)));
+  const auto childId = child.id();
+  child.set_bounds({240,7,40,30});
+  third.add_child(std::move(child));
+  report.layers().push_back(std::move(third));
+  report.metadata().artboard_settings.emplace();
+  window.add_document_session(std::move(report), QStringLiteral("Report"));
+  run({board}, QStringLiteral("third.jpg"), QStringLiteral("jpegSaveOptionsDialog"), false);
+  const QImage jpg(directory.filePath(QStringLiteral("third.jpg")));
+  CHECK(jpg.size() == QSize(82,62));
+  CHECK(jpg.pixelColor(5,5).green() < 20);
+  CHECK(jpg.pixelColor(70,55).green() > 230);
+  run({childId}, QStringLiteral("child.jpg"), QStringLiteral("jpegSaveOptionsDialog"), false);
+  const QImage nested(directory.filePath(QStringLiteral("child.jpg")));
+  CHECK(nested.size() == QSize(82,62));
+  CHECK(nested.pixelColor(5,5).red() > 230);
+  CHECK(nested.pixelColor(5,5).green() < 20);
+
+  // PSDs may preserve the offset page groups without their artboard metadata.
+  patchy::Document pages(480, 100, patchy::PixelFormat::rgba8());
+  patchy::Layer first(pages.allocate_layer_id(), "Page 1", patchy::LayerKind::Group);
+  first.add_child(solid_layer(pages, "Page 1", QRect(0,0,82,62), QColor(Qt::blue)));
+  pages.add_layer(std::move(first));
+  patchy::Layer sixth(pages.allocate_layer_id(), "Page 6", patchy::LayerKind::Group);
+  const auto sixth_id = sixth.id();
+  sixth.add_child(solid_layer(pages, "Page 6", QRect(240,7,82,62), QColor(Qt::red)));
+  pages.add_layer(std::move(sixth));
+  window.add_document_session(std::move(pages), QStringLiteral("Pages"));
+  run({sixth_id}, "sixth.png", "exportScaleOptionsDialog", false);
+  const QImage sixth_png(directory.filePath("sixth.png"));
+  CHECK(sixth_png.size() == QSize(82,62));
+  CHECK(sixth_png.pixelColor(0,0) == QColor(Qt::red));
 }
 
 // A layer whose 20x20 vector mask square spans (10, 10) to (30, 30).

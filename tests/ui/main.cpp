@@ -277,6 +277,7 @@ int main(int argc, char* argv[]) {
   // The app's style, as main.cpp installs it: captures then draw what the app draws (on
   // Fusion, the offscreen style, the spin box step arrows come from AppStyle; GitHub issue 404).
   app.setStyle(new patchy::ui::AppStyle);
+  patchy::ui::install_keyboard_focus_marks();  // as main.cpp does
   patchy::ui::install_spin_box_edit_field_fix();  // as main.cpp does (Qt 6.11.3, docs/linux-testing.md)
   // The app installs this at startup, so the suite must too: imported-PSD text tests
   // resolve PostScript font names against whatever fonts each test has registered.
@@ -485,6 +486,7 @@ int main(int argc, char* argv[]) {
            tool_hover_cursor_tests,
            view_shortcut_keys_tests,
            tool_palette_customize_tests,
+           tool_palette_position_tests,
            layer_row_options_tests,
            layer_eye_icon_tests,
            unit_spin_box_tests,
@@ -576,6 +578,7 @@ int main(int argc, char* argv[]) {
            companion_tests,
            single_instance_tests,
            openai_images_tests,
+           gemini_images_tests,
            unicode_path_tests,
            start_panel_grid_tests,
            start_panel_sort_tests,
@@ -605,6 +608,7 @@ int main(int argc, char* argv[]) {
            open_with_registration_tests,
            composite_render_tests,
            theme_package_tests,
+           script_install_tests,
            theme_script_tests,
            theme_guide_screenshot_tests,
            painted_chrome_scheme_tests,

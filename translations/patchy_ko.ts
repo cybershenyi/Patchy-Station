@@ -255,16 +255,8 @@
         <translation>카드 이미지를 저장할 수 없습니다.</translation>
     </message>
     <message>
-        <source>Cancel</source>
-        <translation>취소</translation>
-    </message>
-    <message>
         <source>Add custom card…</source>
         <translation>사용자 지정 카드 이미지 추가…</translation>
-    </message>
-    <message>
-        <source>Restore default card</source>
-        <translation>기본 카드 이미지 복원</translation>
     </message>
     <message>
         <source>Only use images or packs you own or have permission to use. The selected card stays on this device.</source>
@@ -289,26 +281,6 @@
     <message>
         <source>This image could not be previewed.</source>
         <translation>이 이미지를 미리 볼 수 없습니다.</translation>
-    </message>
-    <message>
-        <source>Supplemental assets</source>
-        <translation>추가 소재</translation>
-    </message>
-    <message>
-        <source>Enter a valid HTTPS ZIP address without credentials or a fragment.</source>
-        <translation>인증 정보나 프래그먼트가 없는 유효한 ZIP 파일의 HTTPS 주소를 입력하세요.</translation>
-    </message>
-    <message>
-        <source>Downloading supplemental assets…</source>
-        <translation>추가 소재 다운로드 중…</translation>
-    </message>
-    <message>
-        <source>Could not download the ZIP. Check the HTTPS address. Only GitHub Release asset redirects are allowed.</source>
-        <translation>ZIP을 다운로드할 수 없습니다. HTTPS 주소를 확인하세요. GitHub 릴리스 에셋으로의 리디렉션만 허용됩니다.</translation>
-    </message>
-    <message>
-        <source>The downloaded ZIP is unsafe, exceeds the limits, or contains no recognized card artwork.</source>
-        <translation>다운로드한 ZIP이 안전하지 않거나, 제한을 초과했거나, 인식할 수 있는 카드 이미지가 없습니다.</translation>
     </message>
     <message>
         <source>Could not save the supplemental pack on this device.</source>
@@ -363,10 +335,6 @@
         <translation>일치하는 이미지가 없습니다. ‘카드 테마’에서 팩을 추가하세요.</translation>
     </message>
     <message>
-        <source>Restore default card (03 C)</source>
-        <translation>기본 카드 이미지 복원(03 C)</translation>
-    </message>
-    <message>
         <source>Card themes…</source>
         <translation>카드 테마…</translation>
     </message>
@@ -379,32 +347,8 @@
         <translation>로컬 ZIP 가져오기…</translation>
     </message>
     <message>
-        <source>Download from GitHub Release or HTTPS…</source>
-        <translation>GitHub 릴리스 또는 HTTPS에서 다운로드…</translation>
-    </message>
-    <message>
         <source>Replace card face</source>
         <translation>카드 이미지 교체</translation>
-    </message>
-    <message>
-        <source>Download and import</source>
-        <translation>다운로드 및 가져오기</translation>
-    </message>
-    <message>
-        <source>Import complete. Right-click a card and choose Replace card face to use this artwork.</source>
-        <translation>가져왔습니다. 카드를 우클릭하고 카드 그림 바꾸기를 선택하세요.</translation>
-    </message>
-    <message>
-        <source>Pick a pack to download, or enter your own trusted HTTPS link:</source>
-        <translation>다운로드할 팩을 선택하거나 신뢰할 수 있는 HTTPS 링크를 입력하세요:</translation>
-    </message>
-    <message>
-        <source>https://… ZIP pack or GitHub Release attachment</source>
-        <translation>https://… ZIP 팩 또는 GitHub Release 첨부 파일</translation>
-    </message>
-    <message>
-        <source>Continue</source>
-        <translation>계속</translation>
     </message>
     <message>
         <source>%1
@@ -413,14 +357,6 @@ Apply this artwork to this card only. Use it only if you have permission.</sourc
         <translation>%1
 
 이 이미지는 이 카드에만 적용됩니다. 사용 권한이 있는 경우에만 사용하세요.</translation>
-    </message>
-    <message>
-        <source>Source: %1
-
-Download only artwork you have permission to use. Continuing downloads, validates and imports the ZIP on this device. No cards are changed automatically.</source>
-        <translation>출처: %1
-
-사용 권한이 있는 이미지만 다운로드하세요. 계속하면 ZIP을 다운로드하고 검증한 뒤 이 기기에 가져옵니다. 카드는 자동으로 바뀌지 않습니다.</translation>
     </message>
 </context>
 <context>
@@ -5870,10 +5806,7 @@ Download only artwork you have permission to use. Continuing downloads, validate
         <source>Animation from visible layers</source>
         <translation>보이는 레이어의 애니메이션</translation>
     </message>
-    <message>
-        <source>Single flattened image</source>
-        <translation>단일 평면 이미지</translation>
-    </message>
+    
     <message>
         <source> s</source>
         <translation> 초</translation>
@@ -7668,10 +7601,7 @@ Download only artwork you have permission to use. Continuing downloads, validate
         <source>Pages</source>
         <translation>페이지</translation>
     </message>
-    <message>
-        <source>One page per open document</source>
-        <translation>열려 있는 문서당 한 페이지</translation>
-    </message>
+    
     <message numerus="yes">
         <source>One page per top-level layer group of the current document (%n group(s))</source>
         <translation>
@@ -11491,10 +11421,7 @@ Download only artwork you have permission to use. Continuing downloads, validate
         <source>Game Store Header</source>
         <translation>게임 스토어 헤더</translation>
     </message>
-    <message>
-        <source>Search all templates</source>
-        <translation>모든 템플릿 검색</translation>
-    </message>
+    
     <message>
         <source>Search every template group by name or size (%CTRL%+F)</source>
         <translation>이름이나 크기로 모든 템플릿 그룹 검색 (%CTRL%+F)</translation>
@@ -15242,14 +15169,8 @@ Download only artwork you have permission to use. Continuing downloads, validate
         <source>The scanner sent an incomplete image</source>
         <translation>스캐너가 불완전한 이미지를 보냈습니다</translation>
     </message>
-    <message>
-        <source>Each visible top-level layer becomes one frame, with the top layer first. Hidden layers are skipped. A layer named &quot;all&quot; is drawn in every frame instead of being one, and each layer inside a group named &quot;all&quot; is its own frame. A layer name ending in a time, like &quot;blink 0.25s&quot;, overrides the default delay for that frame. The animation loops forever.</source>
-        <translation>표시되는 각 최상위 레이어는 하나의 프레임이 되며 맨 위 레이어가 먼저 표시됩니다. 숨겨진 레이어는 건너뜁니다. 이름이 &quot;all&quot;인 레이어는 프레임이 되지 않고 모든 프레임에 그려지며, 이름이 &quot;all&quot;인 그룹 안의 각 레이어는 각각 하나의 프레임이 됩니다. &quot;blink 0.25s&quot;와 같이 시간으로 끝나는 레이어 이름은 해당 프레임의 기본 지연을 재정의합니다. 애니메이션이 영원히 반복됩니다.</translation>
-    </message>
-    <message>
-        <source>Each visible top-level layer becomes one frame, with the top layer first. A layer named &quot;all&quot; is drawn in every frame instead of being one, and each layer inside a group named &quot;all&quot; is its own frame. A name ending in a time, like &quot;blink 0.033s&quot;, sets that frame&apos;s delay. Play count includes the first play.</source>
-        <translation>표시된 최상위 레이어를 위에서부터 각각 한 프레임으로 만듭니다. 이름이 &quot;all&quot;인 레이어는 프레임이 되지 않고 모든 프레임에 그려지며, 이름이 &quot;all&quot;인 그룹 안의 각 레이어는 각각 하나의 프레임이 됩니다. 이름 끝에 &quot;blink 0.033s&quot;처럼 시간을 붙이면 해당 프레임의 표시 시간이 됩니다. 재생 횟수에는 첫 재생도 포함됩니다.</translation>
-    </message>
+    
+    
     <message>
         <source>Each visible top-level layer becomes one frame, with the top layer first. A layer named &quot;all&quot; is drawn in every frame instead of being one, and each layer inside a group named &quot;all&quot; is its own frame.</source>
         <translation>보이는 각 최상위 레이어가 한 프레임이 되며 맨 위 레이어가 처음입니다. 이름이 &quot;all&quot;인 레이어는 프레임이 되지 않고 모든 프레임에 그려지며, 이름이 &quot;all&quot;인 그룹 안의 각 레이어는 각각 하나의 프레임이 됩니다.</translation>
@@ -17079,10 +17000,6 @@ Download only artwork you have permission to use. Continuing downloads, validate
         <translation>참고 이미지</translation>
     </message>
     <message>
-        <source>Save to today’s PSD folder</source>
-        <translation>오늘의 PSD 폴더에 저장</translation>
-    </message>
-    <message>
         <source>Keep document profile</source>
         <translation>Keep document profile</translation>
     </message>
@@ -18319,6 +18236,66 @@ Each item&apos;s own View setting still applies.</source>
         <source>Warm Fade</source>
         <translation>따뜻한 페이드</translation>
     </message>
+    
+    
+    
+    
+    
+    
+    <message numerus="yes">
+        <source>One page per open document (%n document(s))</source>
+        <translation>
+            <numerusform>열려 있는 문서당 한 페이지 (문서 %n개)</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>One page per open document (only one is open)</source>
+        <translation>열려 있는 문서당 한 페이지 (하나만 열려 있음)</translation>
+    </message>
+    <message>
+        <source>Search all templates (%CTRL%+F)</source>
+        <translation>모든 템플릿 검색 (%CTRL%+F)</translation>
+    </message>
+    <message>
+        <source>Each visible top-level layer becomes one frame, with the top layer first.</source>
+        <translation>표시되는 각 최상위 레이어는 하나의 프레임이 되며 맨 위 레이어가 먼저 표시됩니다.</translation>
+    </message>
+    <message>
+        <source>Hidden layers are skipped.</source>
+        <translation>숨겨진 레이어는 건너뜁니다.</translation>
+    </message>
+    <message>
+        <source>A layer named &quot;all&quot; is drawn in every frame instead of being one, and each layer inside a group named &quot;all&quot; is its own frame.</source>
+        <translation>이름이 &quot;all&quot;인 레이어는 프레임이 되지 않고 모든 프레임에 그려지며, 이름이 &quot;all&quot;인 그룹 안의 각 레이어는 각각 하나의 프레임이 됩니다.</translation>
+    </message>
+    <message>
+        <source>A layer name ending in a time, like &quot;blink 0.25s&quot;, overrides the default delay for that frame.</source>
+        <translation>&quot;blink 0.25s&quot;와 같이 시간으로 끝나는 레이어 이름은 해당 프레임의 기본 지연을 재정의합니다.</translation>
+    </message>
+    <message>
+        <source>The animation loops forever.</source>
+        <translation>애니메이션이 영원히 반복됩니다.</translation>
+    </message>
+    <message>
+        <source>A name ending in a time, like &quot;blink 0.033s&quot;, sets that frame&apos;s delay.</source>
+        <translation>이름 끝에 &quot;blink 0.033s&quot;처럼 시간을 붙이면 해당 프레임의 표시 시간이 됩니다.</translation>
+    </message>
+    <message>
+        <source>Play count includes the first play.</source>
+        <translation>재생 횟수에는 첫 재생도 포함됩니다.</translation>
+    </message>
+    <message>
+        <source>The colors the file is written with. Optimized picks them from the image, up to Colors; the other choices write their own colors.</source>
+        <translation>파일을 쓸 때 사용하는 색입니다. 최적화는 이미지에서 색상 수만큼 색을 고르고, 다른 선택은 각자의 색을 그대로 씁니다.</translation>
+    </message>
+    <message>
+        <source>Optimized</source>
+        <translation>최적화</translation>
+    </message>
+    <message>
+        <source>Preview:</source>
+        <translation>미리 보기:</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -18852,6 +18829,10 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Icon &quot;%1&quot; refers to files or addresses outside itself (ignored).</source>
         <translation>아이콘 &quot;%1&quot;이(가) 외부 파일이나 주소를 참조합니다(무시됨).</translation>
+    </message>
+    <message>
+        <source>&quot;homepage&quot; must be an http or https address (ignored).</source>
+        <translation>&quot;homepage&quot;는 http 또는 https 주소여야 합니다(무시됨).</translation>
     </message>
 </context>
 <context>
@@ -22793,6 +22774,10 @@ Each item&apos;s own View setting still applies.</source>
         <source>Foreground color hex value</source>
         <translation>전경색 16진수 값</translation>
     </message>
+    <message>
+        <source>Wheel</source>
+        <translation>색상환</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CommandSearch</name>
@@ -25095,6 +25080,30 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Turn the canvas upright again and turn its flips off</source>
         <translation>캔버스를 다시 똑바로 세우고 뒤집기를 해제함</translation>
+    </message>
+    <message>
+        <source>Download a script or script package from a web address and add it</source>
+        <translation>웹 주소에서 스크립트나 스크립트 패키지를 다운로드해 추가합니다</translation>
+    </message>
+    <message>
+        <source>Add a script or script package file to your scripts</source>
+        <translation>스크립트나 스크립트 패키지 파일을 내 스크립트에 추가합니다</translation>
+    </message>
+    <message>
+        <source>Dock the tool palette at the left side of the window</source>
+        <translation>도구 팔레트를 창 왼쪽에 고정</translation>
+    </message>
+    <message>
+        <source>Dock the tool palette at the right side of the window</source>
+        <translation>도구 팔레트를 창 오른쪽에 고정</translation>
+    </message>
+    <message>
+        <source>Dock the tool palette between the canvas and the side panels</source>
+        <translation>도구 팔레트를 캔버스와 사이드 패널 사이에 고정</translation>
+    </message>
+    <message>
+        <source>Generate, edit, cut out, split and upscale pictures with your Google Gemini key</source>
+        <translation>Google Gemini 키로 그림을 생성, 편집, 오려내기, 분리, 업스케일</translation>
     </message>
 </context>
 <context>
@@ -36774,6 +36783,18 @@ Each item&apos;s own View setting still applies.</source>
         <translation>내보낸 항목 없음: 선택한 레이어에 표시 픽셀이 없습니다</translation>
     </message>
     <message>
+        <source>Could not crop artboard %1</source>
+        <translation>아트보드 %1을 자를 수 없습니다</translation>
+    </message>
+    <message>
+        <source>No visible artboards</source>
+        <translation>표시되는 아트보드가 없습니다</translation>
+    </message>
+    <message>
+        <source>Exported %1 artboards to %2</source>
+        <translation>아트보드 %1개를 %2에 내보냈습니다</translation>
+    </message>
+    <message>
         <source>Exported %1 layers to %2</source>
         <translation>레이어 %1개를 %2에 내보냈습니다</translation>
     </message>
@@ -39666,8 +39687,12 @@ Each item&apos;s own View setting still applies.</source>
         <translation>Backup and Migration</translation>
     </message>
     <message>
-        <source>Author Recommended (Default)</source>
-        <translation>Author Recommended (Default)</translation>
+        <source>Default</source>
+        <translation>기본값</translation>
+    </message>
+    <message>
+        <source>Author Recommended</source>
+        <translation>작가 추천</translation>
     </message>
     <message>
         <source>Essentials</source>
@@ -39830,10 +39855,6 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Save Beside Reference</source>
         <translation>참조 이미지 옆에 저장</translation>
-    </message>
-    <message>
-        <source>Supplemental assets…</source>
-        <translation>추가 소재…</translation>
     </message>
     <message>
         <source>Select an editable Smart Object to replay this action</source>
@@ -40921,6 +40942,98 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
         <source>Turn the view upright and turn its flips off (View &gt; Rotate View &gt; Reset View)</source>
         <translation>보기를 다시 똑바로 세우고 뒤집기를 해제합니다(보기 &gt; 보기 회전 &gt; 보기 초기화)</translation>
     </message>
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    <message>
+        <source>Patchy %1 is available. You are using version %2.
+
+This copy was installed with Homebrew. To update, copy this command, quit Patchy, and run it in Terminal:
+
+%3</source>
+        <translation>Patchy %1을(를) 사용할 수 있습니다. 버전 %2을(를) 사용하고 있습니다.
+
+이 사본은 Homebrew로 설치되었습니다. 업데이트하려면 이 명령을 복사하고 Patchy를 종료한 후 터미널에서 실행하세요.
+
+%3</translation>
+    </message>
+    <message>
+        <source>Install Script from &amp;URL...</source>
+        <translation>URL에서 스크립트 설치(&amp;U)...</translation>
+    </message>
+    <message>
+        <source>Install Script from &amp;File...</source>
+        <translation>파일에서 스크립트 설치(&amp;F)...</translation>
+    </message>
+    <message>
+        <source>Install Script from File</source>
+        <translation>파일에서 스크립트 설치</translation>
+    </message>
+    <message>
+        <source>Scripts and script packages (*.js *.patchyscript *.zip);;All files (*)</source>
+        <translation>스크립트 및 스크립트 패키지 (*.js *.patchyscript *.zip);;모든 파일 (*)</translation>
+    </message>
+    <message>
+        <source>Install Script</source>
+        <translation>스크립트 설치</translation>
+    </message>
+    <message>
+        <source>%1 is not a file.</source>
+        <translation>%1은(는) 파일이 아닙니다.</translation>
+    </message>
+    <message>
+        <source>%1 is larger than 64 MB.</source>
+        <translation>%1이(가) 64MB보다 큽니다.</translation>
+    </message>
+    <message>
+        <source>Installed %1. Its scripts are in File &gt; Scripts.</source>
+        <translation>%1을(를) 설치했습니다. 스크립트는 파일 &gt; 스크립트에 있습니다.</translation>
+    </message>
+    <message>
+        <source>Left Edge</source>
+        <translation>왼쪽 가장자리</translation>
+    </message>
+    <message>
+        <source>Right Edge</source>
+        <translation>오른쪽 가장자리</translation>
+    </message>
+    <message>
+        <source>Beside Panels</source>
+        <translation>패널 옆</translation>
+    </message>
+    <message>
+        <source>Tool Palette Layout</source>
+        <translation>도구 팔레트 배치</translation>
+    </message>
+    
+    
+    
+    
+    
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>
@@ -41914,12 +42027,12 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
         <translation>풀 컬러 (실험적)</translation>
     </message>
     <message>
-        <source>Estimated US$%1 (standard rates before discounts)</source>
-        <translation>예상 US$%1 (할인 전 표준 요금)</translation>
+        <source>Estimated US$%1</source>
+        <translation>예상 US$%1</translation>
     </message>
     <message>
-        <source>Estimated ¥%1 (%2 input images, %3 output images)</source>
-        <translation>예상 ¥%1 (입력 이미지 %2장, 출력 이미지 %3장)</translation>
+        <source>Estimated ¥%1</source>
+        <translation>예상 ¥%1</translation>
     </message>
     <message>
         <source>See provider bill for cost.</source>
@@ -42241,6 +42354,148 @@ Dashed · reference</source>
         <source>Click to view the selection at full size</source>
         <translation>Click to view the selection at full size</translation>
     </message>
+    
+    
+    
+    
+    
+    
+    
+    
+    <message>
+        <source>Google did not accept this API key. Check that it was copied whole, or create a new one.</source>
+        <translation>Google이 이 API 키를 받아들이지 않았습니다. 전체가 복사되었는지 확인하거나 새 키를 만드세요.</translation>
+    </message>
+    <message>
+        <source>Your Gemini API account is out of credit, so nothing was generated. Add credit to keep going.</source>
+        <translation>Gemini API 계정의 크레딧이 소진되어 아무것도 생성되지 않았습니다. 계속하려면 크레딧을 추가하세요.</translation>
+    </message>
+    <message>
+        <source>Nano Banana 3 has no free tier. Turn on billing for this key&apos;s Google project, then try again.</source>
+        <translation>Nano Banana 3에는 무료 등급이 없습니다. 이 키의 Google 프로젝트에서 결제를 켠 뒤 다시 시도하세요.</translation>
+    </message>
+    <message>
+        <source>This API key has used up its daily quota. Wait until it resets, or ask Google to raise it.</source>
+        <translation>이 API 키의 일일 할당량을 모두 썼습니다. 초기화될 때까지 기다리거나 Google에 할당량을 늘려 달라고 요청하세요.</translation>
+    </message>
+    <message>
+        <source>Google is limiting requests from this key right now. Wait a moment and try again.</source>
+        <translation>Google이 지금 이 키의 요청을 제한하고 있습니다. 잠시 후 다시 시도하세요.</translation>
+    </message>
+    <message>
+        <source>Google&apos;s safety system declined this request. Try rewording the prompt or using other images.</source>
+        <translation>Google 안전 시스템이 이 요청을 거부했습니다. 프롬프트를 바꾸거나 다른 이미지를 사용해 보세요.</translation>
+    </message>
+    <message>
+        <source>Gemini&apos;s reply held no picture. Try rewording the prompt.</source>
+        <translation>Gemini 응답에 그림이 없습니다. 프롬프트를 바꿔 보세요.</translation>
+    </message>
+    <message>
+        <source>This API key cannot use this Gemini model.</source>
+        <translation>이 API 키로는 이 Gemini 모델을 사용할 수 없습니다.</translation>
+    </message>
+    <message>
+        <source>Google had a problem on its side (HTTP %1). Try again in a moment.</source>
+        <translation>Google 쪽에 문제가 생겼습니다 (HTTP %1). 잠시 후 다시 시도하세요.</translation>
+    </message>
+    <message>
+        <source>Google returned HTTP status %1.</source>
+        <translation>Google이 HTTP 상태 %1을(를) 반환했습니다.</translation>
+    </message>
+    <message>
+        <source>Gemini sent a reply Patchy could not read.</source>
+        <translation>Gemini가 Patchy가 읽을 수 없는 응답을 보냈습니다.</translation>
+    </message>
+    <message>
+        <source>Upscale takes pictures from 16 to 16384 px on a side, up to 67 megapixels, with one side at most 8 times the other.</source>
+        <translation>업스케일은 한 변이 16~16384 px이고 최대 67메가픽셀이며 한 변이 다른 변의 8배 이하인 그림을 받습니다.</translation>
+    </message>
+    <message>
+        <source>This picture is too small to upscale to 8K at once. Upscale it to 2K first, then upscale the result.</source>
+        <translation>이 그림은 한 번에 8K로 업스케일하기에는 너무 작습니다. 먼저 2K로 업스케일한 다음 그 결과를 업스케일하세요.</translation>
+    </message>
+    <message>
+        <source>Gemini answered without a picture: %1</source>
+        <translation>Gemini가 그림 없이 응답했습니다: %1</translation>
+    </message>
+    <message>
+        <source>Gemini sent no description.</source>
+        <translation>Gemini가 설명을 보내지 않았습니다.</translation>
+    </message>
+    <message>
+        <source>Set up billing</source>
+        <translation>결제 설정</translation>
+    </message>
+    <message>
+        <source>Google did not answer in time.</source>
+        <translation>Google이 제때 응답하지 않았습니다.</translation>
+    </message>
+    <message>
+        <source>Could not reach Google: %1</source>
+        <translation>Google에 연결할 수 없습니다: %1</translation>
+    </message>
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
 </context>
 <context>
     <name>patchy::ui::PaintMode</name>
@@ -42524,6 +42779,7 @@ Dashed · reference</source>
         <source>Set as Background Color</source>
         <translation>배경색으로 설정</translation>
     </message>
+    
 </context>
 <context>
     <name>patchy::ui::PathsPanel</name>
@@ -44937,13 +45193,18 @@ Dashed · reference</source>
         <source>%1: layers needs colorMode: &quot;rgb&quot;; a TIFF with layers is saved in RGB.</source>
         <translation>%1: layers에는 colorMode: &quot;rgb&quot;가 필요합니다. 레이어가 있는 TIFF는 RGB로 저장됩니다.</translation>
     </message>
-    <message>
-        <source>%1: colors, dither and ditherAmount need pngColors: &quot;palette&quot; for PNG.</source>
-        <translation>%1: PNG에서 colors, dither, ditherAmount에는 pngColors: &quot;palette&quot;가 필요합니다.</translation>
-    </message>
+    
     <message>
         <source>%1: an animated PNG is full color, so animate cannot be combined with pngColors: &quot;palette&quot;.</source>
         <translation>%1: 애니메이션 PNG는 풀 컬러이므로 animate를 pngColors: &quot;palette&quot;와 함께 쓸 수 없습니다.</translation>
+    </message>
+    <message>
+        <source>%1: option &quot;%2&quot; must be one of %3, or an array of 1 to 256 &quot;#rrggbb&quot; colors.</source>
+        <translation>%1: 옵션 &quot;%2&quot;은(는) %3 중 하나이거나 &quot;#rrggbb&quot; 형식 색 1~256개의 배열이어야 합니다.</translation>
+    </message>
+    <message>
+        <source>%1: colors, dither, ditherAmount and palette need pngColors: &quot;palette&quot; for PNG.</source>
+        <translation>%1: PNG에서 colors, dither, ditherAmount, palette에는 pngColors: &quot;palette&quot;가 필요합니다.</translation>
     </message>
 </context>
 <context>
@@ -45443,6 +45704,279 @@ Dashed · reference</source>
     <message>
         <source>Don&apos;t show What&apos;s New after future updates</source>
         <translation>이후 업데이트 후에 새로운 기능 표시 안 함</translation>
+    </message>
+</context>
+<context>
+    <name>ScriptInstall</name>
+    <message>
+        <source>The script is larger than 16 MB.</source>
+        <translation>스크립트가 16MB보다 큽니다.</translation>
+    </message>
+    <message>
+        <source>This is not a script or a script package.</source>
+        <translation>스크립트도 스크립트 패키지도 아닙니다.</translation>
+    </message>
+    <message>
+        <source>This address returned a web page, not a script. Use the raw link to the file.</source>
+        <translation>이 주소는 스크립트가 아니라 웹 페이지를 돌려주었습니다. 파일의 raw 링크를 사용하세요.</translation>
+    </message>
+    <message>
+        <source>The script is empty.</source>
+        <translation>스크립트가 비어 있습니다.</translation>
+    </message>
+    <message>
+        <source>The script package is larger than 64 MB.</source>
+        <translation>스크립트 패키지가 64MB보다 큽니다.</translation>
+    </message>
+    <message>
+        <source>The script package is not a readable zip file.</source>
+        <translation>스크립트 패키지가 읽을 수 있는 zip 파일이 아닙니다.</translation>
+    </message>
+    <message>
+        <source>The script package is past the package limits (64 MB in all, 16 MB a file, 2048 files).</source>
+        <translation>스크립트 패키지가 패키지 한도(전체 64MB, 파일당 16MB, 파일 2048개)를 넘습니다.</translation>
+    </message>
+    <message>
+        <source>The script package uses encryption or a compression method Patchy cannot read.</source>
+        <translation>스크립트 패키지에 Patchy가 읽을 수 없는 암호화나 압축 방식이 쓰였습니다.</translation>
+    </message>
+    <message>
+        <source>A file in the script package is damaged.</source>
+        <translation>스크립트 패키지의 파일이 손상되었습니다.</translation>
+    </message>
+    <message>
+        <source>The script package holds a path outside the package: %1</source>
+        <translation>스크립트 패키지에 패키지 밖을 가리키는 경로가 있습니다: %1</translation>
+    </message>
+    <message>
+        <source>The script package is empty.</source>
+        <translation>스크립트 패키지가 비어 있습니다.</translation>
+    </message>
+    <message>
+        <source>The package&apos;s script.json is not a valid JSON object.</source>
+        <translation>패키지의 script.json이 올바른 JSON 객체가 아닙니다.</translation>
+    </message>
+    <message>
+        <source>%1 in the package is not a text file.</source>
+        <translation>패키지 안의 %1은(는) 텍스트 파일이 아닙니다.</translation>
+    </message>
+    <message>
+        <source>This is a theme package. Add it in Preferences &gt; Themes instead.</source>
+        <translation>테마 패키지입니다. 환경 설정 &gt; 테마에서 추가하세요.</translation>
+    </message>
+    <message>
+        <source>The script package holds no scripts (.js files).</source>
+        <translation>스크립트 패키지에 스크립트(.js 파일)가 없습니다.</translation>
+    </message>
+    <message>
+        <source>This zip file holds no script.json or .js files.</source>
+        <translation>이 zip 파일에는 script.json도 .js 파일도 없습니다.</translation>
+    </message>
+    <message>
+        <source>Could not write %1: %2</source>
+        <translation>%1을(를) 쓸 수 없습니다: %2</translation>
+    </message>
+    <message>
+        <source>Enter the address of a script or script package.</source>
+        <translation>스크립트나 스크립트 패키지의 주소를 입력하세요.</translation>
+    </message>
+    <message>
+        <source>Patchy installs scripts only from https:// addresses.</source>
+        <translation>Patchy는 https:// 주소에서만 스크립트를 설치합니다.</translation>
+    </message>
+    <message>
+        <source>The file is empty.</source>
+        <translation>파일이 비어 있습니다.</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; is the name of a bundled scripts folder, where your edited copies of bundled scripts are kept. Rename the package and try again.</source>
+        <translation>&quot;%1&quot;은(는) 기본 제공 스크립트 폴더의 이름이며, 기본 제공 스크립트를 편집한 사본이 여기에 보관됩니다. 패키지 이름을 바꾸고 다시 시도하세요.</translation>
+    </message>
+    <message>
+        <source>The scripts folder could not be found.</source>
+        <translation>스크립트 폴더를 찾을 수 없습니다.</translation>
+    </message>
+    <message>
+        <source>a folder has that name</source>
+        <translation>같은 이름의 폴더가 있습니다</translation>
+    </message>
+    <message>
+        <source>a file has that name</source>
+        <translation>같은 이름의 파일이 있습니다</translation>
+    </message>
+    <message>
+        <source>the folder could not be made</source>
+        <translation>폴더를 만들 수 없습니다</translation>
+    </message>
+    <message>
+        <source>Could not replace %1. Close any program that uses a file in it and try again.</source>
+        <translation>%1을(를) 바꿀 수 없습니다. 그 안의 파일을 쓰는 프로그램을 닫고 다시 시도하세요.</translation>
+    </message>
+    <message>
+        <source>the folder could not be renamed</source>
+        <translation>폴더 이름을 바꿀 수 없습니다</translation>
+    </message>
+    <message>
+        <source>The address led to a page that is not https://.</source>
+        <translation>주소가 https://가 아닌 페이지로 이어졌습니다.</translation>
+    </message>
+    <message>
+        <source>Could not reach %1.</source>
+        <translation>%1에 연결할 수 없습니다.</translation>
+    </message>
+    <message>
+        <source>The download is larger than %1 MB.</source>
+        <translation>다운로드가 %1MB보다 큽니다.</translation>
+    </message>
+    <message>
+        <source>The address redirected too many times.</source>
+        <translation>주소가 너무 여러 번 리디렉션되었습니다.</translation>
+    </message>
+    <message>
+        <source>The server answered %1 for %2.</source>
+        <translation>서버가 %2에 대해 %1(으)로 응답했습니다.</translation>
+    </message>
+    <message>
+        <source>Could not download %1: %2</source>
+        <translation>%1을(를) 다운로드할 수 없습니다: %2</translation>
+    </message>
+</context>
+<context>
+    <name>ScriptInstallDialog</name>
+    <message>
+        <source>(none)</source>
+        <translation>(없음)</translation>
+    </message>
+    <message>
+        <source>Install %1?</source>
+        <translation>%1을(를) 설치할까요?</translation>
+    </message>
+    <message>
+        <source>Install</source>
+        <translation>설치</translation>
+    </message>
+    <message>
+        <source>Replace</source>
+        <translation>바꾸기</translation>
+    </message>
+    <message>
+        <source>Something named %1 is already in your scripts folder. Replace it?</source>
+        <translation>스크립트 폴더에 이미 %1(이)라는 항목이 있습니다. 바꿀까요?</translation>
+    </message>
+    <message>
+        <source>Update %1 from %2 to %3?</source>
+        <translation>%1을(를) %2에서 %3(으)로 업데이트할까요?</translation>
+    </message>
+    <message>
+        <source>Update</source>
+        <translation>업데이트</translation>
+    </message>
+    <message>
+        <source>%1 %2 is already installed. Install it again?</source>
+        <translation>%1 %2은(는) 이미 설치되어 있습니다. 다시 설치할까요?</translation>
+    </message>
+    <message>
+        <source>Reinstall</source>
+        <translation>다시 설치</translation>
+    </message>
+    <message>
+        <source>You have %1 installed. This is %2, an older version. Replace it anyway?</source>
+        <translation>설치된 버전은 %1입니다. 이것은 %2, 더 오래된 버전입니다. 그래도 바꿀까요?</translation>
+    </message>
+    <message>
+        <source>%1 is already installed (installed version: %2, this version: %3). Replace it?</source>
+        <translation>%1은(는) 이미 설치되어 있습니다(설치된 버전: %2, 이 버전: %3). 바꿀까요?</translation>
+    </message>
+    <message>
+        <source>%1, version %2</source>
+        <translation>%1, 버전 %2</translation>
+    </message>
+    <message>
+        <source>by %1</source>
+        <translation>제작: %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>and %n more script(s)</source>
+        <translation>
+            <numerusform>외 스크립트 %n개</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Install Script from URL</source>
+        <translation>URL에서 스크립트 설치</translation>
+    </message>
+    <message>
+        <source>The https:// address of a script (.js) or a script package (.patchyscript or .zip). A GitHub file page or a gist page works too.</source>
+        <translation>스크립트(.js)나 스크립트 패키지(.patchyscript 또는 .zip)의 https:// 주소입니다. GitHub 파일 페이지나 gist 페이지도 됩니다.</translation>
+    </message>
+    <message>
+        <source>Nothing is installed or run yet: the next step shows what the download holds.</source>
+        <translation>아직 아무것도 설치하거나 실행하지 않습니다. 다음 단계에서 다운로드 내용을 보여 줍니다.</translation>
+    </message>
+    <message>
+        <source>Download</source>
+        <translation>다운로드</translation>
+    </message>
+    <message>
+        <source>Install Script</source>
+        <translation>스크립트 설치</translation>
+    </message>
+    <message>
+        <source>Everything in the installed folder %1 is replaced.</source>
+        <translation>설치된 폴더 %1의 내용이 모두 바뀝니다.</translation>
+    </message>
+    <message>
+        <source>From: %1</source>
+        <translation>출처: %1</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; is made for Patchy %2 or later. This is Patchy %3, so parts of it may not work as intended.</source>
+        <translation>&quot;%1&quot;은(는) Patchy %2 이상용입니다. 이 Patchy는 %3이므로 일부가 의도대로 동작하지 않을 수 있습니다.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n file(s), %1 in all:</source>
+        <translation>
+            <numerusform>파일 %n개, 전체 %1:</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Before you install</source>
+        <translation>설치하기 전에</translation>
+    </message>
+    <message>
+        <source>change or delete the contents of your open documents</source>
+        <translation>열려 있는 문서의 내용을 바꾸거나 지우기</translation>
+    </message>
+    <message>
+        <source>read, write and delete any file your user account can, on this computer and in network folders it can reach</source>
+        <translation>사용자 계정이 접근할 수 있는 모든 파일을 이 컴퓨터와 닿을 수 있는 네트워크 폴더에서 읽고, 쓰고, 지우기</translation>
+    </message>
+    <message>
+        <source>start the downloads of Patchy&apos;s own AI model files (it has no command for other web addresses)</source>
+        <translation>Patchy 자체 AI 모델 파일의 다운로드 시작하기(다른 웹 주소에 쓸 명령은 없음)</translation>
+    </message>
+    <message>
+        <source>Once installed, a script runs with your permissions whenever you choose it. It can:</source>
+        <translation>설치한 뒤에는 스크립트를 고를 때마다 사용자 권한으로 실행됩니다. 스크립트가 할 수 있는 일:</translation>
+    </message>
+    <message>
+        <source>Because it can write files anywhere, a harmful script can do as much damage as any program you run. Patchy has not reviewed this script. Nothing runs during the install.</source>
+        <translation>어디에나 파일을 쓸 수 있으므로, 해로운 스크립트는 사용자가 실행하는 어떤 프로그램만큼이나 피해를 줄 수 있습니다. Patchy는 이 스크립트를 검토하지 않았습니다. 설치하는 동안에는 아무것도 실행되지 않습니다.</translation>
+    </message>
+    <message>
+        <source>I understand the risks and trust where this script came from</source>
+        <translation>위험을 이해하며 이 스크립트의 출처를 신뢰합니다</translation>
+    </message>
+</context>
+<context>
+    <name>ScriptMetadata</name>
+    <message>
+        <source>@homepage is not an http or https address (ignored): %1</source>
+        <translation>@homepage가 http 또는 https 주소가 아닙니다(무시됨): %1</translation>
+    </message>
+    <message>
+        <source>@minPatchyVersion must be a version such as 1.20 (ignored): %1</source>
+        <translation>@minPatchyVersion은 1.20 같은 버전이어야 합니다(무시됨): %1</translation>
     </message>
 </context>
 </TS>

@@ -484,6 +484,8 @@ public:
   [[nodiscard]] bool undo_enabled() const;
   void set_undo_enabled(bool enabled);
 
+  // Rolls back every edit this run made, with no History state left (docs/scripting-engine.md).
+  Q_INVOKABLE bool discardChanges();
   Q_INVOKABLE QJSValue open(const QString& path);
   // The images embedded in a PDF (docs/pdf-import.md, "Images"): pdfImages lists them,
   // openPdfImages opens the numbered ones (all without `numbers`) as untitled documents;
@@ -776,6 +778,10 @@ public:
   // The active document's view zoom in percent (0 with no document). Setting
   // clamps like the status bar; throws for NaN/non-positive values or with no
   // document. Only window captures see the view, never document previews.
+  // True in an unattended run (--run-script, forwarded command-line runs, unattended
+  // automation): no one is there to use a dialog or a script window.
+  Q_PROPERTY(bool unattended READ unattended)
+  [[nodiscard]] bool unattended() const;
   Q_PROPERTY(double zoom READ zoom WRITE set_zoom)
   [[nodiscard]] double zoom() const;
   void set_zoom(double percent);

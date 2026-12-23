@@ -1,25 +1,19 @@
 #include "core/exemplar_inpaint.hpp"
 
 #include "core/heal_membrane.hpp"
+#include "core/masked_row_distance.hpp"
 #include "core/splitmix64.hpp"
 #include "core/worker_budget.hpp"
 
 #include <algorithm>
-#include <cstdlib>
+#include <array>
 #include <atomic>
+#include <cstdlib>
 #include <cstring>
 #include <future>
 #include <limits>
 #include <utility>
 #include <vector>
-
-#if defined(_M_X64) || defined(__x86_64__) || defined(__SSE2__)
-#define PATCHY_EXEMPLAR_SSE2 1
-#include <emmintrin.h>
-#elif defined(__aarch64__) || defined(_M_ARM64)
-#define PATCHY_EXEMPLAR_NEON 1
-#include <arm_neon.h>
-#endif
 
 namespace patchy {
 
@@ -33,10 +27,6 @@ struct Candidate {
   std::int64_t index{std::numeric_limits<std::int64_t>::max()};  // row-major scan index; smaller wins ties
 };
 
-// Target rows are padded to whole 16-byte chunks; the mask is 0 in the padding
-// and in unknown cells, so the source bytes there never count.
-constexpr std::int32_t kChunk = 16;
-
 // splitmix64 (core/splitmix64.hpp) is the variation pick's only source of
 // randomness. The uniform mapping below is explicit multiply-high, never a
 // standard distribution (implementation-defined output).
@@ -47,38 +37,73 @@ inline std::int64_t uniform_below(std::uint64_t draw, std::int64_t count) noexce
   return static_cast<std::int64_t>(((draw >> 32U) * static_cast<std::uint64_t>(count)) >> 32U);
 }
 
-// Sum over `chunks` 16-byte chunks of |(source & mask) - target|. The SIMD
-// paths and the scalar path produce the same integer, so results are
-// identical across toolchains (the determinism rule).
-inline std::uint32_t masked_row_distance(const std::uint8_t* source, const std::uint8_t* target,
-                                         const std::uint8_t* mask, std::int32_t chunks) {
-#if defined(PATCHY_EXEMPLAR_SSE2)
-  __m128i accumulator = _mm_setzero_si128();
-  for (std::int32_t chunk = 0; chunk < chunks; ++chunk) {
-    const auto s = _mm_loadu_si128(reinterpret_cast<const __m128i*>(source + chunk * kChunk));
-    const auto t = _mm_loadu_si128(reinterpret_cast<const __m128i*>(target + chunk * kChunk));
-    const auto m = _mm_loadu_si128(reinterpret_cast<const __m128i*>(mask + chunk * kChunk));
-    accumulator = _mm_add_epi64(accumulator, _mm_sad_epu8(_mm_and_si128(s, m), t));
+// How far a candidate's new pixels may sit from the smooth blend before it costs anything
+// (ExemplarInpaintOptions::avoid_strays).
+constexpr std::uint8_t kSmoothGuideSlack = 48;
+
+// The hole (`unknown`) as a smooth blend of the colors around it: RGBA8 over the window,
+// alpha unused, zero outside the hole. Excluded cells lend no color. Empty when nothing
+// known borders the hole. Transparent neighbours count as the black they store, so a
+// cut-out's edge pulls toward neither side.
+std::vector<std::uint8_t> smooth_guide(const std::vector<std::uint8_t>& pixels, const std::vector<std::uint8_t>& unknown,
+                                       const std::vector<std::uint8_t>& excluded, std::int32_t width,
+                                       std::int32_t height) {
+  // The hole's box and the ring of cells around it.
+  auto x0 = width;
+  auto y0 = height;
+  std::int32_t x1 = -1;
+  std::int32_t y1 = -1;
+  for (std::int32_t y = 0; y < height; ++y) {
+    for (std::int32_t x = 0; x < width; ++x) {
+      if (unknown[static_cast<std::size_t>(y) * static_cast<std::size_t>(width) + static_cast<std::size_t>(x)] != 0U) {
+        x0 = std::min(x0, x);
+        x1 = std::max(x1, x);
+        y0 = std::min(y0, y);
+        y1 = std::max(y1, y);
+      }
+    }
   }
-  return static_cast<std::uint32_t>(_mm_cvtsi128_si32(accumulator) +
-                                    _mm_cvtsi128_si32(_mm_srli_si128(accumulator, 8)));
-#elif defined(PATCHY_EXEMPLAR_NEON)
-  std::uint32_t sum = 0;
-  for (std::int32_t chunk = 0; chunk < chunks; ++chunk) {
-    const auto s = vld1q_u8(source + chunk * kChunk);
-    const auto t = vld1q_u8(target + chunk * kChunk);
-    const auto m = vld1q_u8(mask + chunk * kChunk);
-    sum += vaddlvq_u8(vabdq_u8(vandq_u8(s, m), t));
+  if (x1 < 0) {
+    return {};
   }
-  return sum;
-#else
-  std::uint32_t sum = 0;
-  for (std::int32_t k = 0; k < chunks * kChunk; ++k) {
-    const auto d = static_cast<std::int32_t>(source[k] & mask[k]) - static_cast<std::int32_t>(target[k]);
-    sum += static_cast<std::uint32_t>(d < 0 ? -d : d);
+  x0 = std::max(0, x0 - 1);
+  y0 = std::max(0, y0 - 1);
+  const auto grid_width = std::min(width, x1 + 2) - x0;
+  const auto grid_height = std::min(height, y1 + 2) - y0;
+  const auto count = static_cast<std::size_t>(grid_width) * static_cast<std::size_t>(grid_height);
+  std::vector<std::uint8_t> interior(count, 0U);
+  std::vector<std::int16_t> colors(count * 3U, 0);
+  const auto window_cell = [&](std::size_t grid) {
+    return (static_cast<std::size_t>(y0) + grid / static_cast<std::size_t>(grid_width)) * static_cast<std::size_t>(width) +
+           static_cast<std::size_t>(x0) + grid % static_cast<std::size_t>(grid_width);
+  };
+  bool any_color = false;
+  for (std::size_t grid = 0; grid < count; ++grid) {
+    const auto cell = window_cell(grid);
+    if (unknown[cell] != 0U || (!excluded.empty() && excluded[cell] != 0U)) {
+      interior[grid] = 1U;
+      continue;
+    }
+    any_color = true;
+    for (std::size_t c = 0; c < 3U; ++c) {
+      colors[grid * 3U + c] = pixels[cell * 4U + c];
+    }
   }
-  return sum;
-#endif
+  if (!any_color) {
+    return {};
+  }
+  solve_heal_membrane(interior.data(), grid_width, grid_height, colors.data());
+  std::vector<std::uint8_t> guide(unknown.size() * 4U, 0U);
+  for (std::size_t grid = 0; grid < count; ++grid) {
+    const auto cell = window_cell(grid);
+    if (unknown[cell] == 0U) {
+      continue;
+    }
+    for (std::size_t c = 0; c < 3U; ++c) {
+      guide[cell * 4U + c] = static_cast<std::uint8_t>(std::clamp<std::int32_t>(colors[grid * 3U + c], 0, 255));
+    }
+  }
+  return guide;
 }
 
 }  // namespace
@@ -106,8 +131,8 @@ ExemplarInpaintResult exemplar_inpaint(std::uint8_t* image, std::int32_t width, 
   if (lw <= 0 || lh <= 0) {
     return result;
   }
-  const auto row_chunks = (patch * 4 + kChunk - 1) / kChunk;
-  const auto row_bytes = row_chunks * kChunk;
+  const auto row_chunks = (patch * 4 + kRowDistanceChunk - 1) / kRowDistanceChunk;
+  const auto row_bytes = row_chunks * kRowDistanceChunk;
   const auto cells = static_cast<std::size_t>(lw) * static_cast<std::size_t>(lh);
   // Slack after the last row so a padded chunk read at the window's far edge
   // stays inside the buffer (the mask zeroes whatever it covers).
@@ -408,6 +433,17 @@ ExemplarInpaintResult exemplar_inpaint(std::uint8_t* image, std::int32_t width, 
   // Per-iteration target rows: masked pixels and the mask, padded to chunks.
   std::vector<std::uint8_t> target_rows(static_cast<std::size_t>(patch) * row_bytes);
   std::vector<std::uint8_t> mask_rows(static_cast<std::size_t>(patch) * row_bytes);
+  // The cells to fill and what they would plainly hold (ExemplarInpaintOptions::avoid_strays).
+  std::vector<std::uint8_t> row_mean_rows(static_cast<std::size_t>(patch) * row_bytes);
+  std::vector<std::uint8_t> column_mean_rows(static_cast<std::size_t>(patch) * row_bytes);
+  std::vector<std::uint8_t> fill_mask_rows(static_cast<std::size_t>(patch) * row_bytes);
+  std::vector<std::uint8_t> guide;
+  if (options.avoid_strays) {
+    guide = smooth_guide(px, unknown, excluded_cells, lw, lh);
+  }
+  const bool guided = !guide.empty();
+  std::vector<std::uint8_t> guide_rows(static_cast<std::size_t>(patch) * row_bytes);
+  std::vector<std::uint8_t> guide_mask_rows(static_cast<std::size_t>(patch) * row_bytes);
   while (remaining > 0) {
     if (options.cancel != nullptr && options.cancel->load(std::memory_order_relaxed)) {
       result.cancelled = true;
@@ -473,6 +509,85 @@ ExemplarInpaintResult exemplar_inpaint(std::uint8_t* image, std::int32_t width, 
         ++known_pixels;
       }
     }
+    if (options.avoid_strays) {
+      // What the cells to fill would hold if the known ones simply went on: each cell the
+      // mean known color of its row in one plane, of its column in the other, and the
+      // patch's mean where a row or column has none.
+      struct Mean {
+        std::array<std::int32_t, 4> sum{};
+        std::int32_t count{0};
+      };
+      Mean all;
+      std::vector<Mean> by_row(static_cast<std::size_t>(patch_h));
+      std::vector<Mean> by_column(static_cast<std::size_t>(patch_w));
+      const auto unknown_cell = [&](std::int32_t row, std::int32_t column) {
+        return unknown[static_cast<std::size_t>(ty0 + row) * lw + (tx0 + column)] != 0U;
+      };
+      for (std::int32_t row = 0; row < patch_h; ++row) {
+        for (std::int32_t column = 0; column < patch_w; ++column) {
+          if (unknown_cell(row, column)) {
+            continue;
+          }
+          const auto* pixel = target_rows.data() + static_cast<std::size_t>(row) * row_bytes +
+                              static_cast<std::size_t>(column) * 4U;
+          auto& own_row = by_row[static_cast<std::size_t>(row)];
+          auto& own_column = by_column[static_cast<std::size_t>(column)];
+          for (auto* mean : {&all, &own_row, &own_column}) {
+            for (std::size_t c = 0; c < 4U; ++c) {
+              mean->sum[c] += pixel[c];
+            }
+            ++mean->count;
+          }
+        }
+      }
+      std::fill(row_mean_rows.begin(), row_mean_rows.end(), std::uint8_t{0});
+      std::fill(column_mean_rows.begin(), column_mean_rows.end(), std::uint8_t{0});
+      std::fill(fill_mask_rows.begin(), fill_mask_rows.end(), std::uint8_t{0});
+      for (std::int32_t row = 0; row < patch_h; ++row) {
+        for (std::int32_t column = 0; column < patch_w; ++column) {
+          if (!unknown_cell(row, column)) {
+            continue;
+          }
+          const auto byte = static_cast<std::size_t>(row) * row_bytes + static_cast<std::size_t>(column) * 4U;
+          const auto put = [&](std::vector<std::uint8_t>& plane, const Mean& own) {
+            const auto& mean = own.count > 0 ? own : all;
+            for (std::size_t c = 0; c < 4U; ++c) {
+              plane[byte + c] = static_cast<std::uint8_t>((mean.sum[c] + mean.count / 2) / std::max(1, mean.count));
+            }
+          };
+          put(row_mean_rows, by_row[static_cast<std::size_t>(row)]);
+          put(column_mean_rows, by_column[static_cast<std::size_t>(column)]);
+          std::memset(fill_mask_rows.data() + byte, 0xFF, 4U);
+        }
+      }
+    }
+    if (guided) {
+      std::fill(guide_rows.begin(), guide_rows.end(), std::uint8_t{0});
+      std::fill(guide_mask_rows.begin(), guide_mask_rows.end(), std::uint8_t{0});
+      for (std::int32_t y = ty0; y <= ty1; ++y) {
+        for (std::int32_t x = tx0; x <= tx1; ++x) {
+          const auto cell = static_cast<std::size_t>(y) * lw + x;
+          if (unknown[cell] == 0U) {
+            continue;
+          }
+          const auto byte = static_cast<std::size_t>(y - ty0) * row_bytes + static_cast<std::size_t>(x - tx0) * 4U;
+          std::memcpy(guide_rows.data() + byte, guide.data() + cell * 4U, 3U);
+          std::memset(guide_mask_rows.data() + byte, 0xFF, 3U);
+        }
+      }
+    }
+    // One row of a candidate patch: the known pixels, plus how far the new ones stray from
+    // the smooth blend.
+    const auto row_difference = [&](const std::uint8_t* source, std::int32_t r) {
+      const auto offset = static_cast<std::size_t>(r) * row_bytes;
+      auto difference = static_cast<std::int64_t>(
+          masked_row_distance(source, target_rows.data() + offset, mask_rows.data() + offset, row_chunks));
+      if (guided) {
+        difference += masked_row_excess(source, guide_rows.data() + offset, guide_mask_rows.data() + offset,
+                                        kSmoothGuideSlack, row_chunks);
+      }
+      return difference;
+    };
     const auto new_conf = static_cast<std::uint8_t>(
         std::clamp<std::int64_t>(target_conf_sum / std::max(1, patch_w * patch_h), 0, 255));
 
@@ -562,8 +677,7 @@ ExemplarInpaintResult exemplar_inpaint(std::uint8_t* image, std::int32_t width, 
             for (std::int32_t r = 0; r < patch_h; ++r) {
               const auto source_y = sy + (ty0 - ty) + r;
               const auto* source = px.data() + (static_cast<std::size_t>(source_y) * lw + (sx + (tx0 - tx))) * 4U;
-              distance += masked_row_distance(source, target_rows.data() + static_cast<std::size_t>(r) * row_bytes,
-                                              mask_rows.data() + static_cast<std::size_t>(r) * row_bytes, row_chunks);
+              distance += row_difference(source, r);
               if (distance > prune_at) {
                 pruned = true;
                 break;
@@ -632,17 +746,33 @@ ExemplarInpaintResult exemplar_inpaint(std::uint8_t* image, std::int32_t width, 
       // whole fill (the caller falls back); the image is untouched.
       return result;
     }
-    if (options.attempt > 0) {
-      // Variation N (Efros-Leung 1999 epsilon selection): every candidate
-      // within a fixed slack of the best distance is admissible, and the copy
-      // comes from one of them. The admissible set is recomputed here from a
-      // second full scan of the SAME windows against that fixed threshold,
-      // used once, and dropped: nothing about it persists to another target
-      // or another run. The pick is the k-th admissible candidate in scan
-      // order, so the row strips only count (sums in row order) and the
-      // result matches a serial scan whatever the strip split.
+    if (options.attempt > 0 || options.avoid_strays) {
+      // Both picks below look past the best match to every candidate within a fixed slack
+      // of it. That admissible set is recomputed here by further full scans of the SAME
+      // windows against a fixed threshold, used once, and dropped: nothing about it
+      // persists to another target or another run.
+      // options.avoid_strays takes the plainest of the candidates close to the best one.
+      // Variation N (Efros-Leung 1999 epsilon selection) then copies from one of the
+      // admissible candidates: the k-th in scan order, so the row strips only count (sums
+      // in row order) and the result matches a serial scan whatever the strip split.
       const auto slack = std::max<std::int64_t>(best.distance / 8, known_pixels * 8);
-      const auto threshold = best.distance + slack;
+      auto threshold = best.distance + (options.avoid_strays ? known_pixels * 2 : slack);
+      auto novelty_limit = std::numeric_limits<std::int64_t>::max();
+      // How far the pixels a candidate would bring in sit from the known ones carried on,
+      // along the rows or along the columns, whichever fits it better.
+      const auto novelty = [&](std::int32_t sx, std::int32_t sy) {
+        std::int64_t along_rows = 0;
+        std::int64_t along_columns = 0;
+        for (std::int32_t r = 0; r < patch_h; ++r) {
+          const auto* source = px.data() + (static_cast<std::size_t>(sy + (ty0 - ty) + r) * lw + (sx + (tx0 - tx))) * 4U;
+          const auto offset = static_cast<std::size_t>(r) * row_bytes;
+          along_rows += masked_row_distance(source, row_mean_rows.data() + offset, fill_mask_rows.data() + offset,
+                                            row_chunks);
+          along_columns += masked_row_distance(source, column_mean_rows.data() + offset,
+                                               fill_mask_rows.data() + offset, row_chunks);
+        }
+        return std::min(along_rows, along_columns);
+      };
       // One candidate against the fixed threshold: false once a partial sum
       // exceeds it (the same row order and integer sums as the best-match
       // scan, so an admissible candidate here scored the same there).
@@ -652,13 +782,12 @@ ExemplarInpaintResult exemplar_inpaint(std::uint8_t* image, std::int32_t width, 
         for (std::int32_t r = 0; r < patch_h; ++r) {
           const auto source_y = sy + (ty0 - ty) + r;
           const auto* source = px.data() + (static_cast<std::size_t>(source_y) * lw + (sx + (tx0 - tx))) * 4U;
-          distance += masked_row_distance(source, target_rows.data() + static_cast<std::size_t>(r) * row_bytes,
-                                          mask_rows.data() + static_cast<std::size_t>(r) * row_bytes, row_chunks);
+          distance += row_difference(source, r);
           if (distance > threshold) {
             return false;
           }
         }
-        return true;
+        return novelty_limit == std::numeric_limits<std::int64_t>::max() || novelty(sx, sy) <= novelty_limit;
       };
       // Walks one scan row's valid centres on the stride grid (the best-match
       // scan's stepping) and calls `visit(sx, sy)`; a false return stops the
@@ -682,73 +811,100 @@ ExemplarInpaintResult exemplar_inpaint(std::uint8_t* image, std::int32_t width, 
           sx += stride;
         }
       };
-      std::int64_t admissible_total = 0;
-      std::int64_t window_counts[6] = {0, 0, 0, 0, 0, 0};
-      for (std::int32_t w = 0; w < scanned; ++w) {
-        const auto& window = windows[w];
-        const auto stride = strides[w];
-        const auto rows = (window.y1 - window.y0) / stride + 1;
-        const auto count_rows = [&](std::int32_t row_begin, std::int32_t row_end) {
-          std::int64_t count = 0;
-          for (std::int32_t row = row_begin; row < row_end; ++row) {
+      if (options.avoid_strays) {
+        // The plainest of the candidates that match about as well as the best one; the
+        // first in scan order wins a tie.
+        auto plainest = std::numeric_limits<std::int64_t>::max();
+        for (std::int32_t w = 0; w < scanned; ++w) {
+          const auto& window = windows[w];
+          const auto stride = strides[w];
+          const auto rows = (window.y1 - window.y0) / stride + 1;
+          const auto scan_width = (window.x1 - window.x0) / stride + 1;
+          for (std::int32_t row = 0; row < rows; ++row) {
             walk_row(window, stride, row, [&](std::int32_t sx, std::int32_t sy) {
-              count += admissible(sx, sy) ? 1 : 0;
+              if (admissible(sx, sy)) {
+                const auto sum = novelty(sx, sy);
+                if (sum < plainest) {
+                  plainest = sum;
+                  best.index = index_bases[w] + static_cast<std::int64_t>(row) * scan_width + (sx - window.x0) / stride;
+                }
+              }
               return true;
             });
           }
-          return count;
-        };
-        const auto scan_width = (window.x1 - window.x0) / stride + 1;
-        std::int64_t count = 0;
-        if (!single_threaded && static_cast<std::int64_t>(rows) * scan_width >= 4096 && rows >= workers * 2) {
-          std::vector<std::future<std::int64_t>> strips;
-          const auto rows_per_strip = (rows + workers - 1) / workers;
-          for (std::int32_t start = 0; start < rows; start += rows_per_strip) {
-            strips.push_back(std::async(std::launch::async, count_rows, start, std::min(start + rows_per_strip, rows)));
-          }
-          for (auto& strip : strips) {
-            count += strip.get();
-          }
-        } else {
-          count = count_rows(0, rows);
         }
-        window_counts[w] = count;
-        admissible_total += count;
+        threshold = best.distance + slack;
+        novelty_limit = plainest + (static_cast<std::int64_t>(patch_w) * patch_h - known_pixels) * 8;
       }
-      // The best candidate itself is admissible, so admissible_total >= 1. The seed
-      // mixes the variation number with the target's image coordinates, so a
-      // given variation is reproducible and different targets draw apart.
-      const auto target_cell = static_cast<std::uint64_t>(wy0 + ty) * static_cast<std::uint64_t>(width) +
-                               static_cast<std::uint64_t>(wx0 + tx);
-      const auto seed = (static_cast<std::uint64_t>(options.attempt) << 40U) ^ target_cell;
-      auto k = uniform_below(splitmix64(seed), std::max<std::int64_t>(1, admissible_total));
-      for (std::int32_t w = 0; w < scanned; ++w) {
-        if (k >= window_counts[w]) {
-          k -= window_counts[w];
-          continue;
+      if (options.attempt > 0) {
+        std::int64_t admissible_total = 0;
+        std::int64_t window_counts[6] = {0, 0, 0, 0, 0, 0};
+        for (std::int32_t w = 0; w < scanned; ++w) {
+          const auto& window = windows[w];
+          const auto stride = strides[w];
+          const auto rows = (window.y1 - window.y0) / stride + 1;
+          const auto count_rows = [&](std::int32_t row_begin, std::int32_t row_end) {
+            std::int64_t count = 0;
+            for (std::int32_t row = row_begin; row < row_end; ++row) {
+              walk_row(window, stride, row, [&](std::int32_t sx, std::int32_t sy) {
+                count += admissible(sx, sy) ? 1 : 0;
+                return true;
+              });
+            }
+            return count;
+          };
+          const auto scan_width = (window.x1 - window.x0) / stride + 1;
+          std::int64_t count = 0;
+          if (!single_threaded && static_cast<std::int64_t>(rows) * scan_width >= 4096 && rows >= workers * 2) {
+            std::vector<std::future<std::int64_t>> strips;
+            const auto rows_per_strip = (rows + workers - 1) / workers;
+            for (std::int32_t start = 0; start < rows; start += rows_per_strip) {
+              strips.push_back(std::async(std::launch::async, count_rows, start, std::min(start + rows_per_strip, rows)));
+            }
+            for (auto& strip : strips) {
+              count += strip.get();
+            }
+          } else {
+            count = count_rows(0, rows);
+          }
+          window_counts[w] = count;
+          admissible_total += count;
         }
-        const auto& window = windows[w];
-        const auto stride = strides[w];
-        const auto rows = (window.y1 - window.y0) / stride + 1;
-        const auto scan_width = (window.x1 - window.x0) / stride + 1;
-        std::int64_t picked = -1;
-        for (std::int32_t row = 0; row < rows && picked < 0; ++row) {
-          walk_row(window, stride, row, [&](std::int32_t sx, std::int32_t sy) {
-            if (!admissible(sx, sy)) {
+        // The best candidate itself is admissible, so admissible_total >= 1. The seed
+        // mixes the variation number with the target's image coordinates, so a
+        // given variation is reproducible and different targets draw apart.
+        const auto target_cell = static_cast<std::uint64_t>(wy0 + ty) * static_cast<std::uint64_t>(width) +
+                                 static_cast<std::uint64_t>(wx0 + tx);
+        const auto seed = (static_cast<std::uint64_t>(options.attempt) << 40U) ^ target_cell;
+        auto k = uniform_below(splitmix64(seed), std::max<std::int64_t>(1, admissible_total));
+        for (std::int32_t w = 0; w < scanned; ++w) {
+          if (k >= window_counts[w]) {
+            k -= window_counts[w];
+            continue;
+          }
+          const auto& window = windows[w];
+          const auto stride = strides[w];
+          const auto rows = (window.y1 - window.y0) / stride + 1;
+          const auto scan_width = (window.x1 - window.x0) / stride + 1;
+          std::int64_t picked = -1;
+          for (std::int32_t row = 0; row < rows && picked < 0; ++row) {
+            walk_row(window, stride, row, [&](std::int32_t sx, std::int32_t sy) {
+              if (!admissible(sx, sy)) {
+                return true;
+              }
+              if (k == 0) {
+                picked = index_bases[w] + static_cast<std::int64_t>(row) * scan_width + (sx - window.x0) / stride;
+                return false;
+              }
+              --k;
               return true;
-            }
-            if (k == 0) {
-              picked = index_bases[w] + static_cast<std::int64_t>(row) * scan_width + (sx - window.x0) / stride;
-              return false;
-            }
-            --k;
-            return true;
-          });
+            });
+          }
+          if (picked >= 0) {
+            best.index = picked;
+          }
+          break;
         }
-        if (picked >= 0) {
-          best.index = picked;
-        }
-        break;
       }
     }
     std::int32_t chosen = scanned - 1;

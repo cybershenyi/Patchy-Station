@@ -5,10 +5,14 @@
 #include "scripting_test_support.hpp"
 #include "test_harness.hpp"
 #include "ui/app_settings.hpp"
+#include "ui/canvas_widget.hpp"
+#include "ui/dialog_utils.hpp"
 #include "ui/main_window.hpp"
 #include "ui/measurement_units.hpp"
+#include "ui/modifier_names.hpp"
 #include "ui/new_document_dialog.hpp"
 #include "ui/script_engine.hpp"
+#include "ui/theme_palette.hpp"
 #include "ui/ui_test_access.hpp"
 #include "ui_test_groups.hpp"
 #include "ui_test_support.hpp"
@@ -16,6 +20,7 @@
 
 #include <QAction>
 #include <QApplication>
+#include <QApplicationStateChangeEvent>
 #include <QCheckBox>
 #include <QClipboard>
 #include <QComboBox>
@@ -23,6 +28,7 @@
 #include <QDoubleSpinBox>
 #include <QFileDialog>
 #include <QFileInfo>
+#include <QGuiApplication>
 #include <QInputDialog>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -33,6 +39,7 @@
 #include <QPushButton>
 #include <QSet>
 #include <QStandardItemModel>
+#include <QStyleHints>
 #include <QTabWidget>
 #include <QTest>
 #include <QTimer>
@@ -43,6 +50,7 @@
 #include <functional>
 #include <iostream>
 #include <string>
+#include <string_view>
 #include <utility>
 
 namespace {
@@ -785,6 +793,403 @@ void ui_new_document_layout_lines_up_labels_fields_and_summary() {
   }));
 }
 
+// GitHub issue 862: the search field's hint names its shortcut with the platform's modifier
+// name (Ctrl+F, Cmd+F on macOS), and the field is wide enough to show the whole hint, in English
+// and in the long German and Russian translations, at the dialog's opening and minimum widths,
+// with every chip still on one row inside the dialog.
+void ui_new_document_search_hint_names_the_shortcut() {
+  NewDocumentSettingsScope scope;
+  LanguageRestorer language_restorer;
+  patchy::ui::MainWindow window;
+  show_window(window);
+  for (const auto* language : {"en", "de", "ru"}) {
+    patchy::ui::LocalizationManager::instance().set_language(QString::fromLatin1(language), false);
+    QApplication::processEvents();
+    // The key's name is translated too (Russian spells macOS's Command key in Cyrillic).
+    const QString shortcut = patchy::ui::resolve_modifier_names(QStringLiteral("%CTRL%+F"));
+    CHECK(with_new_document_dialog(window, [&](QDialog& dialog) {
+      QApplication::processEvents();
+      auto* search = dialog.findChild<QLineEdit*>(QStringLiteral("newDocumentSearchEdit"));
+      auto* chip_row = dialog.findChild<QWidget*>(QStringLiteral("newDocumentChipRow"));
+      CHECK(search != nullptr && chip_row != nullptr);
+      if (search == nullptr || chip_row == nullptr) {
+        dialog.reject();
+        return;
+      }
+      const QString hint = search->placeholderText();
+      CHECK(hint.contains(shortcut));
+      CHECK(!hint.contains(QStringLiteral("%CTRL%")));
+      if (std::string_view(language) == "en") {
+        CHECK(hint == QStringLiteral("Search all templates (") + shortcut + QLatin1Char(')'));
+      }
+      CHECK(search->minimumWidth() >= 240);
+      const auto in_dialog = [&dialog](const QWidget* widget) {
+        return QRect(widget->mapTo(&dialog, QPoint(0, 0)), widget->size());
+      };
+      const auto check_top_row = [&] {
+        CHECK(search->width() >= 240);
+        // The whole hint fits beside the frame, padding and the clear button's spot.
+        CHECK(search->fontMetrics().horizontalAdvance(hint) + 36 <= search->width());
+        CHECK(in_dialog(search).right() < in_dialog(chip_row).left());
+        int chip_top = -1;
+        bool one_row = true;
+        for (auto* chip : chip_row->findChildren<QToolButton*>()) {
+          if (!chip->property("newDocumentChip").toBool() || chip->isHidden()) {
+            continue;
+          }
+          one_row = one_row && (chip_top < 0 || chip->y() == chip_top);
+          chip_top = chip->y();
+          CHECK(in_dialog(chip).right() < dialog.width());
+          CHECK(chip->width() >= chip->sizeHint().width());
+        }
+        CHECK(one_row);
+      };
+      check_top_row();
+      save_widget_artifact(std::string("issue_862_new_document_search_") + language, dialog);
+      dialog.resize(dialog.minimumSizeHint());
+      QApplication::processEvents();
+      check_top_row();
+      dialog.reject();
+    }));
+  }
+}
+
+// Keyboard order (GitHub issue 862): the dialog opens in Width with its number selected; Tab
+// and Shift+Tab follow the layout top to bottom; the chips are one Tab stop that Left, Right,
+// Home and End move through, checking each chip at once; a card list reached by Tab gets a
+// current card with a focus ring, without changing the settings.
+void ui_new_document_tab_order_follows_the_layout() {
+  NewDocumentSettingsScope scope;
+  // Tab reaches buttons and lists only under "all controls" (macOS defaults to text fields).
+  auto* hints = QGuiApplication::styleHints();
+  const auto tab_behavior = hints->tabFocusBehavior();
+  hints->setTabFocusBehavior(Qt::TabFocusAllControls);
+  patchy::ui::MainWindow window;
+  show_window(window);
+  // One Recent card, so the Recent row is a Tab stop and the template grid has no current card.
+  accept_new_document_dialog(800, 600);
+  require_action(window, "fileNewAction")->trigger();
+  QApplication::processEvents();
+  CHECK(with_new_document_dialog(window, [&](QDialog& dialog) {
+    dialog.activateWindow();
+    QApplication::processEvents();
+    const auto find = [&dialog](const char* object_name) {
+      auto* widget = dialog.findChild<QWidget*>(QLatin1String(object_name));
+      CHECK(widget != nullptr);
+      return widget;
+    };
+    auto* search = find("newDocumentSearchEdit");
+    auto* recent = qobject_cast<QListWidget*>(find("newDocumentRecentList"));
+    auto* presets = qobject_cast<QListWidget*>(find("newDocumentPresetList"));
+    auto* width = qobject_cast<QDoubleSpinBox*>(find("newDocumentWidthSpin"));
+    auto* summary = qobject_cast<QLabel*>(find("newDocumentSummaryLabel"));
+    auto* chip_row = find("newDocumentChipRow");
+    if (search == nullptr || recent == nullptr || presets == nullptr || width == nullptr || summary == nullptr ||
+        chip_row == nullptr) {
+      dialog.reject();
+      return;
+    }
+
+    // Opens in Width, the number selected, so a size can be typed at once.
+    CHECK(dialog.focusWidget() == width);
+    auto* width_edit = width->findChild<QLineEdit*>();
+    CHECK(width_edit != nullptr && width_edit->hasSelectedText() && width_edit->selectedText() == width_edit->text());
+
+    std::vector<QToolButton*> chips;
+    for (auto* chip : chip_row->findChildren<QToolButton*>()) {
+      if (chip->property("newDocumentChip").toBool() && !chip->isHidden()) {
+        chips.push_back(chip);
+      }
+    }
+    std::sort(chips.begin(), chips.end(), [](QToolButton* a, QToolButton* b) { return a->x() < b->x(); });
+    CHECK(chips.size() >= 7);
+    const auto checked_chip = [&chips]() -> QToolButton* {
+      const auto found = std::find_if(chips.begin(), chips.end(), [](QToolButton* chip) { return chip->isChecked(); });
+      return found != chips.end() ? *found : nullptr;
+    };
+    const auto one_chip_stop = [&chips, &checked_chip] {
+      const auto stops = std::count_if(chips.begin(), chips.end(),
+                                       [](QToolButton* chip) { return (chip->focusPolicy() & Qt::TabFocus) != 0; });
+      return stops == 1 && checked_chip() != nullptr && (checked_chip()->focusPolicy() & Qt::TabFocus) != 0;
+    };
+    CHECK(one_chip_stop());
+    CHECK(recent->count() == 1 && recent->currentItem() != nullptr && presets->currentItem() == nullptr);
+
+    // The layout's order, every enabled, shown control; one chip.
+    std::vector<QWidget*> expected{search, checked_chip(), recent, presets};
+    for (const char* object_name :
+         {"newDocumentNameEdit", "newDocumentWidthSpin", "newDocumentUnitCombo", "newDocumentHeightSpin",
+          "newDocumentSwapDimensionsButton", "newDocumentResolutionSpin", "newDocumentResolutionUnitCombo",
+          "newDocumentBackgroundCombo", "newDocumentBackgroundSwatch", "newDocumentColorModeCombo",
+          "newDocumentBitDepthCombo", "newDocumentEmptyLayerCheck", "newDocumentArtboardsCheck",
+          "newDocumentSavePresetButton", "newDocumentCreateButton", "newDocumentCancelButton"}) {
+      auto* widget = find(object_name);
+      if (widget != nullptr && widget->isVisible() && widget->isEnabled()) {
+        expected.push_back(widget);
+      }
+    }
+    CHECK(expected.size() >= 18);
+    const auto focus_is = [&dialog](QWidget* widget) {
+      auto* focused = dialog.focusWidget();
+      return focused != nullptr && widget != nullptr && (focused == widget || widget->isAncestorOf(focused));
+    };
+    const auto press = [&dialog](int key, Qt::KeyboardModifiers modifiers = Qt::NoModifier) {
+      QTest::keyClick(dialog.focusWidget(), static_cast<Qt::Key>(key), modifiers);
+      QApplication::processEvents();
+    };
+    const auto summary_before = summary->text();
+
+    search->setFocus(Qt::TabFocusReason);
+    QApplication::processEvents();
+    for (std::size_t index = 1; index < expected.size(); ++index) {
+      press(Qt::Key_Tab);
+      if (!focus_is(expected[index])) {
+        std::cerr << "Tab step " << index << ": expected " << expected[index]->objectName().toStdString() << ", got "
+                  << (dialog.focusWidget() != nullptr ? dialog.focusWidget()->objectName().toStdString() : "none")
+                  << '\n';
+        CHECK(false);
+        break;
+      }
+      if (expected[index] == presets) {
+        // A current card without a pick: the Recent card still holds the settings.
+        CHECK(presets->currentItem() != nullptr && !presets->currentItem()->isSelected());
+        CHECK(presets->currentItem() == presets->item(0));
+        CHECK(recent->currentItem() != nullptr && recent->currentItem()->isSelected());
+        CHECK(summary->text() == summary_before);
+        // The focus ring around that card, in the theme's focus-ring color.
+        const auto shot = presets->viewport()->grab().toImage();
+        const auto cell = presets->visualItemRect(presets->item(0));
+        const QColor ring = shot.pixelColor(cell.left() + 2, cell.center().y());
+        const QColor want = patchy::ui::theme().dlg_focus_ring;
+        CHECK(std::abs(ring.red() - want.red()) <= 48 && std::abs(ring.green() - want.green()) <= 48 &&
+              std::abs(ring.blue() - want.blue()) <= 48);
+        save_widget_artifact("issue_862_new_document_focused_card", dialog);
+      }
+    }
+    // Past Cancel, Tab wraps to the search field; Shift+Tab walks the same order back.
+    press(Qt::Key_Tab);
+    CHECK(focus_is(search));
+    press(Qt::Key_Tab, Qt::ShiftModifier);
+    CHECK(focus_is(expected.back()));
+    for (auto index = static_cast<std::ptrdiff_t>(expected.size()) - 2; index >= 0; --index) {
+      press(Qt::Key_Tab, Qt::ShiftModifier);
+      auto* want = expected[static_cast<std::size_t>(index)];
+      if (!focus_is(want)) {
+        std::cerr << "Shift+Tab step " << index << ": expected " << want->objectName().toStdString() << ", got "
+                  << (dialog.focusWidget() != nullptr ? dialog.focusWidget()->objectName().toStdString() : "none")
+                  << '\n';
+        CHECK(false);
+        break;
+      }
+    }
+    CHECK(summary->text() == summary_before);
+
+    // The chips: Right checks the next chip at once and focus follows; Left goes back; End and
+    // Home jump to the ends. The Tab stop moves with the check.
+    search->setFocus(Qt::TabFocusReason);
+    press(Qt::Key_Tab);
+    auto* start = checked_chip();
+    CHECK(start != nullptr && focus_is(start));
+    const auto start_index = std::find(chips.begin(), chips.end(), start) - chips.begin();
+    press(Qt::Key_Right);
+    auto* right = chips[static_cast<std::size_t>((start_index + 1) % static_cast<std::ptrdiff_t>(chips.size()))];
+    CHECK(right->isChecked() && focus_is(right) && one_chip_stop());
+    press(Qt::Key_Left);
+    CHECK(start->isChecked() && focus_is(start) && one_chip_stop());
+    press(Qt::Key_End);
+    CHECK(chips.back()->isChecked() && focus_is(chips.back()) && one_chip_stop());
+    press(Qt::Key_Home);
+    CHECK(chips.front()->isChecked() && focus_is(chips.front()) && one_chip_stop());
+    // From the chips, Tab goes on to the Recent row in one press.
+    press(Qt::Key_Tab);
+    CHECK(focus_is(recent));
+    press(Qt::Key_Tab, Qt::ShiftModifier);
+    CHECK(focus_is(chips.front()));
+    dialog.reject();
+  }));
+  hints->setTabFocusBehavior(tab_behavior);
+}
+
+// Every Tab stop shows that it has focus (GitHub issue 862 follow-up: the Swap width and height
+// button showed nothing). Each stop is drawn once with the focus elsewhere and once focused by
+// Tab; the two must differ around it. The swap button's border turns the fields' focus color.
+void ui_new_document_every_tab_stop_shows_a_focus_mark() {
+  NewDocumentSettingsScope scope;
+  auto* hints = QGuiApplication::styleHints();
+  const auto tab_behavior = hints->tabFocusBehavior();
+  hints->setTabFocusBehavior(Qt::TabFocusAllControls);
+  patchy::ui::MainWindow window;
+  show_window(window);
+  // One Recent card, so the Recent row is a Tab stop too.
+  accept_new_document_dialog(800, 600);
+  require_action(window, "fileNewAction")->trigger();
+  QApplication::processEvents();
+  CHECK(with_new_document_dialog(window, [&](QDialog& dialog) {
+    dialog.activateWindow();
+    QApplication::processEvents();
+    auto* search = dialog.findChild<QWidget*>(QStringLiteral("newDocumentSearchEdit"));
+    auto* name = dialog.findChild<QWidget*>(QStringLiteral("newDocumentNameEdit"));
+    auto* swap = dialog.findChild<QWidget*>(QStringLiteral("newDocumentSwapDimensionsButton"));
+    CHECK(search != nullptr && name != nullptr && swap != nullptr);
+    if (search == nullptr || name == nullptr || swap == nullptr) {
+      dialog.reject();
+      return;
+    }
+    // The stops in Tab order, from the search field round to it again.
+    std::vector<QWidget*> stops{search};
+    search->setFocus(Qt::TabFocusReason);
+    QApplication::processEvents();
+    for (int guard = 0; guard < 64; ++guard) {
+      QTest::keyClick(dialog.focusWidget(), Qt::Key_Tab);
+      QApplication::processEvents();
+      auto* focused = dialog.focusWidget();
+      if (focused == nullptr || focused == search) {
+        break;
+      }
+      stops.push_back(focused);
+    }
+    CHECK(stops.size() >= 18);
+    CHECK(std::find(stops.begin(), stops.end(), swap) != stops.end());
+    const auto shot_around = [&dialog](QWidget* widget) {
+      const QRect area(widget->mapTo(&dialog, QPoint(0, 0)), widget->size());
+      return dialog.grab(area.adjusted(-3, -3, 3, 3)).toImage().convertToFormat(QImage::Format_RGB32);
+    };
+    int unmarked = 0;
+    bool swap_in_focus_color = false;
+    // The walk above pressed real keys and nothing below clicks, so a Tab-reason focus marks
+    // (a focus mark counts only after a key press).
+    for (auto* stop : stops) {
+      // Away: a text field apart from the stop, so only the stop's own focus state changes.
+      auto* away = stop == search ? name : search;
+      away->setFocus(Qt::TabFocusReason);
+      QApplication::processEvents();
+      const auto unfocused = shot_around(stop);
+      stop->setFocus(Qt::TabFocusReason);
+      QApplication::processEvents();
+      const auto focused = shot_around(stop);
+      int changed = 0;
+      for (int y = 0; y < focused.height() && y < unfocused.height(); ++y) {
+        for (int x = 0; x < focused.width() && x < unfocused.width(); ++x) {
+          changed += focused.pixel(x, y) != unfocused.pixel(x, y) ? 1 : 0;
+        }
+      }
+      if (changed < 8) {
+        std::cerr << "no focus mark on " << stop->objectName().toStdString() << " (" << changed
+                  << " pixels change)\n";
+        ++unmarked;
+      }
+      if (stop == swap) {
+        // The left border, halfway down, in the focus color the fields use.
+        const auto shot = swap->grab().toImage();
+        const QColor edge = shot.pixelColor(0, shot.height() / 2);
+        const QColor want = patchy::ui::theme().primary_border;
+        swap_in_focus_color = std::abs(edge.red() - want.red()) <= 24 &&
+                              std::abs(edge.green() - want.green()) <= 24 &&
+                              std::abs(edge.blue() - want.blue()) <= 24;
+        save_widget_artifact("issue_862_new_document_swap_focused", dialog);
+      }
+      if (stop->objectName() == QStringLiteral("newDocumentEmptyLayerCheck")) {
+        save_widget_artifact("issue_862_new_document_check_focused", dialog);
+      } else if (stop->objectName() == QStringLiteral("newDocumentCreateButton")) {
+        save_widget_artifact("issue_862_new_document_create_focused", dialog);
+      }
+    }
+    CHECK(unmarked == 0);
+    CHECK(swap_in_focus_color);
+    dialog.reject();
+  }));
+  hints->setTabFocusBehavior(tab_behavior);
+}
+
+// Leaving and coming back to the application, as the window system reports it: the state goes
+// inactive, a Patchy window gets activation, then the state goes active again.
+void leave_and_return_to(QWidget& activated) {
+  QApplicationStateChangeEvent leave(Qt::ApplicationInactive);
+  QCoreApplication::sendEvent(qApp, &leave);
+  activated.activateWindow();
+  QApplication::processEvents();
+  QApplicationStateChangeEvent back(Qt::ApplicationActive);
+  QCoreApplication::sendEvent(qApp, &back);
+}
+
+// Alt+Tab back to Patchy while New Document is open (GitHub issue 862 follow-up): KWin hands
+// activation to the main window; run_non_modal_dialog gives it back to the dialog the user left
+// from, with its focus field. Left from the main window, the main window keeps it.
+void ui_non_modal_dialog_takes_back_activation_after_alt_tab() {
+  NewDocumentSettingsScope scope;
+  patchy::ui::MainWindow window;
+  show_window(window);
+  CHECK(with_new_document_dialog(window, [&](QDialog& dialog) {
+    dialog.activateWindow();
+    QApplication::processEvents();
+    CHECK(QApplication::activeWindow() == &dialog);
+    auto* field = dialog.focusWidget();
+    CHECK(field != nullptr);
+
+    leave_and_return_to(window);
+    CHECK(QApplication::activeWindow() == &window);
+    CHECK(process_events_until([&dialog] { return QApplication::activeWindow() == &dialog; }, 2000));
+    CHECK(dialog.focusWidget() == field && field != nullptr && field->hasFocus());
+    // Once only: no second hand-over follows.
+    process_events_for(patchy::ui::kNonModalDialogReturnDelayMs + 100);
+    CHECK(QApplication::activeWindow() == &dialog);
+
+    // Left from the main window (the user clicked it under the dialog first): it stays active.
+    window.activateWindow();
+    QApplication::processEvents();
+    CHECK(QApplication::activeWindow() == &window);
+    leave_and_return_to(window);
+    process_events_for(patchy::ui::kNonModalDialogReturnDelayMs + 150);
+    CHECK(QApplication::activeWindow() == &window);
+    CHECK(dialog.isVisible());
+    dialog.reject();
+  }));
+}
+
+// A click into the main window brings Patchy back (a click on the canvas under a filter dialog or
+// New Document): activation stays where the click put it, and the dialog stays open.
+void ui_non_modal_dialog_keeps_activation_after_a_canvas_click() {
+  NewDocumentSettingsScope scope;
+  patchy::ui::MainWindow window;
+  show_window(window);
+  auto* canvas = require_canvas(window);
+  CHECK(canvas != nullptr);
+  CHECK(with_new_document_dialog(window, [&](QDialog& dialog) {
+    if (canvas == nullptr) {
+      dialog.reject();
+      return;
+    }
+    dialog.activateWindow();
+    QApplication::processEvents();
+    CHECK(QApplication::activeWindow() == &dialog);
+
+    leave_and_return_to(window);
+    const QPoint middle = canvas->rect().center();
+    send_mouse(*canvas, QEvent::MouseButtonPress, middle, Qt::LeftButton, Qt::LeftButton);
+    send_mouse(*canvas, QEvent::MouseButtonRelease, middle, Qt::LeftButton, Qt::NoButton);
+    process_events_for(patchy::ui::kNonModalDialogReturnDelayMs + 150);
+    CHECK(QApplication::activeWindow() == &window);
+    CHECK(dialog.isVisible());
+
+    // KWin on Wayland delivers the click before the application turns active.
+    dialog.activateWindow();
+    QApplication::processEvents();
+    CHECK(QApplication::activeWindow() == &dialog);
+    QApplicationStateChangeEvent leave(Qt::ApplicationInactive);
+    QCoreApplication::sendEvent(qApp, &leave);
+    send_mouse(*canvas, QEvent::MouseButtonPress, middle, Qt::LeftButton, Qt::LeftButton);
+    window.activateWindow();
+    QApplication::processEvents();
+    QApplicationStateChangeEvent back(Qt::ApplicationActive);
+    QCoreApplication::sendEvent(qApp, &back);
+    send_mouse(*canvas, QEvent::MouseButtonRelease, middle, Qt::LeftButton, Qt::NoButton);
+    process_events_for(patchy::ui::kNonModalDialogReturnDelayMs + 150);
+    CHECK(QApplication::activeWindow() == &window);
+    CHECK(dialog.isVisible());
+    dialog.reject();
+  }));
+}
+
 // app.newDocument's name and colorMode options.
 void ui_script_new_document_options() {
   NewDocumentSettingsScope scope;
@@ -823,12 +1228,17 @@ std::vector<patchy::test::TestCase> new_document_options_ui_tests() {
       {"ui_new_document_color_mode_creates_cmyk_proof", ui_new_document_color_mode_creates_cmyk_proof},
       {"ui_new_document_color_mode_needs_a_cmyk_profile", ui_new_document_color_mode_needs_a_cmyk_profile},
       {"ui_new_document_empty_layer_preference", ui_new_document_empty_layer_preference},
+      {"ui_new_document_every_tab_stop_shows_a_focus_mark", ui_new_document_every_tab_stop_shows_a_focus_mark},
       {"ui_new_document_empty_layer_checkbox", ui_new_document_empty_layer_checkbox},
       {"ui_new_document_layout_lines_up_labels_fields_and_summary",
        ui_new_document_layout_lines_up_labels_fields_and_summary},
       {"ui_new_document_name_reaches_tab_and_save_as", ui_new_document_name_reaches_tab_and_save_as},
       {"ui_new_document_save_preset_and_reload", ui_new_document_save_preset_and_reload},
+      {"ui_new_document_search_hint_names_the_shortcut", ui_new_document_search_hint_names_the_shortcut},
+      {"ui_new_document_tab_order_follows_the_layout", ui_new_document_tab_order_follows_the_layout},
       {"ui_new_document_templates_show_their_unit", ui_new_document_templates_show_their_unit},
+      {"ui_non_modal_dialog_keeps_activation_after_a_canvas_click", ui_non_modal_dialog_keeps_activation_after_a_canvas_click},
+      {"ui_non_modal_dialog_takes_back_activation_after_alt_tab", ui_non_modal_dialog_takes_back_activation_after_alt_tab},
       {"ui_script_new_document_options", ui_script_new_document_options},
   };
 }

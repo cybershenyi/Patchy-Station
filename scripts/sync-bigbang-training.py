@@ -21,6 +21,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--source", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--library", type=Path)
     parser.add_argument("--force", action="store_true")
     args = parser.parse_args()
     stamp = args.output.with_suffix(".checked.json")
@@ -29,12 +30,18 @@ def main():
     local_hash = hashlib.sha256(local).hexdigest()
     library = args.source / "training-samples.js"
     raw = library.read_bytes() if library.is_file() else b"{}"
-    library_hash = hashlib.sha256(raw).hexdigest()
+    extra = args.library.read_bytes() if args.library else None
+    library_hash = hashlib.sha256(raw + b"\0" + extra if extra else raw).hexdigest()
     previous = json.loads(stamp.read_text()) if stamp.exists() else {}
     if not args.force and args.output.exists() and previous.get("schema") == 2 and previous.get("date") == today and previous.get("local") == local_hash and previous.get("library") == library_hash:
         return
     raw = raw.decode("utf-8")
     profiles, _ = json.JSONDecoder().raw_decode(raw[raw.index("{"):])
+    if extra is not None:
+        data = json.loads(extra)
+        if data.get("format") != "glyphdesk-training-v1" or not isinstance(data.get("profiles"), dict):
+            raise ValueError("Unsupported training library")
+        profiles.update(data["profiles"])
     # Coordinates, type hints and sampled colours are all the native renderer needs.
     index = {}
     for fingerprint, profile in profiles.items():

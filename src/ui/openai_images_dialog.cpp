@@ -2,7 +2,6 @@
 #include <QInputDialog>
 #include <limits>
 #include "ui/dealer_card_artwork.hpp"
-#include "ui/dealer_supplemental_assets.hpp"
 #include "ui/model_portraits.hpp"
 #include "ui/network_link_trust.hpp"
 #include "ui/image_reference_drop.hpp"
@@ -558,6 +557,42 @@ static QPixmap normalizeDealerBack(const QPixmap& artwork) {
   return stock;
 }
 
+struct DealerTone { QColor night, paper, jewel; };
+DealerTone dealerTone(const QString& brand) {
+  static const QHash<QString,DealerTone> tones{
+    {"openai",{QColor("#172B34"),QColor("#EDF7F8"),QColor("#8EDCE1")}},
+    {"seed",{QColor("#371D2A"),QColor("#FFF2EE"),QColor("#FFB28D")}},
+    {"gemini",{QColor("#251A40"),QColor("#F6F1FF"),QColor("#C9ABFF")}},
+    {"deepseek",{QColor("#122446"),QColor("#EDF4FF"),QColor("#95BBFF")}},
+    {"grok",{QColor("#33232B"),QColor("#FFF4EA"),QColor("#F7C28F")}},
+    {"claude",{QColor("#382421"),QColor("#FFF2E9"),QColor("#FFAF8F")}},
+    {"qwen",{QColor("#181B38"),QColor("#F1F2FF"),QColor("#ACB6FF")}},
+    {"hunyuan",{QColor("#102E40"),QColor("#E8F8FF"),QColor("#8BDAFA")}},
+    {"flux",{QColor("#102F2C"),QColor("#EBFAF3"),QColor("#79E3BD")}},
+    {"glm",{QColor("#242437"),QColor("#F5F5FC"),QColor("#C1BCEB")}},
+    {"kimi",{QColor("#20203A"),QColor("#F1F1FC"),QColor("#ACB0FF")}},
+    {"mimo",{QColor("#352619"),QColor("#FFF6E6"),QColor("#FFC26D")}},
+    {"minimax",{QColor("#39211F"),QColor("#FFF1EC"),QColor("#FFAB89")}},
+    {"baidu",{QColor("#182849"),QColor("#EFF4FF"),QColor("#A1BCFF")}},
+    {"relay",{QColor("#112F40"),QColor("#E2F4FA"),QColor("#79DCDF")}},
+  };
+  return tones.value(brand,tones.value("relay"));
+}
+
+QString dealerJuniorLabel(QString key) {
+  if (key=="openai") return "OpenAI";
+  if (key=="seed") return panel_text("doubao","豆包");
+  if (key=="original-seed") return panel_text("Doubao · Original","Seed/豆包");
+  if (key=="hunyuan") return panel_text("Hunyuan","腾讯混元");
+  if (key=="qwen") return panel_text("Qwen","千问");
+  if (key=="grok") return "Grok";
+  if (key=="minimax") return "MiniMax";
+  if (key=="flux") return "FLUX";
+  if (key=="gemini") return "Gemini";
+  if (key=="relay") return panel_text("Custom","自定义");
+  return {};
+}
+
 class DealerCover final : public QWidget {
  public:
   using QWidget::QWidget;
@@ -595,6 +630,12 @@ class DealerCover final : public QWidget {
       }
     }
     painter.drawPixmap(target, image, image.rect());
+    if (backImage && !fitBack) {
+      const auto accent = property("juniorAccent").value<QColor>();
+      painter.setPen(QPen(accent,1.25));
+      painter.setBrush(Qt::NoBrush);
+      painter.drawRoundedRect(target.adjusted(0.75,0.75,-0.75,-0.75),8,8);
+    }
   }
 };
 
@@ -664,12 +705,16 @@ class DealerModelCard final : public QFrame {
     return dealer_card::candidate_path(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation), artworkId_);
   }
 
+  QString customKey() const {
+    return "imageServices/juniorOverrides/" + QFileInfo(localBackPath()).completeBaseName();
+  }
   void restoreDefault() {
     if (!dealer_card::restore_custom(localBackPath())) {
       QMessageBox::warning(this, dealer_card_title(), dealer_card_text(
           QT_TRANSLATE_NOOP("DealerCards", "Could not restore the default card."), "无法恢复默认卡牌。"));
       return;
     }
+    app_settings().remove(customKey());
     refreshArtwork();
   }
 
@@ -691,6 +736,38 @@ class DealerModelCard final : public QFrame {
   }
 
   void populateCardFaceMenu(QMenu& menu) {
+    const auto purpleFile = QStringLiteral("original-seed-C-revised.webp");
+    if (model_artwork_directory().exists(purpleFile)) {
+      const auto name = panel_text("Doubao · Purple & Doll", "豆包 · 紫发与玩偶");
+      auto* purple = menu.addAction(name + QChar(0x2026));
+      purple->setObjectName("dealerSeedPurpleDoll");
+      connect(purple, &QAction::triggered, this, [this, purpleFile, name] {
+        previewAndApply(load_model_artwork(purpleFile).toImage(), name);
+      });
+    }
+    auto* juniors = menu.addMenu(panel_text("Junior cards", "幼年卡牌"));
+    juniors->setObjectName("dealerJuniorCards");
+    const auto dir = model_artwork_directory();
+    auto faces = dir.entryList({"*-junior*.webp"}, QDir::Files, QDir::Name);
+    for (const auto& name : {QStringLiteral("seed-junior.webp"), QStringLiteral("original-seed-junior.webp")}) {
+      if (faces.removeOne(name)) faces.append(name);
+    }
+    for (const auto& file : faces) {
+      if (file.startsWith("front-")) continue;
+      const auto name = dealerJuniorLabel(QString(file).replace("-junior", "").chopped(5));
+      if (name.isEmpty()) continue;
+      auto* action = juniors->addAction(name);
+      connect(action, &QAction::triggered, this, [this, file, name] {
+        previewAndApply(load_model_artwork(file).toImage(), name);
+      });
+    }
+    if (!app_settings().value(customKey()).toBool() && QFileInfo::exists(localBackPath())) {
+      auto* prior = menu.addAction(panel_text("Use previous card", "使用之前的卡背"));
+      connect(prior, &QAction::triggered, this, [this] {
+        app_settings().setValue(customKey(),true);
+        refreshArtwork();
+      });
+    }
     const auto library = load_dealer_pack(dealer_card::library_path(dealer_app_data()), false);
     const auto folderPack = load_dealer_pack(app_settings().value(dealer_theme_folder_key).toString(), true);
     const auto addPack = [this](QMenu& target, const auto& pack, const QString& model, bool directory) {
@@ -716,14 +793,15 @@ class DealerModelCard final : public QFrame {
       for (const auto& [group, id] : dealer_card::pack_groups) {
         const auto model = QString::fromLatin1(id);
         if (model == artworkId_) continue;
-        const auto name = QString::fromUtf8(group).mid(3);
+        const auto name = dealerJuniorLabel(model);
+        if (name.isEmpty()) continue;
         auto* brand = menu.addMenu(name);
         brand->setObjectName("dealerArtworkBrand_" + model);
         brand->setToolTipsVisible(true);
         auto* original = brand->addAction(name + QChar(0x2026));
         original->setObjectName("dealerBrandDefault");
         connect(original, &QAction::triggered, this, [this, model, name] {
-          previewAndApply(normalizeDealerBack(load_model_artwork(dealer_card::default_filename(model))).toImage(), name);
+          previewAndApply(normalizeDealerBack(load_model_artwork(model + "-junior.webp")).toImage(), name);
         });
         addPack(*brand, library, model, false);
         addPack(*brand, folderPack, model, true);
@@ -755,9 +833,7 @@ class DealerModelCard final : public QFrame {
     auto* folder = menu.addAction(dealer_card_text(QT_TRANSLATE_NOOP("DealerCards", "Choose local artwork folder…"), "选择本地素材文件夹…"));
     folder->setObjectName("dealerChooseLocalArtworkFolder");
     connect(folder, &QAction::triggered, this, &DealerModelCard::chooseLocalFolder);
-    auto* restore = menu.addAction(artworkId_ == "seed"
-        ? dealer_card_text(QT_TRANSLATE_NOOP("DealerCards", "Restore default card (03 C)"), "恢复默认卡牌（03 C）")
-        : dealer_card_text(QT_TRANSLATE_NOOP("DealerCards", "Restore default card"), "恢复默认卡牌"));
+    auto* restore = menu.addAction(panel_text("Use default junior card", "恢复默认幼年卡牌"));
     restore->setObjectName("dealerRestoreDefaultCard");
     const auto backPath = localBackPath();
     restore->setEnabled(!backPath.isEmpty() && QFileInfo::exists(backPath));
@@ -858,15 +934,23 @@ class DealerModelCard final : public QFrame {
           QT_TRANSLATE_NOOP("DealerCards", "Could not save the card image."), "无法保存卡牌图片。"));
       return;
     }
+    app_settings().setValue(customKey(),true);
     refreshArtwork();
   }
 
+ public:
   void refreshArtwork() {
     if (!cover_) return;
-    cover_->back = QPixmap::fromImage(dealer_card::read_local(localBackPath()));
+    cover_->back = app_settings().value(customKey(),false).toBool()
+        ? QPixmap::fromImage(dealer_card::read_local(localBackPath())) : QPixmap();
+    cover_->setProperty("juniorAccent", dealerTone(property("juniorBrand").toString()).jewel);
+    cover_->setProperty("juniorAsset", QString());
     cover_->fitBack = !cover_->back.isNull();
     if (cover_->back.isNull()) {
-      cover_->back = normalizeDealerBack(load_model_artwork(dealer_card::default_filename(artworkId_)));
+      const auto junior = property("juniorBrand").toString() + "-junior.webp";
+      cover_->back = load_model_artwork(junior);
+      cover_->setProperty("juniorAsset", cover_->back.isNull() ? QString() : junior);
+      if (cover_->back.isNull()) cover_->back = normalizeDealerBack(load_model_artwork(dealer_card::default_filename(artworkId_)));
       if (cover_->back.isNull()) {
         // Keep a usable flip side on installs without optional artwork.
         cover_->back = QPixmap(250, 350);
@@ -884,6 +968,7 @@ class DealerModelCard final : public QFrame {
     cover_->update();
   }
 
+ private:
   void showFace(bool face) {
     if (!cover_ || cover_->back.isNull() || face == face_) return;
     face_ = face;
@@ -1306,6 +1391,10 @@ class PromptEdit final : public QPlainTextEdit {
       paste_images_();
       return;
     }
+    if (source->hasText()) {
+      insertPlainText(prompt_from_layer_name(source->text()));
+      return;
+    }
     QPlainTextEdit::insertFromMimeData(source);
   }
 
@@ -1422,195 +1511,6 @@ class SelectionZoomDialog final : public QDialog {
 };
 
 }  // namespace
-
-void show_dealer_supplemental_assets(QWidget* parent) {
-  const auto title = dealer_card_text(QT_TRANSLATE_NOOP("DealerCards", "Supplemental assets"), "补充素材");
-  const auto studio_pack = QStringLiteral("https://github.com/cybershenyi/Patchy-Station/releases/download/studio-v1.49.74/studio-assets-02.zip");
-  // The address field must be freely editable: the official pack is only a
-  // suggestion, and users routinely need to paste their own HTTPS link. Use a
-  // real dialog with an editable combo box instead of a read-only getItem list,
-  // and give the field extra height so long URLs are comfortable to read.
-  QDialog picker(parent);
-  picker.setObjectName(QStringLiteral("dealerSupplementalAssetsPicker"));
-  picker.setWindowTitle(title);
-  auto* picker_layout = new QVBoxLayout(&picker);
-  auto* hint = new QLabel(dealer_card_text(
-      QT_TRANSLATE_NOOP("DealerCards", "Pick a pack to download, or enter your own trusted HTTPS link:"),
-      "选择要下载的素材包，或输入你自己的可信 HTTPS 链接："), &picker);
-  hint->setWordWrap(true);
-  picker_layout->addWidget(hint);
-  auto* address_combo = new QComboBox(&picker);
-  address_combo->setObjectName(QStringLiteral("dealerSupplementalAddress"));
-  address_combo->setEditable(true);
-  address_combo->addItem(studio_pack);
-  address_combo->setCurrentIndex(0);
-  if (auto* line = address_combo->lineEdit()) {
-    line->setObjectName(QStringLiteral("dealerSupplementalAddressEdit"));
-    line->setPlaceholderText(dealer_card_text(
-        QT_TRANSLATE_NOOP("DealerCards", "https://… ZIP pack or GitHub Release attachment"),
-        "https://… ZIP 素材包或 GitHub Release 附件"));
-    line->setMinimumHeight(34);
-  }
-  address_combo->setMinimumHeight(38);
-  address_combo->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
-  picker_layout->addWidget(address_combo);
-  auto* picker_buttons = new QDialogButtonBox(QDialogButtonBox::Cancel, &picker);
-  auto* confirm = picker_buttons->addButton(
-      dealer_card_text(QT_TRANSLATE_NOOP("DealerCards", "Continue"), "继续"), QDialogButtonBox::AcceptRole);
-  picker_buttons->button(QDialogButtonBox::Cancel)->setDefault(true);
-  picker_layout->addWidget(picker_buttons);
-  QObject::connect(picker_buttons, &QDialogButtonBox::accepted, &picker, &QDialog::accept);
-  QObject::connect(picker_buttons, &QDialogButtonBox::rejected, &picker, &QDialog::reject);
-  (void)confirm;
-  picker.resize(560, picker.sizeHint().height());
-  if (picker.exec() != QDialog::Accepted) return;
-  const QString address = address_combo->currentText().trimmed();
-  if (address.isEmpty()) return;
-  const auto url = dealer_card::download_url(address);
-  if (url.isEmpty()) {
-    QMessageBox::warning(parent, title, dealer_card_text(
-        QT_TRANSLATE_NOOP("DealerCards", "Enter a valid HTTPS ZIP address without credentials or a fragment."),
-        "请输入有效的 HTTPS ZIP 地址，不要包含账号凭据或片段。"));
-    return;
-  }
-  QMessageBox consent(QMessageBox::Warning, title, dealer_card_text(
-      QT_TRANSLATE_NOOP("DealerCards", "Source: %1\n\nDownload only artwork you have permission to use. Continuing downloads, validates and imports the ZIP on this device. No cards are changed automatically."),
-      "来源：%1\n\n请仅下载您有权使用的图片。继续后将下载、校验 ZIP 并导入本机素材库，不会自动更换任何卡牌。")
-      .arg(url.authority(QUrl::FullyEncoded)), QMessageBox::Cancel, parent);
-  consent.setTextFormat(Qt::PlainText);
-  auto* download = consent.addButton(dealer_card_text(QT_TRANSLATE_NOOP("DealerCards", "Download and import"), "下载并导入"),
-                                     QMessageBox::AcceptRole);
-  consent.setDefaultButton(QMessageBox::Cancel);
-  consent.exec();
-  if (consent.clickedButton() != download) return;
-
-  auto* progress = new QProgressDialog(dealer_card_text(QT_TRANSLATE_NOOP("DealerCards", "Downloading supplemental assets…"), "正在下载补充素材…"),
-      dealer_card_text(QT_TRANSLATE_NOOP("DealerCards", "Cancel"), "取消"), 0, 0, parent);
-  progress->setWindowTitle(title);
-  progress->setWindowModality(Qt::WindowModal);
-  progress->setAutoClose(false);
-  progress->setAutoReset(false);
-  progress->setMinimumDuration(0);
-  auto* manager = new QNetworkAccessManager(progress);
-  auto* timeout = new QTimer(progress);
-  timeout->setSingleShot(true);
-  struct Transfer {
-    QPointer<QNetworkReply> active;
-    QByteArray bytes;
-    int redirects = 0;
-    bool invalid = false;
-  };
-  auto transfer = std::make_shared<Transfer>();
-  const auto abort = [transfer] { if (transfer->active) transfer->active->abort(); };
-  QObject::connect(progress, &QProgressDialog::canceled, progress, abort);
-  QObject::connect(timeout, &QTimer::timeout, progress, abort);
-  const auto body_limit = [](QNetworkReply* reply) -> qint64 {
-    return reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt() == 200
-        ? dealer_card::max_pack_bytes : 64 * 1024;
-  };
-  const auto consume = [transfer, body_limit](QNetworkReply* reply) {
-    const auto limit = body_limit(reply);
-    const auto remaining = limit + 1 - transfer->bytes.size();
-    if (remaining > 0 && reply->bytesAvailable() > 0) transfer->bytes += reply->read(remaining);
-    const auto status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
-    transfer->invalid |= transfer->bytes.size() > limit ||
-        (status == 200 && transfer->bytes.size() >= 4 && !dealer_card::zip_payload(transfer->bytes));
-  };
-  const auto send = [manager, progress, timeout, transfer, consume, body_limit](const QUrl& address) {
-    QNetworkRequest request(address);
-    request.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::ManualRedirectPolicy);
-    request.setAttribute(QNetworkRequest::AuthenticationReuseAttribute, QNetworkRequest::Manual);
-    request.setAttribute(QNetworkRequest::CookieLoadControlAttribute, QNetworkRequest::Manual);
-    request.setAttribute(QNetworkRequest::CookieSaveControlAttribute, QNetworkRequest::Manual);
-    request.setRawHeader("Accept", "application/zip, application/octet-stream");
-    request.setRawHeader("Accept-Encoding", "identity");
-    auto* reply = manager->get(request);
-    transfer->active = reply;
-    reply->setReadBufferSize(64 * 1024);
-    QObject::connect(reply, &QNetworkReply::metaDataChanged, progress, [reply, progress, transfer, body_limit] {
-      const auto length = reply->header(QNetworkRequest::ContentLengthHeader).toLongLong();
-      if (length > body_limit(reply)) {
-        transfer->invalid = true;
-        reply->abort();
-      } else if (length > 0) {
-        // Real, determinate progress once the server tells us the pack size.
-        progress->setRange(0, static_cast<int>(std::min<qint64>(length, std::numeric_limits<int>::max())));
-      }
-    });
-    // Drive the progress bar from bytes actually received, and treat the
-    // timeout as an *idle* timer: any network activity restarts it, so a slow
-    // 64 MB download is no longer killed after a fixed 30 s.
-    QObject::connect(reply, &QNetworkReply::downloadProgress, progress,
-        [progress, timeout, body_limit, reply](qint64 received, qint64 total) {
-      timeout->start(120'000);
-      if (total > 0 && total <= body_limit(reply)) {
-        progress->setRange(0, static_cast<int>(std::min<qint64>(total, std::numeric_limits<int>::max())));
-        progress->setValue(static_cast<int>(std::min<qint64>(received, total)));
-      }
-    });
-    QObject::connect(reply, &QIODevice::readyRead, progress, [reply, transfer, consume] {
-      consume(reply);
-      if (transfer->invalid) reply->abort();
-    });
-  };
-  QObject::connect(manager, &QNetworkAccessManager::finished, progress,
-      [parent = QPointer<QWidget>(parent), progress, timeout, title, transfer, send, consume](QNetworkReply* reply) {
-    reply->deleteLater();
-    transfer->active = nullptr;
-    if (reply->isOpen()) consume(reply);
-    const auto status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
-    const bool succeeded = reply->error() == QNetworkReply::NoError;
-    const bool canceled = progress->wasCanceled();
-    if (!canceled && !transfer->invalid && succeeded &&
-        (status == 301 || status == 302 || status == 303 || status == 307 || status == 308)) {
-      const auto target = dealer_card::github_asset_redirect(reply->url(),
-          reply->attribute(QNetworkRequest::RedirectionTargetAttribute).toUrl(), transfer->redirects);
-      if (!target.isEmpty()) {
-        ++transfer->redirects;
-        transfer->bytes.clear();
-        progress->setRange(0, 0);  // Back to indeterminate until the redirected GET reports a size.
-        timeout->start(120'000);
-        send(target);  // Fresh GET; do not forward headers, cookies or original query parameters.
-        return;
-      }
-    }
-    timeout->stop();
-    progress->hide();
-    progress->deleteLater();
-    if (canceled || !parent) return;
-    if (!transfer->invalid && (!succeeded || status != 200)) {
-      QMessageBox::warning(parent.data(), title, dealer_card_text(
-          QT_TRANSLATE_NOOP("DealerCards", "Could not download the ZIP. Check the HTTPS address. Only GitHub Release asset redirects are allowed."),
-          "无法下载 ZIP。请检查 HTTPS 地址。仅允许跳转至 GitHub Release 发行资产。"));
-      return;
-    }
-    std::unique_ptr<dealer_card::CardPack> pack;
-    if (!transfer->invalid) {
-      try {
-        pack = std::make_unique<dealer_card::CardPack>(transfer->bytes);
-        if (!pack->verify_zip_cards()) pack.reset();
-      } catch (const std::runtime_error&) {
-        pack.reset();
-      }
-    }
-    if (!pack) {
-      QMessageBox::warning(parent.data(), title, dealer_card_text(
-          QT_TRANSLATE_NOOP("DealerCards", "The downloaded ZIP is unsafe, exceeds the limits, or contains no recognized card artwork."),
-          "下载的 ZIP 不安全、超出限制或不含可识别的卡牌图片。"));
-      return;
-    }
-    // The download confirmation already authorizes importing the verified pack.
-    // Saving atomically keeps the old library intact on a write failure.
-    if (save_dealer_library(parent.data(), transfer->bytes) && parent) {
-      QMessageBox::information(parent.data(), title, dealer_card_text(
-          QT_TRANSLATE_NOOP("DealerCards", "Import complete. Right-click a card and choose Replace card face to use this artwork."),
-          "导入成功。右键点击卡牌，选择「替换卡面」即可使用。"));
-    }
-  });
-  timeout->start(120'000);
-  progress->show();
-  send(url);
-}
 
 OpenAiExpandFrameView::OpenAiExpandFrameView(QWidget* parent) : QWidget(parent) {
   setObjectName(QStringLiteral("openAiImagesExpandView"));
@@ -1802,27 +1702,14 @@ OpenAiImagesDialog::~OpenAiImagesDialog() {
   client_->cancel();
 }
 
-// PBOC central parity. Persist the dated rate with each new estimate.
-static constexpr double kYuanPerDollar = 6.7052;
-static QString reference_exchange_rate() {
-  return QStringLiteral("USD/CNY %1 (2026-12-03)").arg(kYuanPerDollar, 0, 'f', 4);
-}
-static QString unit_price_in_usd_and_cny(int dollars) {
-  return QStringLiteral("$%1 ≈ CN¥%2").arg(dollars).arg(dollars * kYuanPerDollar, 0, 'f', 2);
+static QString cost_range(double low, double high, int digits) {
+  const auto a = QString::number(low, 'f', digits);
+  const auto b = QString::number(high, 'f', digits);
+  return a == b ? a : a + QStringLiteral("–") + b;
 }
 
 QString openai::estimated_cost_summary(double low_micro_usd, double high_micro_usd) {
-  const auto range = [](double low, double high, int digits) {
-    const auto a = QString::number(low, 'f', digits);
-    const auto b = QString::number(high, 'f', digits);
-    return a == b ? a : a + QStringLiteral("–") + b;
-  };
-  const double low_usd = low_micro_usd / 1e6, high_usd = high_micro_usd / 1e6;
-  const double low_cny = low_usd * kYuanPerDollar, high_cny = high_usd * kYuanPerDollar;
-  const auto amounts = range(low_usd, high_usd, 5) + QStringLiteral(" ≈ CN¥") +
-                       range(low_cny, high_cny, low_cny < 0.01 ? 5 : 2);
-  return OpenAiImagesDialog::tr("Estimated US$%1 (standard rates before discounts)").arg(amounts) +
-         QStringLiteral(" · ") + reference_exchange_rate();
+  return OpenAiImagesDialog::tr("Estimated US$%1").arg(cost_range(low_micro_usd / 1e6, high_micro_usd / 1e6, 5));
 }
 
 static openai::ResultTreatment result_treatment() {
@@ -1846,11 +1733,101 @@ QString OpenAiImagesDialog::account_path(int index) const {
   return QStringLiteral("imageAccounts/")+id+"/";
 }
 
+// Draw the disclosure control independently of style sheets and symbol fonts.
+class ModelChevron final : public QToolButton {
+ public:
+  explicit ModelChevron(QWidget* parent) : QToolButton(parent) {
+    setStyleSheet("QToolButton { min-width: 22px; max-width: 22px; min-height: 22px; max-height: 22px; margin: 0; padding: 0; border: none; }");
+    setFixedSize(22, 22);
+    setCursor(Qt::PointingHandCursor);
+    setAutoRaise(true);
+  }
+  void paintEvent(QPaintEvent*) override {
+    QPainter p(this);
+    p.setRenderHint(QPainter::Antialiasing);
+    const bool active = isDown() || isChecked();
+    const auto ink = palette().color(active ? QPalette::HighlightedText : QPalette::WindowText);
+    if (active || underMouse() || hasFocus()) {
+      QColor bg = active ? palette().color(QPalette::Highlight) : ink;
+      if (!active) bg.setAlpha(32);
+      p.setPen(Qt::NoPen);
+      p.setBrush(bg);
+      p.drawRoundedRect(rect().adjusted(1,1,-1,-1),4,4);
+    }
+    p.setPen(QPen(ink,1.6,Qt::SolidLine,Qt::RoundCap,Qt::RoundJoin));
+    p.translate(width()/2., height()/2.);
+    if (active) p.rotate(180);
+    p.drawPolyline(QPolygonF{QPointF(-4,-1.75),QPointF(0,1.75),QPointF(4,-1.75)});
+  }
+};
+
 void OpenAiImagesDialog::add_account_check(int index) {
-  auto* check = new QCheckBox(provider_combo_->itemText(index), account_strip_layout_->parentWidget());
+  auto* cell = new QWidget(account_strip_layout_->parentWidget());
+  auto* layout = new QHBoxLayout(cell);
+  layout->setContentsMargins(0,0,0,0);
+  layout->setSpacing(0);
+  cell->setFixedHeight(22);
+  auto* check = new QCheckBox(provider_combo_->itemText(index), cell);
   check->setObjectName(QStringLiteral("imageAccountCheck%1").arg(index));
   account_checks_->addButton(check, index);
-  account_strip_layout_->addWidget(check);
+  check->setFixedHeight(22);
+  check->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Fixed);
+  layout->addWidget(check, 1, Qt::AlignVCenter);
+  auto* versions = new ModelChevron(cell);
+  versions->setObjectName(QStringLiteral("imageModelSwitch"));
+  versions->setAccessibleName(panel_text("Switch model","切换模型")+" · "+check->text());
+  versions->setCheckable(true);
+  versions->setToolTip(panel_text("Switch model","切换模型"));
+  layout->addWidget(versions, 0, Qt::AlignVCenter);
+  static_cast<QGridLayout*>(account_strip_layout_)->addWidget(cell,index/2,index%2);
+  connect(versions,&QToolButton::clicked,cell,[this,check,versions]{
+    const int i=account_checks_->id(check);
+    if (i<0) return;
+    const auto path=account_path(i);
+    const auto provider=account_provider(i);
+    const bool original=provider==openai::Provider::OpenAI;
+    const QString setting=i==0 ? QString::fromLatin1(kModelKey) : i==1 ? QStringLiteral("imageServices/arkModel") :
+                          i==2 ? QStringLiteral("imageServices/customModel") : path+"model";
+    auto settings=app_settings();
+    auto current=active_account_==i ? (original ? model_combo_->currentData().toString() : service_model_->text().trimmed())
+        : settings.value(setting,original ? openai::default_model() : provider==openai::Provider::Seedream ? QString::fromLatin1(openai::kSeedreamModel) : QString()).toString();
+    auto choices=settings.value(path+"imageModelChoices").toStringList();
+    if (original) choices.append(openai::image_model_choices());
+    const auto url=settings.value(i==2 ? QStringLiteral("imageServices/customUrl") : path+"url").toString();
+    if (openai::image_base(url)==openai::kArkPlan) {
+      choices=openai::ark_plan_models();
+      current=openai::image_model(url,current);
+    } else if (provider == openai::Provider::Seedream) {
+      choices.append(QString::fromLatin1(openai::kSeedreamModel));
+      choices.append(QStringLiteral("doubao-seedream-5-5"));
+    }
+    if (!choices.contains(current)) choices.prepend(current);
+    choices.removeAll(QString());
+    choices.removeDuplicates();
+    auto* menu=new QMenu(versions);
+    connect(menu, &QMenu::aboutToHide, versions, [versions]{ versions->setChecked(false); });
+    menu->setAttribute(Qt::WA_DeleteOnClose);
+    for (const auto& model:choices) {
+      auto* item=menu->addAction(model);
+      item->setCheckable(true);
+      item->setChecked(model==current);
+      connect(item,&QAction::triggered,versions,[this,setting,model,original,check,versions]{
+        const int account=account_checks_->id(check);
+        if (account<0) return;
+        if (active_account_==account) {
+          if (original) {
+            if (model_combo_->findData(model)<0) model_combo_->addItem(model,model);
+            model_combo_->setCurrentIndex(model_combo_->findData(model));
+          } else service_model_->setText(model);
+        }
+        app_settings().setValue(setting,model);
+        versions->setProperty("selectedModel", model);
+        versions->setToolTip(panel_text("Switch model","切换模型")+" · "+model);
+      });
+    }
+    if (choices.size()<2) menu->addAction(panel_text("Add models in API settings","请在 API 配置中添加备选模型"))->setEnabled(false);
+    menu->popup(versions->mapToGlobal(QPoint(0,versions->height())));
+  });
   check->setChecked(app_settings().value(account_path(index)+"enabled", index==0).toBool());
   connect(check, &QCheckBox::toggled, this, [this,check](bool on) {
     const int index = account_checks_->id(check);
@@ -1886,20 +1863,20 @@ int OpenAiImagesDialog::add_account_profile(const QString& id, int family, const
   const auto settings = app_settings();
   const auto path = account_path(index);
   const auto endpoint = settings.value(path+"url").toString();
-  const bool matches = family != 2 || (!endpoint.isEmpty() && endpoint == settings.value(path+"keyEndpoint").toString());
+  const bool matches = family==0 || (family==1 && openai::ark_base(endpoint)==openai::ark_base(settings.value(path+"keyEndpoint").toString())) || (family==2 && (!endpoint.isEmpty() && endpoint == settings.value(path+"keyEndpoint").toString()));
   if (const auto store = account_stores_.value(index); store && matches && settings.value(path+"remember", false).toBool())
-    cache_account_key(index, store->load(), QUrl(endpoint, QUrl::StrictMode));
+    cache_account_key(index, store->load(), QUrl(family==1 ? openai::ark_base(endpoint) : endpoint, QUrl::StrictMode));
   return index;
 }
 
 void OpenAiImagesDialog::cache_account_key(int index, const QString& key, const QUrl& endpoint) {
   service_keys_[index] = key;
-  if (account_provider(index) == openai::Provider::Compatible) service_key_urls_[index] = endpoint;
+  if (account_provider(index) != openai::Provider::OpenAI) service_key_urls_[index] = endpoint;
   else service_key_urls_.remove(index);
 }
 
 QString OpenAiImagesDialog::cached_account_key(int index, const QUrl& endpoint) const {
-  if (account_provider(index) == openai::Provider::Compatible && service_key_urls_.value(index) != endpoint) return {};
+  if (account_provider(index) != openai::Provider::OpenAI && service_key_urls_.value(index) != endpoint) return {};
   return service_keys_.value(index);
 }
 
@@ -1928,7 +1905,13 @@ void OpenAiImagesDialog::build_ui() {
   provider_combo_->addItem(tr("Custom · OpenAI Images API"));
   auto* service_strip = new QWidget(this);
   service_strip->setObjectName("imageToolsServiceStrip");
-  account_strip_layout_ = new FlowLayout(service_strip, 5, 3);
+  auto* serviceGrid = new QGridLayout(service_strip);
+  serviceGrid->setHorizontalSpacing(4);
+  serviceGrid->setVerticalSpacing(1);
+  service_strip->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
+  serviceGrid->setColumnStretch(0, 1);
+  serviceGrid->setColumnStretch(1, 1);
+  account_strip_layout_ = serviceGrid;
   account_strip_layout_->setContentsMargins(0,0,0,0);
   provider_combo_->hide();
   account_checks_=new QButtonGroup(this);
@@ -2015,7 +1998,10 @@ void OpenAiImagesDialog::build_ui() {
     const QSignalBlocker block(provider_combo_);
     auto* removed = account_checks_->button(index);
     account_checks_->removeButton(removed);
-    account_strip_layout_->removeWidget(removed);
+    auto* cell=removed->parentWidget();
+    account_strip_layout_->removeWidget(cell);
+    cell->hide();
+    cell->deleteLater();
     removed->hide();
     removed->setObjectName({});
     removed->deleteLater();
@@ -2068,14 +2054,14 @@ void OpenAiImagesDialog::build_ui() {
       if (index<0) { add_account_profile(id,family,name); continue; }
       const auto provider = static_cast<openai::Provider>(family);
       const auto url = settings.value(path+"url").toString();
-      const QUrl endpoint(provider == openai::Provider::Seedream ? QString::fromLatin1(openai::kArkBaseUrl) : url, QUrl::StrictMode);
+      const QUrl endpoint(provider == openai::Provider::Seedream ? openai::ark_base(url) : url, QUrl::StrictMode);
       QString key;
       if (account_provider(index) == provider) {
-        key = index == active_account_ && (provider != openai::Provider::Compatible ||
+        key = index == active_account_ && (provider == openai::Provider::OpenAI ||
                 QUrl(endpoint_edit_->text().trimmed(), QUrl::StrictMode) == endpoint)
             ? key_edit_->text() : cached_account_key(index, endpoint);
       }
-      if (settings.value(path+"remember").toBool() && (family!=2 || (!url.isEmpty() && url==settings.value(path+"keyEndpoint").toString()))) {
+      if (settings.value(path+"remember").toBool() && (family==0 || (family==1 && endpoint.toString()==openai::ark_base(settings.value(path+"keyEndpoint").toString())) || (family==2 && !url.isEmpty() && url==settings.value(path+"keyEndpoint").toString()))) {
         if (const auto store = account_stores_.value(index)) {
           const auto saved_key = store->load();
           if (!saved_key.isEmpty()) key = saved_key;
@@ -2110,7 +2096,10 @@ void OpenAiImagesDialog::build_ui() {
   auto* headerGrid = new QGridLayout;
   headerGrid->setSpacing(3);
   for (int column=0; column<6; ++column) headerGrid->setColumnStretch(column,1);
-  headerGrid->addWidget(service_strip,0,0,1,docked_ ? 4 : 6);
+  auto* serviceRow = new QHBoxLayout;
+  serviceRow->setSpacing(4);
+  serviceRow->addWidget(service_strip, 1);
+  headerGrid->addLayout(serviceRow,0,0,1,6);
   content->addLayout(headerGrid);
   openai_url_ = client_->base_url();
   auto* config_page = new QWidget(this);
@@ -2135,7 +2124,26 @@ void OpenAiImagesDialog::build_ui() {
   account_title->setObjectName("apiAccountTitle");
   account_title->setWordWrap(true);
   account_title->setTextFormat(Qt::PlainText);
-  config_layout->addWidget(account_title);
+  auto *titleRow=new QHBoxLayout;
+  titleRow->addWidget(account_title,1);
+  auto* presetButton=new QToolButton(editor);
+  presetButton->setObjectName("imageEndpointPresets");
+  presetButton->setPopupMode(QToolButton::InstantPopup);
+  bindText([presetButton]{presetButton->setText(panel_text("Endpoint and model","接口与模型"));});
+  auto* presetMenu=new QMenu(presetButton);
+  presetButton->setMenu(presetMenu);
+  titleRow->addWidget(presetButton);
+  auto* portraitButton=new QToolButton(editor);
+  portraitButton->setObjectName("accountPortraitPicker");
+  portraitButton->setIconSize(QSize(32,32));
+  bindText([portraitButton]{portraitButton->setToolTip(panel_text("Choose portrait","选择头像"));});
+  portraitButton->setPopupMode(QToolButton::InstantPopup);
+  auto* portraits=new QMenu(portraitButton);
+  portraitButton->setMenu(portraits);
+  titleRow->addWidget(portraitButton);
+  config_layout->addLayout(titleRow);
+  presetButton->hide();
+  portraitButton->hide();
   account_title->hide();
   auto* service_form = new QFormLayout();
   service_form->setRowWrapPolicy(QFormLayout::WrapAllRows);
@@ -2917,7 +2925,10 @@ void OpenAiImagesDialog::build_ui() {
       set_themed_style(*button, QStringLiteral(
           "QToolButton { min-width: 0; min-height: 18px; padding: 1px 3px; }"
           "QToolButton:checked:enabled { color: @text_on_accent; }"));
-      if (index == ConfigTab) headerGrid->addWidget(button,0,4,1,2);
+      if (index == ConfigTab) {
+        button->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
+        serviceRow->addWidget(button);
+      }
       else headerGrid->addWidget(button,1+index/3,2*(index%3),1,2);
       operations->addButton(button, index);
     }
@@ -2975,8 +2986,8 @@ void OpenAiImagesDialog::build_ui() {
   expansion->addWidget(expansion_hint_);
   preview_row->addLayout(expansion);
   selection_row_->hide();
-  content->addWidget(selection_row_);
   content->addWidget(references_box_);
+  content->addWidget(selection_row_);
 
   // Shared by every operation.
   auto* shared_options = new QFormLayout();
@@ -3052,8 +3063,7 @@ void OpenAiImagesDialog::build_ui() {
         return;
       }
       rates = tr("Standard API, USD per million tokens. Text input %1, image input %2, image output %3.")
-                  .arg(unit_price_in_usd_and_cny(5), unit_price_in_usd_and_cny(8), unit_price_in_usd_and_cny(30)) +
-              QLatin1Char('\n') + reference_exchange_rate();
+                  .arg(QStringLiteral("$5"), QStringLiteral("$8"), QStringLiteral("$30"));
       url = QStringLiteral("https://developers.openai.com/api/docs/models/") + model_combo_->currentData().toString();
     } else if (service == openai::Provider::Seedream &&
                (model == QString::fromLatin1(openai::kSeedreamModel) || model == QStringLiteral("doubao-seedream-5-5"))) {
@@ -3282,27 +3292,44 @@ void OpenAiImagesDialog::build_ui() {
   bindText([=, this] { include_surroundings_->setToolTip(tr("Leave off for small text. Enable when the model needs the nearby background.")); });
   bindText([=, this] { edge_slider_->setToolTip(tr("Start at 0% for text. Increase to 10–30% if the join is visible.")); });
   bindText([=, this] { edge_value_label_->setToolTip(edge_slider_->toolTip()); });
-  shared_options->addRow(include_surroundings_);
   auto* scope = new QWidget(this);
   scope->setObjectName("removeReferenceScope");
-  auto* scopeRow = new FlowLayout(scope, 4, 3);
+  auto* scopeRow = new QHBoxLayout(scope);
+  scopeRow->setSpacing(3);
+  scopeRow->addWidget(include_surroundings_, 0, Qt::AlignVCenter);
   scopeRow->setContentsMargins(0,0,0,0);
   reference_ranges_ = new QButtonGroup(scope);
   reference_ranges_->setObjectName("aiReferenceRanges");
   auto* ranges = reference_ranges_;
   for (const auto& label : {panel_text("Small area","小范围"), tr("Large area"), tr("Full")}) {
     auto* button = new QPushButton(label, scope);
+    if (docked_) {
+      button->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
+      set_themed_style(*button, QStringLiteral("QPushButton { min-width: 0; padding: 2px 4px; }"));
+    }
     button->setCheckable(true);
     const int index = ranges->buttons().size();
     ranges->addButton(button,index);
     button->setChecked(index == std::clamp(app_settings().value("imageServices/removeScope",0).toInt(),0,2));
     scopeRow->addWidget(button);
   }
+  scopeRow->addStretch(1);
+  bindText([this] {
+    include_surroundings_->setText(docked_ ? panel_text("Surroundings","参考周围像素") : tr("Include surrounding pixels"));
+    include_surroundings_->setAccessibleName(tr("Include surrounding pixels"));
+    const QStringList labels{docked_ ? panel_text("Small","小范围") : panel_text("Small area","小范围"),
+                             docked_ ? panel_text("Large","大范围") : tr("Large area"), tr("Full")};
+    for (int i=0; i<labels.size(); ++i) {
+      auto* button = reference_ranges_->button(i);
+      button->setText(labels[i]);
+      if (docked_) button->setFixedWidth(button->fontMetrics().horizontalAdvance(labels[i])+10);
+    }
+  });
   bindText([scope] { scope->setToolTip(tr("Larger areas include more background but may leave fewer output pixels for the selection.")); });
-  shared_options->addRow(scope);
+  shared_options->insertRow(0, scope);
   auto* rangeHint=new QLabel(this);
   rangeHint->setWordWrap(true);
-  shared_options->addRow(rangeHint);
+  shared_options->insertRow(1, rangeHint);
   auto updateScope = [this, scope, shared_options, rangeHint,ranges] {
     const int tab = mode_tabs_->currentIndex();
     const bool visible=tab==RemoveTab || tab==EditTab;
@@ -3357,7 +3384,6 @@ void OpenAiImagesDialog::build_ui() {
   const auto sync_tab = [this, shared_options, count_row, masked_row] {
     const bool masked = mode_tabs_->currentIndex() == EditTab || mode_tabs_->currentIndex() == RemoveTab;
     shared_options->setRowVisible(masked_row, masked);
-    shared_options->setRowVisible(include_surroundings_, masked);
     // Variations apply to the image tabs; Describe uses a text model, Config sends nothing.
     const bool images = mode_tabs_->currentIndex() != DescribeTab && mode_tabs_->currentIndex() != ConfigTab;
     shared_options->setRowVisible(count_row, images);
@@ -3563,7 +3589,7 @@ void OpenAiImagesDialog::build_ui() {
                                                : settings.value("imageServices/customModel").toString());
     {
       QSignalBlocker guard(endpoint_edit_);
-      endpoint_edit_->setText(ark ? QString::fromLatin1(openai::kArkBaseUrl) : settings.value("imageServices/customUrl").toString());
+      endpoint_edit_->setText(ark ? openai::ark_base(settings.value(account_path(index)+"url").toString()) : settings.value("imageServices/customUrl").toString());
     }
     if (index>=3) {
       if (!original) service_model_->setText(settings.value(account_path(index)+"model",ark ? QString::fromLatin1(openai::kSeedreamModel) : QString()).toString());
@@ -3572,6 +3598,8 @@ void OpenAiImagesDialog::build_ui() {
         endpoint_edit_->setText(settings.value(account_path(index)+"url").toString());
       }
     }
+    if (!original) service_model_->setText(openai::image_model(endpoint_edit_->text(),service_model_->text()));
+    presetButton->setVisible(account_workbench_visible_ && !original);
     client_->set_base_url(original ? openai_url_ : QUrl(endpoint_edit_->text()));
     if (original) {
       const auto setting = index==0 ? QString::fromLatin1(kModelKey) : account_path(index)+"model";
@@ -3582,7 +3610,7 @@ void OpenAiImagesDialog::build_ui() {
       for (int row=0; row<model_combo_->count(); ++row) model_items->item(row)->setEnabled(true);
     }
     const auto key = cached_account_key(index, QUrl(endpoint_edit_->text().trimmed(), QUrl::StrictMode));
-    key_edit_->setText(index==1 && key.isEmpty() ? qEnvironmentVariable("ARK_API_KEY") : key);
+    key_edit_->setText(index==1 && endpoint_edit_->text()==openai::kArkBaseUrl && key.isEmpty() ? qEnvironmentVariable("ARK_API_KEY") : key);
     key_edit_->setPlaceholderText(original ? QStringLiteral("sk-...") : tr("API key for this service"));
     if (original && account_workbench_visible_) {
       const QSignalBlocker guard(endpoint_edit_);
@@ -3775,6 +3803,8 @@ void OpenAiImagesDialog::build_ui() {
       if (!pinned.contains(i)) add_account_row(i);
     list->setCurrentRow(selection);
     account_title->setText(provider_combo_->currentText());
+    if (active_account_>=0 && active_account_<available.size())
+      portraitButton->setIcon(model_portrait(available[active_account_].artwork_identity()));
   };
   list->setContextMenuPolicy(Qt::CustomContextMenu);
   connect(list,&QWidget::customContextMenuRequested,this,[=,this](QPoint pos) {
@@ -3854,7 +3884,16 @@ void OpenAiImagesDialog::build_ui() {
     const auto provider = client_->provider();
     const auto host = client_->base_url().host();
     QString keys, docs, price;
-    if (provider==openai::Provider::OpenAI) {
+    const auto base=openai::image_base(client_->base_url().toString());
+    if (base==openai::kArkPlan) {
+      keys="https://console.volcengine.com/ark";
+      docs="https://docs.volcengine.com/docs/ark/agent-plan-personal-visual-models?lang=zh";
+      price="https://docs.volcengine.com/docs/ark/agent-plan-personal-plan-overview?lang=zh";
+    } else if (base==openai::kQwenPlan) {
+      keys="https://bailian.console.aliyun.com/";
+      docs="https://help.aliyun.com/zh/model-studio/token-plan-image-generation";
+      price="https://help.aliyun.com/zh/model-studio/token-plan-faq";
+    } else if (provider==openai::Provider::OpenAI) {
       keys = "https://platform.openai.com/api-keys";
       docs = "https://developers.openai.com/api/docs/";
       price = "https://openai.com/api/pricing/";
@@ -3870,6 +3909,10 @@ void OpenAiImagesDialog::build_ui() {
       keys = "https://console.x.ai/";
       docs = "https://docs.grok.com/developers/model-capabilities/images/generation";
       price = "https://docs.grok.com/developers/models";
+    } else if (host=="api.minimax.cn") {
+      keys="https://platform.minimaxi.com/";
+      docs="https://platform.minimaxi.com/docs/api-reference/image-generation-t2i";
+      price="https://platform.minimaxi.com/";
     } else if (host=="api.minimax.io") {
       keys = "https://platform.minimax.io/user-center/basic-information/interface-key";
       docs = "https://platform.minimax.io/docs";
@@ -3919,6 +3962,8 @@ void OpenAiImagesDialog::build_ui() {
       details = panel_text("Reference: US$0.065 per successful image. Check the current rate with HiAPI.","每张成功出图参考价 0.065 美元。以 HiAPI 当前报价为准。");
       details += "<p>"+anchor("https://hiapi.ai/en/blog/grok-imagine-image-2-image-to-image-api-guide",panel_text("HiAPI model example","HiAPI 模型填写示例"))+"</p>";
     }
+    if (base==openai::kArkPlan || base==openai::kQwenPlan)
+      details=panel_text("Use a dedicated Plan key and a supported model. No automatic fallback to metered API.","请使用套餐专属密钥和套餐模型。不会自动切换到按量接口。");
     details += QStringLiteral("<hr><p><b>%1</b></p>").arg(panel_text("Setup guide","填写指引"));
     details += panel_text("1. Base URL — copy the HTTPS API base including its version.","1. 接口地址　从服务商示例复制 HTTPS 基础地址，保留版本路径。");
     if (!client_->base_url().isEmpty()) details += "<br>" + client_->base_url().toDisplayString(QUrl::RemoveUserInfo | QUrl::RemoveQuery | QUrl::RemoveFragment).toHtmlEscaped();
@@ -3927,6 +3972,70 @@ void OpenAiImagesDialog::build_ui() {
     if (!model.isEmpty()) details += "<br>"+model.toHtmlEscaped();
     reference_price->setText(QStringLiteral("<hr><p><b>%1</b></p>%2").arg(model.toHtmlEscaped(),details));
   };
+  auto* resetPortrait=portraits->addAction(QString());
+  bindText([resetPortrait]{resetPortrait->setText(panel_text("Restore default portrait","恢复默认头像"));resetPortrait->setToolTip(resetPortrait->text());});
+  for (const auto* id:{"openai","seed","grok","relay","qwen","deepseek","claude","kimi","glm","gemini","hunyuan","baidu","mimo","minimax","flux"}) {
+    const auto label=QString::fromLatin1(id);
+    auto* option=portraits->addAction(model_portrait(label),label);
+    option->setData(label);
+    bindText([option,label]{option->setText(label=="seed"?panel_text("Doubao","豆包"):label=="relay"?panel_text("Custom","自定义"):label);option->setToolTip(option->text());});
+  }
+  connect(portraits,&QMenu::triggered,this,[=,this](QAction* action) {
+    const auto key=account_path(active_account_)+"portraitOverride";
+    if (action->data().isValid()) app_settings().setValue(key,action->data());
+    else app_settings().remove(key);
+    refresh_accounts();
+    emit account_catalog_changed();
+  });
+  connect(presetMenu,&QMenu::aboutToShow,this,[=,this] {
+    presetMenu->clear();
+    const auto add=[&](const QString& label,const QString& base,const QString& model) {
+      auto* item=presetMenu->addAction(label+" · "+model);
+      item->setCheckable(true);
+      item->setChecked(openai::image_base(endpoint_edit_->text())==base && service_model_->text()==model);
+      item->setData(QStringList{base,model});
+    };
+    add(panel_text("Doubao API","豆包 API"),openai::kArkBaseUrl,openai::kSeedreamModel);
+    for (const auto& id:openai::ark_plan_models()) add("Agent Plan",openai::kArkPlan,id);
+    if (client_->provider()!=openai::Provider::Compatible) return;
+    presetMenu->addSeparator();
+    for (const auto* id:{"qwen-image-2.1-turbo","qwen-image-3.0-pro"}) add(panel_text("Qwen API","千问 API"),openai::kQwenNative,id);
+    add("Token Plan",openai::kQwenPlan,"qwen-image-3.0-pro");
+    for (const auto* id:{"qwen-image-2.0-pro","qwen-image-2.0"}) add(panel_text("Token Plan Team","Token Plan 团队版"),openai::kQwenPlan,id);
+    presetMenu->addSeparator();
+    add(panel_text("MiniMax China API","MiniMax 国内 API"),"https://api.minimax.cn/v1","image-01");
+    add(panel_text("MiniMax International API","MiniMax 国际 API"),"https://api.minimax.io/v1","image-01");
+    add("Grok","https://api.x.ai/v1","grok-imagine-image-2.0");
+    add("Google","https://generativelanguage.googleapis.com/v1beta","gemini-3.1-flash-image");
+    for (const auto& id:routedModels) add("OpenRouter","https://openrouter.ai/api/v1",id);
+    for (const auto& id:openai::image_model_choices()) add("OpenAI","https://api.openai.com/v1",id);
+  });
+  connect(presetMenu,&QMenu::triggered,this,[=,this](QAction* item) {
+    if (busy()) return;
+    const auto values=item->data().toStringList();
+    if (values.size()!=2) return;
+    const auto base=values.first();
+    auto settings=app_settings();
+    const auto path=account_path(active_account_);
+    if (openai::image_base(endpoint_edit_->text())!=base) {
+      key_edit_->clear();
+      client_->set_api_key({});
+      verified_accounts_.remove(active_account_);
+      service_keys_.remove(active_account_);
+      settings.remove(path+"imageModelChoices");
+      endpoint_edit_->setText(base);
+      client_->set_base_url(QUrl(base));
+      if (client_->provider()==openai::Provider::Seedream) settings.setValue(path+"url",base);
+      settings.sync();
+    }
+    service_model_->setText(values.last());
+    settings.setValue(active_account_>=3?path+"model":active_account_==1?QStringLiteral("imageServices/arkModel"):QStringLiteral("imageServices/customModel"),values.last());
+    settings.sync();
+    refresh_accounts();
+    refresh_resources();
+    refresh_key_state();
+    emit account_catalog_changed();
+  });
   connect(list,&QListWidget::currentRowChanged,this,[=,this](int row) {
     if (row<0) return;
     if (busy()) { refresh_accounts(); return; }
@@ -3963,6 +4072,8 @@ void OpenAiImagesDialog::build_ui() {
   account_workbench_ = [=,this](bool on) {
     for (auto* field : QList<QWidget*>{accounts,resources,account_title,name_label,key_buttons,purposes,save})
       field->setVisible(on);
+    portraitButton->setVisible(on);
+    presetButton->setVisible(on && client_->provider()!=openai::Provider::OpenAI);
     legacy_selector->setVisible(!on);
     content->setAlignment(!on && docked_ ? Qt::AlignTop : Qt::Alignment{});
     content->setStretchFactor(mode_tabs_,on || !docked_ ? 1 : 0);
@@ -4014,7 +4125,15 @@ void OpenAiImagesDialog::build_ui() {
     if (app_settings().value(account_path(1)+"name").toString().trimmed().isEmpty()) {
       const auto name=panel_text("Volcengine · Seedream 5.5","火山引擎 · 豆包 Seedream 5.5");
       provider_combo_->setItemText(1,name);
-      if (auto* toggle=account_checks_->button(1)) toggle->setText(name);
+      if (auto* toggle=account_checks_->button(1)) toggle->setText(panel_text("Doubao","豆包"));
+    }
+    for (auto* check : account_checks_->buttons()) {
+      auto* arrow = check->parentWidget()->findChild<QToolButton*>("imageModelSwitch");
+      if (!arrow) continue;
+      const auto label = panel_text("Switch model","切换模型");
+      const auto model = arrow->property("selectedModel").toString();
+      arrow->setToolTip(model.isEmpty() ? label : label + " · " + model);
+      arrow->setAccessibleName(label + " · " + check->text());
     }
     const QStringList tabs{tr("Remove"), tr("Edit"), tr("Create"), tr("Expand"),
                            tr("Animate"), tr("Describe"), tr("Config")};
@@ -4039,11 +4158,8 @@ void OpenAiImagesDialog::build_ui() {
     selection_preview_->setToolTip(tr("Current selection"));
     expansion_label->setText(tr("Selection expansion"));
     const QStringList expansions{tr("No expansion"), tr("Small expansion"), tr("Large expansion")};
-    const QStringList scopes{panel_text("Small area","小范围"), tr("Large area"), tr("Full")};
-    for (int index = 0; index < expansions.size(); ++index) {
+    for (int index = 0; index < expansions.size(); ++index)
       expansion_group_->button(index)->setText(expansions[index]);
-      reference_ranges_->button(index)->setText(scopes[index]);
-    }
     expansion_hint_->setText(expansion_label_text(selection_preview_bounds_, selection_expansion()));
     const auto reference_title = tr("References (up to %1; the prompt names them by number):")
                                      .arg(openai::kMaxReferenceImages);
@@ -4067,7 +4183,7 @@ void OpenAiImagesDialog::build_ui() {
     deep_blend_value->setText(tr("%1%").arg(deep_blend_slider_->value()));
     deep_blend_slider_->setToolTip(tr("Softly fades about 8–50% of the result from the outside inward. 0% turns it off."));
     deep_blend_value->setToolTip(deep_blend_slider_->toolTip());
-    include_surroundings_->setText(tr("Include surrounding pixels"));
+
     updateScope();
     key_label->setText(tr("API key:"));
     check_button_->setText(account_workbench_visible_ ? panel_text("Test connection","测试连接") : tr("Check Key"));
@@ -4201,7 +4317,7 @@ void OpenAiImagesDialog::load_settings() {
   }
 
   if (ark_store_ && settings.value("imageServices/rememberArk",true).toBool())
-    service_keys_[1] = ark_store_->load();
+    cache_account_key(1,ark_store_->load(),QUrl(openai::ark_base(settings.value(account_path(1)+"keyEndpoint").toString())));
   connect(key_edit_, &QLineEdit::editingFinished, this, [this] {
     if (key_edit_->isModified()) save_remembered_key();
   });
@@ -4311,11 +4427,12 @@ void OpenAiImagesDialog::apply_saved_accounts() {
     }
     // A queued save can be superseded by an endpoint edit. Never apply a key
     // captured for another compatible endpoint, even if the profile ID matches.
+    if (account.provider==openai::Provider::Seedream && account.endpoint.toString()!=openai::ark_base(settings.value(account.id+"url").toString())) continue;
     if (account.provider == openai::Provider::Compatible && account.endpoint !=
         QUrl(settings.value(index == 2 ? QStringLiteral("imageServices/customUrl") : account.id + "url").toString(), QUrl::StrictMode)) continue;
     QString key = account.key;
     if (same_family && account.id != saved->active_account_id) {
-      const bool same_endpoint = account.provider != openai::Provider::Compatible ||
+      const bool same_endpoint = account.provider == openai::Provider::OpenAI ||
           QUrl(endpoint_edit_->text().trimmed(), QUrl::StrictMode) == account.endpoint;
       const auto local = index == active_account_ && same_endpoint && client_->provider() == account.provider
           ? key_edit_->text().trimmed() : cached_account_key(index, account.endpoint);
@@ -4370,7 +4487,7 @@ QList<OpenAiImagesDialog::GenerationAccount> OpenAiImagesDialog::generation_acco
       model = active_account_==i ? model_combo_->currentData().toString() :
                                    settings.value(setting,openai::default_model()).toString();
     } else if (provider==openai::Provider::Seedream) {
-      endpoint = QUrl(QString::fromLatin1(openai::kArkBaseUrl));
+      endpoint = QUrl(openai::ark_base(settings.value(path+"url").toString()));
       model = settings.value(i==1 ? QStringLiteral("imageServices/arkModel") : path+"model",
                              QString::fromLatin1(openai::kSeedreamModel)).toString();
     } else {
@@ -4380,10 +4497,11 @@ QList<OpenAiImagesDialog::GenerationAccount> OpenAiImagesDialog::generation_acco
       model = i == provider_combo_->currentIndex() ? service_model_->text().trimmed()
                       : settings.value(i >= 3 ? path + "model" : QStringLiteral("imageServices/customModel")).toString();
     }
+    model=openai::image_model(endpoint.toString(),model);
     QString key = i == active_account_ ? key_edit_->text().trimmed() : cached_account_key(i, endpoint);
     if (key.isEmpty() && i == 0)
       key = stored_key_.isEmpty() ? openai::environment_api_key() : stored_key_;
-    if (key.isEmpty() && i == 1) key = qEnvironmentVariable("ARK_API_KEY").trimmed();
+    if (key.isEmpty() && i == 1 && endpoint.toString()==openai::kArkBaseUrl) key = qEnvironmentVariable("ARK_API_KEY").trimmed();
     const bool loopback = endpoint.scheme() == "http" &&
                          (endpoint.host() == "localhost" || endpoint.host() == "127.0.0.1" || endpoint.host() == "::1");
     if ((!loopback && endpoint.scheme() != "https") || endpoint.host().isEmpty() ||
@@ -4416,7 +4534,7 @@ void OpenAiImagesDialog::save_remembered_key() {
     return;
   }
   if (active_account_==0) stored_key_ = key;
-  if (active_account_>=2 && provider==openai::Provider::Compatible)
+  if (provider!=openai::Provider::OpenAI)
     app_settings().setValue(account_path(active_account_)+"keyEndpoint",endpoint_edit_->text().trimmed());
   cache_account_key(active_account_, key, QUrl(endpoint_edit_->text().trimmed(), QUrl::StrictMode));
   key_edit_->setModified(false);
@@ -4464,12 +4582,34 @@ QString OpenAiImagesDialog::take_api_key() {
 
 void OpenAiImagesDialog::refresh_key_state() {
   if (account_checks_ && provider_combo_ && key_edit_) {
-    for (auto* check : account_checks_->buttons()) {
-      const int index=account_checks_->id(check);
+    auto* grid = static_cast<QGridLayout*>(account_strip_layout_);
+    int slot = 0;
+    for (int index = 0; index < provider_combo_->count(); ++index) {
+      auto* check = account_checks_->button(index);
+      if (!check) continue;
+      const auto full = provider_combo_->itemText(index);
+      auto label = full;
+      if (index == 1 && (full.contains("Seedream", Qt::CaseInsensitive) || full.contains("火山") || full == "豆包"))
+        label = panel_text("Doubao", "豆包");
+      else if (full == "千问 Image" || full == "Qwen Image")
+        label = panel_text("Qwen", "千问");
+      check->setText(check->fontMetrics().elidedText(label, Qt::ElideRight, 66));
+      check->setToolTip(full);
+      if (auto* arrow = check->parentWidget()->findChild<QToolButton*>("imageModelSwitch"))
+        arrow->setAccessibleName(panel_text("Switch model","切换模型")+" · "+label);
       const auto key=index==active_account_ ? key_edit_->text().trimmed() : service_keys_[index].trimmed();
       const bool configured=!key.isEmpty() || (index==0 && !openai::environment_api_key().trimmed().isEmpty()) ||
-          (index==1 && !qEnvironmentVariable("ARK_API_KEY").trimmed().isEmpty());
+          (index==1 && openai::ark_base(app_settings().value(account_path(1)+"url").toString())==openai::kArkBaseUrl && !qEnvironmentVariable("ARK_API_KEY").trimmed().isEmpty());
       check->setVisible(configured);
+      auto* cell = check->parentWidget();
+      cell->setVisible(configured);
+      if (configured) {
+        if (cell->property("stripSlot").toInt() != slot + 1) {
+          grid->removeWidget(cell);
+          grid->addWidget(cell, slot / 2, slot % 2);
+          cell->setProperty("stripSlot", ++slot);
+        } else ++slot;
+      }
     }
   }
   if (key_edit_->text().trimmed().isEmpty())
@@ -4484,11 +4624,17 @@ void OpenAiImagesDialog::check_key() {
   if (busy() || take_api_key().isEmpty()) {
     return;
   }
+  if (service_model_->text()=="image-01" && (client_->base_url().host()=="api.minimax.cn" || client_->base_url().host()=="api.minimax.io")) {
+    show_status(panel_text("MiniMax: access is checked on first generation.","MiniMax 将在首次生图时验证权限。"));return;
+  }
+  if (openai::image_base(client_->base_url().toString())==openai::kQwenPlan) {
+    show_status(panel_text("Token Plan: verify access on first image request.","Token Plan 将在首次生图时验证权限。")); return;
+  }
   set_busy(true, tr("Checking the key..."), tr("Checking..."));
   const auto provider = client_->provider();
   const auto host = client_->base_url().host();
   const bool key_endpoint = provider==openai::Provider::Compatible && host=="openrouter.ai";
-  const bool authenticated = key_endpoint || provider!=openai::Provider::Compatible;
+  const bool authenticated = key_endpoint || provider!=openai::Provider::Compatible || openai::image_base(client_->base_url().toString())==openai::kArkPlan;
   client_->list_models(
       [this,authenticated,account=active_account_](QStringList models) {
         if (!models.isEmpty()) app_settings().setValue(account_path(account)+"imageModelChoices",models);
@@ -4508,6 +4654,9 @@ void OpenAiImagesDialog::check_key() {
             !models.contains(QStringLiteral("gpt-image-2.6-flare"))) {
           show_status(tr("The key works, but it cannot use the GPT Image 2.6 models."));
           return;
+        }
+        if (openai::image_base(client_->base_url().toString())==openai::kArkPlan) {
+          show_status(panel_text("Agent Plan connected. No image generated. Model quota not checked.","Agent Plan 已连通，未生成图片，未验证模型额度。")); return;
         }
         show_status(authenticated ? tr("The key works.") : key_state_->text());
       },
@@ -4869,6 +5018,10 @@ void OpenAiImagesDialog::generate_animation() {
 
 void OpenAiImagesDialog::generate_masked(bool remove, DispatchLane* lane) {
   auto* outgoing = lane ? &lane->client : client_.get();
+  // A typed dealer request is an edit even when launched from Remove.
+  // A full-crop removal mask would ask OpenAI to replace every input pixel.
+  const auto instruction = edit_prompt_edit_->toPlainText().trimmed();
+  if (lane && !instruction.isEmpty() && outgoing->provider() == openai::Provider::OpenAI) remove = false;
   QString error;
   std::int64_t session_id = -1;
   QRect region;
@@ -4884,8 +5037,7 @@ void OpenAiImagesDialog::generate_masked(bool remove, DispatchLane* lane) {
   // The whole picture (no selection, or all of it selected): no outline to draw, so the
   // picture and the prompt alone, and the result covers it all with no mask or edge blend.
   const bool whole = !remove && region.size() == window_->openai_canvas_size() && openai::coverage_is_full(coverage);
-  const auto typed_prompt = edit_prompt_edit_->toPlainText().trimmed();
-  if (whole && typed_prompt.isEmpty()) {
+  if (whole && instruction.isEmpty()) {
     show_status(tr("Describe the change first; with nothing selected, the whole picture is edited."), true);
     edit_prompt_edit_->setFocus();
     return;
@@ -4921,7 +5073,9 @@ void OpenAiImagesDialog::generate_masked(bool remove, DispatchLane* lane) {
   if (!lane) save_settings();
   // Edit marks the selection with a red outline (markup) and says what to change; Remove sends
   // a mask, since the whole area is to be redrawn (docs/openai-images.md#edit-and-remove).
-  const bool needs_outline = !whole && (selection_only || !remove || (lane && reference_count() > 0) || outgoing->provider() == openai::Provider::Seedream);
+  const bool direct_crop = !whole && !remove && selection_only && !instruction.isEmpty() &&
+                           outgoing->provider() == openai::Provider::OpenAI && openai::coverage_is_full(coverage);
+  const bool needs_outline = !whole && !direct_crop && (selection_only || !remove || (lane && reference_count() > 0) || outgoing->provider() == openai::Provider::Seedream);
   const int padding = needs_outline ? openai::markup_edge_pad(context.size()) : 0;
   const auto sent = openai::masked_edit_images(context, remove && !selection_only ? request_cover : coverage, padding, outgoing->provider() == openai::Provider::OpenAI && (quality_combo_->currentData()=="high" || quality_combo_->currentData()=="xhigh" || quality_combo_->currentData()=="max"), selection_only && !whole);
   openai::GenerateRequest request;
@@ -4945,14 +5099,17 @@ void OpenAiImagesDialog::generate_masked(bool remove, DispatchLane* lane) {
   if (remove && !reference_removal) {
     request.edit_mask = sent.mask;
   } else {
-    if (!whole) {
+    if (!whole && !direct_crop) {
       request.edit_markup = openai::markup_overlay(coverage, sent);
     }
     // References follow the picture (image 1) as image 2 onward (Seth's decision, 2026-11-06).
     request.references = reference_images(openai::kMaxReferenceImages - 1);
   }
-  const auto typed = edit_prompt_edit_->toPlainText().trimmed();
+  const auto& typed = instruction;
   request.prompt = remove ? QString::fromLatin1(openai::kRemovePrompt)
+                   : direct_crop ? typed + QStringLiteral("\n\nEdit the first image in place. It is the exact selected crop. "
+                       "Preserve its layout, scale and all details unless explicitly asked to change them. "
+                       "Do not generate a different scene or template.")
                    : whole ? typed + QStringLiteral("\n\n") + QString::fromLatin1(openai::kEditWholeInstructions)
                    : typed.isEmpty()
                        ? QString::fromLatin1(openai::kEditPromptWhenEmpty)
@@ -5112,9 +5269,9 @@ void OpenAiImagesDialog::update_dispatch() {
       const auto full = submission_status(lane->client,lane->status);
       lane->progress->setToolTip(full);
       if (lane->finished && lane->previews && lane->previews->count()) {
-        const auto cost = lane->low_cny < 0 ? panel_text("Cost unknown","费用未知")
-            : panel_text("Cost","费用") + QStringLiteral(" ≈ ¥") + QString::number(lane->low_cny,'f',4)
-              + (lane->high_cny > lane->low_cny ? QStringLiteral("–¥") + QString::number(lane->high_cny,'f',4) : QString());
+        const auto cost = lane->cost_low < 0 ? panel_text("Cost unknown","费用未知")
+            : panel_text("Cost","费用") + QStringLiteral(" ≈ ") +
+              format_charge(lane->currency, lane->cost_low, lane->cost_high);
         // Show time and estimated cost together on the card status row so the cost is
         // visible without hovering for the tooltip.
         lane->progress->setText(tr("✓ Returned · %1 s").arg(lane->finished_ms/1000.,0,'f',1)
@@ -5153,21 +5310,28 @@ void OpenAiImagesDialog::update_dispatch() {
         dispatch_results_->layout()->addWidget(receipt);
       }
       if (receipt) {
-        double low=0, high=0;
+        QMap<Currency, QPair<double, double>> totals;
         int known=0;
         bool estimated=false;
         qint64 ms=0;
         for (const auto& lane : lanes_) {
           ms=std::max(ms,lane->finished_ms);
-          if (lane->low_cny<0) continue;
-          ++known;low+=lane->low_cny;high+=lane->high_cny;estimated|=lane->estimated;
+          if (lane->cost_low<0) continue;
+          ++known;
+          auto& total = totals[lane->currency];
+          total.first += lane->cost_low;
+          total.second += lane->cost_high;
+          estimated |= lane->estimated;
         }
         QString cost=panel_text("Cost unknown","费用未知");
         if (known) {
-          const auto quantity=QString::number(low,'f',4)+(high==low ? QString() : QStringLiteral("–")+QString::number(high,'f',4));
+          QStringList amounts;
+          for (auto it = totals.cbegin(); it != totals.cend(); ++it)
+            amounts << format_charge(it.key(), it.value().first, it.value().second);
           cost=(known<int(lanes_.size()) ? panel_text("Known subtotal","已知费用小计")
                                          : panel_text("Total cost","费用合计"))+
-               (estimated ? panel_text(" (estimated)","（预估）") : QString())+QStringLiteral(" ¥")+quantity;
+               (estimated ? panel_text(" (estimated)","（预估）") : QString())+
+               QLatin1Char(' ') + amounts.join(QStringLiteral(" + "));
         }
         receipt->setText(panel_text("Total time %1 s · %2","总耗时 %1 秒 · %2").arg(ms/1000.,0,'f',1).arg(cost));
         receipt->show();
@@ -5215,12 +5379,12 @@ void OpenAiImagesDialog::send_image_request(DispatchLane* lane,const openai::Gen
     const auto dimensions=count ? result.images.front().size() : QSize();
     const double seconds=lane->elapsed.elapsed()/1000.;
     latest_status_.clear(); task_cost_.clear();
-    task_low_cny_=task_high_cny_=-1;task_estimated_=false;
+    task_cost_low_=task_cost_high_=-1;task_estimated_=false;
     const auto partialError = result.partial_error;
     done(std::move(result));
     lane->status = panel_text("Returned   %1 / %2","已返图　%1 / %2").arg(count).arg(lane->count);
     lane->finished_ms=lane->elapsed.elapsed();
-    lane->low_cny=task_low_cny_;lane->high_cny=task_high_cny_;lane->estimated=task_estimated_;
+    lane->currency=task_currency_;lane->cost_low=task_cost_low_;lane->cost_high=task_cost_high_;lane->estimated=task_estimated_;
     lane->status+=QStringLiteral("\n")+(task_cost_.isEmpty() ? panel_text("Cost unknown","费用未知") : task_cost_);
     if (!lane->result_layer && !latest_status_.isEmpty()) lane->status += QStringLiteral("\n") + latest_status_;
     if (lane->result_layer && !partialError.isEmpty()) lane->status += QStringLiteral("\n") + partialError;
@@ -5283,6 +5447,22 @@ void OpenAiImagesDialog::dispatch_models() {
   dialog.setAttribute(Qt::WA_MacAlwaysShowToolWindow);
 #endif
   dialog.setObjectName("studioDealer");
+  set_themed_style(dialog, QStringLiteral("QDialog#studioDealer > QLabel, QFrame#dealerSourceFrame QLabel, QFrame#dealerReferenceFrame QLabel {color:@text_primary;}"));
+  const auto applyBoardPalette = [board] {
+    const bool light = active_color_scheme() == ColorScheme::Light;
+    auto palette = QApplication::palette();
+    const QColor ink(light ? "#202020" : "#efefef");
+    palette.setColor(QPalette::Window, QColor(light ? "#efefef" : "#343434"));
+    palette.setColor(QPalette::Base, QColor(light ? "#ffffff" : "#292929"));
+    for (auto role : {QPalette::WindowText, QPalette::Text}) {
+      palette.setColor(role, ink);
+      palette.setColor(QPalette::Disabled, role, QColor(light ? "#747474" : "#ababab"));
+    }
+    palette.setColor(QPalette::PlaceholderText, QColor(light ? "#656565" : "#bcbcbc"));
+    board->setPalette(palette);
+  };
+  applyBoardPalette();
+  connect(&ThemeManager::instance(), &ThemeManager::color_scheme_changed, board, applyBoardPalette);
   dialog.setWindowTitle(tr("Poker Dealer"));
   dialog.setMinimumWidth(350);
   studio_dialog_title(&dialog);
@@ -5291,7 +5471,7 @@ void OpenAiImagesDialog::dispatch_models() {
   layout->setSpacing(7);
   auto* heading = new QLabel(dialog.windowTitle());
   heading->setObjectName("dealerHeading");
-  heading->setStyleSheet("QLabel#dealerHeading {font-size:22px;font-weight:bold;}");
+  set_themed_style(*heading, QStringLiteral("QLabel#dealerHeading {font-size:22px;font-weight:bold;color:@text_primary;}"));
   heading->setAlignment(Qt::AlignCenter);
   heading->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
   auto* titleRow = new QHBoxLayout;
@@ -5313,10 +5493,27 @@ void OpenAiImagesDialog::dispatch_models() {
   seatCount->setProperty("dealerLock", true);
   for (int count = 1; count <= 8; ++count)
     seatCount->addItem(panel_text("Seats · %1", "席位 · %1").arg(count), count);
-  seatCount->setMinimumWidth(seatCount->fontMetrics().horizontalAdvance(seatCount->itemText(7))+56);
-  seatCount->view()->setMinimumWidth(seatCount->minimumWidth());
+  // Adding/removing individual models can also produce non-preset counts.
+  seatCount->hide();
   seatCount->setCurrentIndex(std::clamp(app_settings().value("imageServices/dealerSeatCount", 8).toInt(), 1, 8) - 1);
-  titleRow->addWidget(seatCount);
+  auto* presets = new QHBoxLayout;
+  presets->setSpacing(3);
+  for (int count : {4, 6, 8}) {
+    auto* button = new QPushButton(panel_text("%1 seats", "%1 席").arg(count), board);
+    button->setObjectName(QStringLiteral("dealerSeats%1").arg(count));
+    button->setAutoDefault(false);
+    button->setProperty("dealerLock", true);
+    button->setCheckable(true);
+    const auto syncPreset = [=] { button->setChecked(seatCount->currentData().toInt() == count); };
+    connect(seatCount, &QComboBox::currentIndexChanged, button, syncPreset);
+    connect(button, &QPushButton::clicked, board, [=] {
+      seatCount->setCurrentIndex(count - 1);
+      syncPreset();
+    });
+    syncPreset();
+    presets->addWidget(button);
+  }
+  titleRow->addLayout(presets);
   auto* cardThemes = new QPushButton(dealer_card_text(QT_TRANSLATE_NOOP("DealerCards", "Card themes…"), "卡牌主题…"), board);
   cardThemes->setObjectName("dealerCardThemes");
   cardThemes->setAutoDefault(false);
@@ -5328,10 +5525,6 @@ void OpenAiImagesDialog::dispatch_models() {
   auto* zipTheme = themeSources->addAction(dealer_card_text(QT_TRANSLATE_NOOP("DealerCards", "Import local ZIP…"), "导入本地 ZIP…"));
   zipTheme->setObjectName("dealerImportCardThemeZip");
   connect(zipTheme, &QAction::triggered, board, [board] { import_dealer_library(board, false); });
-  auto* downloadTheme = themeSources->addAction(dealer_card_text(
-      QT_TRANSLATE_NOOP("DealerCards", "Download from GitHub Release or HTTPS…"), "从 GitHub Release 或 HTTPS 下载…"));
-  downloadTheme->setObjectName("dealerDownloadCardTheme");
-  connect(downloadTheme, &QAction::triggered, board, [board] { show_dealer_supplemental_assets(board); });
   set_themed_style(*cardThemes, QStringLiteral(
       "QPushButton#dealerCardThemes {padding:4px 23px 4px 8px;}"
       "QPushButton#dealerCardThemes::menu-indicator {subcontrol-origin:padding;subcontrol-position:center right;right:6px;}"));
@@ -5612,10 +5805,11 @@ void OpenAiImagesDialog::dispatch_models() {
   fitReferences();
   auto* sharedPrompt=new PromptEdit(board,false,[this]{ paste_or_report(); });
   sharedPrompt->setObjectName("dealerPrompt");
-  sharedPrompt->setMinimumHeight(78);
+  constexpr int composerHeight = 96;
+  sharedPrompt->setMinimumHeight(composerHeight);
 
   sharedPrompt->setSizePolicy(QSizePolicy::Expanding,QSizePolicy::Expanding);
-  set_themed_style(*sharedPrompt,QStringLiteral("QPlainTextEdit {font-size:15px; background:@field_bg_large; border:1px solid @field_border; border-radius:7px; padding:8px;} QPlainTextEdit:focus {border-color:@accent;}"));
+  set_themed_style(*sharedPrompt,QStringLiteral("QPlainTextEdit {font-size:15px;color:@text_primary; placeholder-text-color:@text_secondary; background:@field_bg_large; border:1px solid @field_border; border-radius:7px; padding:8px;} QPlainTextEdit:focus {border-color:@accent;}"));
   auto* composer=operation==EditTab ? edit_prompt_edit_ : prompt_edit_;
   sharedPrompt->setPlainText(operation==RemoveTab ? edit_prompt_edit_->toPlainText() : composer->toPlainText());
   sharedPrompt->setPlaceholderText(tr("Prompt"));
@@ -5645,12 +5839,31 @@ void OpenAiImagesDialog::dispatch_models() {
   // An open board owns its cards, including results. Refresh the selectable
   // catalog by account/model ID without recreating the cards already in use.
   const auto rows = std::make_shared<std::vector<Row>>();
+  themeSources->addSeparator();
+  auto* clearTheme = themeSources->addAction(panel_text("Clear downloads and imports…","清空已下载/已导入的…"));
+  clearTheme->setObjectName("dealerClearCardThemes");
+  connect(clearTheme, &QAction::triggered, board, [board,rows] {
+    QMessageBox box(QMessageBox::Warning, dealer_card_title(),
+      panel_text("Remove the installed pack and all custom backs, and disconnect the imported folder? Original files will be kept.",
+                 "清空本机素材包和所有自定义卡背，解除导入文件夹关联，恢复默认幼年卡牌？外部原文件会保留。"),
+      QMessageBox::Cancel, board);
+    auto* clear = box.addButton(panel_text("Clear","清空"), QMessageBox::DestructiveRole);
+    box.setDefaultButton(QMessageBox::Cancel);
+    box.exec();
+    if (box.clickedButton()!=clear) return;
+    const bool ok = dealer_card::clear_imports(dealer_app_data());
+    app_settings().remove(dealer_theme_folder_key);
+    app_settings().remove("imageServices/juniorOverrides");
+    for (auto& row : *rows) row.card->refreshArtwork();
+    if (!ok) QMessageBox::warning(board, dealer_card_title(),
+      panel_text("Some local files could not be removed.", "部分本机素材未能清除，请检查文件权限。"));
+  });
   const auto catalog = std::make_shared<QSet<QString>>();
   const auto settings = app_settings();
   const auto endpoint = [this](int index) {
     if (index < 0) return QUrl{};
     if (account_provider(index)==openai::Provider::OpenAI) return active_account_==index ? client_->base_url() : openai_url_;
-    if (account_provider(index)==openai::Provider::Seedream) return QUrl(openai::kArkBaseUrl);
+    if (account_provider(index)==openai::Provider::Seedream) return QUrl(openai::ark_base(app_settings().value(account_path(index)+"url").toString()));
     return QUrl(index == active_account_ ? endpoint_edit_->text().trimmed()
         : app_settings().value(index>=3 ? account_path(index)+"url" : QStringLiteral("imageServices/customUrl")).toString(), QUrl::StrictMode);
   };
@@ -5658,7 +5871,7 @@ void OpenAiImagesDialog::dispatch_models() {
     if (index < 0) return QString{};
     QString key = index == active_account_ ? key_edit_->text().trimmed() : cached_account_key(index, endpoint(index)).trimmed();
     if (key.isEmpty() && index == 0) key = stored_key_.isEmpty() ? openai::environment_api_key() : stored_key_;
-    if (key.isEmpty() && index == 1) key = qEnvironmentVariable("ARK_API_KEY").trimmed();
+    if (key.isEmpty() && index == 1 && endpoint(index).toString()==openai::kArkBaseUrl) key = qEnvironmentVariable("ARK_API_KEY").trimmed();
     return key;
   };
   const auto canSubmit = [=](int index) {
@@ -5676,28 +5889,26 @@ void OpenAiImagesDialog::dispatch_models() {
     card->setObjectName("dealerModel");
     card->setFixedSize(defaultCardWidth,cardHeight);
     const auto providerName = index < 0 ? model : provider_combo_->itemText(index);
-    const auto color = model_brand_accent(providerName, model);
-    card->setProperty("dealerBrandAccent",color);
+
     const auto portraitIdentity = account ? account->artwork_identity() : model + ' ' + providerName;
     // Account avatar overrides do not change the model's dealer default or front ornament.
-    const auto artworkIdentity = account && account->custom_gateway() ? QStringLiteral("relay")
-        : model_brand(model).id ? model : providerName;
+    const auto artworkIdentity = model_brand(model).id ? model
+        : account && account->custom_gateway() ? QStringLiteral("relay") : providerName;
+    const auto juniorBrand = model_brand(model);
+    const auto fallbackBrand = model_brand(artworkIdentity);
+    card->setProperty("juniorBrand", QString::fromLatin1(juniorBrand.id ? juniorBrand.id : fallbackBrand.id ? fallbackBrand.id : "relay"));
+    const auto tone = dealerTone(card->property("juniorBrand").toString());
+    const auto color = tone.jewel;
+    card->setProperty("dealerBrandAccent",color);
     card->setProperty("brandIdentity", artworkIdentity);
     auto* face = card->createFace();
     auto* content = new QWidget(card);
     content->setObjectName("dealerFaceContent");
-    const auto highlight = [card, face, content, color](bool selected) {
-      const auto stroke = card->hasOrnament() ? QStringLiteral("transparent") :
-          selected ? color.name() : QStringLiteral("@field_inset_border");
+    const auto highlight = [face, content, tone](bool selected) {
       const bool light = active_color_scheme()==ColorScheme::Light;
-      const auto brand = model_brand(card->property("brandIdentity").toString());
-      static const QHash<QString,QPair<QString,QString>> backgrounds{
-        {"openai",{"#F1EBF6","#302C3C"}},{"seed",{"#F9E5E8","#382831"}},{"gemini",{"#EFE4FA","#302541"}},
-        {"grok",{"#F8E7DE","#352329"}},{"qwen",{"#E5EBFA","#252F48"}},{"minimax",{"#FBE7DA","#412B29"}},
-        {"hunyuan",{"#F4E7DD","#382B2A"}},{"flux",{"#DFEFE6","#19352F"}}};
-      const auto pair=backgrounds.value(QString::fromLatin1(brand.id ? brand.id : ""),{color.lighter().name(),color.darker().name()});
-      const QColor ink(light ? pair.second : pair.first);
-      const QColor fill(light ? pair.first : pair.second);
+      const QColor ink = light ? tone.night : tone.paper;
+      const QColor fill = light ? tone.paper : tone.night;
+      const auto stroke = selected ? (light ? tone.night : tone.jewel).name() : QStringLiteral("@field_inset_border");
       set_themed_style(*content,QStringLiteral(
           "QWidget#dealerFaceContent,.QWidget,QLabel,QCheckBox {background:transparent;color:%1;}"
           "QToolButton,QPushButton {background:transparent;border:0;color:%1;}"
@@ -5714,7 +5925,7 @@ void OpenAiImagesDialog::dispatch_models() {
           .arg(ink.name(), fill.name(), light ? QStringLiteral("white") : fill.darker(120).name(),
                light ? ink.lighter(120).name() : ink.darker(108).name(),
                light ? fill.darker(108).name() : fill.lighter(135).name()));
-      set_themed_style(*face, QStringLiteral("QFrame#dealerFace {border:1px solid %1;border-radius:7px;background:%2;}").arg(stroke,light?pair.first:pair.second));
+      set_themed_style(*face, QStringLiteral("QFrame#dealerFace {border:1px solid %1;border-radius:7px;background:%2;}").arg(stroke,fill.name()));
     };
     auto* cardLayout = new QVBoxLayout(card);
     cardLayout->addWidget(content);
@@ -5736,7 +5947,7 @@ void OpenAiImagesDialog::dispatch_models() {
                    url.toDisplayString(QUrl::RemoveUserInfo | QUrl::RemoveQuery | QUrl::RemoveFragment));
     detail->setToolTip(detail->text());
     detail->setText(index >= 0 && account_provider(index) == openai::Provider::Seedream && model == QString::fromLatin1(openai::kSeedreamModel)
-                        ? panel_text("Volcengine · Seedream 5.5", "火山引擎 · 豆包 Seedream 5.5") : providerName);
+                        ? panel_text("Volcengine · Seedream 5.5", "豆包") : providerName);
     detail->setTextFormat(Qt::PlainText);
     detail->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Fixed);
     detail->setStyleSheet(QStringLiteral("QLabel {border-left:3px solid %1; padding-left:6px; font-weight:bold;}").arg(color.name()));
@@ -5757,6 +5968,15 @@ void OpenAiImagesDialog::dispatch_models() {
     check->setEnabled(valid);
     const auto cardId = account_path(index) + model;
     card->setProperty("dealerSeatId", cardId);
+    detail->setObjectName("dealerDisplayName");
+    if (detail->text() == QStringLiteral("自定义中转站") || detail->text() == QStringLiteral("自定义中转") ||
+        detail->text().compare(QStringLiteral("relay"),Qt::CaseInsensitive) == 0)
+      detail->setText(dealerJuniorLabel(QStringLiteral("relay")));
+    detail->setProperty("originalTitle", detail->text());
+    const auto aliasKey = QStringLiteral("imageServices/cardTitles/") + QString::fromLatin1(cardId.toUtf8().toHex());
+    detail->setProperty("aliasKey", aliasKey);
+    const auto alias = settings.value(aliasKey).toString().trimmed();
+    if (!alias.isEmpty()) detail->setText(alias);
     const auto checkedSetting = QStringLiteral("imageServices/dealerChecking/") + cardId;
     const bool accountDefault = settings.value(account_path(index) + QStringLiteral("dealerDefault"), true).toBool();
     const bool preferredModel = index != 0 || model == model_combo_->currentData().toString();
@@ -5797,11 +6017,20 @@ void OpenAiImagesDialog::dispatch_models() {
     versions->setAutoDefault(false);
     versions->setEnabled(index >= 0);
     versions->setCursor(Qt::PointingHandCursor);
-    versions->accent=color;
+    const auto applyTone = [check,versions,tone] {
+      const QColor accent = active_color_scheme()==ColorScheme::Light ? tone.night : tone.jewel;
+      check->accent=accent;
+      versions->accent=accent;
+      check->update();
+      versions->update();
+    };
+    applyTone();
+    connect(&ThemeManager::instance(), &ThemeManager::color_scheme_changed,card,applyTone);
     versions->setObjectName("dealerVersion");
     versions->setProperty("dealerLock",true);
     const auto versionKey="imageServices/dealerVersion/"+cardId;
     QStringList choices=settings.value(account_path(index)+"imageModelChoices").toStringList();
+    if (openai::image_base(endpoint(index).toString())==openai::kArkPlan) choices=openai::ark_plan_models();
     if (index >= 0 && choices.isEmpty() && account_provider(index)==openai::Provider::OpenAI) choices=openai::image_model_choices();
     if (!choices.contains(model)) choices.prepend(model);
     if (index >= 0 && account_provider(index) == openai::Provider::Compatible) {
@@ -6056,6 +6285,8 @@ void OpenAiImagesDialog::dispatch_models() {
     catalog->clear();
     const auto include = [&](int index, const QString& model) {
       if (model.trimmed().isEmpty()) return;
+      static const QRegularExpression textOnly("(deepseek|claude|kimi|glm|mimo)", QRegularExpression::CaseInsensitiveOption);
+      if (textOnly.match(model).hasMatch()) return;
       const auto id = account_path(index) + model;
       if (catalog->contains(id)) return;
       catalog->insert(id);
@@ -6066,8 +6297,7 @@ void OpenAiImagesDialog::dispatch_models() {
       if (index == 0) for (const auto* model : kModelIds) include(index, QString::fromLatin1(model));
       if (index >= 3) for (const auto& extra : settings.value(accounts[index].id+"extraModels").toStringList()) include(index, extra);
     }
-    for (const auto* role : {"DeepSeek", "Claude", "Kimi", "GLM", "百度文心", "小米 MiMo"})
-      include(-1, QString::fromUtf8(role));
+
   };
   refreshCatalog();
   const auto refreshPreview = [=] {
@@ -6270,6 +6500,8 @@ void OpenAiImagesDialog::dispatch_models() {
     QMenu menu(board);
     QMenu* replacements=&menu;
     if (previous) {
+      replacements=menu.addMenu(panel_text("Replace model…","替换模型…"));
+      replacements->setObjectName("dealerReplaceModel");
       auto* artwork = menu.addMenu(dealer_card_text(QT_TRANSLATE_NOOP("DealerCards", "Replace card face"), "替换卡面"));
       artwork->setObjectName("dealerReplaceCardFace");
       artwork->setToolTipsVisible(true);
@@ -6278,6 +6510,23 @@ void OpenAiImagesDialog::dispatch_models() {
       connect(artwork, &QMenu::aboutToShow, artwork, [previous, artwork] {
         artwork->clear();
         previous->populateCardFaceMenu(*artwork);
+      });
+      auto* rename = menu.addAction(panel_text("Rename card…", "重命名…"));
+      rename->setObjectName("dealerRenameCard");
+      connect(rename, &QAction::triggered, previous, [previous] {
+        auto* label = previous->findChild<QLabel*>("dealerDisplayName");
+        if (!label) return;
+        QInputDialog editor(previous);
+        editor.setWindowTitle(panel_text("Rename card", "重命名卡牌"));
+        editor.setLabelText(panel_text("Display name (clear to reset)", "显示名称（留空恢复默认）"));
+        editor.setTextValue(label->text());
+        if (auto* field = editor.findChild<QLineEdit*>()) field->setMaxLength(32);
+        if (editor.exec() != QDialog::Accepted) return;
+        const auto value = editor.textValue().trimmed();
+        const auto key = label->property("aliasKey").toString();
+        if (value.isEmpty()) app_settings().remove(key);
+        else app_settings().setValue(key, value);
+        label->setText(value.isEmpty() ? label->property("originalTitle").toString() : value);
       });
       menu.addSeparator();
       auto* remove = menu.addAction(panel_text("Remove card", "移除卡牌"));
@@ -6289,8 +6538,6 @@ void OpenAiImagesDialog::dispatch_models() {
         saveSeats();
         seatCount->setCurrentIndex(seatCount->currentIndex() - 1);
       });
-      replacements=menu.addMenu(panel_text("Replace model…","替换模型…"));
-      replacements->setObjectName("dealerReplaceModel");
     }
     QHash<QString, int> matchingNames;
     for (const auto& row : *rows)
@@ -6421,6 +6668,12 @@ void OpenAiImagesDialog::dispatch_models() {
           "当前文档已切换，请先点击「刷新选区」再发牌。"));
       return;
     }
+    if (operation != CreateTab && window_->openai_selection_snapshot().selection != *selection) {
+      refreshSelection->click();
+      hint->setText(panel_text("Selection changed. Review the preview and deal again.",
+                               "选区已变化，请核对预览后重新发牌。"));
+      return;
+    }
     if (operation!=mode_tabs_->currentIndex()) {
       board->close();
       return;
@@ -6539,7 +6792,7 @@ void OpenAiImagesDialog::dispatch_models() {
     fitWidth();
     if (board->isVisible()) scroll->widthChanged(scroll->stableDeckWidth());
     deck->activate();
-    const int normal = std::max(78, referenceBox->minimumSizeHint().height());
+    const int normal = std::max(composerHeight, referenceBox->minimumSizeHint().height());
     sharedPrompt->setMinimumHeight(normal);
     const int horizontalBar = deck->minimumSize().width() > scroll->stableDeckWidth()
         ? scroll->style()->pixelMetric(QStyle::PM_ScrollBarExtent, nullptr, scroll) : 0;
@@ -6654,7 +6907,7 @@ void OpenAiImagesDialog::generate() {
   task_returned_ = {};
   task_model_.clear();
   task_cost_.clear();
-  task_low_cny_=task_high_cny_=-1;task_estimated_=false;
+  task_cost_low_=task_cost_high_=-1;task_estimated_=false;
   task_provider_ = client_->provider();
   task_quality_.clear();
   task_dimensions_.clear();
@@ -6821,16 +7074,20 @@ void OpenAiImagesDialog::remember_request(const openai::GenerateRequest& request
   }
 }
 
+QString OpenAiImagesDialog::format_charge(Currency currency, double low, double high) {
+  const auto unit = currency == Currency::Usd ? QStringLiteral("US$") :
+                    currency == Currency::Cny ? QStringLiteral("¥") : QStringLiteral("€");
+  return unit + cost_range(low, high, low < 0.01 ? 6 : currency == Currency::Usd ? 5 : 4);
+}
+
 void OpenAiImagesDialog::remember_image_cost(const openai::GenerateResult& r) {
   QString cost = panel_text("Cost unknown","费用未知");
-  task_low_cny_=task_high_cny_=-1;task_estimated_=false;
+  task_cost_low_=task_cost_high_=-1;task_estimated_=false;
   if (r.billed_cost>=0 && (r.billed_currency=="CNY" || r.billed_currency=="USD" || r.billed_currency=="EUR")) {
-    cost=QStringLiteral("%1 %2").arg(r.billed_currency).arg(r.billed_cost,0,'f',6);
-    if (r.billed_currency=="CNY") task_low_cny_=task_high_cny_=r.billed_cost;
-    if (r.billed_currency=="USD") {
-      task_low_cny_=task_high_cny_=r.billed_cost*kYuanPerDollar;
-      task_estimated_=true;
-    }
+    task_currency_ = r.billed_currency == "USD" ? Currency::Usd :
+                     r.billed_currency == "CNY" ? Currency::Cny : Currency::Eur;
+    task_cost_low_ = task_cost_high_ = r.billed_cost;
+    cost = format_charge(task_currency_, r.billed_cost, r.billed_cost);
   } else if (task_provider_ == openai::Provider::Seedream &&
       (task_model_ == openai::kSeedreamModel || task_model_ == "doubao-seedream-5-5")) {
     int cents = 0;
@@ -6840,9 +7097,9 @@ void OpenAiImagesDialog::remember_image_cost(const openai::GenerateResult& r) {
       cents += 5 * task_input_images_ + (pixels <= 2610000 ? 13 : pixels <= 4630000 ? 23 : 52);
     }
     if (cents > 0) {
-      cost = tr("Estimated ¥%1 (%2 input images, %3 output images)")
-          .arg(QString::number(cents / 100.0, 'f', 2)).arg(task_input_images_ * r.images.size()).arg(r.images.size());
-      task_low_cny_=task_high_cny_=cents/100.;task_estimated_=true;
+      task_currency_ = Currency::Cny;
+      cost = tr("Estimated ¥%1").arg(QString::number(cents / 100.0, 'f', 2));
+      task_cost_low_=task_cost_high_=cents/100.;task_estimated_=true;
     }
   } else if (task_provider_ == openai::Provider::OpenAI && r.total_tokens > 0 &&
              (task_model_ == kModelIds[0] || task_model_ == kModelIds[1])) {
@@ -6854,7 +7111,8 @@ void OpenAiImagesDialog::remember_image_cost(const openai::GenerateResult& r) {
         low = high = 5.0 * r.text_input + 8.0 * r.image_input + 30.0 * r.output_tokens;
     }
     cost = openai::estimated_cost_summary(low, high);
-    task_low_cny_=low*kYuanPerDollar/1e6;task_high_cny_=high*kYuanPerDollar/1e6;task_estimated_=true;
+    task_currency_ = Currency::Usd;
+    task_cost_low_=low/1e6;task_cost_high_=high/1e6;task_estimated_=true;
   }
   task_cost_ = (r.total_tokens > 0 ? QLocale().toString(qlonglong(r.total_tokens)) + QStringLiteral(" token")
                                    : tr("Usage not reported.")) + QStringLiteral(" · ") + cost;
@@ -6906,7 +7164,17 @@ void OpenAiImagesDialog::refresh_last_task() {
     const auto returned = record.value("returned").toSize();
     if (!returned.isEmpty()) summary += QStringLiteral(" · ") + tr("Returned %1").arg(openai::size_parameter(returned));
   }
-  const auto cost = record.value("costSummary").toString();
+  auto cost = record.value("costSummary").toString();
+  // Receipts from earlier versions store the localized estimate inline.
+  for (const auto& prefix : {QStringLiteral("参考费用约 "), QStringLiteral("參考費用約 "), QStringLiteral("Estimated ")}) {
+    for (const auto& currency : {QStringLiteral("US$"), QStringLiteral("¥")}) {
+      if (cost.contains(prefix + currency))
+        cost.replace(prefix + currency, panel_text("Estimated ", "参考费用约 ") + currency);
+    }
+  }
+  // Older releases stored the translated conversion and dated exchange rate inline.
+  const auto conversion = cost.indexOf(QStringLiteral(" ≈ CN¥"));
+  if (conversion >= 0) cost.truncate(conversion);
   summary += QLatin1Char('\n') + (cost.isEmpty() ? panel_text("Cost unknown","费用未知") : cost);
   last_task_label_->setText(summary);
   last_task_label_->show();

@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.26)
 
 project(
   PatchyStation
-  VERSION 1.57.99
+  VERSION 1.60.100
   DESCRIPTION "Patchy Station PSD image editor"
   LANGUAGES CXX
 )
@@ -276,6 +276,7 @@ add_library(patchy_core
   src/core/red_eye.cpp
   src/core/perspective_planes.cpp
   src/core/exemplar_inpaint.cpp
+  src/core/multiscale_inpaint.cpp
   src/core/floating_selection.cpp
   src/core/stroke_stabilizer.cpp
   src/core/style_contour.cpp
@@ -916,6 +917,20 @@ if(PATCHY_BUILD_APP)
   if(NOT EMSCRIPTEN)
     find_package(Qt6Pdf QUIET)
   endif()
+  # A release must not fall back to the stub quietly (the macOS dmgs through 1.56 shipped
+  # without PDF import because the mac kit lacked the add-on). build-release.bat configures
+  # Windows x64 with PATCHY_REQUIRE_PDF_IMPORT=ON; make-dmg.sh refuses a tree whose cache
+  # does not record PATCHY_PDF_IMPORT_ENABLED.
+  option(PATCHY_REQUIRE_PDF_IMPORT "Fail the configure when the Qt PDF add-on is not found (release packaging)" OFF)
+  if(TARGET Qt6::Pdf)
+    set(PATCHY_PDF_IMPORT_ENABLED TRUE CACHE INTERNAL "Qt PDF was found: PDF import is built")
+  else()
+    set(PATCHY_PDF_IMPORT_ENABLED FALSE CACHE INTERNAL "Qt PDF was found: PDF import is built")
+    if(PATCHY_REQUIRE_PDF_IMPORT)
+      message(FATAL_ERROR "PDF import is required but the Qt kit in CMAKE_PREFIX_PATH has no Qt PDF add-on. "
+                          "Add it to the kit with aqt install-qt ... -m qtpdf --noarchives (docs/building.md).")
+    endif()
+  endif()
   if(Qt6_FOUND)
     if(APPLE AND TARGET WrapOpenGL::WrapOpenGL)
       # Qt 6.8's FindWrapOpenGL.cmake links the long-dead AGL framework: the OS still
@@ -1491,6 +1506,8 @@ ${PATCHY_LUPDATE_MANIFEST_SOURCES}
       src/ui/clipboard_format_probe.cpp
       src/ui/canvas_alt_space_filter.hpp
       src/ui/canvas_alt_space_filter.cpp
+      src/ui/space_key_grab.hpp
+      src/ui/space_key_grab.cpp
       src/ui/coalesced_pointer_input.hpp
       src/ui/coalesced_pointer_input.cpp
       src/ui/canvas_widget_brush.cpp
@@ -1603,6 +1620,8 @@ ${PATCHY_LUPDATE_MANIFEST_SOURCES}
       src/ui/filter_preview_proxy.cpp
       src/ui/zoomable_image_preview.hpp
       src/ui/zoomable_image_preview.cpp
+      src/ui/view_zoom_gestures.hpp
+      src/ui/view_zoom_gestures.cpp
       src/ui/font_picker.hpp
       src/ui/font_picker.cpp
       src/ui/font_family_filters.hpp
@@ -1636,6 +1655,8 @@ ${PATCHY_LUPDATE_MANIFEST_SOURCES}
       src/ui/image_save_option_keys.hpp
       src/ui/image_save_option_keys.cpp
       src/ui/image_save_options_dialog.cpp
+      src/ui/palette_swatches.hpp
+      src/ui/palette_swatches.cpp
       src/ui/web_export.hpp
       src/ui/pinned_reference.cpp
       src/ui/one_step_panel.cpp
@@ -1692,6 +1713,7 @@ ${PATCHY_LUPDATE_MANIFEST_SOURCES}
       src/ui/tool_palette_customization.cpp
       src/ui/tool_palette_layout.hpp
       src/ui/tool_palette_layout.cpp
+      src/ui/tool_palette_position.hpp
       src/ui/main_window_actions_tool_palette.cpp
       src/ui/main_window_adjustments.cpp
       src/ui/main_window_channels.cpp
@@ -1961,6 +1983,12 @@ ${PATCHY_LUPDATE_MANIFEST_SOURCES}
       src/ui/canvas_widget_script_stroke.cpp
       src/ui/script_folders.hpp
       src/ui/script_folders.cpp
+      src/ui/script_install.hpp
+      src/ui/script_install.cpp
+      src/ui/script_install_dialog.hpp
+      src/ui/script_install_dialog.cpp
+      src/ui/script_install_download.hpp
+      src/ui/script_install_download.cpp
       src/ui/selection_outline.hpp
       src/ui/selection_mask_ops.hpp
       src/ui/selection_mask_ops.cpp
@@ -2004,6 +2032,10 @@ ${PATCHY_LUPDATE_MANIFEST_SOURCES}
       src/ui/theme_backdrop.cpp
       src/ui/theme_package.hpp
       src/ui/theme_package.cpp
+      src/ui/package_archive.hpp
+      src/ui/package_archive.cpp
+      src/ui/package_info.hpp
+      src/ui/package_info.cpp
       src/ui/theme_sounds.hpp
       src/ui/theme_sounds.cpp
       src/ui/theme_effects.hpp
@@ -2222,10 +2254,15 @@ ${PATCHY_LUPDATE_MANIFEST_SOURCES}
     add_dependencies(patchy_ui patchy_build_stamp)
     set(PATCHY_BIGBANG_SOURCE "${PROJECT_SOURCE_DIR}/../../macos-1-2-a-b-vivo/work/v2" CACHE PATH "Sibling training library")
     if(APPLE OR WIN32)
+      set(PATCHY_TRAINING_JSON "" CACHE FILEPATH "Optional local Glyphdesk training library")
+      set(bigbang_extra_args)
+      if(PATCHY_TRAINING_JSON)
+        list(APPEND bigbang_extra_args --library "${PATCHY_TRAINING_JSON}")
+      endif()
       set(bigbang_index "${CMAKE_BINARY_DIR}/generated/bigbang-fields.json")
       add_custom_target(patchy_bigbang_training
         COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/scripts/sync-bigbang-training.py"
-          --source "${PATCHY_BIGBANG_SOURCE}" --output "${bigbang_index}"
+          --source "${PATCHY_BIGBANG_SOURCE}" ${bigbang_extra_args} --output "${bigbang_index}"
         BYPRODUCTS "${bigbang_index}" VERBATIM)
       add_dependencies(patchy_ui patchy_bigbang_training)
       set_source_files_properties("${bigbang_index}" PROPERTIES QT_RESOURCE_ALIAS "fields.json")
@@ -2302,7 +2339,7 @@ ${PATCHY_LUPDATE_MANIFEST_SOURCES}
         "-framework Quartz"
         "-framework Vision"
         "-framework ImageCaptureCore"
-        # Security: the keychain item a remembered OpenAI API key lives in.
+        # Security: the keychain items the remembered OpenAI and Gemini API keys live in.
         "-framework Security"
       )
     endif()
@@ -2310,6 +2347,8 @@ ${PATCHY_LUPDATE_MANIFEST_SOURCES}
       target_sources(patchy_ui PRIVATE src/ui/canvas_assistant.cpp)
       # OpenAI Image Tools (docs/openai-images.md): desktop only, since the wasm Qt has no TLS backend.
       target_sources(patchy_ui PRIVATE
+        src/ui/gemini_images.hpp
+        src/ui/gemini_images.cpp
         src/ui/openai_images.hpp
         src/ui/openai_images.cpp
         src/ui/openai_edit_alignment.cpp
@@ -2801,10 +2840,12 @@ exec \"$(dirname \"$(readlink -f \"$0\")\")/patchy\" --mcp-connector \"$@\"
       file(GLOB patchy_model_portrait_files CONFIGURE_DEPENDS
            "${PROJECT_SOURCE_DIR}/resources/dealer-default-cards/*.webp"
            "${PROJECT_SOURCE_DIR}/resources/model-portraits/front-*.webp"
+           "${PROJECT_SOURCE_DIR}/resources/model-portraits/*-junior*.webp"
            "${PROJECT_SOURCE_DIR}/resources/model-icons/icon-*.png"
            "${PROJECT_SOURCE_DIR}/resources/model-icons/appicon-*.png")
       list(APPEND patchy_model_portrait_files
         "${PROJECT_SOURCE_DIR}/resources/model-portraits/seed-C.webp"
+        "${PROJECT_SOURCE_DIR}/resources/model-portraits/original-seed-C-revised.webp"
         "${PROJECT_SOURCE_DIR}/resources/model-portraits/studio-welcome-share-rice.webp"
         "${PROJECT_SOURCE_DIR}/resources/dealer-default-cards/NOTICE.md"
         "${PROJECT_SOURCE_DIR}/resources/model-icons/NOTICE.md")
@@ -2910,6 +2951,10 @@ exec \"$(dirname \"$(readlink -f \"$0\")\")/patchy\" --mcp-connector \"$@\"
               DESTINATION "${CMAKE_INSTALL_DATADIR}/applications")
       install(FILES "${PROJECT_SOURCE_DIR}/packaging/linux/com.rtsoft.patchy.metainfo.xml"
               DESTINATION "${CMAKE_INSTALL_DATADIR}/metainfo")
+      # The .patchyscript type (application/x-patchyscript): named after the app id, as the
+      # Flatpak exports only such mime packages.
+      install(FILES "${PROJECT_SOURCE_DIR}/packaging/linux/com.rtsoft.patchy.mime.xml"
+              DESTINATION "${CMAKE_INSTALL_DATADIR}/mime/packages" RENAME com.rtsoft.patchy.xml)
       # Flathub requires each module's license files here; the notice covers the
       # vendored libraries and the bundled font.
       install(FILES "${PROJECT_SOURCE_DIR}/LICENSE"
@@ -2973,6 +3018,7 @@ if(PATCHY_BUILD_TESTS)
     tests/core/image_trace_tests.cpp
     tests/core/pixel_presence_tests.cpp
     tests/core/infra_selection_tests.cpp
+    tests/core/multiscale_inpaint_tests.cpp
     tests/core/color_range_tests.cpp
     tests/core/color_replace_tests.cpp
     tests/core/font_match_tests.cpp
@@ -3173,6 +3219,7 @@ if(PATCHY_BUILD_TESTS)
       tests/ui/tool_hover_cursor_tests.cpp
       tests/ui/view_shortcut_keys_tests.cpp
       tests/ui/tool_palette_customize_tests.cpp
+      tests/ui/tool_palette_position_tests.cpp
       tests/ui/layer_row_options_tests.cpp
       tests/ui/layer_eye_icon_tests.cpp
       tests/ui/unit_spin_box_tests.cpp
@@ -3295,6 +3342,7 @@ if(PATCHY_BUILD_TESTS)
       tests/ui/companion_tests.cpp
       tests/ui/single_instance_tests.cpp
       tests/ui/openai_images_tests.cpp
+      tests/ui/gemini_images_tests.cpp
       tests/ui/unicode_path_tests.cpp
       tests/ui/start_panel_grid_tests.cpp
       tests/ui/start_panel_sort_tests.cpp
@@ -3325,6 +3373,7 @@ if(PATCHY_BUILD_TESTS)
       tests/ui/open_with_registration_tests.cpp
       tests/ui/composite_render_tests.cpp
       tests/ui/theme_package_tests.cpp
+      tests/ui/script_install_tests.cpp
       tests/ui/theme_script_tests.cpp
       tests/ui/theme_guide_screenshot_tests.cpp
       tests/ui/painted_chrome_scheme_tests.cpp

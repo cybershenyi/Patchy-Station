@@ -3536,7 +3536,7 @@ void MainWindow::liquify_smart_filter_dialog(LayerId layer_id,
   }
   const auto* initial = execution_index ? std::get_if<LiquifyMesh>(&candidate.entries[*execution_index].parameters) : nullptr;
   const QRegion selection = previous ? QRegion() : filter_selection(*canvas_).region;
-  const auto mesh = request_liquify(this, input->pixels, input->bounds, selection, document_field_units().ppi, initial);
+  const auto mesh = request_liquify(this, input->pixels, input->bounds, selection, document_field_units().ppi, {}, initial);
   if (!mesh) {
     statusBar()->showMessage(tr("Cancelled Liquify"));
     return;
@@ -3627,7 +3627,10 @@ void MainWindow::liquify_dialog() {
   const auto dialog_pixels =
       deep_source ? convert_pixel_buffer_depth(original_pixels, BitDepth::UInt8, SampleKind::Color)
                   : original_pixels;
-  const auto mesh = request_liquify(this, dialog_pixels, bounds, selection, document_field_units().ppi);
+  // The workspace zooms and pans by the canvas's own wheel and Zoom tool settings.
+  const CanvasNavigation navigation{canvas_->wheel_zooms(), canvas_->scroll_device(), canvas_->zoom_scrubby()};
+  const auto mesh =
+      request_liquify(this, dialog_pixels, bounds, selection, document_field_units().ppi, navigation);
   if (!mesh.has_value()) {
     statusBar()->showMessage(tr("Cancelled Liquify"));
     return;

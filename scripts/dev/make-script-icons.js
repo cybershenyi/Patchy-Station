@@ -385,6 +385,9 @@ ICONS["Effects/photo-frame"] = function (s) {
   s.tri(14, 42, 22, 34, 38, 42, hex("#c8a058"));
 };
 
+// Effects/patchy-suite-core.png is not drawn here: Patchy Suite Core shares its icon with
+// Mike Bertrand's full Patchy Suite package, drawn by scripts/dev/make-patchy-suite-icon.py.
+
 ICONS["Utilities/watermark"] = function (s) {
   // A muted "photo" with the big transparent (c) stamped over its corner.
   s.vGradient(hex("#3a4556"), hex("#232c3a"));

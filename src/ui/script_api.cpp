@@ -4600,6 +4600,11 @@ void ScriptAppObject::set_undo_enabled(bool enabled) {
   host_.set_undo_enabled(enabled);
 }
 
+bool ScriptAppObject::discardChanges() {
+  const ScriptApiCall api_call(host_);
+  return host_.discard_run_changes();
+}
+
 QJSValue ScriptAppObject::open(const QString& path) {
   const ScriptApiCall api_call(host_);
   const auto id = host_.open_document_file(path);
@@ -5222,6 +5227,8 @@ QJSValue ScriptLibraryObject::entries_value(const ScriptScan& scan) {
           object.setProperty(QStringLiteral("modified"), entry.is_override);
           object.setProperty(QStringLiteral("description"), entry.description);
           object.setProperty(QStringLiteral("author"), entry.author);
+          object.setProperty(QStringLiteral("homepage"), entry.homepage);
+          object.setProperty(QStringLiteral("version"), entry.version);
           object.setProperty(QStringLiteral("hotkey"), host_.script_hotkey(entry.relative_path));
           object.setProperty(QStringLiteral("defaultHotkey"), entry.hotkey);
           object.setProperty(QStringLiteral("commandId"), script_hotkey_command_id(entry.relative_path));
@@ -5489,6 +5496,8 @@ void ScriptUiObject::collapsePanel(const QString& name) { const ScriptApiCall ap
 void ScriptUiObject::closePanel(const QString& name) { const ScriptApiCall api_call(host_); host_.close_side_panel(name); }
 
 QJSValue ScriptUiObject::panelState(const QString& name) { const ScriptApiCall api_call(host_); return host_.side_panel_state(name); }
+
+bool ScriptUiObject::unattended() const { return host_.unattended_run(); }
 
 double ScriptUiObject::zoom() const { const ScriptApiCall api_call(host_); return host_.view_zoom_percent(); }
 

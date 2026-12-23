@@ -1193,10 +1193,15 @@ void MainWindow::create_action_panel() {
   setProperty("studioDefaultDockLayout", saveState());
   auto settings = app_settings();
   const QString preset = active_workspace();
+  // The legacy two-column layout belongs to Author Recommended.
+  if (!settings.contains("studio/workspaces/active") && settings.contains("studio/dockLayout5") &&
+      !settings.contains("studio/workspaces/layouts/author") && panel_layout_persists())
+    settings.setValue("studio/workspaces/layouts/author",settings.value("studio/dockLayout5"));
   const auto state = settings.value("studio/workspaces/layouts/"+preset,
-                                    settings.value("studio/dockLayout5")).toByteArray();
+                                    preset=="default" ? QVariant{} : settings.value("studio/dockLayout5")).toByteArray();
   if (auto* menuBarWindow=menuBar()->findChild<QMenu*>("windowMenu")) {
     auto* workspaces=new QMenu(menuBarWindow);
+    workspaces->setObjectName("studioWorkspaceMenu");
     workspaces->menuAction()->setMenuRole(QAction::NoRole);
     menuBarWindow->insertMenu(menuBarWindow->actions().value(1),workspaces);
     register_retranslation([workspaces] {workspaces->setTitle(tr("Workspace"));});
@@ -1222,7 +1227,7 @@ void MainWindow::create_action_panel() {
     }
   }
   if (restored) {
-    columns->restoreCollapsed();
+    columns->restoreWorkspaceRails(preset);
   } else if (preset == "author") {
     setProperty("studioSizeOnDocumentOpen", true);
     setProperty("studioFirstTabsPending", true);
@@ -1235,17 +1240,17 @@ void MainWindow::create_action_panel() {
 #endif
 }
 QList<QPair<QString,QString>> MainWindow::workspace_presets() const {
-  return {{"author",tr("Author Recommended (Default)")}, {"essentials",tr("Essentials")},
+  return {{"default",tr("Default")}, {"author",tr("Author Recommended")}, {"essentials",tr("Essentials")},
           {"motion",tr("Motion")}, {"painting",tr("Painting")},
           {"photography",tr("Photography")}, {"graphics",tr("Graphic and Web")}};
 }
 
 QString MainWindow::active_workspace() const {
-  const auto saved=app_settings().value("studio/workspaces/active","author").toString();
+  const auto saved=app_settings().value("studio/workspaces/active","default").toString();
   for (const auto& [id,label] : workspace_presets()) {
     if (id==saved) return id;
   }
-  return QStringLiteral("author");
+  return QStringLiteral("default");
 }
 
 void MainWindow::save_studio_workspace() {
@@ -1253,6 +1258,12 @@ void MainWindow::save_studio_workspace() {
   auto settings=app_settings();
   settings.setValue("studio/dockLayout5",state);
   settings.setValue("studio/workspaces/layouts/"+active_workspace(),state);
+  QVariantMap folded;
+  for (auto* panel : findChildren<QDockWidget*>(QString(),Qt::FindDirectChildrenOnly)) {
+    const auto members=panel->property("foldMembers").toStringList();
+    if (!members.isEmpty()) folded.insert(panel->objectName(),members);
+  }
+  settings.setValue("studio/workspaces/rails/"+active_workspace(),folded);
 }
 
 void MainWindow::switch_studio_workspace(const QString& preset,bool reset) {
@@ -1266,7 +1277,11 @@ void MainWindow::switch_studio_workspace(const QString& preset,bool reset) {
   }
   auto settings=app_settings();
   const auto state=settings.value("studio/workspaces/layouts/"+preset).toByteArray();
-  if (reset || state.isEmpty() || !restoreState(state)) arrange_studio_workspace(preset);
+  if (reset || state.isEmpty() || !restoreState(state)) {
+    arrange_studio_workspace(preset);
+  } else {
+    StudioDockColumns::of(this)->restoreWorkspaceRails(preset);
+  }
   settings.setValue("studio/workspaces/active",preset);
   setProperty("studioSizeOnDocumentOpen",false);
   save_studio_workspace();
@@ -1300,6 +1315,28 @@ void MainWindow::arrange_studio_workspace(const QString& preset) {
     if (!panel) continue;
     panel->hide();
     removeDockWidget(panel);
+  }
+  if (preset=="default") {
+    auto* ai=dock("studio.openAiToolsDock");
+    addDockWidget(Qt::RightDockWidgetArea,history);
+    splitDockWidget(history,character_dock_,Qt::Horizontal);
+    splitDockWidget(character_dock_,layers,Qt::Vertical);
+    for (auto* tab : {paragraph_dock_,color,properties}) tabifyDockWidget(character_dock_,tab);
+    for (auto* tab : {channels,paths}) tabifyDockWidget(layers,tab);
+    tabifyDockWidget(history,actions);
+    if (ai) tabifyDockWidget(history,ai);
+    for (auto* panel : panels)
+      if (panel && panel!=palette && panel!=info && panel!=actions && panel!=ai) panel->show();
+    for (auto* panel : {palette,info}) if (panel) addDockWidget(Qt::RightDockWidgetArea,panel);
+    QStringList rail{history->objectName(),actions->objectName()};
+    if (ai) rail.append(ai->objectName());
+    StudioDockColumns::of(this)->installRail(history,rail);
+    properties->raise();
+    layers->raise();
+    layout()->activate();
+    resizeDocks({properties},{284},Qt::Horizontal);
+    resizeDocks({properties,layers},{48,52},Qt::Vertical);
+    return;
   }
   QList<QDockWidget*> upper{properties};
   QList<QDockWidget*> lower{layers};

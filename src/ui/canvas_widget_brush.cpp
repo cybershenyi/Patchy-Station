@@ -4199,7 +4199,9 @@ QRect CanvasWidget::draw_mask_brush_segment(QPointF from, QPointF to, bool erase
   const auto stride = pixels.stride_bytes();
   auto* mask_bytes = pixels.data().data();  // detaches shared storage on this thread
 #ifdef Q_OS_MACOS
-  if (fast_walk && calibrated && brush.softness==100 && !selection_clips &&
+  // Keep medium dabs on the CPU to avoid synchronous Metal waits and
+  // alternating CPU/GPU rounding as the affected area changes.
+  if (fast_walk && calibrated && nominal_radius >= 256 && brush.softness==100 && !selection_clips &&
       format==PixelFormat::gray8() && (continuous || from==to)) {
     QRect changed;
     auto box = stroke_rect;
@@ -4274,6 +4276,9 @@ QRect CanvasWidget::draw_mask_brush_segment(QPointF from, QPointF to, bool erase
         const auto distance_x = static_cast<double>(x) - closest_x;
         const auto distance_y = static_cast<double>(y) - closest_y;
         const auto squared = distance_x * distance_x + distance_y * distance_y;
+        // A soft halo can record sub-byte alpha in the corners of a rectangular
+        // walk. Keep its cap map inside the same capsule used by the span walk.
+        if (calibrated && squared > double(radius) * radius) continue;
         auto coverage = continuous ? soft_round_profile(float(squared), soft_round_scale(nominal_radius)) : calibrated
             ? soft_round_coverage(squared, nominal_radius, brush.softness)
             : brush_shape_coverage(distance_x, distance_y, radius, brush.softness, brush.roundness,

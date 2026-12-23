@@ -61,6 +61,9 @@ void collect_text(const QObject* object, const QString& path, Snapshot& result) 
   // Combo-box item text is application chrome and is collected explicitly below.
   if (qobject_cast<const QAbstractItemView*>(object) != nullptr) return;
   const auto add = [&](const char* property, const QString& text) {
+    // Qt pools unused internal dock tab bars across workspace changes. Their
+    // empty scroll controls carry no translations. Keep checking all actual text.
+    if (text.isEmpty() && path.startsWith(QStringLiteral("window/QMainWindowTabBar:"))) return;
     QString value = text;
     if (object->objectName() == QStringLiteral("editSessionTime"))
       value.replace(QRegularExpression(QStringLiteral("[0-9]+(:[0-9]+)+")), QStringLiteral("<time>"));

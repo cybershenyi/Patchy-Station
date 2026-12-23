@@ -190,11 +190,13 @@ void apply_font_size(QFont& font, const QFont& source) {
 class SizePersistingPopupFrame : public QFrame {
 public:
   using QFrame::QFrame;
+  std::function<void()> dismissed;
 
 protected:
   void closeEvent(QCloseEvent* event) override {
     auto settings = app_settings();
     settings.setValue(kPopupSizeSettingsKey, size());
+    if (dismissed) dismissed();
     QFrame::closeEvent(event);
   }
 };
@@ -2236,14 +2238,16 @@ void FontPickerCombo::showPopup() {
   popup->setObjectName(QString::fromLatin1(kFontPickerPopupObjectName));
   popup->setFrameShape(QFrame::StyledPanel);
   popup_ = popup;
-  connect(popup, &QObject::destroyed, this, [this] {
+  // The combo's C++ members are already gone during QObject child destruction.
+  // Clear the live preview while the picker is still open and its owner is valid.
+  popup->dismissed = [this] {
     if (preview_candidate) preview_candidate({});
-    // Arm the swallow window only when the popup died under a click on the combo itself;
+    // Arm the swallow window only when the popup closed under a click on the combo itself;
     // closing it by choosing a font must not eat a quick legitimate reopen.
     if (rect().contains(mapFromGlobal(QCursor::pos()))) {
       popup_dismissed_ms_ = popup_clock_.elapsed();
     }
-  });
+  };
   // The app stylesheet reaches the popup through the parent chain, but has no QListView
   // rules (only QListWidget), so the popup carries its own scoped additions.
   set_themed_style(*popup, QStringLiteral(R"(
@@ -2530,17 +2534,19 @@ void FontPickerCombo::showPopup() {
     if (saved.isValid()) {
       popup->resize(saved.expandedTo(popup->minimumSizeHint()));
     } else {
-      popup->resize(QSize(std::max(440, width()), 580).expandedTo(popup->minimumSizeHint()));
+      popup->resize(QSize(std::max(440, width()), 720).expandedTo(popup->minimumSizeHint()));
     }
   }
   auto position = mapToGlobal(QPoint(0, height()));
   const auto* screen = this->screen();
   if (screen != nullptr) {
     const auto available = screen->availableGeometry();
+    popup->resize(popup->size().boundedTo(available.size()));
     if (position.y() + popup->height() > available.bottom()) {
       position.setY(mapToGlobal(QPoint(0, 0)).y() - popup->height());
     }
-    position.setX(std::min(position.x(), available.right() - popup->width()));
+    position.setY(std::max(available.top(), position.y()));
+    position.setX(std::max(available.left(), std::min(position.x(), available.right() - popup->width())));
   }
   popup->move(position);
   popup->show();

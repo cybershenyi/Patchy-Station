@@ -80,6 +80,7 @@ class OpenAiExpandFrameView final : public QWidget {
 
 class OpenAiImagesDialog final : public QDialog {
   friend class StudioActionTest;
+  friend class DealerCostTest;
   Q_OBJECT
  public:
   // The operation tabs, in order.
@@ -174,6 +175,8 @@ class OpenAiImagesDialog final : public QDialog {
   void start_request(DispatchLane* lane = nullptr);  // the current tab's request, after the click's feedback
   [[nodiscard]] QString busy_button_text() const;
   bool high_detail() const;
+  enum class Currency : unsigned char { Usd, Cny, Eur };
+  static QString format_charge(Currency currency, double low, double high);
   struct DispatchLane {
     QObject owner;
     openai::Client client{&owner};
@@ -183,7 +186,8 @@ class OpenAiImagesDialog final : public QDialog {
     int expansion{1};
     QElapsedTimer elapsed;
     qint64 finished_ms{};
-    double low_cny{-1}, high_cny{-1};
+    double cost_low{-1}, cost_high{-1};
+    Currency currency{Currency::Usd};
     bool estimated{};
     QSize request_size;
     bool finished{};
@@ -339,7 +343,8 @@ class OpenAiImagesDialog final : public QDialog {
   openai::Provider task_provider_{openai::Provider::OpenAI};
   int task_input_images_{0};
   QString task_cost_;
-  double task_low_cny_{-1}, task_high_cny_{-1};
+  double task_cost_low_{-1}, task_cost_high_{-1};
+  Currency task_currency_{Currency::Usd};
   bool task_estimated_{};
   void remember_image_cost(const openai::GenerateResult& result);
   QString task_quality_;

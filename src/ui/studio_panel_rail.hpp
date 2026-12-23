@@ -93,12 +93,20 @@ class StudioPanelIcon final : public QToolButton {
     } else if (id_ == "studio.historyDock") {
       p.drawEllipse(QPointF(),8,8);
       p.drawPolyline(QPolygonF{{0,-5},{0,0},{4,2}});
+    } else if (id_ == "studio.openAiToolsDock") {
+      // Match the history ring. Draw the initials independently of the UI font.
+      p.drawEllipse(QPointF(),8,8);
+      p.setPen(QPen(ink,1.35,Qt::SolidLine,Qt::RoundCap,Qt::RoundJoin));
+      p.drawPolyline(QPolygonF{{-4.5,2.9},{-2.4,-2.9},{-0.3,2.9}});
+      p.drawLine(QPointF(-3.8,1),QPointF(-1,1));
+      p.drawLine(QPointF(2.9,-2.9),QPointF(2.9,2.9));
+      for (qreal y : {-2.9,2.9}) p.drawLine(QPointF(1.7,y),QPointF(4.1,y));
     } else {
       auto f = font();
       f.setPixelSize(16);
       p.setFont(f);
       const QString symbol = id_ == "customCharacterDock" ? "A|" : id_ == "studioParagraphDock" ? "¶" :
-          id_ == "studio.openAiToolsDock" ? "✦" : id_ == "studio.infoDock" ? "ⓘ" : accessibleName().left(1);
+          id_ == "studio.infoDock" ? "ⓘ" : accessibleName().left(1);
       p.drawText(QRectF(-14,-14,28,28), Qt::AlignCenter, symbol);
     }
   }

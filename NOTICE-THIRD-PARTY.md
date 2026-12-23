@@ -14,8 +14,8 @@ Smallwood HD License.
 
 ## Qt 6
 
-The Windows packages include the following Qt 6 modules and their runtime
-dependencies from the Qt installation used for the build.
+The Windows and macOS packages include the following Qt 6 modules and their
+runtime dependencies from the Qt installation used for the build.
 
 - Qt Core
 - Qt GUI
@@ -32,9 +32,13 @@ Qt PDF bundles a snapshot of PDFium, which is distributed under a BSD 3-Clause
 license together with Apache License 2.0 components. Patchy uses it only to
 render PDF pages to images when opening a `.pdf` file; PDF writing goes through
 Qt GUI's own QPdfWriter and needs no part of it. The full component list and
-license text ship in `licenses/qt/qtpdf-<version>.spdx`.
+license text ship in `licenses/qt/qtpdf-<version>.spdx` (in the macOS app,
+`Contents/Resources/licenses/qt/`; in the Flatpak, `share/licenses/com.rtsoft.patchy/qt/`).
+The Flatpak's Qt PDF library is Flathub's build from the io.qt.qtwebengine.BaseApp for its
+KDE runtime; `qtpdf-SOURCES.txt` and `qtpdf-baseapp-manifest.json` beside the notice name
+its exact source and where to get it.
 
-The package also includes the Qt plugins needed by the current app:
+The Windows package also includes the Qt plugins needed by the current app:
 
 - `platforms/qwindows.dll`
 - `styles/qmodernwindowsstyle.dll`
@@ -45,8 +49,10 @@ The package also includes the Qt plugins needed by the current app:
 - `imageformats/qwebp.dll`
 
 Qt is available under a commercial Qt license or under open-source licenses.
-The Windows packages use dynamic Qt DLLs. The SPDX notices under `licenses/qt/`
-identify the Qt build, its third-party components, and their license texts.
+The Windows packages use dynamic Qt DLLs and the macOS app dynamic Qt
+frameworks. The SPDX notices under `licenses/qt/` (macOS:
+`Contents/Resources/licenses/qt/`) identify the Qt build, its third-party
+components, and their license texts.
 The Qt QML and Qt Quick notices are in `qtdeclarative-<version>.spdx`.
 
 The macOS app's Qt cocoa platform plugin (`platforms/libqcocoa.dylib`) is a
@@ -1228,6 +1234,14 @@ synthesized for the theme. Dink Smallwood is (C) Robinson Technologies Corporati
 the name is used with Seth A. Robinson's permission. This product includes
 software developed by Seth A. Robinson ( www.rtsoft.com ). The package README
 lists the source of every file.
+
+## Patchy Suite Core (bundled script)
+
+`scripts/bundled/Effects/patchy-suite-core.js` (File > Scripts > Effects > Patchy
+Suite Core) is based on Patchy Suite by Mike Bertrand, Copyright (c) 2026 Mike
+Bertrand, contributed with his agreement under the MIT License in Patchy's
+[LICENSE](LICENSE). Patchy's copy leaves out two of his tools and changes others;
+the script's header lists the differences. Its icon is Patchy's own.
 
 ## libwebp 1.6.0 (including SharpYUV)
 
