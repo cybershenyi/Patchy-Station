@@ -3803,6 +3803,11 @@ void MainWindow::import_files_as_layers_with_paths(const QStringList& paths) {
 }
 
 bool MainWindow::accept_open_file_drag(QDropEvent* event) {
+  if (event && event->source() && event->mimeData() &&
+      event->mimeData()->hasFormat("application/x-patchy-export-receipt")) {
+    event->ignore();
+    return false;
+  }
   if (preview_dialog_edit_locked()) {
     if (event != nullptr) {
       event->ignore();
@@ -4043,6 +4048,11 @@ QStringList MainWindow::place_dropped_files_as_smart_objects(std::int64_t target
 }
 
 bool MainWindow::open_dropped_files(QDropEvent* event, std::optional<std::int64_t> place_target_session_id) {
+  if (event && event->source() && event->mimeData() &&
+      event->mimeData()->hasFormat("application/x-patchy-export-receipt")) {
+    event->ignore();
+    return false;
+  }
   if (preview_dialog_edit_locked()) {
     if (event != nullptr) {
       event->ignore();
@@ -8340,6 +8350,7 @@ class QuickExportCard final : public QFrame {
 #endif
     auto* mime = new QMimeData;
     mime->setUrls(urls);
+    mime->setData("application/x-patchy-export-receipt", QByteArrayLiteral("1"));
     QPointer<QDrag> drag = new QDrag(this);
     drag->setMimeData(mime);
     drag->setPixmap(thumb_);

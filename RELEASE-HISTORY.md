@@ -2,6 +2,10 @@
 
 [Patchy Station releases](https://github.com/cybershenyi/Patchy-Station/releases)
 
+## 1.60.100.003 - December 23, 2026
+
+- Ignore returned export receipt drags in the editor.
+
 ## 1.60.100.002 - December 23, 2026
 
 - Rename dealer cards and identify the alternate Seedream artwork in the built-in menu.
