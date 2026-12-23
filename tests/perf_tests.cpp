@@ -6140,7 +6140,18 @@ void mask_stroke_perf() {
         const std::string label = pass.label;
         if (!psd.isEmpty() && label != "100%") continue;
         for (const int softness : softness_values) {
-          for (const int brush_size : brush_sizes) {
+          auto sizes = brush_sizes;
+          const int repeat = std::clamp(qEnvironmentVariableIntValue("PATCHY_PERF_MASK_REPEAT"), 1, 100);
+          const bool series = repeat > 1 && psd.isEmpty() && std::string_view(target) == "mask";
+          if (series) {
+            sizes.clear();
+            for (int size : brush_sizes) sizes.insert(sizes.end(), repeat, size);
+            canvas->set_brush_flow(50);
+            canvas->set_brush_build_up(qEnvironmentVariableIsSet("PATCHY_PERF_MASK_AIRBRUSH"));
+          }
+          int stroke_index = 0;
+          for (const int brush_size : sizes) {
+            if (series) canvas->set_primary_color(stroke_index++ % 2 ? Qt::white : Qt::black);
             if (pass.zoom == 0.0) {
               canvas->fit_to_view();
             } else {
@@ -6246,7 +6257,7 @@ void mask_stroke_perf() {
                       << " pointer_up_ms=" << pointer_ms << " ui_ms=" << ui_ms << " settle_ms=" << settle_ms
                       << '\n'
                       << std::flush;
-            if (std::string_view(target) == "mask" && label == "100%") {
+            if (!series && std::string_view(target) == "mask" && label == "100%") {
               std::sort(move_ms.begin(), move_ms.end());
               mask_move_medians[{softness, brush_size}].push_back(move_ms[move_ms.size() / 2]);
             }
@@ -6254,6 +6265,7 @@ void mask_stroke_perf() {
               std::cout << "[PSD mask change] " << before_sum << " -> " << mask_sum() << std::endl;
               CHECK(mask_sum() != before_sum);
             }
+            if (series) continue; // Keep real stroke history and the changed mask between gestures.
             patchy::ui::MainWindowTestAccess::undo(window);
             settle();
             if (!psd.isEmpty()) CHECK(mask_sum() == before_sum);

@@ -2,6 +2,11 @@
 
 [Patchy Station releases](https://github.com/cybershenyi/Patchy-Station/releases)
 
+## 1.60.100.004 - December 23, 2026
+
+- Reduced copying while painting a feathered mask with a brush.
+- Fixed a canvas jump when starting or repeating a Space or Hand tool drag.
+
 ## 1.60.100.003 - December 23, 2026
 
 - Ignore returned export receipt drags in the editor.

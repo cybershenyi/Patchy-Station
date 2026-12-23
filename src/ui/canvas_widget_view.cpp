@@ -1280,7 +1280,9 @@ void CanvasWidget::set_hand_drag_mode(HandDragMode mode, bool alt, QPointF widge
   hand_drag_alt_ = alt;
   switch (mode) {
     case HandDragMode::Pan:
-      panning_ = true;  // its moves read last_mouse_position_, which every mode keeps current
+      // The move handler computes fractional deltas from this gesture's anchor.
+      pan_pointer_position_ = widget_position;
+      panning_ = true;
       break;
     case HandDragMode::ZoomRect: {
       // Clamped to the frame like the Zoom tool's: a marquee begun in the grey margin stays on

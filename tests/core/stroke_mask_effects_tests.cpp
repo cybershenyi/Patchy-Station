@@ -67,6 +67,10 @@ void feathered_mask_brush_patch_matches_full_blur() {
     layer.set_mask(std::move(mask));
     CHECK(feathered_layer_mask(layer) != nullptr);
     for (const auto dirty : {Rect{0, 0, 19, 15}, Rect{314, 236, 32, 12}, Rect{781, 630, 39, 10}}) {
+      const auto held = dirty.x == 314 ? feathered_layer_mask(layer) : nullptr;
+      const auto* storage = feathered_layer_mask(layer)->pixels.data().data();
+      std::vector<std::uint8_t> saved;
+      if (held) saved.assign(held->pixels.data().begin(), held->pixels.data().end());
       const auto revision = layer.content_revision();
       auto& edited = *layer.mask();
       const auto left = dirty.x - edited.bounds.x;
@@ -77,6 +81,12 @@ void feathered_mask_brush_patch_matches_full_blur() {
       }
       refresh_feathered_layer_mask_region(layer, revision, dirty);
       const auto patched = feathered_layer_mask(layer);
+      if (held) {
+        CHECK(std::ranges::equal(saved, held->pixels.data()));
+        CHECK(storage != patched->pixels.data().data());
+      } else {
+        CHECK(storage == patched->pixels.data().data());
+      }
       Layer full(2, "Full render", solid_rgba(1, 1, 255, 255, 255, 255));
       full.set_mask(*std::as_const(layer).mask());
       const auto expected = feathered_layer_mask(full);

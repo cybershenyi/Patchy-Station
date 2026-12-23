@@ -4147,6 +4147,26 @@ void ui_magic_wand_cursor_marks_click_hotspot() {
   CHECK(canvas->cursor().hotSpot() == QPoint(6, 6));
 }
 
+void ui_spacebar_pan_reanchors_every_drag() {
+  patchy::ui::MainWindow window;
+  show_window(window);
+  auto* canvas = require_canvas(window);
+  canvas->set_view_zoom(4.0);
+  canvas->setFocus(Qt::OtherFocusReason);
+  QApplication::processEvents();
+  send_key_press(*canvas, Qt::Key_Space);
+  for (const auto offset : {QPoint(-70, -25), QPoint(80, 40)}) {
+    const auto start = canvas->rect().center() + offset;
+    const auto before = canvas->widget_position_for_document_point(QPoint(0, 0));
+    const QPoint delta(6, 4);
+    send_mouse(*canvas, QEvent::MouseButtonPress, start, Qt::LeftButton, Qt::LeftButton);
+    send_mouse(*canvas, QEvent::MouseMove, start + delta, Qt::NoButton, Qt::LeftButton);
+    send_mouse(*canvas, QEvent::MouseButtonRelease, start + delta, Qt::LeftButton, Qt::NoButton);
+    CHECK(canvas->widget_position_for_document_point(QPoint(0, 0)) == before + delta);
+  }
+  send_key_release(*canvas, Qt::Key_Space);
+}
+
 void ui_spacebar_pan_works_from_layer_panel_but_not_text_entry() {
   patchy::ui::MainWindow window;
   show_window(window);
@@ -4208,6 +4228,8 @@ void ui_spacebar_pan_works_from_layer_panel_but_not_text_entry() {
 void ui_move_tool_after_text_edit_keeps_spacebar_pan_active() {
   patchy::ui::MainWindow window;
   show_window(window);
+  window.activateWindow();
+  QApplication::processEvents();
   auto* canvas = require_canvas(window);
 
   require_action_by_text(window, QStringLiteral("Type"))->trigger();
@@ -4227,6 +4249,10 @@ void ui_move_tool_after_text_edit_keeps_spacebar_pan_active() {
   // so differs between runs; this test is about focus and Space-pan, not those zones.
   canvas->set_show_transform_controls(false);
   require_action_by_text(window, QStringLiteral("Move"))->trigger();
+  // The offscreen platform does not reactivate the window after inline editing.
+  if (QGuiApplication::platformName() == QStringLiteral("offscreen")) {
+    QApplication::setActiveWindow(&window);
+  }
   QApplication::processEvents();
   CHECK(canvas->findChild<QTextEdit*>(QStringLiteral("inlineTextEditor")) == nullptr);
   CHECK(QApplication::focusWidget() == canvas);
@@ -6354,6 +6380,7 @@ std::vector<patchy::test::TestCase> brush_engine_stroke_tests_part1() {
        ui_eraser_on_background_paints_background_color_and_size_cursor},
       {"ui_brush_and_eraser_remember_separate_settings", ui_brush_and_eraser_remember_separate_settings},
       {"ui_magic_wand_cursor_marks_click_hotspot", ui_magic_wand_cursor_marks_click_hotspot},
+      {"ui_spacebar_pan_reanchors_every_drag", ui_spacebar_pan_reanchors_every_drag},
       {"ui_spacebar_pan_works_from_layer_panel_but_not_text_entry",
        ui_spacebar_pan_works_from_layer_panel_but_not_text_entry},
       {"ui_move_tool_after_text_edit_keeps_spacebar_pan_active",

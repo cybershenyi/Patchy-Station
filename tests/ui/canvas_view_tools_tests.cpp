@@ -9904,6 +9904,9 @@ void ui_fill_and_fit_screen_stay_clear_of_rulers_and_scroll_bars() {
 // clicked point, whatever the Zoom tool's own direction; a plain drag pans.
 void ui_hand_tool_ctrl_alt_click_zooms_and_drag_pans() {
   auto&& [window, canvas] = ShownWindowFixture{};
+  // Leave enough canvas for the 40 x 30 marquee even with the Station sidebars.
+  window.resize(1680, 1080);
+  QApplication::processEvents();
   require_action_by_text(window, QStringLiteral("Hand"))->trigger();
   QApplication::processEvents();
   CHECK(canvas->tool() == patchy::ui::CanvasTool::Pan);
@@ -9952,16 +9955,64 @@ void ui_hand_tool_ctrl_alt_click_zooms_and_drag_pans() {
   CHECK(close_to(canvas->view_zoom(), 2.0));
   canvas->set_zoom_tool_zooms_out(false);
 
-  // A drag with the modifier does not pan; its release is the zoom click.
+  // An Alt drag zooms live (GitHub issue 865): 1% a pixel of horizontal travel, right = in and
+  // left = out, about the press point, whatever the Scrubby Zoom option says. It neither pans
+  // nor adds a click step at the release.
+  CHECK(!canvas->zoom_scrubby());
+  const auto scrubbed_to = [canvas](double from, int pixels) {
+    return std::abs(canvas->view_zoom() / from - std::pow(1.01, pixels)) < 0.01;
+  };
   canvas->set_view_zoom(1.0);
   const auto origin_before_modifier_drag = canvas->widget_position_for_document_point(QPoint(0, 0));
   drag_by(QPoint(0, 0), Qt::NoModifier);
   CHECK(canvas->widget_position_for_document_point(QPoint(0, 0)) == origin_before_modifier_drag);
+  canvas->set_view_zoom(1.0);
+  at = canvas->widget_position_for_document_point(document_point);
+  drag_by(QPoint(40, 30), Qt::AltModifier);
+  CHECK(scrubbed_to(1.0, 40));
+  CHECK(stays_put(at));
+  canvas->set_view_zoom(4.0);
+  at = canvas->widget_position_for_document_point(document_point);
+  drag_by(QPoint(-40, 30), Qt::AltModifier);
+  CHECK(scrubbed_to(4.0, -40));
+  CHECK(stays_put(at));
+  // Vertical travel alone changes nothing, and is no click either.
+  canvas->set_view_zoom(1.0);
+  drag_by(QPoint(0, 40), Qt::AltModifier);
+  CHECK(close_to(canvas->view_zoom(), 1.0));
+  // A Ctrl drag draws a rectangle and zooms into it at the release, as the Zoom tool's marquee
+  // does: 40 x 30 pixels of the document fill the view. With Scrubby Zoom ticked it zooms live.
+  // That zoom leaves the corner of the document far outside the view, so from here each case
+  // starts with the pressed point at the view centre.
+  const auto frame = [canvas, document_point](double view_zoom) {
+    canvas->center_view_on_document_point(QPointF(document_point), view_zoom);
+    QApplication::processEvents();
+  };
+  frame(1.0);
   drag_by(QPoint(40, 30), Qt::ControlModifier);
+  CHECK(canvas->view_zoom() > 8.0);
+  canvas->set_zoom_scrubby(true);
+  frame(1.0);
+  at = canvas->widget_position_for_document_point(document_point);
+  drag_by(QPoint(40, 30), Qt::ControlModifier);
+  CHECK(scrubbed_to(1.0, 40));
+  CHECK(stays_put(at));
+  canvas->set_zoom_scrubby(false);
+  // The same drags while a preview dialog has editing locked: the Hand still works then.
+  canvas->set_edit_locked(true);
+  frame(1.0);
+  drag_by(QPoint(40, 0), Qt::AltModifier);
+  CHECK(scrubbed_to(1.0, 40));
+  frame(1.0);
+  drag_by(QPoint(40, 30), Qt::ControlModifier);
+  CHECK(canvas->view_zoom() > 8.0);
+  frame(1.0);
+  click(Qt::ControlModifier);
   CHECK(close_to(canvas->view_zoom(), 2.0));
+  canvas->set_edit_locked(false);
 
   // A plain drag pans and leaves the zoom alone.
-  canvas->set_view_zoom(4.0);
+  frame(4.0);
   const auto origin = canvas->widget_position_for_document_point(QPoint(0, 0));
   drag_by(QPoint(30, 20), Qt::NoModifier);
   CHECK(close_to(canvas->view_zoom(), 4.0));
@@ -9983,7 +10034,7 @@ void ui_hand_tool_ctrl_alt_click_zooms_and_drag_pans() {
   // tool under it (Magic Wand) never sees the press.
   canvas->set_tool(patchy::ui::CanvasTool::MagicWand);
   QApplication::processEvents();
-  canvas->set_view_zoom(1.0);
+  frame(1.0);
   send_key_press(*canvas, Qt::Key_Space);
   CHECK(canvas->cursor().shape() == Qt::OpenHandCursor);
   at = click(Qt::ControlModifier);
@@ -9992,7 +10043,7 @@ void ui_hand_tool_ctrl_alt_click_zooms_and_drag_pans() {
   at = click(Qt::AltModifier);
   CHECK(close_to(canvas->view_zoom(), 1.0));
   CHECK(stays_put(at));
-  canvas->set_view_zoom(4.0);
+  frame(4.0);
   const auto space_origin = canvas->widget_position_for_document_point(QPoint(0, 0));
   drag_by(QPoint(30, 20), Qt::NoModifier);
   CHECK(close_to(canvas->view_zoom(), 4.0));
