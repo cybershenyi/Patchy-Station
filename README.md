@@ -145,4 +145,4 @@
 
 ## 相同的常用功能，不同的技术底座
 
-我还维护着另一款开源修图工具 [PhotoCraft Station](https://github.com/cybershenyi/PhotoCraft-Station)，基于 PhotoCraft（Rust / egui） 开发。两边都有「一步」「大爆炸」「AI 发牌手」和快速导出，常用的修图流程可以沿用。
+我还维护着另一款开源修图工具 [PhotoCraft Station](https://github.com/cybershenyi/PhotoCraft-Station)，基于 PhotoCraft（Rust / egui） 开发。两边都有「一步」「大爆炸」「AI 发牌手」和快速导出，常用的修图流程可以沿用。两个项目由我同步维护，感兴趣的话，欢迎[下载体验](https://github.com/cybershenyi/PhotoCraft-Station/releases/latest)。
