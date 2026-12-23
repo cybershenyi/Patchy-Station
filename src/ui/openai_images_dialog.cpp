@@ -582,13 +582,13 @@ DealerTone dealerTone(const QString& brand) {
 QString dealerJuniorLabel(QString key) {
   if (key=="openai") return "OpenAI";
   if (key=="seed") return "doubao";
-  if (key=="original-seed") return panel_text("doubao · Original","doubao · 初版");
+  if (key=="original-seed") return panel_text("doubao Seedream · Purple & Doll","doubao Seedream · 紫发玩偶");
   if (key=="hunyuan") return panel_text("Hunyuan","腾讯混元");
   if (key=="qwen") return panel_text("Qwen","千问");
   if (key=="grok") return "Grok";
   if (key=="flux") return "FLUX";
   if (key=="gemini") return "Gemini";
-  if (key=="relay") return panel_text("Custom gateway","自定义中转");
+  if (key=="relay") return panel_text("Custom","自定义");
   return {};
 }
 
@@ -5785,6 +5785,15 @@ void OpenAiImagesDialog::dispatch_models() {
     check->setEnabled(valid);
     const auto cardId = account_path(index) + model;
     card->setProperty("dealerSeatId", cardId);
+    detail->setObjectName("dealerDisplayName");
+    if (detail->text() == QStringLiteral("自定义中转站") || detail->text() == QStringLiteral("自定义中转") ||
+        detail->text().compare(QStringLiteral("relay"),Qt::CaseInsensitive) == 0)
+      detail->setText(dealerJuniorLabel(QStringLiteral("relay")));
+    detail->setProperty("originalTitle", detail->text());
+    const auto aliasKey = QStringLiteral("imageServices/cardTitles/") + QString::fromLatin1(cardId.toUtf8().toHex());
+    detail->setProperty("aliasKey", aliasKey);
+    const auto alias = settings.value(aliasKey).toString().trimmed();
+    if (!alias.isEmpty()) detail->setText(alias);
     const auto checkedSetting = QStringLiteral("imageServices/dealerChecking/") + cardId;
     const bool accountDefault = settings.value(account_path(index) + QStringLiteral("dealerDefault"), true).toBool();
     const bool preferredModel = index != 0 || model == model_combo_->currentData().toString();
@@ -6307,6 +6316,23 @@ void OpenAiImagesDialog::dispatch_models() {
     QMenu menu(board);
     QMenu* replacements=&menu;
     if (previous) {
+      auto* rename = menu.addAction(panel_text("Rename card…", "重命名…"));
+      rename->setObjectName("dealerRenameCard");
+      connect(rename, &QAction::triggered, previous, [previous] {
+        auto* label = previous->findChild<QLabel*>("dealerDisplayName");
+        if (!label) return;
+        QInputDialog editor(previous);
+        editor.setWindowTitle(panel_text("Rename card", "重命名卡牌"));
+        editor.setLabelText(panel_text("Display name (clear to reset)", "显示名称（留空恢复默认）"));
+        editor.setTextValue(label->text());
+        if (auto* field = editor.findChild<QLineEdit*>()) field->setMaxLength(32);
+        if (editor.exec() != QDialog::Accepted) return;
+        const auto value = editor.textValue().trimmed();
+        const auto key = label->property("aliasKey").toString();
+        if (value.isEmpty()) app_settings().remove(key);
+        else app_settings().setValue(key, value);
+        label->setText(value.isEmpty() ? label->property("originalTitle").toString() : value);
+      });
       auto* artwork = menu.addMenu(dealer_card_text(QT_TRANSLATE_NOOP("DealerCards", "Replace card face"), "替换卡面"));
       artwork->setObjectName("dealerReplaceCardFace");
       artwork->setToolTipsVisible(true);

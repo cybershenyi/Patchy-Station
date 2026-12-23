@@ -2,6 +2,10 @@
 
 [Patchy Station releases](https://github.com/cybershenyi/Patchy-Station/releases)
 
+## 1.60.100.002 - December 23, 2026
+
+- Rename dealer cards and identify the alternate Seedream artwork in the built-in menu.
+
 ## 1.60.100.001 - December 23, 2026
 
 - 合入上游 1.60 的 PSD 兼容、移除对象和画布交互更新。

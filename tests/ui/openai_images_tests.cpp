@@ -2704,6 +2704,31 @@ void ui_dealer_card_theme_menu_filters_and_previews_local_art() {
     });
     card->customContextMenuRequested(card->rect().center());
     CHECK(modelMatched && manualActions && (!preview || showedPreview));
+    auto* title = card->findChild<QLabel*>("dealerDisplayName");
+    CHECK(title);
+    const auto original = title->text();
+    const auto seatId = card->property("dealerSeatId");
+    for (auto alias : {QStringLiteral("工作室 8"), QString()}) {
+      bool opened = false;
+      QTimer::singleShot(0, board, [&] {
+        auto* menu = qobject_cast<QMenu*>(QApplication::activePopupWidget());
+        if (!menu) return;
+        auto* rename = menu->findChild<QAction*>("dealerRenameCard");
+        menu->close();
+        if (!rename) return;
+        QTimer::singleShot(0, board, [&] {
+          if (auto* editor = qobject_cast<QInputDialog*>(QApplication::activeModalWidget())) {
+            editor->setTextValue(alias);
+            opened = true;
+            editor->accept();
+          }
+        });
+        rename->trigger();
+      });
+      card->customContextMenuRequested(card->rect().center());
+      CHECK(opened && title->text() == (alias.isEmpty() ? original : alias));
+      CHECK(card->property("dealerSeatId") == seatId);
+    }
   };
   checkCard(QStringLiteral("seed"), seedPath, true);
   checkCard(QStringLiteral("openai"), gptPath, false);
