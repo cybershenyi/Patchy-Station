@@ -2,6 +2,10 @@
 
 [Patchy Station releases](https://github.com/cybershenyi/Patchy-Station/releases)
 
+## 1.60.100.005 - December 23, 2026
+
+- Reuse unchanged group filters when painting masks in layered documents.
+
 ## 1.60.100.004 - December 23, 2026
 
 - Reduced copying while painting a feathered mask with a brush.

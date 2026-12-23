@@ -4321,7 +4321,18 @@ PixelBuffer group_silhouette_for_render(const Layer& layer, Rect bounds,
   const auto& pixels = *prepared.first->group_pixels;
   if (const auto* stack = layer.smart_filter_stack(); stack && stack->enabled &&
       stack->support == SmartFilterStackSupport::Supported && pixels.format() == PixelFormat::rgba8()) {
-    return filter_live_pixels(pixels, bounds, *stack);
+    // Slot zero stays unfiltered for incremental child patches. Share the
+    // finished stack across tiles and strokes on unrelated layers. A changed
+    // child invalidates both slots through the provider's group revision.
+    if (!cache) return filter_live_pixels(pixels, bounds, *stack);
+    const auto filtered = style_mask_for_render(
+        cache, layer, StyleMaskKind::GroupSilhouette, 1, bounds, bounds, bounds, bounds, std::nullopt,
+        [&](Rect) {
+          StyleMaskEntry result;
+          result.group_pixels = std::make_shared<const PixelBuffer>(filter_live_pixels(pixels, bounds, *stack));
+          return result;
+        });
+    return *filtered.first->group_pixels;
   }
   return pixels;
 }

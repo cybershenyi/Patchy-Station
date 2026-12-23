@@ -779,7 +779,11 @@ private:
     key.content_revision = style_mask_revision(layer);
     key.effect_index = effect_index;
     key.kind = kind;
-    if (mask_bounds.has_value()) {
+    if (kind == render_detail::StyleMaskKind::GroupSilhouette && effect_index == 1) {
+      // Filter masks and position-dependent filters use document coordinates.
+      key.mask_offset_x = bounds.x;
+      key.mask_offset_y = bounds.y;
+    } else if (mask_bounds.has_value()) {
       key.mask_offset_x = mask_bounds->x - bounds.x;
       key.mask_offset_y = mask_bounds->y - bounds.y;
     }

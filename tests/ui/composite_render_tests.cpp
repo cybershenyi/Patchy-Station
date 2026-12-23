@@ -17,6 +17,7 @@
 #include "ui_test_support.hpp"
 #include <QApplication>
 #include "core/document.hpp"
+#include "core/smart_filter.hpp"
 #include "core/document_depth.hpp"
 #include "core/adjustment_layer.hpp"
 #include "core/layer.hpp"
@@ -1268,6 +1269,15 @@ patchy::Document folder_visibility_document(std::string_view kind) {
     add_stroke_scene_effects(folder, true, true);
   }
   folder.set_blend_mode(kind == "styled_pass_through" ? patchy::BlendMode::PassThrough : patchy::BlendMode::Normal);
+  if (kind == "filtered_group") {
+    patchy::SmartFilterStack stack;
+    stack.support = patchy::SmartFilterStackSupport::Supported;
+    patchy::SmartFilterEntry blur;
+    blur.kind = patchy::SmartFilterKind::GaussianBlur;
+    blur.parameters = patchy::GaussianBlurSmartFilter{2.0};
+    stack.entries.push_back(std::move(blur));
+    folder.set_smart_filter_stack(std::move(stack));
+  }
   if (kind == "knockout") {
     patchy::set_layer_knockout(folder, 1U);
     folder.set_fill_opacity(0.5F);
@@ -1296,7 +1306,7 @@ QImage folder_visibility_cold_render(const patchy::Document& document) {
 
 void ui_child_visibility_in_cached_folders_matches_cold_render() {
   using namespace patchy::test::ui;
-  for (const char* kind : {"clip_base", "styled_clip_base", "styled_pass_through", "styled_isolated", "knockout"}) {
+  for (const char* kind : {"clip_base", "styled_clip_base", "styled_pass_through", "styled_isolated", "knockout", "filtered_group"}) {
     std::cout << "[folder visibility] " << kind << '\n';
     patchy::ui::MainWindow window;
     show_window(window);
