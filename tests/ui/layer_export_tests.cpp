@@ -883,6 +883,21 @@ void ui_layer_export_as_uses_chosen_format_and_options() {
   CHECK(nested.size() == QSize(82,62));
   CHECK(nested.pixelColor(5,5).red() > 230);
   CHECK(nested.pixelColor(5,5).green() < 20);
+
+  // PSDs may preserve the offset page groups without their artboard metadata.
+  patchy::Document pages(480, 100, patchy::PixelFormat::rgba8());
+  patchy::Layer first(pages.allocate_layer_id(), "Page 1", patchy::LayerKind::Group);
+  first.add_child(solid_layer(pages, "Page 1", QRect(0,0,82,62), QColor(Qt::blue)));
+  pages.add_layer(std::move(first));
+  patchy::Layer sixth(pages.allocate_layer_id(), "Page 6", patchy::LayerKind::Group);
+  const auto sixth_id = sixth.id();
+  sixth.add_child(solid_layer(pages, "Page 6", QRect(240,7,82,62), QColor(Qt::red)));
+  pages.add_layer(std::move(sixth));
+  window.add_document_session(std::move(pages), QStringLiteral("Pages"));
+  run({sixth_id}, "sixth.png", "exportScaleOptionsDialog", false);
+  const QImage sixth_png(directory.filePath("sixth.png"));
+  CHECK(sixth_png.size() == QSize(82,62));
+  CHECK(sixth_png.pixelColor(0,0) == QColor(Qt::red));
 }
 
 // A layer whose 20x20 vector mask square spans (10, 10) to (30, 30).

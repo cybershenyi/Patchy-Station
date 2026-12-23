@@ -1778,6 +1778,55 @@ void ui_station_prompt_library() {
   CHECK(prompt_library().isEmpty());
 }
 
+void ui_dealer_crop_uploads() {
+  SettingsGroupRestorer settings(QStringLiteral("imageServices"));
+  patchy::ui::app_settings().setValue("imageServices/delaySubmission", false);
+  FakeApi api;
+  CHECK(api.start());
+  QObject owner;
+  QImage source(1479, 670, QImage::Format_RGBA8888);
+  source.fill(Qt::white);
+  source.setPixelColor(501, 301, QColor(Qt::blue));
+  QImage coverage(source.size(), QImage::Format_Grayscale8);
+  coverage.fill(255);
+  CHECK(openai::coverage_is_full(coverage));
+  for (const auto provider : {openai::Provider::OpenAI, openai::Provider::Seedream}) {
+    const bool native = provider == openai::Provider::OpenAI;
+    openai::Client client(&owner);
+    client.set_provider(provider);
+    client.set_base_url(api.base_url());
+    client.set_api_key("local-fixture");
+    openai::GenerateRequest request;
+    request.model = native ? "gpt-image-2.6-sunburst" : openai::kSeedreamModel;
+    request.prompt = "Edit the first image in place";
+    request.count = native ? 2 : 1;
+    auto sent = openai::masked_edit_images(source,coverage,native ? 0 : openai::markup_edge_pad(source.size()),native,true);
+    request.edit_image = sent.image;
+    if (!native) {
+      QPainter painter(&request.edit_image);
+      painter.drawImage(0,0,openai::markup_overlay(coverage,sent));
+    }
+    request.size = request.edit_image.size();
+    api.reply_body = images_response(request.count);
+    int received = -1;
+    client.generate(request,[&](auto result){ received = int(result.images.size()); },[&](QString){received=0;});
+    CHECK(wait_until([&]{return received>=0;}));
+    CHECK(received == request.count);
+    const auto& wire = api.requests.back();
+    const auto png = openai::png_bytes(request.edit_image);
+    CHECK(!png.isEmpty());
+    if (native) {
+      CHECK(wire.path == "/v1/images/edits");
+      CHECK(wire.body.contains(png));
+      CHECK(wire.body.contains("name=\"n\"\r\n\r\n2\r\n"));
+      CHECK(!wire.body.contains("name=\"mask\"") && !wire.body.contains("name=\"markup\""));
+    } else {
+      CHECK(wire.path == "/v1/images/generations");
+      CHECK(wire.body.contains(png.toBase64()));
+    }
+  }
+}
+
 void ui_openai_plan_presets() {
   using namespace patchy::ui;
   SettingsGroupRestorer services(QStringLiteral("imageServices"));
@@ -3209,6 +3258,7 @@ std::vector<patchy::test::TestCase> openai_images_tests() {
       {"ui_openai_responses_keep_alpha_usage_and_errors", ui_openai_responses_keep_alpha_usage_and_errors},
       {"ui_openai_reference_files_open_from_unicode_paths", ui_openai_reference_files_open_from_unicode_paths},
       {"ui_station_prompt_library", ui_station_prompt_library},
+      {"ui_dealer_crop_uploads",ui_dealer_crop_uploads},
       {"ui_openai_plan_presets",ui_openai_plan_presets},
       {"ui_openai_quick_model_switch",ui_openai_quick_model_switch},
       {"ui_openai_single_currency_reference_cost", ui_openai_single_currency_reference_cost},

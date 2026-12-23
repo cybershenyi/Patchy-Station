@@ -1,6 +1,7 @@
 #include "ui/tool_palette_footer.hpp"
 #include "ui/project_ledger.hpp"
 #include <QGraphicsDropShadowEffect>
+#include <QRegularExpression>
 #include "ui/studio_controls.hpp"
 // MainWindow's file open/save/import/export implementation, split out of
 // main_window.cpp: the file-format table and dialog filters, document loading
@@ -6668,13 +6669,27 @@ void MainWindow::export_selected_layers(bool choose_format, LayerExportSource so
   // One layer is checked before any dialog: a layer with no pixels writes nothing. A mask
   // always has content (black is content), so it is never skipped as empty.
   std::optional<QImage> single_render;
-  const auto render_export = [&doc](const Layer& layer) {
+  // Some PSD readers preserve numbered page groups but omit the artboard
+  // descriptors. In that case use Quick PNG's isolated pixel bounds as the
+  // page canvas before the resize dialog, leaving ordinary folders alone.
+  const auto numbered_page = [](const Layer& layer) {
+    static const QRegularExpression name(QStringLiteral(R"(^Page\s*\d+$)"),
+                                         QRegularExpression::CaseInsensitiveOption);
+    return layer.kind() == LayerKind::Group && name.match(QString::fromStdString(layer.name()).trimmed()).hasMatch();
+  };
+  const auto render_export = [&](const Layer& layer) {
     if (!layer_is_artboard(layer)) {
       auto image = render_layer_isolated(doc, layer);
       // Imported PDFs often give the board and its image the same page name.
       if (const auto* owner = artboard_owning_layer(doc, layer.id())) {
         const auto r = owner->artboard()->rect;
         if (!r.empty()) image = image.copy(r.x, r.y, r.width, r.height);
+      } else if (choose_format && numbered_page(layer) &&
+                 std::any_of(doc.layers().begin(), doc.layers().end(),
+                             [&](const Layer& root) { return root.id() == layer.id(); }) &&
+                 std::count_if(doc.layers().begin(), doc.layers().end(), numbered_page) > 1) {
+        const auto bounds = visible_alpha_rect(image);
+        if (!bounds.isEmpty()) image = image.copy(bounds);
       }
       return image;
     }
@@ -8895,7 +8910,32 @@ void MainWindow::export_for_web(const WebExportOpening* opening) {
   }
   finish_active_text_editor();
   if (animation_preview_window_ != nullptr) animation_preview_window_->stop_playback_for(&document());
-  auto snapshot = std::make_shared<const Document>(std::as_const(document()));
+  // Preview, cached bytes and final encoding must all use the same page.
+  // Explicit animation requests and selections spanning boards keep the canvas.
+  const auto& doc = std::as_const(document());
+  const Layer* board = nullptr;
+  if (!opening && !document_artboards(doc).empty()) {
+    for (const auto id : selected_or_active_layer_ids()) {
+      const auto* owner = artboard_owning_layer(doc, id);
+      if (!owner || (board && owner != board)) {
+        board = nullptr;
+        break;
+      }
+      board = owner;
+    }
+  }
+  std::shared_ptr<const Document> snapshot;
+  if (board) {
+    const auto rect = board->artboard()->rect;
+    auto page = document_for_artboard(doc, board->id(), true);
+    if (page.width() != rect.width || page.height() != rect.height) {
+      show_status_error(tr("Could not crop artboard %1").arg(QString::fromStdString(board->name())));
+      return;
+    }
+    snapshot = std::make_shared<const Document>(std::move(page));
+  } else {
+    snapshot = std::make_shared<const Document>(doc);
+  }
   std::optional<WebExportOpening> preset;
   if (opening != nullptr) {
     preset = *opening;

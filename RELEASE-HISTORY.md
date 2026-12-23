@@ -2,6 +2,10 @@
 
 [Patchy Station releases](https://github.com/cybershenyi/Patchy-Station/releases)
 
+## 1.60.100.009 - December 23, 2026
+
+Export previews and image files use the selected artboard, including when a child layer is selected. Export As crops numbered page folders. OpenAI edits use the selected crop for prompted rectangular edits.
+
 ## 1.60.100.008 - December 23, 2026
 
 Right-click the prompt field to add, edit or delete saved prompts, including the built-in examples.

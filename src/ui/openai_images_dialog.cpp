@@ -4980,6 +4980,10 @@ void OpenAiImagesDialog::generate_animation() {
 
 void OpenAiImagesDialog::generate_masked(bool remove, DispatchLane* lane) {
   auto* outgoing = lane ? &lane->client : client_.get();
+  // A typed dealer request is an edit even when launched from Remove.
+  // A full-crop removal mask would ask OpenAI to replace every input pixel.
+  const auto instruction = edit_prompt_edit_->toPlainText().trimmed();
+  if (lane && !instruction.isEmpty() && outgoing->provider() == openai::Provider::OpenAI) remove = false;
   QString error;
   std::int64_t session_id = -1;
   QRect region;
@@ -4995,8 +4999,7 @@ void OpenAiImagesDialog::generate_masked(bool remove, DispatchLane* lane) {
   // The whole picture (no selection, or all of it selected): no outline to draw, so the
   // picture and the prompt alone, and the result covers it all with no mask or edge blend.
   const bool whole = !remove && region.size() == window_->openai_canvas_size() && openai::coverage_is_full(coverage);
-  const auto typed_prompt = edit_prompt_edit_->toPlainText().trimmed();
-  if (whole && typed_prompt.isEmpty()) {
+  if (whole && instruction.isEmpty()) {
     show_status(tr("Describe the change first; with nothing selected, the whole picture is edited."), true);
     edit_prompt_edit_->setFocus();
     return;
@@ -5032,7 +5035,9 @@ void OpenAiImagesDialog::generate_masked(bool remove, DispatchLane* lane) {
   if (!lane) save_settings();
   // Edit marks the selection with a red outline (markup) and says what to change; Remove sends
   // a mask, since the whole area is to be redrawn (docs/openai-images.md#edit-and-remove).
-  const bool needs_outline = !whole && (selection_only || !remove || (lane && reference_count() > 0) || outgoing->provider() == openai::Provider::Seedream);
+  const bool direct_crop = !whole && !remove && selection_only && !instruction.isEmpty() &&
+                           outgoing->provider() == openai::Provider::OpenAI && openai::coverage_is_full(coverage);
+  const bool needs_outline = !whole && !direct_crop && (selection_only || !remove || (lane && reference_count() > 0) || outgoing->provider() == openai::Provider::Seedream);
   const int padding = needs_outline ? openai::markup_edge_pad(context.size()) : 0;
   const auto sent = openai::masked_edit_images(context, remove && !selection_only ? request_cover : coverage, padding, outgoing->provider() == openai::Provider::OpenAI && (quality_combo_->currentData()=="high" || quality_combo_->currentData()=="xhigh" || quality_combo_->currentData()=="max"), selection_only && !whole);
   openai::GenerateRequest request;
@@ -5056,14 +5061,17 @@ void OpenAiImagesDialog::generate_masked(bool remove, DispatchLane* lane) {
   if (remove && !reference_removal) {
     request.edit_mask = sent.mask;
   } else {
-    if (!whole) {
+    if (!whole && !direct_crop) {
       request.edit_markup = openai::markup_overlay(coverage, sent);
     }
     // References follow the picture (image 1) as image 2 onward (Seth's decision, 2026-11-06).
     request.references = reference_images(openai::kMaxReferenceImages - 1);
   }
-  const auto typed = edit_prompt_edit_->toPlainText().trimmed();
+  const auto& typed = instruction;
   request.prompt = remove ? QString::fromLatin1(openai::kRemovePrompt)
+                   : direct_crop ? typed + QStringLiteral("\n\nEdit the first image in place. It is the exact selected crop. "
+                       "Preserve its layout, scale and all details unless explicitly asked to change them. "
+                       "Do not generate a different scene or template.")
                    : whole ? typed + QStringLiteral("\n\n") + QString::fromLatin1(openai::kEditWholeInstructions)
                    : typed.isEmpty()
                        ? QString::fromLatin1(openai::kEditPromptWhenEmpty)
@@ -6620,6 +6628,12 @@ void OpenAiImagesDialog::dispatch_models() {
       QMessageBox::information(board, board->windowTitle(), panel_text(
           "The active document changed. Refresh the selection before dealing.",
           "当前文档已切换，请先点击「刷新选区」再发牌。"));
+      return;
+    }
+    if (operation != CreateTab && window_->openai_selection_snapshot().selection != *selection) {
+      refreshSelection->click();
+      hint->setText(panel_text("Selection changed. Review the preview and deal again.",
+                               "选区已变化，请核对预览后重新发牌。"));
       return;
     }
     if (operation!=mode_tabs_->currentIndex()) {
