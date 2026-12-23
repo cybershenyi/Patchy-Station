@@ -59,7 +59,7 @@ The Properties panel brings together fills, strokes, corner radii and typography
 
 Make a canvas selection, open Poker Dealer and configure your image accounts. Add references and a prompt, flip the cards you want to use, then deal. Each selected model returns its results to separate layers. API charges are handled by your chosen provider.
 
-Choose one to eight seats at the top of Poker Dealer. Hold and drag a card to move its seat. Its context menu lets you switch artwork or use a different model. The model name opens the available versions for the current account.
+Choose 4, 6 or 8 seats at the top of AI Dealer. Hold and drag a card to move its seat. Its context menu lets you switch artwork or use a different model. The model name opens the available versions for the current account.
 
 Poker Dealer uses the same default cards in every theme. You can customize or reset each card independently.
 
