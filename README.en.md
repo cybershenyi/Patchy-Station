@@ -1,6 +1,6 @@
 # Patchy Station
 
-Version 1.60.100 for Mac adds original-image comparison and improves the default workspace, AI Dealer and artboard exports. [Windows x64 download](https://github.com/cybershenyi/Patchy-Station/releases/tag/studio-v1.57.99)
+Version 1.60.100 for Mac and Windows adds original-image comparison and improves the default workspace, AI Dealer and artboard exports. [Windows x64 download](https://github.com/cybershenyi/Patchy-Station/releases/tag/studio-v1.60.100)
 
 <img src="packaging/branding/patchy-pro.png" alt="Patchy Station" width="112" align="right">
 

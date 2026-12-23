@@ -6,7 +6,7 @@
 
 </div>
 
-**[1.60.100 更新日志](docs/releases/studio-v1.60.100-zh-CN.md)** · Mac 版新增原图对比，优化默认工作区、AI 发牌手和多画板导出。 [Windows x64 下载](https://github.com/cybershenyi/Patchy-Station/releases/tag/studio-v1.57.99)
+**[1.60.100 更新日志](docs/releases/studio-v1.60.100-zh-CN.md)** · 新增原图对比，优化默认工作区、AI 发牌手和多画板导出。 [Windows x64 下载](https://github.com/cybershenyi/Patchy-Station/releases/tag/studio-v1.60.100)
 
 **Patchy Station 是基于 Seth A. Robinson 的 Patchy 深度改进的开源 PSD 图像编辑器，由我独立维护，适用于 macOS 和 Windows。**
 
