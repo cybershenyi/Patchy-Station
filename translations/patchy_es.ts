@@ -17056,10 +17056,6 @@ Aplica esta ilustración solo a esta carta. Úsala únicamente si tienes permiso
         <translation>Imagen de referencia</translation>
     </message>
     <message>
-        <source>Save to today’s PSD folder</source>
-        <translation>Guardar en la carpeta PSD de hoy</translation>
-    </message>
-    <message>
         <source>Keep document profile</source>
         <translation>Keep document profile</translation>
     </message>

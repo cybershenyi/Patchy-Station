@@ -2,6 +2,10 @@
 
 [Patchy Station releases](https://github.com/cybershenyi/Patchy-Station/releases)
 
+## 1.60.100.006 - December 23, 2026
+
+Select 4, 6 or 8 seats directly in AI Dealer. The reference and prompt fields are taller. The close prompt no longer offers rename or daily PSD archiving.
+
 ## 1.60.100.005 - December 23, 2026
 
 - Reuse unchanged group filters when painting masks in layered documents.

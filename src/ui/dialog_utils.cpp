@@ -4646,56 +4646,6 @@ QMessageBox::StandardButton warning_with_rename(QWidget* parent, const QString& 
       if (button) button->setMinimumWidth(widest);
     }
   }
-  if (object_name == QStringLiteral("saveChangesMessageBox")) {
-    if (auto* rename = dialog.button(QMessageBox::Retry)) {
-      rename->setObjectName(QStringLiteral("renameFromImage"));
-      rename->setText(QCoreApplication::translate("patchy::ui::MainWindow", "Rename"));
-    }
-    if (auto* archive = dialog.button(QMessageBox::SaveAll)) {
-      archive->setObjectName("saveToDailyPsd");
-      archive->setText(QObject::tr("Save to today’s PSD folder"));
-      archive->setToolTip(QDir::toNativeSeparators(studio_today_psd_directory()));
-      // The macOS message-box layout can retain the short stock “Save All”
-      // width after relabeling. Measure the final localized label and chrome.
-      archive->ensurePolished();
-      const int caption = archive->fontMetrics().horizontalAdvance(archive->text());
-      archive->setMinimumWidth(std::max(archive->sizeHint().width(),caption + ui_text_length(28)));
-      archive->updateGeometry();
-    }
-    // Keep the original QMessageBox buttons in its button box so standard
-    // results, default activation and plain letter accelerators still work.
-    auto* button_box = dialog.findChild<QDialogButtonBox*>();
-    auto* layout = button_box ? qobject_cast<QBoxLayout*>(button_box->layout()) : nullptr;
-    if (layout && dialog.button(QMessageBox::Retry) && dialog.button(QMessageBox::SaveAll)) {
-      while (auto* item = layout->takeAt(0)) delete item;
-      layout->setDirection(QBoxLayout::TopToBottom);
-      layout->setSpacing(ui_text_length(6));
-      // The long archive caption must not widen every short answer.
-      int answer_width = ui_text_length(74);
-      for (auto role : {QMessageBox::Discard, QMessageBox::Cancel, QMessageBox::Save}) {
-        if (auto* button = dialog.button(role)) {
-          answer_width = std::max(answer_width, button->fontMetrics().horizontalAdvance(button->text()) + ui_text_length(28));
-        }
-      }
-      const auto add_row = [&](std::initializer_list<QMessageBox::StandardButton> roles) {
-        auto* row = new QHBoxLayout;
-        row->setSpacing(ui_text_length(7));
-        row->addStretch();
-        for (auto role : roles) {
-          if (auto* button = dialog.button(role)) {
-            const int label_width = button->fontMetrics().horizontalAdvance(button->text());
-            button->setFixedWidth(std::max(answer_width, label_width + ui_text_length(28)));
-            row->addWidget(button);
-          }
-        }
-        layout->addLayout(row);
-      };
-      add_row({QMessageBox::Retry, QMessageBox::SaveAll});
-      add_row({QMessageBox::Discard, QMessageBox::NoToAll, QMessageBox::Cancel, QMessageBox::Save});
-      button_box->updateGeometry();
-      dialog.layout()->activate();
-    }
-  }
   dialog.installEventFilter(new MessageBoxLetterKeyFilter(dialog));
   fire_theme_event(ThemeSoundEvent::Warning);
   return static_cast<QMessageBox::StandardButton>(exec_dialog(dialog));

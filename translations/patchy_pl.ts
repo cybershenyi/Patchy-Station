@@ -17112,10 +17112,6 @@ Zastosuj tę ilustrację tylko do tej karty. Użyj jej tylko wtedy, gdy masz na 
         <translation>Obraz referencyjny</translation>
     </message>
     <message>
-        <source>Save to today’s PSD folder</source>
-        <translation>Zapisz w dzisiejszym folderze PSD</translation>
-    </message>
-    <message>
         <source>Keep document profile</source>
         <translation>Keep document profile</translation>
     </message>

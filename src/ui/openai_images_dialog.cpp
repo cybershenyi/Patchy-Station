@@ -5328,10 +5328,27 @@ void OpenAiImagesDialog::dispatch_models() {
   seatCount->setProperty("dealerLock", true);
   for (int count = 1; count <= 8; ++count)
     seatCount->addItem(panel_text("Seats · %1", "席位 · %1").arg(count), count);
-  seatCount->setMinimumWidth(seatCount->fontMetrics().horizontalAdvance(seatCount->itemText(7))+56);
-  seatCount->view()->setMinimumWidth(seatCount->minimumWidth());
+  // Adding/removing individual models can also produce non-preset counts.
+  seatCount->hide();
   seatCount->setCurrentIndex(std::clamp(app_settings().value("imageServices/dealerSeatCount", 8).toInt(), 1, 8) - 1);
-  titleRow->addWidget(seatCount);
+  auto* presets = new QHBoxLayout;
+  presets->setSpacing(3);
+  for (int count : {4, 6, 8}) {
+    auto* button = new QPushButton(panel_text("%1 seats", "%1 席").arg(count), board);
+    button->setObjectName(QStringLiteral("dealerSeats%1").arg(count));
+    button->setAutoDefault(false);
+    button->setProperty("dealerLock", true);
+    button->setCheckable(true);
+    const auto syncPreset = [=] { button->setChecked(seatCount->currentData().toInt() == count); };
+    connect(seatCount, &QComboBox::currentIndexChanged, button, syncPreset);
+    connect(button, &QPushButton::clicked, board, [=] {
+      seatCount->setCurrentIndex(count - 1);
+      syncPreset();
+    });
+    syncPreset();
+    presets->addWidget(button);
+  }
+  titleRow->addLayout(presets);
   auto* cardThemes = new QPushButton(dealer_card_text(QT_TRANSLATE_NOOP("DealerCards", "Card themes…"), "卡牌主题…"), board);
   cardThemes->setObjectName("dealerCardThemes");
   cardThemes->setAutoDefault(false);
@@ -5623,7 +5640,8 @@ void OpenAiImagesDialog::dispatch_models() {
   fitReferences();
   auto* sharedPrompt=new PromptEdit(board,false,[this]{ paste_or_report(); });
   sharedPrompt->setObjectName("dealerPrompt");
-  sharedPrompt->setMinimumHeight(78);
+  constexpr int composerHeight = 96;
+  sharedPrompt->setMinimumHeight(composerHeight);
 
   sharedPrompt->setSizePolicy(QSizePolicy::Expanding,QSizePolicy::Expanding);
   set_themed_style(*sharedPrompt,QStringLiteral("QPlainTextEdit {font-size:15px;color:@text_primary; placeholder-text-color:@text_secondary; background:@field_bg_large; border:1px solid @field_border; border-radius:7px; padding:8px;} QPlainTextEdit:focus {border-color:@accent;}"));
@@ -6602,7 +6620,7 @@ void OpenAiImagesDialog::dispatch_models() {
     fitWidth();
     if (board->isVisible()) scroll->widthChanged(scroll->stableDeckWidth());
     deck->activate();
-    const int normal = std::max(78, referenceBox->minimumSizeHint().height());
+    const int normal = std::max(composerHeight, referenceBox->minimumSizeHint().height());
     sharedPrompt->setMinimumHeight(normal);
     const int horizontalBar = deck->minimumSize().width() > scroll->stableDeckWidth()
         ? scroll->style()->pixelMetric(QStyle::PM_ScrollBarExtent, nullptr, scroll) : 0;

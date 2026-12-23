@@ -2254,9 +2254,6 @@ bool MainWindow::confirm_close_session(DocumentSession& target_session, bool* sa
     // No to All only while another document in the batch still waits with unsaved
     // changes; the last one asked keeps the three answers (local-041).
     auto buttons = QMessageBox::Save | QMessageBox::Discard | QMessageBox::Cancel;
-#ifndef Q_OS_WASM
-    if (!live_session->smart_object_link) buttons |= QMessageBox::SaveAll | QMessageBox::Retry;
-#endif
     if (close_batch_.has_value()) {
       const bool others_waiting = std::ranges::any_of(close_batch_->pending_ids, [&](std::int64_t id) {
         const auto* other = id == session_id ? nullptr : session_with_id(id);
@@ -2268,32 +2265,6 @@ bool MainWindow::confirm_close_session(DocumentSession& target_session, bool* sa
     }
     const auto answer = show_warning_message(this,tr("Save changes?"),tr("Save changes to \"%1\" before closing?").arg(title),
         buttons,QMessageBox::Save,QStringLiteral("saveChangesMessageBox"));
-    if (answer == QMessageBox::Retry) { rename_document_file(session_id); continue; }
-    if (answer == QMessageBox::SaveAll) {
-      auto* saving = session_with_id(session_id);
-      if (!saving) return false;
-      activate_document_session(*saving);
-      const QString folder = studio_today_psd_directory();
-      if (!QDir().mkpath(folder)) {
-        show_status_error(QCoreApplication::translate("ThemeFile", "Could not create the folder \"%1\".").arg(folder));
-        return false;
-      }
-      QString stem = QFileInfo((saving->path.isEmpty() || uses_imported_page_title(*saving)) ? saving->title : saving->path).completeBaseName();
-      if (stem.isEmpty()) stem=tr("Untitled");
-      QFile reserved;
-      if (!reserve_studio_file(reserved,folder,stem,QStringLiteral("psd"))) {
-        show_status_error(reserved.fileName() + ": " + reserved.errorString());
-        return false;
-      }
-      if (!save_document_to_path(reserved.fileName())) {
-        if (reserved.size()==0) reserved.remove();
-        return false;
-      }
-      saving=session_with_id(session_id);
-      if (!saving || session_is_modified(*saving)) return false;
-      leave_batch(session_id);
-      return true;
-    }
     if (answer == QMessageBox::Cancel) {
       return false;
     }

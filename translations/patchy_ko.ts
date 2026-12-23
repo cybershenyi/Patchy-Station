@@ -17000,10 +17000,6 @@ Apply this artwork to this card only. Use it only if you have permission.</sourc
         <translation>참고 이미지</translation>
     </message>
     <message>
-        <source>Save to today’s PSD folder</source>
-        <translation>오늘의 PSD 폴더에 저장</translation>
-    </message>
-    <message>
         <source>Keep document profile</source>
         <translation>Keep document profile</translation>
     </message>

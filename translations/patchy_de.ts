@@ -17056,10 +17056,6 @@ Wenden Sie dieses Motiv nur auf diese Karte an. Verwenden Sie es nur, wenn Sie d
         <translation>Referenzbild</translation>
     </message>
     <message>
-        <source>Save to today’s PSD folder</source>
-        <translation>Im heutigen PSD-Ordner speichern</translation>
-    </message>
-    <message>
         <source>Keep document profile</source>
         <translation>Keep document profile</translation>
     </message>

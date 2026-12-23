@@ -2122,8 +2122,8 @@ void ui_ai_expansion_and_remembered_key() {
   auto* create = dock.findChild<QToolButton*>("openAiOperation2");
   CHECK(config && create);
   if (config && create) {
-    const auto center = [](QWidget* w) { return w->mapToGlobal(w->rect().center()); };
-    CHECK(std::abs(center(config).x() - center(create).x()) <= 2);
+    const auto rightEdge = [](QWidget* w) { return w->mapToGlobal(w->rect().topRight()); };
+    CHECK(std::abs(rightEdge(config).x() - rightEdge(create).x()) <= 2);
   }
   CHECK(openai::selection_expansion_pixels({500,40},1) == QSize(35,3));
   CHECK(openai::selection_expansion_pixels({500,40},2) == QSize(60,5));
@@ -2239,10 +2239,16 @@ void ui_ai_expansion_and_remembered_key() {
     auto* title = sample->findChild<QLabel*>("dealerSelectionTitle");
     CHECK(title && title->width() >= title->sizeHint().width());
     checkExpansionRow();
-    seatCount->setCurrentIndex(7);
-    settle();
-    seatCount->setCurrentIndex(3);
-    settle();
+    CHECK(!seatCount->isVisible());
+    for (int count : {8, 6, 4, 4}) {
+      auto* preset = board->findChild<QPushButton*>(QStringLiteral("dealerSeats%1").arg(count));
+      CHECK(preset && preset->isVisible());
+      preset->click();
+      settle();
+      CHECK(preset->isChecked() && seatCount->currentData().toInt() == count);
+    }
+    auto* referenceFrame = board->findChild<QWidget*>("dealerReferenceFrame");
+    CHECK(referenceFrame && prompt->height() >= 96 && referenceFrame->height() == prompt->height());
     int visibleSeats = 0;
     for (auto* seat : sample->parentWidget()->findChildren<QWidget*>(QString(), Qt::FindDirectChildrenOnly)) {
       if (!seat->isVisible() || !seat->property("dealerSeatId").isValid()) continue;
@@ -2267,7 +2273,7 @@ void ui_ai_expansion_and_remembered_key() {
     auto* heading = board->findChild<QLabel*>("dealerHeading");
     auto* hint = board->findChild<QLabel*>("dealerHeadingHint");
     CHECK(heading && hint && heading->geometry().right() < hint->x());
-    CHECK(hint->geometry().right() < seatCount->x());
+    CHECK(hint->geometry().right() < board->findChild<QPushButton*>("dealerSeats4")->x());
     CHECK(!dock.findChild<QLabel*>("openAiImagesNoticeLabel"));
     save_widget_artifact(name + "_panel", dock);
     save_widget_artifact(name + "_header", *heading->parentWidget());

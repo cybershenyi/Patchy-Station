@@ -691,6 +691,8 @@ void ui_float_window_smart_object_child_commits_to_parent() {
         return;
       }
       if (box->objectName() == QStringLiteral("saveChangesMessageBox")) {
+        CHECK(!box->button(QMessageBox::Retry));
+        CHECK(!box->button(QMessageBox::SaveAll));
         saw_save_prompt = true;
         box->button(QMessageBox::Discard)->click();
         return;

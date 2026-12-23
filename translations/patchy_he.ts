@@ -17056,10 +17056,6 @@ Apply this artwork to this card only. Use it only if you have permission.</sourc
         <translation>תמונת ייחוס</translation>
     </message>
     <message>
-        <source>Save to today’s PSD folder</source>
-        <translation>שמירה בתיקיית PSD של היום</translation>
-    </message>
-    <message>
         <source>Keep document profile</source>
         <translation>Keep document profile</translation>
     </message>

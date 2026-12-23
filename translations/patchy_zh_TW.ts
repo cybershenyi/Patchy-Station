@@ -17000,10 +17000,6 @@ Apply this artwork to this card only. Use it only if you have permission.</sourc
         <translation>參考圖</translation>
     </message>
     <message>
-        <source>Save to today’s PSD folder</source>
-        <translation>儲存到今天的 PSD 資料夾</translation>
-    </message>
-    <message>
         <source>Keep document profile</source>
         <translation>保留文件描述檔</translation>
     </message>

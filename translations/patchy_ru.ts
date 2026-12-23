@@ -17112,10 +17112,6 @@ Apply this artwork to this card only. Use it only if you have permission.</sourc
         <translation>Образец</translation>
     </message>
     <message>
-        <source>Save to today’s PSD folder</source>
-        <translation>Сохранить в сегодняшнюю папку PSD</translation>
-    </message>
-    <message>
         <source>Keep document profile</source>
         <translation>Keep document profile</translation>
     </message>

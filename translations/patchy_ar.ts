@@ -17280,10 +17280,6 @@ Apply this artwork to this card only. Use it only if you have permission.</sourc
         <translation>صورة مرجعية</translation>
     </message>
     <message>
-        <source>Save to today’s PSD folder</source>
-        <translation>حفظ في مجلد PSD لليوم</translation>
-    </message>
-    <message>
         <source>Keep document profile</source>
         <translation>Keep document profile</translation>
     </message>

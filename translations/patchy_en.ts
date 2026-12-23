@@ -17054,10 +17054,6 @@ Apply this artwork to this card only. Use it only if you have permission.</sourc
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Save to today’s PSD folder</source>
-        <translation>Save to today’s PSD folder</translation>
-    </message>
-    <message>
         <source>Keep document profile</source>
         <translation>Keep document profile</translation>
     </message>
