@@ -103,7 +103,6 @@ constexpr const char* kResampleKey = "exportForWeb/resample";
 constexpr const char* kTrimKey = "exportForWeb/trim";
 constexpr const char* kConvertToSrgbKey = "exportForWeb/convertToSrgb";
 constexpr const char* kCompareKey = "exportForWeb/compare";
-constexpr const char* kRevealKey = "exportForWeb/revealWhenDone";
 constexpr const char* kAvifQualityKey = "exportForWeb/avifQuality";
 constexpr const char* kAvifSpeedKey = "exportForWeb/avifSpeed";
 constexpr const char* kAvifLosslessKey = "exportForWeb/avifLossless";
@@ -500,7 +499,7 @@ WebExportSettings load_web_export_settings() {
   settings.wide_gamut = gamut_from_key(stored.value(kWideGamutKey).toString());
   settings.convert_to_srgb = stored.value(QLatin1String(kConvertToSrgbKey), false).toBool();
   settings.compare = compare_from_key(stored.value(QLatin1String(kCompareKey)).toString());
-  settings.reveal_when_done = stored.value(QLatin1String(kRevealKey), false).toBool();
+  settings.reveal_when_done = false;  // Finder is opt-in for this export only.
   return settings;
 }
 
@@ -546,7 +545,6 @@ void save_web_export_settings(const WebExportSettings& settings) {
   stored.setValue(QLatin1String(kConvertToSrgbKey), settings.convert_to_srgb);
   stored.setValue(kWideGamutKey,gamut_key(settings.wide_gamut));
   stored.setValue(QLatin1String(kCompareKey), compare_key(settings.compare));
-  stored.setValue(QLatin1String(kRevealKey), settings.reveal_when_done);
 }
 
 std::int64_t web_export_output_pixels(const WebExportSettings& settings, QSize document_size) {

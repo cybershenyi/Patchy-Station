@@ -63,6 +63,30 @@ enum class Provider { OpenAI, Seedream, Compatible };
 inline constexpr char kSeedreamModel[] = "doubao-seedream-5-5-261028";
 inline constexpr char kArkBaseUrl[] = "https://ark.cn-beijing.volces.com/api/v3";
 
+inline constexpr char kArkPlan[] = "https://ark.cn-beijing.volces.com/api/plan/v3";
+inline constexpr char kQwenPlan[] = "https://token-plan.cn-beijing.maas.aliyuncs.com/api/v1";
+inline constexpr char kQwenNative[] = "https://dashscope.aliyuncs.com/api/v1";
+inline QStringList ark_plan_models() {
+  return {"doubao-seedream-5.5","doubao-seedream-5.0-pro","doubao-seedream-5.0-flash"};
+}
+inline QString image_base(QString url) {
+  url=url.trimmed();
+  while (url.endsWith('/')) url.chop(1);
+  for (const auto* base : {kArkBaseUrl,kArkPlan})
+    if (url==QString::fromLatin1(base)+"/images/generations") return QString::fromLatin1(base);
+  for (const auto* base : {kQwenNative,kQwenPlan})
+    if (url==QString::fromLatin1(base)+"/services/aigc/multimodal-generation/generation") return QString::fromLatin1(base);
+  return url;
+}
+inline QString ark_base(const QString& url) {
+  return image_base(url)==kArkPlan ? kArkPlan : kArkBaseUrl;
+}
+inline QString image_model(const QString& url, const QString& model) {
+  if (image_base(url)==kArkPlan && (model==kSeedreamModel || model=="doubao-seedream-5-5" || model.isEmpty()))
+    return ark_plan_models().first();
+  return model;
+}
+
 struct ResultTreatment {
   bool smart{}, blur{}, sharpen{};
   double blur_radius{0.3}, sharpen_radius{1.0};

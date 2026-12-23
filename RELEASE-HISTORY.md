@@ -2,6 +2,10 @@
 
 [Patchy Station releases](https://github.com/cybershenyi/Patchy-Station/releases)
 
+## 1.60.100.007 - December 23, 2026
+
+Web export uses a top-right floating card and opts into Finder per export. Choose image endpoints, models and account portraits in API Console. Fixed Agent Plan image routing and credential checks. Added native Qwen image requests.
+
 ## 1.60.100.006 - December 23, 2026
 
 Select 4, 6 or 8 seats directly in AI Dealer. The reference and prompt fields are taller. The close prompt no longer offers rename or daily PSD archiving.

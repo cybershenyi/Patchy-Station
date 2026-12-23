@@ -213,7 +213,9 @@ void ui_web_export_remembers_metadata() {
 
 void ui_web_export_defaults_and_options() {
   WebExportSettingsGuard guard;
+  patchy::ui::app_settings().setValue("exportForWeb/revealWhenDone", true);
   const auto loaded = patchy::ui::load_web_export_settings();
+  CHECK(!loaded.reveal_when_done);
   // First use: JPEG at quality 100, progressive and optimized, no metadata, no thumbnail.
   CHECK(loaded.format == WebExportFormat::Jpeg);
   CHECK(loaded.jpeg_quality == 100);
@@ -252,8 +254,10 @@ void ui_web_export_defaults_and_options() {
   settings.webp_lossless = true;
   settings.metadata = patchy::metadata::MetadataPolicy::CopyrightAndContact;
   settings.compare = patchy::ui::WebExportCompare::SideBySide;
+  settings.reveal_when_done = true;
   patchy::ui::save_web_export_settings(settings);
   const auto reloaded = patchy::ui::load_web_export_settings();
+  CHECK(!reloaded.reveal_when_done);
   CHECK(reloaded.format == WebExportFormat::Webp);
   CHECK(reloaded.jpeg_quality == 55);
   CHECK(reloaded.webp_quality == 61 && reloaded.webp_lossless);
@@ -1779,6 +1783,8 @@ void ui_web_export_dialog_previews_and_saves() {
   patchy::test::ui::require_action(window, "fileExportForWebAction")->trigger();
   QApplication::processEvents();
   CHECK(inspected);
+  CHECK(window.findChild<QWidget*>("quickExportCard") != nullptr);
+  CHECK(window.findChild<QWidget*>("studioExportReceipt") == nullptr);
   CHECK(patchy::ui::app_settings().value("studio/manualExportRoot").toString() == QFileInfo(target).absolutePath());
   if (old_folder.isValid()) patchy::ui::app_settings().setValue("studio/manualExportRoot", old_folder);
   else patchy::ui::app_settings().remove("studio/manualExportRoot");

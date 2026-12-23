@@ -1737,6 +1737,78 @@ void run_openai_dialog_steps(patchy::ui::MainWindow& window, FakeApi& api, const
 // returned images land as layers (scaled to the canvas, alpha kept) in one undo step. With
 // references the request goes to the edits endpoint without a mask; an error shows in the
 // dialog; the key is remembered through the store.
+void ui_openai_plan_presets() {
+  using namespace patchy::ui;
+  SettingsGroupRestorer services(QStringLiteral("imageServices"));
+  SettingsGroupRestorer profiles(QStringLiteral("imageAccounts"));
+  const auto stored=std::make_shared<QString>();
+  openai::set_key_store_factory_for_testing([stored]{return std::make_unique<MemoryKeyStore>(stored);});
+  const auto restore=qScopeGuard([]{openai::set_key_store_factory_for_testing(nullptr);});
+  MainWindow parent;
+  OpenAiImagesDialog console(&parent,&parent,false);
+  console.set_account_page_only(true);
+  console.resize(1040,760);
+  console.show();
+  auto* provider=console.findChild<QComboBox*>("imageServiceProvider");
+  auto* address=console.findChild<QLineEdit*>("imageServiceBaseUrl");
+  auto* model=console.findChild<QLineEdit*>("imageServiceModel");
+  auto* picker=console.findChild<QToolButton*>("imageEndpointPresets");
+  auto* portrait=console.findChild<QToolButton*>("accountPortraitPicker");
+  auto* key=console.findChild<QLineEdit*>("openAiImagesKeyEdit");
+  CHECK(provider && address && model && picker && portrait && key);
+  if (!provider || !address || !model || !picker || !portrait || !key) return;
+  provider->setCurrentIndex(1);
+  CHECK(picker->isVisible() && portrait->isVisible());
+  CHECK(portrait->menu()->actions().size()>10);
+  portrait->menu()->actions().last()->trigger();
+  CHECK(app_settings().value("imageAccounts/1/portraitOverride").toString()=="flux");
+  auto* menu=picker->menu();
+  QMetaObject::invokeMethod(menu,"aboutToShow");
+  CHECK(menu->actions().size()==4);
+  if (menu->actions().size()!=4) return;
+  key->setText("fixture-metered");
+  menu->actions().at(1)->trigger();
+  CHECK(key->text().isEmpty());
+  CHECK(address->text()==openai::kArkPlan);
+  CHECK(model->text()=="doubao-seedream-5.5");
+  key->setText("fixture-plan");
+  for (int n=1;n<=3;++n) {
+    menu->actions().at(n)->trigger();
+    CHECK(model->text()==openai::ark_plan_models().at(n-1));
+    CHECK(key->text()=="fixture-plan");
+  }
+  provider->setCurrentIndex(0);
+  provider->setCurrentIndex(1);
+  CHECK(model->text()=="doubao-seedream-5.0-flash");
+  CHECK(address->text()==openai::kArkPlan);
+  CHECK(key->text()=="fixture-plan");
+  const QString full=QString::fromLatin1(openai::kArkPlan)+"/images/generations";
+  CHECK(openai::image_base(full+"/")==openai::kArkPlan);
+  CHECK(openai::image_model(full,openai::kSeedreamModel)=="doubao-seedream-5.5");
+  CHECK(openai::image_model(openai::kArkBaseUrl,openai::kSeedreamModel)==openai::kSeedreamModel);
+  CHECK(openai::image_base("https://example.org/images/generations")=="https://example.org/images/generations");
+  if (const auto dir=qEnvironmentVariable("PATCHY_CARD_QA");!dir.isEmpty()) {
+    auto& theme=ThemeManager::instance();
+    const auto before=theme.preference();
+    const auto restoreTheme=qScopeGuard([&]{theme.set_preference(before,false);});
+    for (auto scheme:{ColorSchemePreference::Light,ColorSchemePreference::Dark}) {
+      theme.set_preference(scheme,false);
+      QApplication::processEvents();
+      CHECK(console.grab().save(dir+(scheme==ColorSchemePreference::Light?"/plan-light.png":"/plan-dark.png")));
+    }
+  }
+  menu->actions().first()->trigger();
+  CHECK(key->text().isEmpty());
+  CHECK(address->text()==openai::kArkBaseUrl);
+  provider->setCurrentIndex(2);
+  address->setText(full);
+  model->setText(openai::kSeedreamModel);
+  QMetaObject::invokeMethod(menu,"aboutToShow");
+  menu->actions().at(1)->trigger();
+  CHECK(model->text()=="doubao-seedream-5.5");
+  CHECK(openai::image_base(address->text())==openai::kArkPlan);
+}
+
 void ui_openai_quick_model_switch() {
   SettingsGroupRestorer accountSettings(QStringLiteral("imageAccounts"));
   SettingsGroupRestorer imageSettings(QStringLiteral("openAiImages"));
@@ -3095,6 +3167,7 @@ std::vector<patchy::test::TestCase> openai_images_tests() {
       {"ui_openai_request_bodies_send_references_without_a_mask", ui_openai_request_bodies_send_references_without_a_mask},
       {"ui_openai_responses_keep_alpha_usage_and_errors", ui_openai_responses_keep_alpha_usage_and_errors},
       {"ui_openai_reference_files_open_from_unicode_paths", ui_openai_reference_files_open_from_unicode_paths},
+      {"ui_openai_plan_presets",ui_openai_plan_presets},
       {"ui_openai_quick_model_switch",ui_openai_quick_model_switch},
       {"ui_openai_single_currency_reference_cost", ui_openai_single_currency_reference_cost},
       {"ui_dealer_supplemental_pack_zip_and_folder", ui_dealer_supplemental_pack_zip_and_folder},

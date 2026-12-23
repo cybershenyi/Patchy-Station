@@ -2430,7 +2430,7 @@ QWidget* make_ai_settings_page(QWidget* parent, bool chatOnly){
     const QUrl u(url);const auto m=model->text().trimmed();
     if(u.scheme()!="https"||u.host().isEmpty()||!u.isValid()||u.hasQuery()||u.hasFragment()||!u.userInfo().isEmpty()||m.isEmpty()||name->text().trimmed().isEmpty()){info->setText(assistant_text("请填写名称、HTTPS 接口地址和模型 ID", "Enter a name, HTTPS API address, and model ID."));return;}
     auto settings=app_settings();auto id=profile->currentData().toString();const bool fresh=id=="new";const int i=profile->currentIndex();
-    if(image && protocol->currentIndex()==1 && url!=openai::kArkBaseUrl){info->setText(assistant_text("Seedream 请使用火山引擎接口地址", "Use the Volcengine API address for Seedream."));return;}
+    if(image && protocol->currentIndex()==1 && openai::image_base(url)!=openai::kArkBaseUrl && openai::image_base(url)!=openai::kArkPlan){info->setText(assistant_text("Seedream 请使用火山引擎接口地址", "Use the Volcengine API address for Seedream."));return;}
     if(fresh)id=QUuid::createUuid().toString(QUuid::WithoutBraces);
     auto prefix=image?"imageAccounts/"+id+"/":accountPrefix(i);
     auto vault=image?openai::make_account_key_store(id):chatVault(i,url);

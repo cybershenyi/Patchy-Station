@@ -1471,11 +1471,13 @@ Client::~Client() { cancel(); }
 bool Client::busy() const { return submission_timer_.isActive() || preparing_ || !reply_.isNull(); }
 
 QNetworkRequest Client::make_request(const QString& path) const {
-  QUrl url = base_url_;
+  QUrl url(image_base(base_url_.toString()));
   auto base_path = url.path();
   while (base_path.endsWith(QLatin1Char('/'))) {
     base_path.chop(1);
   }
+  if (base_path=="/compatible-mode/v1" && url.host()=="dashscope.aliyuncs.com" && path.startsWith("/services/aigc/"))
+    base_path="/api/v1";
   url.setPath(base_path + path);
   QNetworkRequest request(url);
   if (url.host()=="generativelanguage.googleapis.com") request.setRawHeader("x-goog-api-key",api_key_.toUtf8());
@@ -1501,6 +1503,13 @@ void Client::watch(QNetworkReply* reply, std::function<void(const QByteArray&)> 
                      }
                      const auto status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
                      const auto body = reply->readAll();
+                     if (status==400 && reply->property("arkPlanProbe").toBool()) {
+                       const auto error=QJsonDocument::fromJson(body).object()["error"].toObject();
+                       if (error["code"]=="MissingParameter" && error["message"].toString().contains("model")) {
+                         done(body);
+                         return;
+                       }
+                     }
                      if (status >= 200 && status < 300 && reply->error() == QNetworkReply::NoError) {
                        done(body);
                      } else if (status > 0) {
@@ -1562,6 +1571,18 @@ void Client::post_prepared(const QString& path, const QByteArray& content_type, 
 void Client::list_models(std::function<void(QStringList)> done, std::function<void(QString)> failed,
                          bool openrouter_key_check) {
   cancel();
+  if (image_base(base_url_.toString())==kArkPlan) {
+    last_path_="/images/generations";
+    auto request=make_request(last_path_);
+    request.setHeader(QNetworkRequest::ContentTypeHeader,"application/json");
+    auto* reply=manager_->post(request,QByteArrayLiteral("{}"));
+    reply->setProperty("arkPlanProbe",true);
+    watch(reply,[done,failed](const QByteArray& raw) {
+      if (QJsonDocument::fromJson(raw).object()["error"].toObject()["code"]=="MissingParameter") done(ark_plan_models());
+      else failed(QStringLiteral("Agent Plan · Unexpected response"));
+    },failed);
+    return;
+  }
   last_path_ = openrouter_key_check ? QStringLiteral("/key") : QStringLiteral("/models");
   auto* reply = manager_->get(make_request(last_path_));
   watch(reply,
@@ -1784,8 +1805,25 @@ void Client::generate_now(const GenerateRequest& request, std::function<void(Gen
   if((router || google) && (request.animated_gif || !request.edit_mask.isNull())){
     failed(QStringLiteral("此生图接口支持图片生成与参考图编辑。动画和蒙版移除请使用对应模型。"));return;
   }
-  if (provider_ == Provider::Seedream || router || google) {
-    if (provider_ == Provider::Seedream && request.references.size() + !request.edit_image.isNull() > 10) {
+  const auto root=image_base(base_url_.toString());
+  if ((root=="https://api.minimax.cn/v1" || root=="https://api.minimax.io/v1") && request.model=="image-01") {
+    if (!request.edit_image.isNull() || !request.references.empty()) {
+      failed(QStringLiteral("MiniMax image-01 · 此预设仅支持文生图"));return;
+    }
+    cancel();
+    const QJsonObject payload{{"model",request.model},{"prompt",request.prompt},{"response_format","url"},{"n",1}};
+    generate_series("/image_generation",QJsonDocument(payload).toJson(QJsonDocument::Compact),
+                    std::clamp(request.count,1,kMaxImagesPerRequest),{},done,failed);
+    return;
+  }
+  const bool ark=root==kArkPlan || root==kArkBaseUrl;
+  const bool nativeQwen=root==kQwenPlan || root==kQwenNative ||
+      (root=="https://dashscope.aliyuncs.com/compatible-mode/v1" && request.model.startsWith("qwen-image"));
+  if (root==kArkPlan && !ark_plan_models().contains(image_model(root,request.model))) {
+    failed(QStringLiteral("Agent Plan · 请选择 5.5、5.0 Pro 或 5.0 Flash")); return;
+  }
+  if (provider_ == Provider::Seedream || ark || nativeQwen || router || google) {
+    if ((provider_ == Provider::Seedream || ark) && request.references.size() + !request.edit_image.isNull() > 10) {
       failed(QCoreApplication::translate("patchy::ui::OpenAiImagesDialog", "Seedream accepts up to 10 input images."));
       return;
     }
@@ -1793,7 +1831,7 @@ void Client::generate_now(const GenerateRequest& request, std::function<void(Gen
     preparing_ = true;
     const auto generation = generation_;
     auto bytes = std::make_shared<QByteArray>();
-    auto* worker = QThread::create([request, bytes, router, google] {
+    auto* worker = QThread::create([request, bytes, router, google, root, nativeQwen] {
       if(google) {
         QJsonArray input{QJsonObject{{"type","text"},{"text",request.prompt}}};
         const auto add=[&](const QImage& image){
@@ -1824,18 +1862,29 @@ void Client::generate_now(const GenerateRequest& request, std::function<void(Gen
       if (!request.edit_image.isNull()) append(request.edit_image);
       for (const auto& ref : request.references) append(ref);
       if(router && !request.edit_markup.isNull()) append(request.edit_markup);
-      if(router && !images.isEmpty()){
+      if (nativeQwen) {
+        QJsonArray content;
+        for (const auto& image:images) content.append(QJsonObject{{"image",image}});
+        content.append(QJsonObject{{"text",request.prompt}});
+        const QJsonArray messages{QJsonObject{{"role","user"},{"content",content}}};
+        object={{"model",request.model},{"input",QJsonObject{{"messages",messages}}},
+                {"parameters",QJsonObject{{"n",1},{"watermark",false}}}};
+      } else if(router && !images.isEmpty()){
         QJsonArray inputs;
         for(const auto& image:images) inputs.append(QJsonObject{{"type","image_url"},{"image_url",QJsonObject{{"url",image}}}});
         object.insert("input_references",inputs);
       } else if (!images.isEmpty()) object.insert("image", images.size()==1 ? images.at(0) : QJsonValue(images));
+      if (root==kArkPlan) {
+        object["model"]=image_model(root,request.model);
+        object["size"]="2K";
+      }
       *bytes = QJsonDocument(object).toJson(QJsonDocument::Compact);
     });
     QObject::connect(worker, &QThread::finished, worker, &QObject::deleteLater);
-    QObject::connect(worker, &QThread::finished, owner_, [this, bytes, generation, count=request.count, done, failed, router, google] {
+    QObject::connect(worker, &QThread::finished, owner_, [this, bytes, generation, count=request.count, done, failed, router, google, nativeQwen] {
       if (generation != generation_) return;
       preparing_ = false;
-      generate_series(google?QStringLiteral("/interactions"):router?QStringLiteral("/images"):QStringLiteral("/images/generations"), *bytes, std::clamp(count, 1, kMaxImagesPerRequest), {}, done, failed);
+      generate_series(nativeQwen?QStringLiteral("/services/aigc/multimodal-generation/generation"):google?QStringLiteral("/interactions"):router?QStringLiteral("/images"):QStringLiteral("/images/generations"), *bytes, std::clamp(count, 1, kMaxImagesPerRequest), {}, done, failed);
     });
     worker->start();
     return;
@@ -1919,6 +1968,33 @@ void Client::generate_series(QString path, QByteArray body, int remaining, Gener
   };
   if (!submitted_at_.isValid()) submitted_at_ = QDateTime::currentDateTimeUtc();
   watch(manager_->post(network, body), [this, path, body, remaining, collected, done, failed, fail](const QByteArray& reply) mutable {
+    if (path.startsWith("/services/aigc/") || path=="/image_generation") {
+      const auto root=QJsonDocument::fromJson(reply).object();
+      const auto choices=root["output"].toObject()["choices"].toArray();
+      const auto content=choices.at(0).toObject()["message"].toObject()["content"].toArray();
+      QUrl imageUrl;
+      if (path=="/image_generation") {
+        const auto status=root["base_resp"].toObject();
+        if (status["status_code"].toInt()!=0) {fail("MiniMax · "+status["status_msg"].toString());return;}
+        imageUrl=QUrl(root["data"].toObject()["image_urls"].toArray().at(0).toString());
+      }
+      for (const auto& part:content) if (part.toObject()["image"].isString()) {
+        imageUrl=QUrl(part.toObject()["image"].toString()); break;
+      }
+      if (imageUrl.scheme()!="https" || imageUrl.host().isEmpty() || !imageUrl.userInfo().isEmpty()) {
+        fail(QStringLiteral("Invalid result URL")); return;
+      }
+      QNetworkRequest download(imageUrl);
+      download.setTransferTimeout(kTransferTimeoutMs);
+      watch(manager_->get(download),[this,path,body,remaining,collected,done,failed,fail](const QByteArray& data) mutable {
+        auto result=QImage::fromData(data);
+        if (result.isNull()) {fail(QStringLiteral("Invalid image"));return;}
+        collected.images.push_back(std::move(result));
+        if (remaining>1) generate_series(path,body,remaining-1,std::move(collected),done,failed);
+        else done(std::move(collected));
+      },fail);
+      return;
+    }
     QString error;
     auto result = parse_images_response(reply, &error);
     if (result.images.empty()) { fail(error); return; }

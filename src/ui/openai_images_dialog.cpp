@@ -1771,11 +1771,15 @@ void OpenAiImagesDialog::add_account_check(int index) {
     const QString setting=i==0 ? QString::fromLatin1(kModelKey) : i==1 ? QStringLiteral("imageServices/arkModel") :
                           i==2 ? QStringLiteral("imageServices/customModel") : path+"model";
     auto settings=app_settings();
-    const auto current=active_account_==i ? (original ? model_combo_->currentData().toString() : service_model_->text().trimmed())
+    auto current=active_account_==i ? (original ? model_combo_->currentData().toString() : service_model_->text().trimmed())
         : settings.value(setting,original ? openai::default_model() : provider==openai::Provider::Seedream ? QString::fromLatin1(openai::kSeedreamModel) : QString()).toString();
     auto choices=settings.value(path+"imageModelChoices").toStringList();
     if (original) choices.append(openai::image_model_choices());
-    if (provider == openai::Provider::Seedream) {
+    const auto url=settings.value(i==2 ? QStringLiteral("imageServices/customUrl") : path+"url").toString();
+    if (openai::image_base(url)==openai::kArkPlan) {
+      choices=openai::ark_plan_models();
+      current=openai::image_model(url,current);
+    } else if (provider == openai::Provider::Seedream) {
       choices.append(QString::fromLatin1(openai::kSeedreamModel));
       choices.append(QStringLiteral("doubao-seedream-5-5"));
     }
@@ -1841,20 +1845,20 @@ int OpenAiImagesDialog::add_account_profile(const QString& id, int family, const
   const auto settings = app_settings();
   const auto path = account_path(index);
   const auto endpoint = settings.value(path+"url").toString();
-  const bool matches = family != 2 || (!endpoint.isEmpty() && endpoint == settings.value(path+"keyEndpoint").toString());
+  const bool matches = family==0 || (family==1 && openai::ark_base(endpoint)==openai::ark_base(settings.value(path+"keyEndpoint").toString())) || (family==2 && (!endpoint.isEmpty() && endpoint == settings.value(path+"keyEndpoint").toString()));
   if (const auto store = account_stores_.value(index); store && matches && settings.value(path+"remember", false).toBool())
-    cache_account_key(index, store->load(), QUrl(endpoint, QUrl::StrictMode));
+    cache_account_key(index, store->load(), QUrl(family==1 ? openai::ark_base(endpoint) : endpoint, QUrl::StrictMode));
   return index;
 }
 
 void OpenAiImagesDialog::cache_account_key(int index, const QString& key, const QUrl& endpoint) {
   service_keys_[index] = key;
-  if (account_provider(index) == openai::Provider::Compatible) service_key_urls_[index] = endpoint;
+  if (account_provider(index) != openai::Provider::OpenAI) service_key_urls_[index] = endpoint;
   else service_key_urls_.remove(index);
 }
 
 QString OpenAiImagesDialog::cached_account_key(int index, const QUrl& endpoint) const {
-  if (account_provider(index) == openai::Provider::Compatible && service_key_urls_.value(index) != endpoint) return {};
+  if (account_provider(index) != openai::Provider::OpenAI && service_key_urls_.value(index) != endpoint) return {};
   return service_keys_.value(index);
 }
 
@@ -2031,14 +2035,14 @@ void OpenAiImagesDialog::build_ui() {
       if (index<0) { add_account_profile(id,family,name); continue; }
       const auto provider = static_cast<openai::Provider>(family);
       const auto url = settings.value(path+"url").toString();
-      const QUrl endpoint(provider == openai::Provider::Seedream ? QString::fromLatin1(openai::kArkBaseUrl) : url, QUrl::StrictMode);
+      const QUrl endpoint(provider == openai::Provider::Seedream ? openai::ark_base(url) : url, QUrl::StrictMode);
       QString key;
       if (account_provider(index) == provider) {
-        key = index == active_account_ && (provider != openai::Provider::Compatible ||
+        key = index == active_account_ && (provider == openai::Provider::OpenAI ||
                 QUrl(endpoint_edit_->text().trimmed(), QUrl::StrictMode) == endpoint)
             ? key_edit_->text() : cached_account_key(index, endpoint);
       }
-      if (settings.value(path+"remember").toBool() && (family!=2 || (!url.isEmpty() && url==settings.value(path+"keyEndpoint").toString()))) {
+      if (settings.value(path+"remember").toBool() && (family==0 || (family==1 && endpoint.toString()==openai::ark_base(settings.value(path+"keyEndpoint").toString())) || (family==2 && !url.isEmpty() && url==settings.value(path+"keyEndpoint").toString()))) {
         if (const auto store = account_stores_.value(index)) {
           const auto saved_key = store->load();
           if (!saved_key.isEmpty()) key = saved_key;
@@ -2098,7 +2102,26 @@ void OpenAiImagesDialog::build_ui() {
   account_title->setObjectName("apiAccountTitle");
   account_title->setWordWrap(true);
   account_title->setTextFormat(Qt::PlainText);
-  config_layout->addWidget(account_title);
+  auto *titleRow=new QHBoxLayout;
+  titleRow->addWidget(account_title,1);
+  auto* presetButton=new QToolButton(editor);
+  presetButton->setObjectName("imageEndpointPresets");
+  presetButton->setPopupMode(QToolButton::InstantPopup);
+  bindText([presetButton]{presetButton->setText(panel_text("Endpoint and model","接口与模型"));});
+  auto* presetMenu=new QMenu(presetButton);
+  presetButton->setMenu(presetMenu);
+  titleRow->addWidget(presetButton);
+  auto* portraitButton=new QToolButton(editor);
+  portraitButton->setObjectName("accountPortraitPicker");
+  portraitButton->setIconSize(QSize(32,32));
+  bindText([portraitButton]{portraitButton->setToolTip(panel_text("Choose portrait","选择头像"));});
+  portraitButton->setPopupMode(QToolButton::InstantPopup);
+  auto* portraits=new QMenu(portraitButton);
+  portraitButton->setMenu(portraits);
+  titleRow->addWidget(portraitButton);
+  config_layout->addLayout(titleRow);
+  presetButton->hide();
+  portraitButton->hide();
   account_title->hide();
   auto* service_form = new QFormLayout();
   service_form->setRowWrapPolicy(QFormLayout::WrapAllRows);
@@ -3244,7 +3267,7 @@ void OpenAiImagesDialog::build_ui() {
   bindText([=, this] { include_surroundings_->setToolTip(tr("Leave off for small text. Enable when the model needs the nearby background.")); });
   bindText([=, this] { edge_slider_->setToolTip(tr("Start at 0% for text. Increase to 10–30% if the join is visible.")); });
   bindText([=, this] { edge_value_label_->setToolTip(edge_slider_->toolTip()); });
-  shared_options->addRow(include_surroundings_);
+  shared_options->insertRow(0, include_surroundings_);
   auto* scope = new QWidget(this);
   scope->setObjectName("removeReferenceScope");
   auto* scopeRow = new FlowLayout(scope, 4, 3);
@@ -3261,10 +3284,10 @@ void OpenAiImagesDialog::build_ui() {
     scopeRow->addWidget(button);
   }
   bindText([scope] { scope->setToolTip(tr("Larger areas include more background but may leave fewer output pixels for the selection.")); });
-  shared_options->addRow(scope);
+  shared_options->insertRow(1, scope);
   auto* rangeHint=new QLabel(this);
   rangeHint->setWordWrap(true);
-  shared_options->addRow(rangeHint);
+  shared_options->insertRow(2, rangeHint);
   auto updateScope = [this, scope, shared_options, rangeHint,ranges] {
     const int tab = mode_tabs_->currentIndex();
     const bool visible=tab==RemoveTab || tab==EditTab;
@@ -3525,7 +3548,7 @@ void OpenAiImagesDialog::build_ui() {
                                                : settings.value("imageServices/customModel").toString());
     {
       QSignalBlocker guard(endpoint_edit_);
-      endpoint_edit_->setText(ark ? QString::fromLatin1(openai::kArkBaseUrl) : settings.value("imageServices/customUrl").toString());
+      endpoint_edit_->setText(ark ? openai::ark_base(settings.value(account_path(index)+"url").toString()) : settings.value("imageServices/customUrl").toString());
     }
     if (index>=3) {
       if (!original) service_model_->setText(settings.value(account_path(index)+"model",ark ? QString::fromLatin1(openai::kSeedreamModel) : QString()).toString());
@@ -3534,6 +3557,8 @@ void OpenAiImagesDialog::build_ui() {
         endpoint_edit_->setText(settings.value(account_path(index)+"url").toString());
       }
     }
+    if (!original) service_model_->setText(openai::image_model(endpoint_edit_->text(),service_model_->text()));
+    presetButton->setVisible(account_workbench_visible_ && !original);
     client_->set_base_url(original ? openai_url_ : QUrl(endpoint_edit_->text()));
     if (original) {
       const auto setting = index==0 ? QString::fromLatin1(kModelKey) : account_path(index)+"model";
@@ -3544,7 +3569,7 @@ void OpenAiImagesDialog::build_ui() {
       for (int row=0; row<model_combo_->count(); ++row) model_items->item(row)->setEnabled(true);
     }
     const auto key = cached_account_key(index, QUrl(endpoint_edit_->text().trimmed(), QUrl::StrictMode));
-    key_edit_->setText(index==1 && key.isEmpty() ? qEnvironmentVariable("ARK_API_KEY") : key);
+    key_edit_->setText(index==1 && endpoint_edit_->text()==openai::kArkBaseUrl && key.isEmpty() ? qEnvironmentVariable("ARK_API_KEY") : key);
     key_edit_->setPlaceholderText(original ? QStringLiteral("sk-...") : tr("API key for this service"));
     if (original && account_workbench_visible_) {
       const QSignalBlocker guard(endpoint_edit_);
@@ -3737,6 +3762,8 @@ void OpenAiImagesDialog::build_ui() {
       if (!pinned.contains(i)) add_account_row(i);
     list->setCurrentRow(selection);
     account_title->setText(provider_combo_->currentText());
+    if (active_account_>=0 && active_account_<available.size())
+      portraitButton->setIcon(model_portrait(available[active_account_].artwork_identity()));
   };
   list->setContextMenuPolicy(Qt::CustomContextMenu);
   connect(list,&QWidget::customContextMenuRequested,this,[=,this](QPoint pos) {
@@ -3816,7 +3843,16 @@ void OpenAiImagesDialog::build_ui() {
     const auto provider = client_->provider();
     const auto host = client_->base_url().host();
     QString keys, docs, price;
-    if (provider==openai::Provider::OpenAI) {
+    const auto base=openai::image_base(client_->base_url().toString());
+    if (base==openai::kArkPlan) {
+      keys="https://console.volcengine.com/ark";
+      docs="https://docs.volcengine.com/docs/ark/agent-plan-personal-visual-models?lang=zh";
+      price="https://docs.volcengine.com/docs/ark/agent-plan-personal-plan-overview?lang=zh";
+    } else if (base==openai::kQwenPlan) {
+      keys="https://bailian.console.aliyun.com/";
+      docs="https://help.aliyun.com/zh/model-studio/token-plan-image-generation";
+      price="https://help.aliyun.com/zh/model-studio/token-plan-faq";
+    } else if (provider==openai::Provider::OpenAI) {
       keys = "https://platform.openai.com/api-keys";
       docs = "https://developers.openai.com/api/docs/";
       price = "https://openai.com/api/pricing/";
@@ -3832,6 +3868,10 @@ void OpenAiImagesDialog::build_ui() {
       keys = "https://console.x.ai/";
       docs = "https://docs.grok.com/developers/model-capabilities/images/generation";
       price = "https://docs.grok.com/developers/models";
+    } else if (host=="api.minimax.cn") {
+      keys="https://platform.minimaxi.com/";
+      docs="https://platform.minimaxi.com/docs/api-reference/image-generation-t2i";
+      price="https://platform.minimaxi.com/";
     } else if (host=="api.minimax.io") {
       keys = "https://platform.minimax.io/user-center/basic-information/interface-key";
       docs = "https://platform.minimax.io/docs";
@@ -3881,6 +3921,8 @@ void OpenAiImagesDialog::build_ui() {
       details = panel_text("Reference: US$0.065 per successful image. Check the current rate with HiAPI.","每张成功出图参考价 0.065 美元。以 HiAPI 当前报价为准。");
       details += "<p>"+anchor("https://hiapi.ai/en/blog/grok-imagine-image-2-image-to-image-api-guide",panel_text("HiAPI model example","HiAPI 模型填写示例"))+"</p>";
     }
+    if (base==openai::kArkPlan || base==openai::kQwenPlan)
+      details=panel_text("Use a dedicated Plan key and a supported model. No automatic fallback to metered API.","请使用套餐专属密钥和套餐模型。不会自动切换到按量接口。");
     details += QStringLiteral("<hr><p><b>%1</b></p>").arg(panel_text("Setup guide","填写指引"));
     details += panel_text("1. Base URL — copy the HTTPS API base including its version.","1. 接口地址　从服务商示例复制 HTTPS 基础地址，保留版本路径。");
     if (!client_->base_url().isEmpty()) details += "<br>" + client_->base_url().toDisplayString(QUrl::RemoveUserInfo | QUrl::RemoveQuery | QUrl::RemoveFragment).toHtmlEscaped();
@@ -3889,6 +3931,70 @@ void OpenAiImagesDialog::build_ui() {
     if (!model.isEmpty()) details += "<br>"+model.toHtmlEscaped();
     reference_price->setText(QStringLiteral("<hr><p><b>%1</b></p>%2").arg(model.toHtmlEscaped(),details));
   };
+  auto* resetPortrait=portraits->addAction(QString());
+  bindText([resetPortrait]{resetPortrait->setText(panel_text("Restore default portrait","恢复默认头像"));resetPortrait->setToolTip(resetPortrait->text());});
+  for (const auto* id:{"openai","seed","grok","relay","qwen","deepseek","claude","kimi","glm","gemini","hunyuan","baidu","mimo","minimax","flux"}) {
+    const auto label=QString::fromLatin1(id);
+    auto* option=portraits->addAction(model_portrait(label),label);
+    option->setData(label);
+    bindText([option,label]{option->setText(label=="seed"?panel_text("Doubao","豆包"):label=="relay"?panel_text("Custom","自定义"):label);option->setToolTip(option->text());});
+  }
+  connect(portraits,&QMenu::triggered,this,[=,this](QAction* action) {
+    const auto key=account_path(active_account_)+"portraitOverride";
+    if (action->data().isValid()) app_settings().setValue(key,action->data());
+    else app_settings().remove(key);
+    refresh_accounts();
+    emit account_catalog_changed();
+  });
+  connect(presetMenu,&QMenu::aboutToShow,this,[=,this] {
+    presetMenu->clear();
+    const auto add=[&](const QString& label,const QString& base,const QString& model) {
+      auto* item=presetMenu->addAction(label+" · "+model);
+      item->setCheckable(true);
+      item->setChecked(openai::image_base(endpoint_edit_->text())==base && service_model_->text()==model);
+      item->setData(QStringList{base,model});
+    };
+    add(panel_text("Doubao API","豆包 API"),openai::kArkBaseUrl,openai::kSeedreamModel);
+    for (const auto& id:openai::ark_plan_models()) add("Agent Plan",openai::kArkPlan,id);
+    if (client_->provider()!=openai::Provider::Compatible) return;
+    presetMenu->addSeparator();
+    for (const auto* id:{"qwen-image-2.1-turbo","qwen-image-3.0-pro"}) add(panel_text("Qwen API","千问 API"),openai::kQwenNative,id);
+    add("Token Plan",openai::kQwenPlan,"qwen-image-3.0-pro");
+    for (const auto* id:{"qwen-image-2.0-pro","qwen-image-2.0"}) add(panel_text("Token Plan Team","Token Plan 团队版"),openai::kQwenPlan,id);
+    presetMenu->addSeparator();
+    add(panel_text("MiniMax China API","MiniMax 国内 API"),"https://api.minimax.cn/v1","image-01");
+    add(panel_text("MiniMax International API","MiniMax 国际 API"),"https://api.minimax.io/v1","image-01");
+    add("Grok","https://api.x.ai/v1","grok-imagine-image-2.0");
+    add("Google","https://generativelanguage.googleapis.com/v1beta","gemini-3.1-flash-image");
+    for (const auto& id:routedModels) add("OpenRouter","https://openrouter.ai/api/v1",id);
+    for (const auto& id:openai::image_model_choices()) add("OpenAI","https://api.openai.com/v1",id);
+  });
+  connect(presetMenu,&QMenu::triggered,this,[=,this](QAction* item) {
+    if (busy()) return;
+    const auto values=item->data().toStringList();
+    if (values.size()!=2) return;
+    const auto base=values.first();
+    auto settings=app_settings();
+    const auto path=account_path(active_account_);
+    if (openai::image_base(endpoint_edit_->text())!=base) {
+      key_edit_->clear();
+      client_->set_api_key({});
+      verified_accounts_.remove(active_account_);
+      service_keys_.remove(active_account_);
+      settings.remove(path+"imageModelChoices");
+      endpoint_edit_->setText(base);
+      client_->set_base_url(QUrl(base));
+      if (client_->provider()==openai::Provider::Seedream) settings.setValue(path+"url",base);
+      settings.sync();
+    }
+    service_model_->setText(values.last());
+    settings.setValue(active_account_>=3?path+"model":active_account_==1?QStringLiteral("imageServices/arkModel"):QStringLiteral("imageServices/customModel"),values.last());
+    settings.sync();
+    refresh_accounts();
+    refresh_resources();
+    refresh_key_state();
+    emit account_catalog_changed();
+  });
   connect(list,&QListWidget::currentRowChanged,this,[=,this](int row) {
     if (row<0) return;
     if (busy()) { refresh_accounts(); return; }
@@ -3925,6 +4031,8 @@ void OpenAiImagesDialog::build_ui() {
   account_workbench_ = [=,this](bool on) {
     for (auto* field : QList<QWidget*>{accounts,resources,account_title,name_label,key_buttons,purposes,save})
       field->setVisible(on);
+    portraitButton->setVisible(on);
+    presetButton->setVisible(on && client_->provider()!=openai::Provider::OpenAI);
     legacy_selector->setVisible(!on);
     content->setAlignment(!on && docked_ ? Qt::AlignTop : Qt::Alignment{});
     content->setStretchFactor(mode_tabs_,on || !docked_ ? 1 : 0);
@@ -4171,7 +4279,7 @@ void OpenAiImagesDialog::load_settings() {
   }
 
   if (ark_store_ && settings.value("imageServices/rememberArk",true).toBool())
-    service_keys_[1] = ark_store_->load();
+    cache_account_key(1,ark_store_->load(),QUrl(openai::ark_base(settings.value(account_path(1)+"keyEndpoint").toString())));
   connect(key_edit_, &QLineEdit::editingFinished, this, [this] {
     if (key_edit_->isModified()) save_remembered_key();
   });
@@ -4281,11 +4389,12 @@ void OpenAiImagesDialog::apply_saved_accounts() {
     }
     // A queued save can be superseded by an endpoint edit. Never apply a key
     // captured for another compatible endpoint, even if the profile ID matches.
+    if (account.provider==openai::Provider::Seedream && account.endpoint.toString()!=openai::ark_base(settings.value(account.id+"url").toString())) continue;
     if (account.provider == openai::Provider::Compatible && account.endpoint !=
         QUrl(settings.value(index == 2 ? QStringLiteral("imageServices/customUrl") : account.id + "url").toString(), QUrl::StrictMode)) continue;
     QString key = account.key;
     if (same_family && account.id != saved->active_account_id) {
-      const bool same_endpoint = account.provider != openai::Provider::Compatible ||
+      const bool same_endpoint = account.provider == openai::Provider::OpenAI ||
           QUrl(endpoint_edit_->text().trimmed(), QUrl::StrictMode) == account.endpoint;
       const auto local = index == active_account_ && same_endpoint && client_->provider() == account.provider
           ? key_edit_->text().trimmed() : cached_account_key(index, account.endpoint);
@@ -4340,7 +4449,7 @@ QList<OpenAiImagesDialog::GenerationAccount> OpenAiImagesDialog::generation_acco
       model = active_account_==i ? model_combo_->currentData().toString() :
                                    settings.value(setting,openai::default_model()).toString();
     } else if (provider==openai::Provider::Seedream) {
-      endpoint = QUrl(QString::fromLatin1(openai::kArkBaseUrl));
+      endpoint = QUrl(openai::ark_base(settings.value(path+"url").toString()));
       model = settings.value(i==1 ? QStringLiteral("imageServices/arkModel") : path+"model",
                              QString::fromLatin1(openai::kSeedreamModel)).toString();
     } else {
@@ -4350,10 +4459,11 @@ QList<OpenAiImagesDialog::GenerationAccount> OpenAiImagesDialog::generation_acco
       model = i == provider_combo_->currentIndex() ? service_model_->text().trimmed()
                       : settings.value(i >= 3 ? path + "model" : QStringLiteral("imageServices/customModel")).toString();
     }
+    model=openai::image_model(endpoint.toString(),model);
     QString key = i == active_account_ ? key_edit_->text().trimmed() : cached_account_key(i, endpoint);
     if (key.isEmpty() && i == 0)
       key = stored_key_.isEmpty() ? openai::environment_api_key() : stored_key_;
-    if (key.isEmpty() && i == 1) key = qEnvironmentVariable("ARK_API_KEY").trimmed();
+    if (key.isEmpty() && i == 1 && endpoint.toString()==openai::kArkBaseUrl) key = qEnvironmentVariable("ARK_API_KEY").trimmed();
     const bool loopback = endpoint.scheme() == "http" &&
                          (endpoint.host() == "localhost" || endpoint.host() == "127.0.0.1" || endpoint.host() == "::1");
     if ((!loopback && endpoint.scheme() != "https") || endpoint.host().isEmpty() ||
@@ -4386,7 +4496,7 @@ void OpenAiImagesDialog::save_remembered_key() {
     return;
   }
   if (active_account_==0) stored_key_ = key;
-  if (active_account_>=2 && provider==openai::Provider::Compatible)
+  if (provider!=openai::Provider::OpenAI)
     app_settings().setValue(account_path(active_account_)+"keyEndpoint",endpoint_edit_->text().trimmed());
   cache_account_key(active_account_, key, QUrl(endpoint_edit_->text().trimmed(), QUrl::StrictMode));
   key_edit_->setModified(false);
@@ -4451,7 +4561,7 @@ void OpenAiImagesDialog::refresh_key_state() {
         arrow->setAccessibleName(panel_text("Switch model","切换模型")+" · "+label);
       const auto key=index==active_account_ ? key_edit_->text().trimmed() : service_keys_[index].trimmed();
       const bool configured=!key.isEmpty() || (index==0 && !openai::environment_api_key().trimmed().isEmpty()) ||
-          (index==1 && !qEnvironmentVariable("ARK_API_KEY").trimmed().isEmpty());
+          (index==1 && openai::ark_base(app_settings().value(account_path(1)+"url").toString())==openai::kArkBaseUrl && !qEnvironmentVariable("ARK_API_KEY").trimmed().isEmpty());
       check->setVisible(configured);
       auto* cell = check->parentWidget();
       cell->setVisible(configured);
@@ -4476,11 +4586,17 @@ void OpenAiImagesDialog::check_key() {
   if (busy() || take_api_key().isEmpty()) {
     return;
   }
+  if (service_model_->text()=="image-01" && (client_->base_url().host()=="api.minimax.cn" || client_->base_url().host()=="api.minimax.io")) {
+    show_status(panel_text("MiniMax: access is checked on first generation.","MiniMax 将在首次生图时验证权限。"));return;
+  }
+  if (openai::image_base(client_->base_url().toString())==openai::kQwenPlan) {
+    show_status(panel_text("Token Plan: verify access on first image request.","Token Plan 将在首次生图时验证权限。")); return;
+  }
   set_busy(true, tr("Checking the key..."), tr("Checking..."));
   const auto provider = client_->provider();
   const auto host = client_->base_url().host();
   const bool key_endpoint = provider==openai::Provider::Compatible && host=="openrouter.ai";
-  const bool authenticated = key_endpoint || provider!=openai::Provider::Compatible;
+  const bool authenticated = key_endpoint || provider!=openai::Provider::Compatible || openai::image_base(client_->base_url().toString())==openai::kArkPlan;
   client_->list_models(
       [this,authenticated,account=active_account_](QStringList models) {
         if (!models.isEmpty()) app_settings().setValue(account_path(account)+"imageModelChoices",models);
@@ -4500,6 +4616,9 @@ void OpenAiImagesDialog::check_key() {
             !models.contains(QStringLiteral("gpt-image-2.6-flare"))) {
           show_status(tr("The key works, but it cannot use the GPT Image 2.6 models."));
           return;
+        }
+        if (openai::image_base(client_->base_url().toString())==openai::kArkPlan) {
+          show_status(panel_text("Agent Plan connected. No image generated. Model quota not checked.","Agent Plan 已连通，未生成图片，未验证模型额度。")); return;
         }
         show_status(authenticated ? tr("The key works.") : key_state_->text());
       },
@@ -5698,7 +5817,7 @@ void OpenAiImagesDialog::dispatch_models() {
   const auto endpoint = [this](int index) {
     if (index < 0) return QUrl{};
     if (account_provider(index)==openai::Provider::OpenAI) return active_account_==index ? client_->base_url() : openai_url_;
-    if (account_provider(index)==openai::Provider::Seedream) return QUrl(openai::kArkBaseUrl);
+    if (account_provider(index)==openai::Provider::Seedream) return QUrl(openai::ark_base(app_settings().value(account_path(index)+"url").toString()));
     return QUrl(index == active_account_ ? endpoint_edit_->text().trimmed()
         : app_settings().value(index>=3 ? account_path(index)+"url" : QStringLiteral("imageServices/customUrl")).toString(), QUrl::StrictMode);
   };
@@ -5706,7 +5825,7 @@ void OpenAiImagesDialog::dispatch_models() {
     if (index < 0) return QString{};
     QString key = index == active_account_ ? key_edit_->text().trimmed() : cached_account_key(index, endpoint(index)).trimmed();
     if (key.isEmpty() && index == 0) key = stored_key_.isEmpty() ? openai::environment_api_key() : stored_key_;
-    if (key.isEmpty() && index == 1) key = qEnvironmentVariable("ARK_API_KEY").trimmed();
+    if (key.isEmpty() && index == 1 && endpoint(index).toString()==openai::kArkBaseUrl) key = qEnvironmentVariable("ARK_API_KEY").trimmed();
     return key;
   };
   const auto canSubmit = [=](int index) {
@@ -5865,6 +5984,7 @@ void OpenAiImagesDialog::dispatch_models() {
     versions->setProperty("dealerLock",true);
     const auto versionKey="imageServices/dealerVersion/"+cardId;
     QStringList choices=settings.value(account_path(index)+"imageModelChoices").toStringList();
+    if (openai::image_base(endpoint(index).toString())==openai::kArkPlan) choices=openai::ark_plan_models();
     if (index >= 0 && choices.isEmpty() && account_provider(index)==openai::Provider::OpenAI) choices=openai::image_model_choices();
     if (!choices.contains(model)) choices.prepend(model);
     if (index >= 0 && account_provider(index) == openai::Provider::Compatible) {

@@ -8122,7 +8122,8 @@ class QuickExportCard final : public QFrame {
     connect(viewButton, &QPushButton::clicked, this, [this, window] {
       QTimer::singleShot(0, window, [window, saved = path_] { show_quick_export_preview(window, saved); });
     });
-    folder->setToolTip(file.absolutePath());
+    folder->setToolTip(file.absoluteDir() == QDir(studio_export_folder())
+        ? MainWindow::tr("Default export folder") + "\n" + file.absolutePath() : file.absolutePath());
     connect(folder, &QPushButton::clicked, this, [this] {
       QDesktopServices::openUrl(QUrl::fromLocalFile(QFileInfo(path_).absolutePath()));
     });
@@ -8548,92 +8549,6 @@ class QuickExportCard final : public QFrame {
   bool ready_{}, pressed_{}, dragging_{}, retired_{}, dissolving_{}, renaming_{};
 };
 
-// Keep the receipt clear of the document tabs as the toolbar or UI scale changes.
-class ExportReceipt final : public QFrame {
- public:
-  ExportReceipt(QWidget* window, QTabWidget* tabs) : QFrame(window), tabs_(tabs) {
-    window->installEventFilter(this);
-    tabs->installEventFilter(this);
-    tabs->tabBar()->installEventFilter(this);
-  }
-
-  void reposition() {
-    if (!tabs_) return;
-    auto* bar = tabs_->tabBar();
-    const int bottom = bar->isVisible()
-        ? bar->mapTo(parentWidget(), QPoint(0, bar->height())).y()
-        : tabs_->mapTo(parentWidget(), QPoint()).y();
-    // Center in the document area below the ruler and the floating canvas controls.
-    const int center = tabs_->mapTo(parentWidget(), tabs_->rect().center()).x();
-    const int x = std::clamp(center - width()/2, 0, std::max(0, parentWidget()->width() - width()));
-    move(x, bottom + 4 * fontMetrics().height());
-  }
-
- protected:
-  bool eventFilter(QObject* watched, QEvent* event) override {
-    if (event->type() == QEvent::Resize || event->type() == QEvent::Move ||
-        event->type() == QEvent::Show || event->type() == QEvent::Hide) {
-      reposition();
-    }
-    return QFrame::eventFilter(watched, event);
-  }
-
- private:
-  QPointer<QTabWidget> tabs_;
-};
-
-static void show_export_receipt(QWidget* window, QTabWidget* tabs, const QStringList& paths) {
-  if (auto* previous = window->findChild<QFrame*>("studioExportReceipt", Qt::FindDirectChildrenOnly))
-    delete previous;
-  auto* toast = new ExportReceipt(window, tabs);
-  toast->setObjectName("studioExportReceipt");
-  toast->setFrameShape(QFrame::StyledPanel);
-  toast->setAutoFillBackground(true);
-  auto* layout = new QVBoxLayout(toast);
-  const bool chinese = LocalizationManager::instance().current_language().startsWith("zh");
-  layout->addWidget(new QLabel(chinese ? QStringLiteral("导出成功") : QStringLiteral("Export complete")));
-  const int labelWidth = std::clamp(tabs->width() - 64, 120, 360);
-  for (const auto& path : paths) {
-    const QFileInfo file(path);
-    const auto folder = file.absolutePath();
-    auto* filename = new QLabel(toast->fontMetrics().elidedText(file.fileName(), Qt::ElideMiddle, labelWidth));
-    filename->setToolTip(file.fileName());
-    filename->setTextFormat(Qt::PlainText);
-    layout->addWidget(filename);
-    auto* link = new QPushButton;
-    const auto display = QDir::toNativeSeparators(folder);
-    link->setText(link->fontMetrics().elidedText(display, Qt::ElideMiddle, labelWidth));
-    link->setToolTip(MainWindow::tr("Default export folder") + QStringLiteral(" · ") + display);
-    link->setAccessibleName(display);
-    link->setFlat(true);
-    link->setCursor(Qt::PointingHandCursor);
-    auto font = link->font();
-    font.setUnderline(true);
-    link->setFont(font);
-    layout->addWidget(link);
-    QObject::connect(link, &QPushButton::clicked, toast, [folder] { QDesktopServices::openUrl(QUrl::fromLocalFile(folder)); });
-  }
-  toast->adjustSize();
-  toast->reposition();
-  auto* opacity = new QGraphicsOpacityEffect(toast);
-  toast->setGraphicsEffect(opacity);
-  auto* animation = new QSequentialAnimationGroup(toast);
-  const auto fade = [&](double from, double to, int duration) {
-    auto* step = new QPropertyAnimation(opacity, "opacity");
-    step->setStartValue(from);
-    step->setEndValue(to);
-    step->setDuration(duration);
-    animation->addAnimation(step);
-  };
-  fade(0,1,150);
-  animation->addPause(5000);
-  fade(1,0,270);
-  QObject::connect(animation, &QSequentialAnimationGroup::finished, toast, &QObject::deleteLater);
-  toast->show();
-  toast->raise();
-  animation->start();
-}
-
 namespace {
 // Only the bottom image layer can back up a missing archive tag. Never
 // infer a format from overlaid text, a group or a newly placed top image.
@@ -9000,6 +8915,23 @@ void MainWindow::export_for_web(const WebExportOpening* opening) {
   if (!choice.has_value() || !has_active_document()) {
     return;
   }
+  const auto showCard = [this](const QString& path, int quality) {
+    if (!canvas_) return;
+    QImageReader reader(path);
+    reader.setAutoTransform(true);
+    const auto size = reader.size();
+    if (size.isValid()) reader.setScaledSize(size.scaled(960, 720, Qt::KeepAspectRatio));
+    const auto image = reader.read();
+    auto preview = QPixmap::fromImage(image);
+    if (preview.isNull()) preview = canvas_->grab().scaled(960, 720, Qt::KeepAspectRatio);
+    const QRect bounds(canvas_->mapTo(this, QPoint()), canvas_->size());
+    auto* card = new QuickExportCard(this, path, preview, bounds, bounds, {},
+        [this](const QString& from, const QString& to) { adopt_renamed_document_path(from, to); });
+    card->set_source_key(path);
+    card->restack();
+    card->raise();
+    card->complete(image.isNull() ? preview.toImage() : image, quality);
+  };
   if (choice->pdf_copy) {
     const auto& base = choice->file_stem;
     const auto& folder = choice->directory;
@@ -9030,7 +8962,7 @@ void MainWindow::export_for_web(const WebExportOpening* opening) {
       offer_browser_download_for_saved_file(path);
       remember_save_directory_for_path(path);
       finish_file_export(tr("Exported %1").arg(path), choice->settings.reveal_when_done, path, /*reveal_is_file*/ true);
-      show_export_receipt(this, document_tabs_, {path});
+      showCard(path, -1);
     } catch (const std::exception& error) {
       show_critical_message(this, tr("Export failed"), translated_file_message(error.what()),
                             QStringLiteral("exportFailedMessageBox"));
@@ -9086,7 +9018,7 @@ void MainWindow::export_for_web(const WebExportOpening* opening) {
     remember_save_directory_for_path(path);
     finish_file_export(tr("Exported %1").arg(path) + export_notes_suffix_for(notices),
                        choice->settings.reveal_when_done, path, /*reveal_is_file*/ true);
-    show_export_receipt(this, document_tabs_, {path});
+    showCard(path, job.format == WebExportFormat::Jpeg ? choice->settings.jpeg_quality : -1);
   } catch (const std::exception& error) {
     show_critical_message(this, tr("Export failed"), translated_file_message(error.what()),
                           QStringLiteral("exportFailedMessageBox"));
