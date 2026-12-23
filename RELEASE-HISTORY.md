@@ -2,6 +2,10 @@
 
 [Patchy Station releases](https://github.com/cybershenyi/Patchy-Station/releases)
 
+## 1.60.100.008 - December 23, 2026
+
+Right-click the prompt field to add, edit or delete saved prompts, including the built-in examples.
+
 ## 1.60.100.007 - December 23, 2026
 
 Web export uses a top-right floating card and opts into Finder per export. Choose image endpoints, models and account portraits in API Console. Fixed Agent Plan image routing and credential checks. Added native Qwen image requests.

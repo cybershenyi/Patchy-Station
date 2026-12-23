@@ -1,3 +1,4 @@
+#include "ui/studio_prompt_menu.hpp"
 #include <QButtonGroup>
 #include "ui/studio_result_preview.hpp"
 // OpenAI Image Tools (docs/openai-images.md): request sizing and bodies, response parsing, the
@@ -1737,6 +1738,46 @@ void run_openai_dialog_steps(patchy::ui::MainWindow& window, FakeApi& api, const
 // returned images land as layers (scaled to the canvas, alpha kept) in one undo step. With
 // references the request goes to the edits endpoint without a mask; an error shows in the
 // dialog; the key is remembered through the store.
+void ui_station_prompt_library() {
+  using namespace patchy::ui;
+  SettingsGroupRestorer restore(QStringLiteral("studio"));
+  app_settings().remove("studio/promptLibrary");
+  app_settings().setValue("studio/customPrompts", QStringList{"old"});
+  auto items = prompt_library();
+  CHECK(items.size() == 4);
+  items[0] = "updated";
+  items[1] = "multi\nline";
+  items.removeLast();
+  items << " updated " << " ";
+  save_prompt_library(items);
+  CHECK(prompt_library() == items.mid(0, 3));
+  QTimer::singleShot(0, [] {
+    auto* dialog = qobject_cast<QDialog*>(QApplication::activeModalWidget());
+    CHECK(dialog);
+    if (!dialog) return;
+    const auto cancel = qScopeGuard([&] { dialog->reject(); });
+    auto* list = dialog->findChild<QListWidget*>();
+    CHECK(list && list->count() == 3);
+    if (!list) return;
+    if (const auto dir = qEnvironmentVariable("PATCHY_CARD_QA"); !dir.isEmpty()) {
+      auto& theme = ThemeManager::instance();
+      const auto before = theme.preference();
+      const auto restoreTheme = qScopeGuard([&] { theme.set_preference(before, false); });
+      for (auto scheme : {ColorSchemePreference::Light, ColorSchemePreference::Dark}) {
+        theme.set_preference(scheme, false);
+        QApplication::processEvents();
+        CHECK(dialog->grab().save(dir + (scheme == ColorSchemePreference::Light ? "/prompts-light.png" : "/prompts-dark.png")));
+      }
+    }
+    list->clear();
+  });
+  MainWindow owner;
+  manage_prompt_library(&owner);
+  CHECK(prompt_library() == items.mid(0, 3));
+  save_prompt_library({});
+  CHECK(prompt_library().isEmpty());
+}
+
 void ui_openai_plan_presets() {
   using namespace patchy::ui;
   SettingsGroupRestorer services(QStringLiteral("imageServices"));
@@ -3167,6 +3208,7 @@ std::vector<patchy::test::TestCase> openai_images_tests() {
       {"ui_openai_request_bodies_send_references_without_a_mask", ui_openai_request_bodies_send_references_without_a_mask},
       {"ui_openai_responses_keep_alpha_usage_and_errors", ui_openai_responses_keep_alpha_usage_and_errors},
       {"ui_openai_reference_files_open_from_unicode_paths", ui_openai_reference_files_open_from_unicode_paths},
+      {"ui_station_prompt_library", ui_station_prompt_library},
       {"ui_openai_plan_presets",ui_openai_plan_presets},
       {"ui_openai_quick_model_switch",ui_openai_quick_model_switch},
       {"ui_openai_single_currency_reference_cost", ui_openai_single_currency_reference_cost},
