@@ -22835,10 +22835,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>Слайдеры RGB</translation>
     </message>
     <message>
-        <source>HSB Sliders</source>
-        <translation>Слайдеры HSB</translation>
-    </message>
-    <message>
         <source>R</source>
         <comment>Red channel</comment>
         <translation>R</translation>
@@ -22864,11 +22860,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>S</translation>
     </message>
     <message>
-        <source>B</source>
-        <comment>Brightness</comment>
-        <translation>B</translation>
-    </message>
-    <message>
         <source>Red</source>
         <translation>Красный</translation>
     </message>
@@ -22887,10 +22878,6 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Saturation</source>
         <translation>Насыщенность</translation>
-    </message>
-    <message>
-        <source>Brightness</source>
-        <translation>Яркость</translation>
     </message>
     <message>
         <source>Color panel settings</source>
@@ -22951,6 +22938,69 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Wheel</source>
         <translation>Колесо</translation>
+    </message>
+    <message>
+        <source>Quick Layouts</source>
+        <translation>Быстрые макеты</translation>
+    </message>
+    <message>
+        <source>Slider Orientation</source>
+        <translation>Ориентация слайдеров</translation>
+    </message>
+    <message>
+        <source>Horizontal</source>
+        <translation>Горизонтальная</translation>
+    </message>
+    <message>
+        <source>Vertical</source>
+        <translation>Вертикальная</translation>
+    </message>
+    <message>
+        <source>No Cube or Wheel</source>
+        <translation>Без куба и колеса</translation>
+    </message>
+    <message>
+        <source>Cube or Wheel Position</source>
+        <translation>Положение куба или колеса</translation>
+    </message>
+    <message>
+        <source>Above Sliders</source>
+        <translation>Над слайдерами</translation>
+    </message>
+    <message>
+        <source>Below Sliders</source>
+        <translation>Под слайдерами</translation>
+    </message>
+    <message>
+        <source>Beside Sliders</source>
+        <translation>Рядом со слайдерами</translation>
+    </message>
+    <message>
+        <source>Hex and RGB Fields</source>
+        <translation>Поля Hex и RGB</translation>
+    </message>
+    <message>
+        <source>Color Swatches</source>
+        <translation>Образцы цвета</translation>
+    </message>
+    <message>
+        <source>%1 (%2)</source>
+        <comment>color channel and its unit</comment>
+        <translation>%1 (%2)</translation>
+    </message>
+    <message>
+        <source>HSV Sliders</source>
+        <translation>Слайдеры HSV</translation>
+    </message>
+    <message>
+        <source>V</source>
+        <comment>Value</comment>
+        <translation>V</translation>
+    </message>
+    <message>
+        <source>Value</source>
+        <comment>HSV color channel</comment>
+        <translation>Яркость</translation>
     </message>
 </context>
 <context>
@@ -42946,10 +42996,6 @@ Dashed · reference</source>
         <translation>Пользовательские цвета</translation>
     </message>
     <message>
-        <source>Square</source>
-        <translation>Квадрат</translation>
-    </message>
-    <message>
         <source>Wheel</source>
         <translation>Колесо</translation>
     </message>
@@ -42983,7 +43029,7 @@ Dashed · reference</source>
     </message>
     <message>
         <source>Hue:</source>
-        <translation>Цветовой тон:</translation>
+        <translation>Тон:</translation>
     </message>
     <message>
         <source>Sat:</source>
@@ -43085,7 +43131,10 @@ Dashed · reference</source>
         <source>Set as Background Color</source>
         <translation>Установить как цвет фона</translation>
     </message>
-    
+    <message>
+        <source>Hue Cube</source>
+        <translation>Куб цветового тона</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::PathsPanel</name>

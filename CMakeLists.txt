@@ -530,6 +530,8 @@ add_library(patchy_psd
   src/psd/psd_image_resources.cpp
   src/psd/psd_io_common.cpp
   src/psd/psd_io_internal.hpp
+  src/psd/psd_layer_planes.cpp
+  src/psd/psd_layer_planes.hpp
   src/psd/psd_layer_records.cpp
   src/psd/psd_layer_styles.cpp
   src/psd/psd_little_endian.cpp
@@ -954,7 +956,7 @@ if(PATCHY_BUILD_APP)
     find_package(Python3 3.8 REQUIRED COMPONENTS Interpreter)
     # Every shipped UI language except the English source. Mirrors the table in
     # src/ui/localization.cpp; docs/localization.md describes adding one.
-    set(PATCHY_TRANSLATED_LANGUAGES ar de es fr he it ja ko pl pt_BR ru zh_CN zh_TW)
+    set(PATCHY_TRANSLATED_LANGUAGES ar de es fr he it ja ko pl pt_BR ru uk zh_CN zh_TW)
     # The English template: every extractable string with empty translations. It is
     # regenerated with the language files and is never compiled.
     set(PATCHY_TRANSLATION_TEMPLATE "${PROJECT_SOURCE_DIR}/translations/patchy_en.ts")
@@ -1563,6 +1565,8 @@ ${PATCHY_LUPDATE_MANIFEST_SOURCES}
       src/ui/color_panel.cpp
       src/ui/background_pick_cursor.hpp
       src/ui/background_pick_cursor.cpp
+      src/ui/color_panel_layout.hpp
+      src/ui/color_panel_layout.cpp
       src/ui/color_dock_panel.hpp
       src/ui/color_dock_panel.cpp
       src/ui/hdr_color_controls.hpp
@@ -3047,6 +3051,7 @@ if(PATCHY_BUILD_TESTS)
     tests/core/perspective_planes_tests.cpp
     tests/core/psd_core_io_tests.cpp
     tests/core/psd_deep_io_tests.cpp
+    tests/core/psd_parallel_read_tests.cpp
     tests/core/psd_cmyk_proof_tests.cpp
     tests/core/rgb_profile_tests.cpp
     tests/core/psd_structure_tests.cpp
@@ -3237,6 +3242,7 @@ if(PATCHY_BUILD_TESTS)
       tests/ui/text_editor_font_picker_tests.cpp
       tests/ui/font_picker_filter_tests.cpp
       tests/ui/psd_text_import_tests.cpp
+      tests/ui/psd_text_anchor_tests.cpp
       tests/ui/text_transform_commit_tests.cpp
       tests/ui/text_transform_commit_tests_transform.cpp
       tests/ui/text_transform_commit_tests_psd_commit.cpp
@@ -3351,6 +3357,7 @@ if(PATCHY_BUILD_TESTS)
       tests/ui/combo_fit_tests.cpp
       tests/ui/history_panel_tests.cpp
       tests/ui/color_dock_panel_tests.cpp
+      tests/ui/color_panel_layout_tests.cpp
       tests/ui/hdr_color_choice_tests.cpp
       tests/ui/clone_source_tests.cpp
       tests/ui/brush_adjust_pointer_lock_tests.cpp
@@ -3429,6 +3436,7 @@ if(PATCHY_BUILD_TESTS)
       tests/perf_tests.cpp
       tests/perf_startup.cpp
       tests/perf_assets.cpp
+      tests/perf_psd_open.cpp
       tests/test_harness.cpp
     )
     target_link_libraries(patchy_perf_tests PRIVATE patchy_ui)

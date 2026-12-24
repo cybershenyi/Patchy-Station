@@ -22748,10 +22748,6 @@ Die eigene Ansicht-Einstellung jedes Elements gilt weiterhin.</translation>
         <translation>RGB-Regler</translation>
     </message>
     <message>
-        <source>HSB Sliders</source>
-        <translation>HSB-Regler</translation>
-    </message>
-    <message>
         <source>R</source>
         <comment>Red channel</comment>
         <translation>R</translation>
@@ -22777,11 +22773,6 @@ Die eigene Ansicht-Einstellung jedes Elements gilt weiterhin.</translation>
         <translation>S</translation>
     </message>
     <message>
-        <source>B</source>
-        <comment>Brightness</comment>
-        <translation>B</translation>
-    </message>
-    <message>
         <source>Red</source>
         <translation>Rot</translation>
     </message>
@@ -22800,10 +22791,6 @@ Die eigene Ansicht-Einstellung jedes Elements gilt weiterhin.</translation>
     <message>
         <source>Saturation</source>
         <translation>Sättigung</translation>
-    </message>
-    <message>
-        <source>Brightness</source>
-        <translation>Helligkeit</translation>
     </message>
     <message>
         <source>Color panel settings</source>
@@ -22864,6 +22851,69 @@ Die eigene Ansicht-Einstellung jedes Elements gilt weiterhin.</translation>
     <message>
         <source>Wheel</source>
         <translation>Farbrad</translation>
+    </message>
+    <message>
+        <source>Quick Layouts</source>
+        <translation>Schnelllayouts</translation>
+    </message>
+    <message>
+        <source>Slider Orientation</source>
+        <translation>Ausrichtung der Regler</translation>
+    </message>
+    <message>
+        <source>Horizontal</source>
+        <translation>Horizontal</translation>
+    </message>
+    <message>
+        <source>Vertical</source>
+        <translation>Vertikal</translation>
+    </message>
+    <message>
+        <source>No Cube or Wheel</source>
+        <translation>Kein Würfel oder Farbrad</translation>
+    </message>
+    <message>
+        <source>Cube or Wheel Position</source>
+        <translation>Position von Würfel oder Farbrad</translation>
+    </message>
+    <message>
+        <source>Above Sliders</source>
+        <translation>Über den Reglern</translation>
+    </message>
+    <message>
+        <source>Below Sliders</source>
+        <translation>Unter den Reglern</translation>
+    </message>
+    <message>
+        <source>Beside Sliders</source>
+        <translation>Neben den Reglern</translation>
+    </message>
+    <message>
+        <source>Hex and RGB Fields</source>
+        <translation>Hex- und RGB-Felder</translation>
+    </message>
+    <message>
+        <source>Color Swatches</source>
+        <translation>Farbfelder</translation>
+    </message>
+    <message>
+        <source>%1 (%2)</source>
+        <comment>color channel and its unit</comment>
+        <translation>%1 (%2)</translation>
+    </message>
+    <message>
+        <source>HSV Sliders</source>
+        <translation>HSV-Regler</translation>
+    </message>
+    <message>
+        <source>V</source>
+        <comment>Value</comment>
+        <translation>V</translation>
+    </message>
+    <message>
+        <source>Value</source>
+        <comment>HSV color channel</comment>
+        <translation>Wert</translation>
     </message>
 </context>
 <context>
@@ -42791,10 +42841,6 @@ Gestrichelt · Referenz</translation>
         <translation>Eigene Farben</translation>
     </message>
     <message>
-        <source>Square</source>
-        <translation>Quadrat</translation>
-    </message>
-    <message>
         <source>Wheel</source>
         <translation>Farbrad</translation>
     </message>
@@ -42930,7 +42976,10 @@ Gestrichelt · Referenz</translation>
         <source>Set as Background Color</source>
         <translation>Als Hintergrundfarbe festlegen</translation>
     </message>
-    
+    <message>
+        <source>Hue Cube</source>
+        <translation>Farbtonwürfel</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::PathsPanel</name>

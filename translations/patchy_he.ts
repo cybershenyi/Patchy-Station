@@ -22756,10 +22756,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>מחווני RGB</translation>
     </message>
     <message>
-        <source>HSB Sliders</source>
-        <translation>מחווני HSB</translation>
-    </message>
-    <message>
         <source>CMYK Sliders</source>
         <translation>מחווני CMYK</translation>
     </message>
@@ -22787,11 +22783,6 @@ Each item&apos;s own View setting still applies.</source>
         <source>S</source>
         <comment>Saturation</comment>
         <translation>S</translation>
-    </message>
-    <message>
-        <source>B</source>
-        <comment>Brightness</comment>
-        <translation>B</translation>
     </message>
     <message>
         <source>C</source>
@@ -22834,10 +22825,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>רוויה</translation>
     </message>
     <message>
-        <source>Brightness</source>
-        <translation>בהירות</translation>
-    </message>
-    <message>
         <source>Cyan</source>
         <translation>ציאן</translation>
     </message>
@@ -22864,6 +22851,69 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Wheel</source>
         <translation>גלגל</translation>
+    </message>
+    <message>
+        <source>Quick Layouts</source>
+        <translation>פריסות מהירות</translation>
+    </message>
+    <message>
+        <source>Slider Orientation</source>
+        <translation>כיוון המחוונים</translation>
+    </message>
+    <message>
+        <source>Horizontal</source>
+        <translation>אופקי</translation>
+    </message>
+    <message>
+        <source>Vertical</source>
+        <translation>אנכי</translation>
+    </message>
+    <message>
+        <source>No Cube or Wheel</source>
+        <translation>ללא קובייה או גלגל</translation>
+    </message>
+    <message>
+        <source>Cube or Wheel Position</source>
+        <translation>מיקום הקובייה או הגלגל</translation>
+    </message>
+    <message>
+        <source>Above Sliders</source>
+        <translation>מעל המחוונים</translation>
+    </message>
+    <message>
+        <source>Below Sliders</source>
+        <translation>מתחת למחוונים</translation>
+    </message>
+    <message>
+        <source>Beside Sliders</source>
+        <translation>לצד המחוונים</translation>
+    </message>
+    <message>
+        <source>Hex and RGB Fields</source>
+        <translation>שדות Hex ו-RGB</translation>
+    </message>
+    <message>
+        <source>Color Swatches</source>
+        <translation>דוגמיות צבע</translation>
+    </message>
+    <message>
+        <source>%1 (%2)</source>
+        <comment>color channel and its unit</comment>
+        <translation>%1 (%2)</translation>
+    </message>
+    <message>
+        <source>HSV Sliders</source>
+        <translation>מחווני HSV</translation>
+    </message>
+    <message>
+        <source>V</source>
+        <comment>Value</comment>
+        <translation>V</translation>
+    </message>
+    <message>
+        <source>Value</source>
+        <comment>HSV color channel</comment>
+        <translation>ערך</translation>
     </message>
 </context>
 <context>
@@ -42803,10 +42853,6 @@ Dashed · reference</source>
         <translation>הוספת הצבע הנוכחי בתחילת הצבעים המותאמים אישית, או החלפת המשבצת שנבחרה (לחיצה על משבצת בוחרת אותה)</translation>
     </message>
     <message>
-        <source>Square</source>
-        <translation>ריבוע</translation>
-    </message>
-    <message>
         <source>Wheel</source>
         <translation>גלגל</translation>
     </message>
@@ -42930,7 +42976,10 @@ Dashed · reference</source>
         <source>File: %1</source>
         <translation>קובץ: %1</translation>
     </message>
-    
+    <message>
+        <source>Hue Cube</source>
+        <translation>קוביית גוון</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::PathsPanel</name>

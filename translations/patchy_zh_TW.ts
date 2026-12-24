@@ -22661,10 +22661,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>RGB 滑桿</translation>
     </message>
     <message>
-        <source>HSB Sliders</source>
-        <translation>HSB 滑桿</translation>
-    </message>
-    <message>
         <source>R</source>
         <comment>Red channel</comment>
         <translation>R</translation>
@@ -22690,11 +22686,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>S</translation>
     </message>
     <message>
-        <source>B</source>
-        <comment>Brightness</comment>
-        <translation>B</translation>
-    </message>
-    <message>
         <source>Red</source>
         <translation>紅</translation>
     </message>
@@ -22713,10 +22704,6 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Saturation</source>
         <translation>飽和度</translation>
-    </message>
-    <message>
-        <source>Brightness</source>
-        <translation>亮度</translation>
     </message>
     <message>
         <source>Color panel settings</source>
@@ -22777,6 +22764,69 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Wheel</source>
         <translation>色輪</translation>
+    </message>
+    <message>
+        <source>Quick Layouts</source>
+        <translation>快速版面</translation>
+    </message>
+    <message>
+        <source>Slider Orientation</source>
+        <translation>滑桿方向</translation>
+    </message>
+    <message>
+        <source>Horizontal</source>
+        <translation>水平</translation>
+    </message>
+    <message>
+        <source>Vertical</source>
+        <translation>垂直</translation>
+    </message>
+    <message>
+        <source>No Cube or Wheel</source>
+        <translation>無立方體或色輪</translation>
+    </message>
+    <message>
+        <source>Cube or Wheel Position</source>
+        <translation>立方體或色輪位置</translation>
+    </message>
+    <message>
+        <source>Above Sliders</source>
+        <translation>滑桿上方</translation>
+    </message>
+    <message>
+        <source>Below Sliders</source>
+        <translation>滑桿下方</translation>
+    </message>
+    <message>
+        <source>Beside Sliders</source>
+        <translation>滑桿旁邊</translation>
+    </message>
+    <message>
+        <source>Hex and RGB Fields</source>
+        <translation>十六進位和 RGB 欄位</translation>
+    </message>
+    <message>
+        <source>Color Swatches</source>
+        <translation>色票</translation>
+    </message>
+    <message>
+        <source>%1 (%2)</source>
+        <comment>color channel and its unit</comment>
+        <translation>%1 (%2)</translation>
+    </message>
+    <message>
+        <source>HSV Sliders</source>
+        <translation>HSV 滑桿</translation>
+    </message>
+    <message>
+        <source>V</source>
+        <comment>Value</comment>
+        <translation>V</translation>
+    </message>
+    <message>
+        <source>Value</source>
+        <comment>HSV color channel</comment>
+        <translation>明度</translation>
     </message>
 </context>
 <context>
@@ -42636,10 +42686,6 @@ Dashed · reference</source>
         <translation>自訂顏色</translation>
     </message>
     <message>
-        <source>Square</source>
-        <translation>方形</translation>
-    </message>
-    <message>
         <source>Wheel</source>
         <translation>色輪</translation>
     </message>
@@ -42775,7 +42821,10 @@ Dashed · reference</source>
         <source>Set as Background Color</source>
         <translation>設為背景色</translation>
     </message>
-    
+    <message>
+        <source>Hue Cube</source>
+        <translation>色相立方體</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::PathsPanel</name>

@@ -1230,6 +1230,9 @@ void PatchyColorPickerPrivate::build_ui() {
   palette_combo_ = new QComboBox(swatch_column);
   palette_combo_->setObjectName(QStringLiteral("patchyColorPaletteCombo"));
   palette_combo_->setToolTip(PatchyColorPicker::tr("Choose which palette the swatches below show"));
+  // The swatches below set the column's width: a loaded palette file's long name must not
+  // widen the window.
+  palette_combo_->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
   swatch_layout->addWidget(palette_combo_);
 
   palette_grid_ = new PickerPaletteGrid(*this, swatch_column);
@@ -1354,7 +1357,7 @@ void PatchyColorPickerPrivate::build_ui() {
     auto c=color_; c.setAlphaF(n/100.0); set_color(c,ColorChangeNotification::Yes);
   });
 
-  tabs_->addTab(square_page, PatchyColorPicker::tr("Square"));
+  tabs_->addTab(square_page, PatchyColorPicker::tr("Hue Cube"));
 
   // Wheel mode: hue ring around an inner saturation/value square. The wheel widget
   // expands to fill this page (it self-centers the circle), so there is no wasted
@@ -1419,6 +1422,10 @@ void PatchyColorPickerPrivate::build_ui() {
       border-bottom-color: @picker_tab_selected_bg;
     }
   )"));
+
+  // Long tab names shorten with an ellipsis when the window is narrow, so all three tabs
+  // stay in view without scroll arrows and the names never set the window's width.
+  tabs_->setElideMode(Qt::ElideRight);
 
   // Re-open on whichever mode was used last.
   {

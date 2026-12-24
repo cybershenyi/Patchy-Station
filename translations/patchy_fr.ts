@@ -22748,10 +22748,6 @@ Le réglage propre de chaque élément dans le menu Affichage s&apos;applique to
         <translation>Curseurs RVB</translation>
     </message>
     <message>
-        <source>HSB Sliders</source>
-        <translation>Curseurs TSL</translation>
-    </message>
-    <message>
         <source>R</source>
         <comment>Red channel</comment>
         <translation>R</translation>
@@ -22777,11 +22773,6 @@ Le réglage propre de chaque élément dans le menu Affichage s&apos;applique to
         <translation>S</translation>
     </message>
     <message>
-        <source>B</source>
-        <comment>Brightness</comment>
-        <translation>B</translation>
-    </message>
-    <message>
         <source>Red</source>
         <translation>Rouge</translation>
     </message>
@@ -22800,10 +22791,6 @@ Le réglage propre de chaque élément dans le menu Affichage s&apos;applique to
     <message>
         <source>Saturation</source>
         <translation>Saturation</translation>
-    </message>
-    <message>
-        <source>Brightness</source>
-        <translation>Luminosité</translation>
     </message>
     <message>
         <source>Color panel settings</source>
@@ -22864,6 +22851,69 @@ Le réglage propre de chaque élément dans le menu Affichage s&apos;applique to
     <message>
         <source>Wheel</source>
         <translation>Roue</translation>
+    </message>
+    <message>
+        <source>Quick Layouts</source>
+        <translation>Dispositions rapides</translation>
+    </message>
+    <message>
+        <source>Slider Orientation</source>
+        <translation>Orientation des curseurs</translation>
+    </message>
+    <message>
+        <source>Horizontal</source>
+        <translation>Horizontale</translation>
+    </message>
+    <message>
+        <source>Vertical</source>
+        <translation>Verticale</translation>
+    </message>
+    <message>
+        <source>No Cube or Wheel</source>
+        <translation>Ni cube ni roue</translation>
+    </message>
+    <message>
+        <source>Cube or Wheel Position</source>
+        <translation>Position du cube ou de la roue</translation>
+    </message>
+    <message>
+        <source>Above Sliders</source>
+        <translation>Au-dessus des curseurs</translation>
+    </message>
+    <message>
+        <source>Below Sliders</source>
+        <translation>Au-dessous des curseurs</translation>
+    </message>
+    <message>
+        <source>Beside Sliders</source>
+        <translation>À côté des curseurs</translation>
+    </message>
+    <message>
+        <source>Hex and RGB Fields</source>
+        <translation>Champs hexadécimal et RVB</translation>
+    </message>
+    <message>
+        <source>Color Swatches</source>
+        <translation>Pastilles de couleur</translation>
+    </message>
+    <message>
+        <source>%1 (%2)</source>
+        <comment>color channel and its unit</comment>
+        <translation>%1 (%2)</translation>
+    </message>
+    <message>
+        <source>HSV Sliders</source>
+        <translation>Curseurs TSV</translation>
+    </message>
+    <message>
+        <source>V</source>
+        <comment>Value</comment>
+        <translation>V</translation>
+    </message>
+    <message>
+        <source>Value</source>
+        <comment>HSV color channel</comment>
+        <translation>Valeur</translation>
     </message>
 </context>
 <context>
@@ -42791,10 +42841,6 @@ Tirets · référence</translation>
         <translation>Couleurs personnalisées</translation>
     </message>
     <message>
-        <source>Square</source>
-        <translation>Carré</translation>
-    </message>
-    <message>
         <source>Wheel</source>
         <translation>Roue</translation>
     </message>
@@ -42930,7 +42976,10 @@ Tirets · référence</translation>
         <source>Set as Background Color</source>
         <translation>Définir comme couleur d&apos;arrière-plan</translation>
     </message>
-    
+    <message>
+        <source>Hue Cube</source>
+        <translation>Cube de teinte</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::PathsPanel</name>

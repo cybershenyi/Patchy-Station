@@ -22748,10 +22748,6 @@ El ajuste propio de cada elemento en el menú Vista sigue aplicándose.</transla
         <translation>Reguladores RGB</translation>
     </message>
     <message>
-        <source>HSB Sliders</source>
-        <translation>Reguladores HSB</translation>
-    </message>
-    <message>
         <source>R</source>
         <comment>Red channel</comment>
         <translation>R</translation>
@@ -22777,11 +22773,6 @@ El ajuste propio de cada elemento en el menú Vista sigue aplicándose.</transla
         <translation>S</translation>
     </message>
     <message>
-        <source>B</source>
-        <comment>Brightness</comment>
-        <translation>B</translation>
-    </message>
-    <message>
         <source>Red</source>
         <translation>Rojo</translation>
     </message>
@@ -22800,10 +22791,6 @@ El ajuste propio de cada elemento en el menú Vista sigue aplicándose.</transla
     <message>
         <source>Saturation</source>
         <translation>Saturación</translation>
-    </message>
-    <message>
-        <source>Brightness</source>
-        <translation>Brillo</translation>
     </message>
     <message>
         <source>Color panel settings</source>
@@ -22864,6 +22851,69 @@ El ajuste propio de cada elemento en el menú Vista sigue aplicándose.</transla
     <message>
         <source>Wheel</source>
         <translation>Rueda</translation>
+    </message>
+    <message>
+        <source>Quick Layouts</source>
+        <translation>Disposiciones rápidas</translation>
+    </message>
+    <message>
+        <source>Slider Orientation</source>
+        <translation>Orientación de los reguladores</translation>
+    </message>
+    <message>
+        <source>Horizontal</source>
+        <translation>Horizontal</translation>
+    </message>
+    <message>
+        <source>Vertical</source>
+        <translation>Vertical</translation>
+    </message>
+    <message>
+        <source>No Cube or Wheel</source>
+        <translation>Sin cubo ni rueda</translation>
+    </message>
+    <message>
+        <source>Cube or Wheel Position</source>
+        <translation>Posición del cubo o la rueda</translation>
+    </message>
+    <message>
+        <source>Above Sliders</source>
+        <translation>Encima de los reguladores</translation>
+    </message>
+    <message>
+        <source>Below Sliders</source>
+        <translation>Debajo de los reguladores</translation>
+    </message>
+    <message>
+        <source>Beside Sliders</source>
+        <translation>Junto a los reguladores</translation>
+    </message>
+    <message>
+        <source>Hex and RGB Fields</source>
+        <translation>Campos hexadecimal y RGB</translation>
+    </message>
+    <message>
+        <source>Color Swatches</source>
+        <translation>Muestras de color</translation>
+    </message>
+    <message>
+        <source>%1 (%2)</source>
+        <comment>color channel and its unit</comment>
+        <translation>%1 (%2)</translation>
+    </message>
+    <message>
+        <source>HSV Sliders</source>
+        <translation>Reguladores HSV</translation>
+    </message>
+    <message>
+        <source>V</source>
+        <comment>Value</comment>
+        <translation>V</translation>
+    </message>
+    <message>
+        <source>Value</source>
+        <comment>HSV color channel</comment>
+        <translation>Valor</translation>
     </message>
 </context>
 <context>
@@ -42791,10 +42841,6 @@ Discontinua · referencia</translation>
         <translation>Colores personalizados</translation>
     </message>
     <message>
-        <source>Square</source>
-        <translation>Cuadrado</translation>
-    </message>
-    <message>
         <source>Wheel</source>
         <translation>Rueda</translation>
     </message>
@@ -42930,7 +42976,10 @@ Discontinua · referencia</translation>
         <source>Set as Background Color</source>
         <translation>Establecer como color de fondo</translation>
     </message>
-    
+    <message>
+        <source>Hue Cube</source>
+        <translation>Cubo de tono</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::PathsPanel</name>

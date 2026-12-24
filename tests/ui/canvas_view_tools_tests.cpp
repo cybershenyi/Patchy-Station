@@ -10053,6 +10053,1213 @@ void ui_hand_tool_ctrl_alt_click_zooms_and_drag_pans() {
   CHECK(canvas->tool() == patchy::ui::CanvasTool::MagicWand);
 }
 
+// A shown window on the default 1024x768 document, with the Hand's drags (GitHub issues 304,
+// 865) sent as a user makes them: mouse events carry the modifiers held, and Space, Ctrl and
+// Alt go down and up as key events.
+struct HandDragScene {
+  // How the view sits: its zoom and where two corners of the document are on the widget.
+  struct View {
+    double zoom{1.0};
+    QPoint top_left;
+    QPoint bottom_right;
+  };
+  struct Look {
+    Qt::CursorShape shape{Qt::ArrowCursor};
+    QImage image;
+    QPoint hot_spot;
+  };
+
+  ShownWindowFixture fixture;
+  patchy::ui::MainWindow& window{fixture.window};
+  patchy::ui::CanvasWidget* canvas{fixture.canvas};
+  Qt::KeyboardModifiers held{Qt::NoModifier};
+  Qt::MouseButton button{Qt::NoButton};
+  // The document point each case starts with at the view centre.
+  QPoint focus{500, 380};
+
+  explicit HandDragScene(const char* tool) {
+    require_action_by_text(window, QString::fromLatin1(tool))->trigger();
+    QApplication::processEvents();
+    canvas->set_zoom_scrubby(false);
+    canvas->set_zoom_tool_zooms_out(false);
+    canvas->setFocus(Qt::OtherFocusReason);
+    QApplication::processEvents();
+  }
+
+  static bool same_view(const View& a, const View& b) {
+    const auto close = [](QPoint p, QPoint q) { return (p - q).manhattanLength() <= 2; };
+    return std::abs(a.zoom / b.zoom - 1.0) < 0.002 && close(a.top_left, b.top_left) &&
+           close(a.bottom_right, b.bottom_right);
+  }
+  static bool same_look(const Look& a, const Look& b) {
+    return a.shape == b.shape && a.hot_spot == b.hot_spot && a.image == b.image;
+  }
+  static Qt::KeyboardModifier bit_of(int key) {
+    return key == Qt::Key_Control ? Qt::ControlModifier
+           : key == Qt::Key_Alt   ? Qt::AltModifier
+           : key == Qt::Key_Shift ? Qt::ShiftModifier
+                                  : Qt::NoModifier;
+  }
+
+  // Puts the focus point at the view centre at this zoom and says where that is on the widget.
+  QPoint frame(double view_zoom) {
+    canvas->center_view_on_document_point(QPointF(focus), view_zoom);
+    QApplication::processEvents();
+    return focus_at();
+  }
+  [[nodiscard]] QPoint focus_at() const { return canvas->widget_position_for_document_point(focus); }
+  [[nodiscard]] QPoint origin() const { return canvas->widget_position_for_document_point(QPoint(0, 0)); }
+  [[nodiscard]] View view() const {
+    return {canvas->view_zoom(), origin(), canvas->widget_position_for_document_point(QPoint(1024, 768))};
+  }
+  [[nodiscard]] bool view_is(const View& expected) const { return same_view(view(), expected); }
+  [[nodiscard]] bool zoom_is(double expected) const { return std::abs(canvas->view_zoom() - expected) < 0.001; }
+  // The live zoom's step: 1% a pixel of horizontal travel.
+  [[nodiscard]] bool scrubbed(double from, int pixels) const {
+    return std::abs(canvas->view_zoom() / from - std::pow(1.01, pixels)) < 0.01;
+  }
+  [[nodiscard]] bool focus_stays(QPoint before) const { return (focus_at() - before).manhattanLength() <= 2; }
+
+  void press(QPoint at, Qt::MouseButton with = Qt::LeftButton) {
+    button = with;
+    send_mouse(*canvas, QEvent::MouseButtonPress, at, button, button, held);
+  }
+  void move(QPoint to) { send_mouse(*canvas, QEvent::MouseMove, to, Qt::NoButton, button, held); }
+  void release(QPoint at) {
+    const auto released = std::exchange(button, Qt::NoButton);
+    send_mouse(*canvas, QEvent::MouseButtonRelease, at, released, Qt::NoButton, held);
+  }
+  // A move with no button down, as after a release that went to another window.
+  void hover(QPoint to) {
+    button = Qt::NoButton;
+    send_mouse(*canvas, QEvent::MouseMove, to, Qt::NoButton, Qt::NoButton, held);
+  }
+  void key_down(int key) {
+    send_key_press(*canvas, key, held);
+    held |= bit_of(key);
+  }
+  void key_up(int key) {
+    held &= ~Qt::KeyboardModifiers(bit_of(key));
+    send_key_release(*canvas, key, held);
+  }
+
+  // What the Zoom tool's marquee makes of the view as it is now, dragged between the same two
+  // widget points. Only with no key held.
+  View zoom_tool_marquee(QPoint from, QPoint to) {
+    const auto tool = canvas->tool();
+    canvas->set_tool(patchy::ui::CanvasTool::Zoom);
+    press(from);
+    move((from + to) / 2);
+    move(to);
+    release(to);
+    canvas->set_tool(tool);
+    QApplication::processEvents();
+    return view();
+  }
+
+  // The canvas inside a widget rectangle, clear of its edge.
+  [[nodiscard]] QImage inside(QRect widget_rect) const {
+    return canvas->grab(widget_rect.normalized().adjusted(8, 8, -8, -8)).toImage();
+  }
+  [[nodiscard]] Look look() const {
+    const auto cursor = canvas->cursor();
+    Look result{cursor.shape(), QImage(), QPoint()};
+    if (result.shape == Qt::BitmapCursor) {
+      result.image = cursor.pixmap().toImage();
+      result.hot_spot = cursor.hotSpot();
+    }
+    return result;
+  }
+  [[nodiscard]] Qt::CursorShape cursor() const { return canvas->cursor().shape(); }
+  // The Zoom tool's magnifier, as the Hand shows it for Ctrl and Alt.
+  [[nodiscard]] bool magnifier() const {
+    const auto cursor = canvas->cursor();
+    return cursor.shape() == Qt::BitmapCursor && cursor.hotSpot() == QPoint(10, 10) &&
+           cursor.pixmap().size() == QSize(24, 24);
+  }
+  [[nodiscard]] std::vector<std::uint8_t> layer_bytes() const {
+    const auto& document = std::as_const(patchy::ui::MainWindowTestAccess::document(window));
+    std::vector<std::uint8_t> bytes;
+    const auto active = document.active_layer_id();
+    const auto* layer = active.has_value() ? document.find_layer(*active) : nullptr;
+    CHECK(layer != nullptr);
+    if (layer == nullptr) {
+      return bytes;
+    }
+    const auto& pixels = layer->pixels();
+    bytes.reserve(static_cast<std::size_t>(pixels.width()) * static_cast<std::size_t>(pixels.height()) * 4U);
+    for (std::int32_t y = 0; y < pixels.height(); ++y) {
+      for (std::int32_t x = 0; x < pixels.width(); ++x) {
+        const auto pixel = pixels.pixel(x, y);
+        bytes.insert(bytes.end(), {pixel[0], pixel[1], pixel[2], pixel[3]});
+      }
+    }
+    return bytes;
+  }
+  [[nodiscard]] std::ptrdiff_t undo_depth() const {
+    return patchy::ui::MainWindowTestAccess::undo_depth_for_canvas(window, canvas);
+  }
+};
+
+// GitHub issue 865: with Space held over a painting tool, a Ctrl drag draws a rectangle and its
+// release zooms into it as the Zoom tool's marquee does (with Scrubby Zoom ticked it zooms live
+// instead), an Alt drag always zooms live (right = in, left = out, about the press point), a
+// click is one step, and nothing reaches the Brush: no paint, no undo step.
+void ui_space_ctrl_drag_zooms_to_a_rectangle_and_alt_drag_zooms_live() {
+  SettingsValueRestorer active_tool(QStringLiteral("tools/activeTool"));
+  HandDragScene scene("Brush");
+  auto* canvas = scene.canvas;
+  CHECK(canvas->tool() == patchy::ui::CanvasTool::Brush);
+  const auto bytes_before = scene.layer_bytes();
+  CHECK(!bytes_before.empty());
+  const auto undo_before = scene.undo_depth();
+
+  // The rectangle every case drags, as offsets from the view centre, and what the Zoom tool's
+  // marquee makes of it.
+  const QPoint from(-90, -60);
+  const QPoint to(70, 50);
+  auto c = scene.frame(1.0);
+  const auto idle = scene.view();
+  const auto marquee = scene.zoom_tool_marquee(c + from, c + to);
+  CHECK(marquee.zoom > 2.0);
+
+  scene.key_down(Qt::Key_Space);
+  CHECK(scene.cursor() == Qt::OpenHandCursor);
+
+  // Ctrl, Scrubby Zoom off: the drag draws the rectangle and zooms nothing until the release,
+  // which fits the view to it exactly as the Zoom tool does.
+  c = scene.frame(1.0);
+  CHECK(scene.view_is(idle));
+  scene.key_down(Qt::Key_Control);
+  CHECK(scene.magnifier());
+  const QRect dragged(c + from, c + to);
+  const auto clean = scene.inside(dragged);
+  scene.press(c + from);
+  scene.move(c + (from + to) / 2);
+  scene.move(c + to);
+  CHECK(scene.view_is(idle));
+  CHECK(scene.inside(dragged) != clean);
+  CHECK(scene.magnifier());
+  scene.release(c + to);
+  CHECK(scene.view_is(marquee));
+  CHECK(scene.magnifier());  // Ctrl is still held
+  // Dragged out and back to the start: no rectangle is left, and no click step either.
+  c = scene.frame(1.0);
+  scene.press(c + from);
+  scene.move(c + to);
+  scene.move(c + from);
+  scene.release(c + from);
+  CHECK(scene.view_is(idle));
+  // A click (travel under the threshold) is one step in.
+  c = scene.frame(2.0);
+  scene.press(c);
+  scene.move(c + QPoint(3, 2));
+  scene.release(c + QPoint(3, 2));
+  CHECK(scene.zoom_is(3.0));
+
+  // Ctrl with Scrubby Zoom ticked: the drag zooms live instead, and draws no rectangle.
+  canvas->set_zoom_scrubby(true);
+  c = scene.frame(1.0);
+  scene.press(c);
+  scene.move(c + QPoint(5, 0));
+  CHECK(scene.zoom_is(1.0));
+  scene.move(c + QPoint(20, 9));
+  CHECK(scene.scrubbed(1.0, 20));
+  scene.move(c + QPoint(60, 25));
+  CHECK(scene.scrubbed(1.0, 60));
+  scene.release(c + QPoint(60, 25));
+  CHECK(scene.scrubbed(1.0, 60));
+  CHECK(scene.focus_stays(c));
+  canvas->set_zoom_scrubby(false);
+  scene.key_up(Qt::Key_Control);
+  CHECK(scene.cursor() == Qt::OpenHandCursor);
+
+  // Alt: the live zoom, whatever Scrubby Zoom says.
+  scene.key_down(Qt::Key_Alt);
+  CHECK(scene.magnifier());
+  for (const bool scrubby : {false, true}) {
+    canvas->set_zoom_scrubby(scrubby);
+    // Right zooms in: each move past the click threshold is applied as it arrives, the first
+    // one with all the travel so far, and vertical travel is ignored.
+    c = scene.frame(1.0);
+    scene.press(c);
+    scene.move(c + QPoint(5, 0));
+    CHECK(scene.zoom_is(1.0));
+    scene.move(c + QPoint(20, 9));
+    CHECK(scene.scrubbed(1.0, 20));
+    scene.move(c + QPoint(60, 25));
+    scene.release(c + QPoint(60, 25));
+    CHECK(scene.scrubbed(1.0, 60));
+    CHECK(scene.focus_stays(c));
+    // Left zooms out.
+    c = scene.frame(4.0);
+    scene.press(c);
+    scene.move(c + QPoint(-30, 0));
+    scene.move(c + QPoint(-60, -12));
+    scene.release(c + QPoint(-60, -12));
+    CHECK(scene.scrubbed(4.0, -60));
+    CHECK(scene.focus_stays(c));
+    // A drag that comes back to its start ends where it began: no click step at the release.
+    c = scene.frame(2.0);
+    scene.press(c);
+    scene.move(c + QPoint(30, 0));
+    scene.move(c);
+    scene.release(c);
+    CHECK(std::abs(canvas->view_zoom() - 2.0) < 0.02);
+    // A click is one step out.
+    c = scene.frame(2.0);
+    scene.press(c);
+    scene.move(c + QPoint(3, 2));
+    scene.release(c + QPoint(3, 2));
+    CHECK(scene.zoom_is(1.0));
+    CHECK(scene.magnifier());
+  }
+  canvas->set_zoom_scrubby(false);
+
+  // Queued Alt moves coalesce (Wayland delivers every motion): 30 posted at once apply as one,
+  // and a move recorded right before the release still lands.
+  canvas->set_drag_move_coalescing_for_testing(patchy::ui::CanvasWidget::DragMoveCoalescing::AllMoves);
+  c = scene.frame(1.0);
+  scene.press(c);
+  const auto coalesced_before = canvas->render_cache_diagnostics().drag_moves_coalesced;
+  for (int step = 1; step <= 30; ++step) {
+    const QPoint position = c + QPoint(step * 2, step);
+    QApplication::postEvent(canvas, new QMouseEvent(QEvent::MouseMove, QPointF(position),
+                                                    QPointF(canvas->mapToGlobal(position)), Qt::NoButton,
+                                                    Qt::LeftButton, Qt::AltModifier));
+  }
+  QApplication::processEvents();
+  QApplication::processEvents();
+  QApplication::processEvents();
+  CHECK(canvas->render_cache_diagnostics().drag_moves_coalesced - coalesced_before == 29);
+  CHECK(scene.scrubbed(1.0, 60));
+  for (const int travel : {70, 80}) {
+    const QPoint position = c + QPoint(travel, 30);
+    QMouseEvent event(QEvent::MouseMove, QPointF(position), QPointF(canvas->mapToGlobal(position)), Qt::NoButton,
+                      Qt::LeftButton, Qt::AltModifier);
+    QApplication::sendEvent(canvas, &event);
+  }
+  CHECK(scene.scrubbed(1.0, 70));  // the second move is recorded, not applied yet
+  {
+    const QPoint position = c + QPoint(80, 30);
+    QMouseEvent event(QEvent::MouseButtonRelease, QPointF(position), QPointF(canvas->mapToGlobal(position)),
+                      Qt::LeftButton, Qt::NoButton, Qt::AltModifier);
+    QApplication::sendEvent(canvas, &event);
+  }
+  scene.button = Qt::NoButton;
+  QApplication::processEvents();
+  CHECK(scene.scrubbed(1.0, 80));
+  CHECK(scene.focus_stays(c));
+  canvas->set_drag_move_coalescing_for_testing(patchy::ui::CanvasWidget::DragMoveCoalescing::Default);
+  scene.key_up(Qt::Key_Alt);
+  CHECK(scene.cursor() == Qt::OpenHandCursor);
+
+  // A release that went to another window: the first move without the button drops the
+  // rectangle and zooms nothing, and a live zoom stops, so a hover never zooms.
+  scene.key_down(Qt::Key_Control);
+  c = scene.frame(1.0);
+  scene.press(c + from);
+  scene.move(c + to);
+  CHECK(scene.inside(dragged) != clean);
+  scene.hover(c + to + QPoint(12, 0));
+  CHECK(scene.inside(dragged) == clean);
+  CHECK(scene.view_is(idle));
+  CHECK(scene.magnifier());
+  scene.key_up(Qt::Key_Control);
+  scene.key_down(Qt::Key_Alt);
+  c = scene.frame(1.0);
+  scene.press(c);
+  scene.move(c + QPoint(20, 0));
+  scene.hover(c + QPoint(70, 0));
+  scene.hover(c + QPoint(90, 0));
+  CHECK(scene.scrubbed(1.0, 20));
+  scene.key_up(Qt::Key_Alt);
+  CHECK(scene.cursor() == Qt::OpenHandCursor);
+
+  // Space let go in the middle of the rectangle: the gesture stays a rectangle until the button
+  // comes up, a key change after that switches nothing, the stroke never starts, and the release
+  // brings back the Brush's cursor as a hover at that spot shows it.
+  scene.key_down(Qt::Key_Control);
+  c = scene.frame(1.0);
+  scene.press(c + from);
+  scene.move(c + (from + to) / 2);
+  scene.key_up(Qt::Key_Space);
+  CHECK(scene.magnifier());
+  scene.key_up(Qt::Key_Control);
+  CHECK(scene.magnifier());
+  scene.move(c + to);
+  CHECK(scene.view_is(idle));
+  scene.release(c + to);
+  CHECK(scene.view_is(marquee));
+  CHECK(scene.cursor() != Qt::OpenHandCursor && scene.cursor() != Qt::ClosedHandCursor && !scene.magnifier());
+  const auto after_release = scene.look();
+  scene.hover(c + to + QPoint(1, 0));
+  scene.hover(c + to);
+  CHECK(HandDragScene::same_look(after_release, scene.look()));
+
+  // The keyboard moving away in the middle of the rectangle drops it: later moves and the
+  // release zoom nothing.
+  scene.key_down(Qt::Key_Space);
+  scene.key_down(Qt::Key_Control);
+  c = scene.frame(1.0);
+  scene.press(c + from);
+  scene.move(c + (from + to) / 2);
+  {
+    QFocusEvent focus_out(QEvent::FocusOut, Qt::OtherFocusReason);
+    QApplication::sendEvent(canvas, &focus_out);
+  }
+  scene.held = Qt::NoModifier;
+  scene.move(c + to);
+  scene.release(c + to);
+  CHECK(scene.view_is(idle));
+  canvas->setFocus(Qt::OtherFocusReason);
+  QApplication::processEvents();
+
+  CHECK(canvas->tool() == patchy::ui::CanvasTool::Brush);
+  CHECK(!canvas->zoom_scrubby());
+  CHECK(scene.layer_bytes() == bytes_before);
+  CHECK(scene.undo_depth() == undo_before);
+}
+
+// GitHub issue 865 follow-up: while the Hand's drag is held (Space over a painting tool here),
+// the keys pick what it does. No key pans, Ctrl draws the zoom rectangle and Alt zooms live;
+// each switch starts at the pointer, on the key event itself, so the view never jumps. Letting
+// Ctrl go before the button drops the rectangle and pans on.
+void ui_hand_drag_switches_between_pan_and_zoom_with_the_keys() {
+  SettingsValueRestorer active_tool(QStringLiteral("tools/activeTool"));
+  HandDragScene scene("Brush");
+  auto* canvas = scene.canvas;
+  const auto bytes_before = scene.layer_bytes();
+  const auto undo_before = scene.undo_depth();
+  const QPoint first(30, 20);    // the pan before a key goes down
+  const QPoint second(110, 90);  // where the pointer is when the key comes up or the button does
+
+  // What a pan by `first` and then the Zoom tool's marquee from there to `second` leave.
+  auto c = scene.frame(1.0);
+  canvas->set_tool(patchy::ui::CanvasTool::Pan);
+  scene.press(c);
+  scene.move(c + first);
+  scene.release(c + first);
+  canvas->set_tool(patchy::ui::CanvasTool::Brush);
+  const auto panned_then_marquee = scene.zoom_tool_marquee(c + first, c + second);
+  CHECK(panned_then_marquee.zoom > 2.0);
+
+  scene.key_down(Qt::Key_Space);
+
+  // Pan, Ctrl, pan: the rectangle starts where the pointer is when Ctrl goes down, the view
+  // holds still under it, and Ctrl up drops it and pans on from the pointer.
+  c = scene.frame(1.0);
+  const auto origin = scene.origin();
+  scene.press(c);
+  CHECK(scene.cursor() == Qt::ClosedHandCursor);
+  scene.move(c + first);
+  CHECK(scene.origin() == origin + first);
+  const QRect dragged(c + first, c + second);
+  const auto clean = scene.inside(dragged);
+  scene.key_down(Qt::Key_Control);
+  CHECK(scene.magnifier());
+  CHECK(scene.origin() == origin + first);
+  scene.move(c + second);
+  CHECK(scene.origin() == origin + first);
+  CHECK(scene.zoom_is(1.0));
+  CHECK(scene.inside(dragged) != clean);
+  scene.key_up(Qt::Key_Control);
+  CHECK(scene.cursor() == Qt::ClosedHandCursor);
+  CHECK(scene.inside(dragged) == clean);
+  CHECK(scene.origin() == origin + first);
+  scene.move(c + second + QPoint(20, 15));
+  CHECK(scene.origin() == origin + first + QPoint(20, 15));
+  scene.release(c + second + QPoint(20, 15));
+  CHECK(scene.zoom_is(1.0));
+  CHECK(scene.cursor() == Qt::OpenHandCursor);
+
+  // The button released with Ctrl still down zooms into the rectangle begun mid-pan.
+  c = scene.frame(1.0);
+  scene.press(c);
+  scene.move(c + first);
+  scene.key_down(Qt::Key_Control);
+  scene.move(c + second);
+  scene.release(c + second);
+  CHECK(scene.view_is(panned_then_marquee));
+  CHECK(scene.magnifier());
+  scene.key_up(Qt::Key_Control);
+  CHECK(scene.cursor() == Qt::OpenHandCursor);
+
+  // Pan, Alt, pan: the live zoom is about the pointer where Alt went down, and Alt up pans on.
+  c = scene.frame(1.0);
+  scene.press(c);
+  scene.move(c + first);
+  CHECK(scene.focus_stays(c + first));  // the pan carried the pressed point along with the pointer
+  scene.key_down(Qt::Key_Alt);
+  CHECK(scene.magnifier());
+  scene.move(c + first + QPoint(40, 0));
+  CHECK(scene.scrubbed(1.0, 40));
+  CHECK(scene.focus_stays(c + first));  // and the zoom is about it: the pointer at the switch
+  scene.key_up(Qt::Key_Alt);
+  CHECK(scene.cursor() == Qt::ClosedHandCursor);
+  const auto zoomed = canvas->view_zoom();
+  const auto origin_zoomed = scene.origin();
+  scene.move(c + first + QPoint(50, 15));
+  CHECK(scene.origin() == origin_zoomed + QPoint(10, 15));
+  scene.release(c + first + QPoint(50, 15));
+  CHECK(scene.zoom_is(zoomed));  // no click step after a drag
+
+  // Ctrl to Alt and back in one drag: Alt wins while both are down.
+  c = scene.frame(1.0);
+  scene.key_down(Qt::Key_Control);
+  scene.press(c);
+  scene.move(c + QPoint(40, 30));
+  CHECK(scene.zoom_is(1.0));
+  scene.key_down(Qt::Key_Alt);
+  scene.move(c + QPoint(60, 30));
+  CHECK(scene.scrubbed(1.0, 20));
+  scene.key_up(Qt::Key_Alt);
+  CHECK(scene.magnifier());
+  const auto before_rectangle = canvas->view_zoom();
+  scene.move(c + QPoint(140, 100));
+  CHECK(scene.zoom_is(before_rectangle));
+  scene.release(c + QPoint(140, 100));
+  CHECK(canvas->view_zoom() > before_rectangle * 2.0);  // into the 80 x 70 rectangle
+  scene.key_up(Qt::Key_Control);
+
+  // A key that comes up just before the button, with no travel, is still that key's click.
+  c = scene.frame(2.0);
+  scene.key_down(Qt::Key_Control);
+  scene.press(c);
+  scene.key_up(Qt::Key_Control);
+  scene.release(c);
+  CHECK(scene.zoom_is(3.0));
+  c = scene.frame(2.0);
+  scene.key_down(Qt::Key_Alt);
+  scene.press(c);
+  scene.key_up(Qt::Key_Alt);
+  scene.release(c);
+  CHECK(scene.zoom_is(1.0));
+  // A plain press that picks up Ctrl without moving is no click.
+  c = scene.frame(2.0);
+  scene.press(c);
+  scene.key_down(Qt::Key_Control);
+  scene.release(c);
+  CHECK(scene.zoom_is(2.0));
+  scene.key_up(Qt::Key_Control);
+
+  // Space is down for the whole rectangle: its auto-repeat, or the key pressed again, neither
+  // moves the rectangle nor restarts it.
+  const QPoint from(-90, -60);
+  const QPoint to(70, 50);
+  scene.key_up(Qt::Key_Space);
+  c = scene.frame(1.0);
+  const auto marquee = scene.zoom_tool_marquee(c + from, c + to);
+  scene.key_down(Qt::Key_Space);
+  c = scene.frame(1.0);
+  scene.key_down(Qt::Key_Control);
+  scene.press(c + from);
+  scene.move(c);
+  {
+    QKeyEvent repeat(QEvent::KeyPress, Qt::Key_Space, scene.held, QString(), true);
+    QApplication::sendEvent(canvas, &repeat);
+    QApplication::processEvents();
+  }
+  CHECK(scene.magnifier());
+  scene.key_down(Qt::Key_Space);
+  CHECK(scene.magnifier());
+  scene.move(c + to);
+  scene.release(c + to);
+  CHECK(scene.view_is(marquee));
+  scene.key_up(Qt::Key_Control);
+
+  // A bare Alt during the drag is the drag's: it never reaches the menu bar, which takes the
+  // keyboard when Alt comes up with nothing in between (and the canvas losing the keyboard
+  // would end the drag). With no drag the key is left alone. Alt is sent as the keyboard
+  // sends it: the shortcut override, the press, the release.
+  auto* menu_bar = scene.window.menuBar();
+  const auto tap_alt = [&scene, canvas] {
+    QKeyEvent override_event(QEvent::ShortcutOverride, Qt::Key_Alt, Qt::AltModifier);
+    override_event.ignore();
+    QApplication::sendEvent(canvas, &override_event);
+    const bool accepted = override_event.isAccepted();
+    scene.key_down(Qt::Key_Alt);
+    scene.key_up(Qt::Key_Alt);
+    return accepted;
+  };
+  const auto menu_bar_has_keyboard = [menu_bar] {
+    return QApplication::focusWidget() == menu_bar || menu_bar->activeAction() != nullptr;
+  };
+  CHECK(!menu_bar_has_keyboard());
+  CHECK(!tap_alt());
+  std::printf("[INFO] a bare Alt with no drag %s the menu bar the keyboard here\n",
+              menu_bar_has_keyboard() ? "gives" : "does not give");
+  if (menu_bar_has_keyboard()) {
+    send_key(*menu_bar, Qt::Key_Escape);
+    menu_bar->setActiveAction(nullptr);
+  }
+  canvas->setFocus(Qt::OtherFocusReason);
+  QApplication::processEvents();
+  scene.key_down(Qt::Key_Space);
+  c = scene.frame(1.0);
+  scene.press(c);
+  scene.move(c + first);
+  const auto alt_tap_origin = scene.origin();
+  CHECK(tap_alt());
+  CHECK(!menu_bar_has_keyboard());
+  CHECK(QApplication::focusWidget() == canvas);
+  CHECK(scene.cursor() == Qt::ClosedHandCursor);  // back to the pan, the view where it was
+  CHECK(scene.origin() == alt_tap_origin);
+  CHECK(scene.zoom_is(1.0));
+  scene.move(c + first + QPoint(10, 5));
+  CHECK(scene.origin() == alt_tap_origin + QPoint(10, 5));
+  scene.release(c + first + QPoint(10, 5));
+  CHECK(scene.zoom_is(1.0));
+
+  // A middle-button pan ignores the keys, also when one goes down mid-drag.
+  c = scene.frame(1.0);
+  const auto middle_origin = scene.origin();
+  scene.press(c, Qt::MiddleButton);
+  scene.move(c + first);
+  scene.key_down(Qt::Key_Control);
+  scene.move(c + second);
+  CHECK(scene.origin() == middle_origin + second);
+  CHECK(scene.zoom_is(1.0));
+  scene.release(c + second);
+  CHECK(scene.zoom_is(1.0));
+  scene.key_up(Qt::Key_Control);
+
+  // A move still queued when the key goes down lands first, in the mode it was made in.
+  canvas->set_drag_move_coalescing_for_testing(patchy::ui::CanvasWidget::DragMoveCoalescing::AllMoves);
+  c = scene.frame(1.0);
+  const auto queued_origin = scene.origin();
+  scene.press(c);
+  for (const QPoint offset : {QPoint(20, 10), QPoint(50, 30)}) {
+    const QPoint position = c + offset;
+    QMouseEvent event(QEvent::MouseMove, QPointF(position), QPointF(canvas->mapToGlobal(position)), Qt::NoButton,
+                      Qt::LeftButton, Qt::NoModifier);
+    QApplication::sendEvent(canvas, &event);
+  }
+  CHECK(scene.origin() == queued_origin + QPoint(20, 10));  // the second move is only recorded
+  scene.key_down(Qt::Key_Alt);
+  CHECK(scene.origin() == queued_origin + QPoint(50, 30));
+  CHECK(scene.zoom_is(1.0));
+  scene.move(c + QPoint(90, 30));
+  scene.release(c + QPoint(90, 30));
+  CHECK(scene.scrubbed(1.0, 40));
+  canvas->set_drag_move_coalescing_for_testing(patchy::ui::CanvasWidget::DragMoveCoalescing::Default);
+  scene.key_up(Qt::Key_Alt);
+  scene.key_up(Qt::Key_Space);
+
+  CHECK(canvas->tool() == patchy::ui::CanvasTool::Brush);
+  CHECK(scene.layer_bytes() == bytes_before);
+  CHECK(scene.undo_depth() == undo_before);
+}
+
+// The Hand's Ctrl rectangle is the Zoom tool's marquee: the same view from the same two points
+// on a flipped view, a turned view, with the drag started in the grey margin (clamped to the
+// document's edge) and while a preview dialog has the canvas locked.
+void ui_hand_ctrl_rectangle_matches_the_zoom_tool_marquee() {
+  SettingsValueRestorer active_tool(QStringLiteral("tools/activeTool"));
+  HandDragScene scene("Hand");
+  auto* canvas = scene.canvas;
+  CHECK(canvas->tool() == patchy::ui::CanvasTool::Pan);
+  struct Case {
+    const char* name;
+    double zoom;
+    double rotation;
+    bool flipped;
+    bool locked;
+    bool from_margin;
+  };
+  const Case cases[] = {
+      {"upright", 1.0, 0.0, false, false, false},
+      {"flipped", 1.0, 0.0, true, false, false},
+      {"turned 30 degrees", 1.0, 30.0, false, false, false},
+      {"from the grey margin", 0.5, 0.0, false, false, true},
+      {"locked canvas", 1.0, 0.0, false, true, false},
+  };
+  for (const auto& entry : cases) {
+    const auto prepare = [&] {
+      canvas->set_view_rotation(entry.rotation);
+      canvas->set_view_flipped_horizontally(entry.flipped);
+      if (entry.from_margin) {
+        canvas->set_view_zoom(entry.zoom);
+        canvas->center_document_in_view();
+        QApplication::processEvents();
+        return scene.origin();
+      }
+      return scene.frame(entry.zoom);
+    };
+    auto c = prepare();
+    const auto from = c + (entry.from_margin ? QPoint(-40, -30) : QPoint(-90, -60));
+    const auto to = c + (entry.from_margin ? QPoint(260, 180) : QPoint(70, 50));
+    const auto idle = scene.view();
+    const auto marquee = scene.zoom_tool_marquee(from, to);
+    CHECK(marquee.zoom > idle.zoom * 1.5);
+    c = prepare();
+    CHECK(scene.view_is(idle));
+    canvas->set_edit_locked(entry.locked);
+    scene.key_down(Qt::Key_Control);
+    scene.press(from);
+    scene.move((from + to) / 2);
+    scene.move(to);
+    CHECK(scene.view_is(idle));
+    scene.release(to);
+    scene.key_up(Qt::Key_Control);
+    if (!scene.view_is(marquee)) {
+      std::printf("[INFO] %s: the Hand's rectangle left zoom %.4f, the Zoom tool's marquee %.4f\n", entry.name,
+                  canvas->view_zoom(), marquee.zoom);
+      CHECK(false);
+    }
+    CHECK(std::abs(canvas->view_rotation() - entry.rotation) < 0.001);
+    canvas->set_edit_locked(false);
+  }
+  canvas->set_view_rotation(0.0);
+  canvas->set_view_flipped_horizontally(false);
+}
+
+// Where the pointer goes to turn the view: widget points around the view centre (the pivot).
+struct ViewTurn {
+  const patchy::ui::CanvasWidget& canvas;
+
+  [[nodiscard]] QPointF pivot() const { return canvas.view_content_rect().center(); }
+  // The point `degrees` clockwise from the right of the pivot.
+  [[nodiscard]] QPoint around(double degrees, double radius = 170.0) const {
+    const auto radians = degrees * 3.14159265358979323846 / 180.0;
+    return (pivot() + radius * QPointF(std::cos(radians), std::sin(radians))).toPoint();
+  }
+  // How far a pointer turns about the pivot from one widget point to another, clockwise.
+  [[nodiscard]] double between(QPoint from, QPoint to) const {
+    const auto direction = [this](QPoint at) {
+      const auto offset = QPointF(at) - pivot();
+      return std::atan2(offset.y(), offset.x()) * 180.0 / 3.14159265358979323846;
+    };
+    return std::remainder(direction(to) - direction(from), 360.0);
+  }
+  [[nodiscard]] bool angle_is(double expected) const {
+    return std::abs(std::remainder(canvas.view_rotation() - expected, 360.0)) < 1e-6;
+  }
+  // The part of the view the compass is drawn over.
+  [[nodiscard]] QImage middle() const {
+    return const_cast<patchy::ui::CanvasWidget&>(canvas)
+        .grab(QRect(pivot().toPoint() - QPoint(45, 45), QSize(90, 110)))
+        .toImage();
+  }
+};
+
+// GitHub issue 875: Space + Shift and a drag turn the view with any tool, as the Rotate View
+// tool's drag does (the pointer's travel about the view centre, with its compass) but without
+// its 15-degree snap, since Shift is already down. Either key may go down first, the tool is
+// still the one that was picked, and nothing reaches it.
+void ui_space_shift_drag_turns_the_view_with_any_tool() {
+  using patchy::ui::CanvasTool;
+  SettingsValueRestorer active_tool(QStringLiteral("tools/activeTool"));
+  HandDragScene scene("Brush");
+  auto* canvas = scene.canvas;
+  const ViewTurn turn{*canvas};
+  CHECK(canvas->tool() == CanvasTool::Brush);
+  // Shift+Space is an input method's own key on some systems. The canvas asks for no input
+  // method, so none is offered its keys.
+  CHECK(!canvas->testAttribute(Qt::WA_InputMethodEnabled));
+
+  // A sketch on the page, which also gives a Shift+click a stroke to join.
+  scene.frame(1.0);
+  const auto stroke = [&scene, canvas](const std::vector<QPoint>& points) {
+    scene.press(canvas->widget_position_for_document_point(points.front()));
+    for (const auto point : points) {
+      scene.move(canvas->widget_position_for_document_point(point));
+    }
+    scene.release(canvas->widget_position_for_document_point(points.back()));
+  };
+  stroke({QPoint(400, 480), QPoint(400, 350), QPoint(500, 270), QPoint(600, 350), QPoint(600, 480), QPoint(400, 480)});
+  stroke({QPoint(480, 480), QPoint(480, 410), QPoint(525, 410), QPoint(525, 480)});
+  stroke({QPoint(330, 480), QPoint(680, 480)});
+  stroke({QPoint(655, 270), QPoint(680, 245), QPoint(705, 270), QPoint(680, 295), QPoint(655, 270)});
+
+  // The capture for the issue: the Brush picked, Space + Shift held, the drag half way.
+  scene.key_down(Qt::Key_Space);
+  scene.key_down(Qt::Key_Shift);
+  scene.press(turn.around(-35.0, 230.0));
+  scene.move(turn.around(-20.0, 230.0));
+  scene.move(turn.around(-8.0, 230.0));
+  save_widget_artifact("space_shift_turn_brush", scene.window);
+  std::printf("[INFO] Space + Shift + drag with the Brush: turned %.2f degrees, turning %d\n", canvas->view_rotation(),
+              canvas->rotating_view() ? 1 : 0);
+  scene.release(turn.around(-8.0, 230.0));
+  scene.key_up(Qt::Key_Shift);
+  scene.key_up(Qt::Key_Space);
+  canvas->set_view_rotation(0.0);
+
+  const auto bytes_before = scene.layer_bytes();
+  const auto undo_before = scene.undo_depth();
+
+  // What the Rotate View tool's cursor looks like at rest.
+  canvas->set_tool(CanvasTool::RotateView);
+  scene.hover(turn.around(0.0));
+  const auto turn_cursor = scene.look();
+  canvas->set_tool(CanvasTool::Brush);
+
+  struct Case {
+    bool shift_first;
+    bool flipped;
+    double start;
+  };
+  for (const auto& entry : {Case{false, false, 0.0}, Case{true, false, 20.0}, Case{false, true, 0.0},
+                            Case{true, true, -50.0}}) {
+    canvas->set_view_flipped_horizontally(entry.flipped);
+    canvas->set_view_rotation(entry.start);
+    scene.frame(1.0);
+    const auto from = turn.around(-20.0);
+    const auto to = turn.around(17.0);
+    scene.hover(from);
+    const auto brush_cursor = scene.look();
+    scene.key_down(entry.shift_first ? Qt::Key_Shift : Qt::Key_Space);
+    scene.key_down(entry.shift_first ? Qt::Key_Space : Qt::Key_Shift);
+    CHECK(HandDragScene::same_look(scene.look(), turn_cursor));
+
+    // A press shows the compass and turns nothing; its release leaves the view as it was.
+    const auto before = scene.view();
+    const auto clean = turn.middle();
+    scene.press(from);
+    CHECK(canvas->rotating_view());
+    CHECK(scene.cursor() == Qt::ClosedHandCursor);
+    CHECK(turn.middle() != clean);
+    CHECK(turn.angle_is(entry.start));
+    scene.release(from);
+    CHECK(!canvas->rotating_view());
+    CHECK(turn.angle_is(entry.start));
+    CHECK(scene.view_is(before));
+    CHECK(turn.middle() == clean);
+
+    // The drag: each move turns the view by the pointer's travel about the centre, no snap.
+    scene.press(from);
+    scene.move(turn.around(-3.0));
+    CHECK(turn.angle_is(entry.start + turn.between(from, turn.around(-3.0))));
+    scene.move(to);
+    const auto expected = entry.start + turn.between(from, to);
+    CHECK(std::abs(std::remainder(expected, 15.0)) > 1.0);  // a snapped angle would show
+    CHECK(turn.angle_is(expected));
+    scene.release(to);
+    CHECK(!canvas->rotating_view());
+    CHECK(turn.angle_is(expected));
+    CHECK(scene.zoom_is(1.0));
+    CHECK(HandDragScene::same_look(scene.look(), turn_cursor));  // both keys are still down
+
+    // The keys up: the Brush again, with its own cursor.
+    scene.hover(from);
+    scene.key_up(entry.flipped ? Qt::Key_Shift : Qt::Key_Space);
+    scene.key_up(entry.flipped ? Qt::Key_Space : Qt::Key_Shift);
+    canvas->set_view_rotation(entry.start);
+    scene.hover(from + QPoint(1, 0));
+    scene.hover(from);
+    CHECK(HandDragScene::same_look(scene.look(), brush_cursor));
+    CHECK(canvas->tool() == CanvasTool::Brush);
+  }
+  canvas->set_view_flipped_horizontally(false);
+  CHECK(scene.layer_bytes() == bytes_before);
+  CHECK(scene.undo_depth() == undo_before);
+
+  // Every other tool, the Rotate View tool (which snaps with Shift alone) and a canvas a
+  // dialog has locked: the same turn, no selection made, nothing to undo.
+  for (const auto tool : {CanvasTool::Eraser, CanvasTool::Move, CanvasTool::Marquee, CanvasTool::MagicWand,
+                          CanvasTool::Pen, CanvasTool::Zoom, CanvasTool::RotateView}) {
+    for (const bool locked : {false, true}) {
+      canvas->set_tool(tool);
+      canvas->set_edit_locked(locked);
+      canvas->set_view_rotation(0.0);
+      scene.frame(1.0);
+      const auto from = turn.around(140.0);
+      const auto to = turn.around(103.0);
+      scene.hover(from);
+      scene.key_down(Qt::Key_Space);
+      scene.key_down(Qt::Key_Shift);
+      scene.press(from);
+      scene.move(to);
+      scene.release(to);
+      scene.key_up(Qt::Key_Shift);
+      scene.key_up(Qt::Key_Space);
+      CHECK(turn.angle_is(turn.between(from, to)));
+      CHECK(!canvas->rotating_view());
+      CHECK(canvas->tool() == tool);
+      CHECK(!canvas->has_selection());
+      canvas->set_edit_locked(false);
+    }
+  }
+  CHECK(scene.layer_bytes() == bytes_before);
+  CHECK(scene.undo_depth() == undo_before);
+
+  // The Hand tool needs no Space, as for its Ctrl and Alt drags.
+  canvas->set_tool(CanvasTool::Pan);
+  canvas->set_view_rotation(0.0);
+  scene.frame(1.0);
+  const auto from = turn.around(-20.0);
+  const auto to = turn.around(17.0);
+  scene.hover(from);
+  CHECK(scene.cursor() == Qt::OpenHandCursor);
+  scene.key_down(Qt::Key_Shift);
+  CHECK(HandDragScene::same_look(scene.look(), turn_cursor));
+  scene.press(from);
+  scene.move(to);
+  scene.release(to);
+  CHECK(turn.angle_is(turn.between(from, to)));
+  scene.key_up(Qt::Key_Shift);
+  CHECK(scene.cursor() == Qt::OpenHandCursor);
+
+  // Ctrl and Alt keep their zooms with Shift added.
+  canvas->set_tool(CanvasTool::Brush);
+  canvas->set_view_rotation(0.0);
+  scene.key_down(Qt::Key_Space);
+  scene.key_down(Qt::Key_Shift);
+  scene.key_down(Qt::Key_Control);
+  CHECK(scene.magnifier());
+  auto c = scene.frame(1.0);
+  scene.press(c + QPoint(-90, -60));
+  scene.move(c + QPoint(70, 50));
+  CHECK(!canvas->rotating_view());
+  CHECK(scene.zoom_is(1.0));
+  scene.release(c + QPoint(70, 50));
+  CHECK(canvas->view_zoom() > 2.0);
+  scene.key_up(Qt::Key_Control);
+  CHECK(HandDragScene::same_look(scene.look(), turn_cursor));
+  scene.key_down(Qt::Key_Alt);
+  CHECK(scene.magnifier());
+  c = scene.frame(1.0);
+  scene.press(c);
+  scene.move(c + QPoint(60, 25));
+  CHECK(!canvas->rotating_view());
+  CHECK(scene.scrubbed(1.0, 60));
+  scene.release(c + QPoint(60, 25));
+  scene.key_up(Qt::Key_Alt);
+  scene.key_up(Qt::Key_Shift);
+  scene.key_up(Qt::Key_Space);
+  CHECK(turn.angle_is(0.0));
+  CHECK(canvas->tool() == CanvasTool::Brush);
+  CHECK(scene.layer_bytes() == bytes_before);
+  CHECK(scene.undo_depth() == undo_before);
+}
+
+// GitHub issue 875: Shift going down or up during the Hand's drag switches between turning and
+// panning, on the key event itself and at the pointer, so the view never jumps; Ctrl and Alt
+// still switch to the zooms from a turn, and back to it.
+void ui_hand_drag_switches_between_turn_and_pan_with_shift() {
+  SettingsValueRestorer active_tool(QStringLiteral("tools/activeTool"));
+  HandDragScene scene("Brush");
+  auto* canvas = scene.canvas;
+  const ViewTurn turn{*canvas};
+  const auto bytes_before = scene.layer_bytes();
+  const auto undo_before = scene.undo_depth();
+  scene.frame(1.0);
+
+  // A key event with the pointer still never moves the view.
+  const auto switch_key = [&scene, canvas](int key, bool down) {
+    const auto before = scene.view();
+    const auto angle = canvas->view_rotation();
+    if (down) {
+      scene.key_down(key);
+    } else {
+      scene.key_up(key);
+    }
+    CHECK(scene.view_is(before));
+    CHECK(canvas->view_rotation() == angle);
+  };
+
+  scene.key_down(Qt::Key_Space);
+  const auto p0 = turn.around(-60.0);
+  const auto p1 = p0 + QPoint(14, 9);
+  auto origin = scene.origin();
+  scene.press(p0);
+  scene.move(p1);
+  CHECK(scene.origin() == origin + QPoint(14, 9));
+  CHECK(!canvas->rotating_view());
+
+  // Pan to turn.
+  switch_key(Qt::Key_Shift, true);
+  CHECK(canvas->rotating_view());
+  CHECK(scene.cursor() == Qt::ClosedHandCursor);
+  const auto p2 = turn.around(-22.0);
+  scene.move(p2);
+  auto angle = turn.between(p1, p2);
+  CHECK(turn.angle_is(angle));
+
+  // Turn to pan: the angle stays, and the pan goes on from the pointer.
+  switch_key(Qt::Key_Shift, false);
+  CHECK(!canvas->rotating_view());
+  CHECK(scene.cursor() == Qt::ClosedHandCursor);
+  origin = scene.origin();
+  const auto p3 = p2 + QPoint(-11, 16);
+  scene.move(p3);
+  CHECK((scene.origin() - origin - QPoint(-11, 16)).manhattanLength() <= 1);
+  CHECK(turn.angle_is(angle));
+
+  // And back to the turn, which goes on from the angle reached.
+  switch_key(Qt::Key_Shift, true);
+  const auto p4 = turn.around(31.0);
+  scene.move(p4);
+  angle += turn.between(p3, p4);
+  CHECK(turn.angle_is(angle));
+
+  // Alt with Shift still down zooms live, and Alt up turns on.
+  switch_key(Qt::Key_Alt, true);
+  CHECK(!canvas->rotating_view());
+  CHECK(scene.magnifier());
+  const auto p5 = p4 + QPoint(30, 0);
+  scene.move(p5);
+  CHECK(scene.scrubbed(1.0, 30));
+  CHECK(turn.angle_is(angle));
+  switch_key(Qt::Key_Alt, false);
+  CHECK(canvas->rotating_view());
+  const auto p6 = turn.around(48.0);
+  scene.move(p6);
+  angle += turn.between(p5, p6);
+  CHECK(turn.angle_is(angle));
+
+  // Ctrl draws its rectangle, and Ctrl up drops it and turns on.
+  switch_key(Qt::Key_Control, true);
+  CHECK(!canvas->rotating_view());
+  CHECK(scene.magnifier());
+  const auto zoomed = canvas->view_zoom();
+  const auto p7 = turn.around(75.0, 100.0);
+  scene.move(p7);
+  CHECK(scene.zoom_is(zoomed));
+  CHECK(turn.angle_is(angle));
+  switch_key(Qt::Key_Control, false);
+  CHECK(canvas->rotating_view());
+  const auto p8 = turn.around(90.0);
+  scene.move(p8);
+  angle += turn.between(p7, p8);
+  CHECK(turn.angle_is(angle));
+
+  // Space up before the button: the drag keeps turning, whatever Shift does then.
+  switch_key(Qt::Key_Space, false);
+  CHECK(canvas->rotating_view());
+  switch_key(Qt::Key_Shift, false);
+  CHECK(canvas->rotating_view());
+  CHECK(scene.cursor() == Qt::ClosedHandCursor);
+  const auto p9 = turn.around(118.0);
+  scene.move(p9);
+  angle += turn.between(p8, p9);
+  CHECK(turn.angle_is(angle));
+  scene.release(p9);
+  CHECK(!canvas->rotating_view());
+  CHECK(turn.angle_is(angle));
+  CHECK(scene.cursor() != Qt::OpenHandCursor && scene.cursor() != Qt::ClosedHandCursor);
+  scene.hover(p9 + QPoint(20, 20));
+  CHECK(turn.angle_is(angle));
+
+  // A move still queued when Shift comes up lands first, in the turn it was made in.
+  canvas->set_view_rotation(0.0);
+  scene.frame(1.0);
+  canvas->set_drag_move_coalescing_for_testing(patchy::ui::CanvasWidget::DragMoveCoalescing::AllMoves);
+  scene.key_down(Qt::Key_Shift);
+  scene.key_down(Qt::Key_Space);
+  const auto start = turn.around(0.0);
+  scene.press(start);
+  for (const double degrees : {12.0, 26.0}) {
+    const auto position = turn.around(degrees);
+    QMouseEvent event(QEvent::MouseMove, QPointF(position), QPointF(canvas->mapToGlobal(position)), Qt::NoButton,
+                      Qt::LeftButton, Qt::ShiftModifier);
+    QApplication::sendEvent(canvas, &event);
+  }
+  CHECK(turn.angle_is(turn.between(start, turn.around(12.0))));  // the second move is only recorded
+  scene.key_up(Qt::Key_Shift);
+  CHECK(turn.angle_is(turn.between(start, turn.around(26.0))));
+  CHECK(!canvas->rotating_view());
+  scene.release(turn.around(26.0));
+  canvas->set_drag_move_coalescing_for_testing(patchy::ui::CanvasWidget::DragMoveCoalescing::Default);
+  scene.key_up(Qt::Key_Space);
+
+  CHECK(canvas->tool() == patchy::ui::CanvasTool::Brush);
+  CHECK(scene.layer_bytes() == bytes_before);
+  CHECK(scene.undo_depth() == undo_before);
+}
+
+// GitHub issue 875: however the Space + Shift drag ends, the compass goes, the cursor is not
+// left a hand and no later move turns the view. Escape puts the angle back.
+void ui_space_shift_drag_ends_clean() {
+  using patchy::ui::CanvasTool;
+  SettingsValueRestorer active_tool(QStringLiteral("tools/activeTool"));
+  HandDragScene scene("Brush");
+  auto* canvas = scene.canvas;
+  const ViewTurn turn{*canvas};
+  const auto bytes_before = scene.layer_bytes();
+  const auto undo_before = scene.undo_depth();
+  const auto from = turn.around(-20.0);
+  const auto to = turn.around(17.0);
+  const auto later = turn.around(60.0);
+  const auto turned = turn.between(from, to);
+  const auto begin = [&](double start) {
+    canvas->setFocus(Qt::OtherFocusReason);
+    canvas->set_view_rotation(start);
+    scene.frame(1.0);
+    scene.key_down(Qt::Key_Space);
+    scene.key_down(Qt::Key_Shift);
+    scene.press(from);
+    scene.move(to);
+    CHECK(canvas->rotating_view());
+    CHECK(turn.angle_is(start + turned));
+  };
+  const auto keys_up = [&] {
+    scene.key_up(Qt::Key_Shift);
+    scene.key_up(Qt::Key_Space);
+    scene.hover(from);
+    CHECK(!canvas->rotating_view());
+    CHECK(scene.cursor() != Qt::OpenHandCursor && scene.cursor() != Qt::ClosedHandCursor);
+    CHECK(QApplication::overrideCursor() == nullptr);
+  };
+
+  // Escape, with Shift down as it is: the angle the turn started from, and the rest of the drag
+  // does nothing, whatever the keys do, until the button comes up.
+  canvas->set_view_rotation(25.0);
+  scene.frame(1.0);
+  const auto before = scene.view();
+  begin(25.0);
+  send_key(*canvas, Qt::Key_Escape, Qt::ShiftModifier);
+  CHECK(!canvas->rotating_view());
+  CHECK(turn.angle_is(25.0));
+  CHECK(scene.view_is(before));
+  scene.move(later);
+  scene.key_up(Qt::Key_Shift);
+  scene.move(from);
+  scene.key_down(Qt::Key_Shift);
+  scene.move(later);
+  CHECK(!canvas->rotating_view());
+  CHECK(scene.view_is(before));
+  scene.release(later);
+  CHECK(turn.angle_is(25.0));
+  CHECK(scene.view_is(before));
+  scene.press(from);  // and the next drag turns again
+  scene.move(to);
+  CHECK(turn.angle_is(25.0 + turned));
+  scene.release(to);
+  keys_up();
+
+  // Escape takes back only the turn it interrupts, not one before a pan in the same drag.
+  begin(0.0);
+  scene.key_up(Qt::Key_Shift);
+  scene.move(to + QPoint(8, 5));
+  scene.key_down(Qt::Key_Shift);
+  scene.move(later);
+  CHECK(!turn.angle_is(turned));
+  send_key(*canvas, Qt::Key_Escape, Qt::ShiftModifier);
+  CHECK(turn.angle_is(turned));
+  scene.release(later);
+  keys_up();
+
+  // A release that went to another window: the first move without the button ends the turn.
+  begin(0.0);
+  scene.hover(later);
+  CHECK(!canvas->rotating_view());
+  scene.hover(from);
+  CHECK(turn.angle_is(turned));
+  keys_up();
+
+  // Another press, its release lost: the new drag starts where it is pressed.
+  begin(0.0);
+  scene.press(later);
+  CHECK(canvas->rotating_view());
+  CHECK(turn.angle_is(turned));
+  scene.release(later);
+  CHECK(turn.angle_is(turned));
+  keys_up();
+
+  // The keyboard moving away leaves the turn to its button, as it does a pan.
+  begin(0.0);
+  {
+    QFocusEvent focus_out(QEvent::FocusOut, Qt::OtherFocusReason);
+    QApplication::sendEvent(canvas, &focus_out);
+  }
+  scene.held = Qt::NoModifier;
+  CHECK(canvas->rotating_view());
+  scene.move(later);
+  CHECK(turn.angle_is(turn.between(from, later)));
+  scene.release(later);
+  CHECK(!canvas->rotating_view());
+  scene.hover(from);
+  CHECK(turn.angle_is(turn.between(from, later)));
+  CHECK(scene.cursor() != Qt::OpenHandCursor && scene.cursor() != Qt::ClosedHandCursor);
+
+  // Another application taking over ends it, and so does the view being hidden.
+  for (const bool hidden : {false, true}) {
+    begin(0.0);
+    if (hidden) {
+      canvas->hide();
+      CHECK(!canvas->rotating_view());
+      canvas->show();
+    } else {
+      QEvent deactivate(QEvent::ApplicationDeactivate);
+      QApplication::sendEvent(qApp, &deactivate);
+    }
+    QApplication::processEvents();
+    CHECK(!canvas->rotating_view());
+    scene.move(later);
+    CHECK(turn.angle_is(turned));
+    scene.release(later);
+    canvas->setFocus(Qt::OtherFocusReason);
+    keys_up();
+    CHECK(turn.angle_is(turned));
+  }
+
+  // Space's auto-repeat, or the key pressed again, changes nothing.
+  begin(0.0);
+  {
+    QKeyEvent repeat(QEvent::KeyPress, Qt::Key_Space, scene.held, QString(), true);
+    QApplication::sendEvent(canvas, &repeat);
+  }
+  scene.key_down(Qt::Key_Space);
+  CHECK(canvas->rotating_view());
+  scene.move(later);
+  CHECK(turn.angle_is(turn.between(from, later)));
+  scene.release(later);
+  keys_up();
+
+  // The Rotate View tool's own drag ends at a lost release too, and still snaps with Shift.
+  canvas->set_tool(CanvasTool::RotateView);
+  canvas->set_view_rotation(0.0);
+  scene.key_down(Qt::Key_Shift);
+  scene.press(from);
+  scene.move(to);
+  CHECK(turn.angle_is(std::round(turned / 15.0) * 15.0));
+  scene.hover(later);
+  CHECK(!canvas->rotating_view());
+  scene.hover(from);
+  CHECK(turn.angle_is(std::round(turned / 15.0) * 15.0));
+  scene.key_up(Qt::Key_Shift);
+
+  // Space during a marquee drag still slides the rectangle, also with Shift down.
+  canvas->set_tool(CanvasTool::Marquee);
+  canvas->set_view_rotation(0.0);
+  const auto c = scene.frame(1.0);
+  scene.press(c);
+  scene.move(c + QPoint(60, 40));
+  scene.key_down(Qt::Key_Shift);
+  scene.key_down(Qt::Key_Space);
+  const auto square = canvas->selection_readout_rect().value_or(QRect());
+  scene.move(c + QPoint(85, 55));
+  CHECK(!canvas->rotating_view());
+  CHECK(turn.angle_is(0.0));
+  CHECK(canvas->selection_readout_rect().value_or(QRect()) == square.translated(25, 15));
+  scene.key_up(Qt::Key_Space);
+  scene.key_up(Qt::Key_Shift);
+  scene.release(c + QPoint(85, 55));
+  canvas->clear_selection();
+  canvas->set_tool(CanvasTool::Brush);
+
+  CHECK(scene.layer_bytes() == bytes_before);
+  // A pen's drag, whose moves and release come as tablet events.
+  canvas->set_view_rotation(0.0);
+  scene.frame(1.0);
+  scene.key_down(Qt::Key_Space);
+  scene.key_down(Qt::Key_Shift);
+  send_tablet(*canvas, QEvent::TabletPress, from, 0.6, Qt::LeftButton, Qt::LeftButton, Qt::ShiftModifier);
+  CHECK(canvas->rotating_view());
+  send_tablet(*canvas, QEvent::TabletMove, to, 0.6, Qt::NoButton, Qt::LeftButton, Qt::ShiftModifier);
+  CHECK(turn.angle_is(turned));
+  send_tablet(*canvas, QEvent::TabletRelease, to, 0.0, Qt::LeftButton, Qt::NoButton, Qt::ShiftModifier);
+  CHECK(!canvas->rotating_view());
+  CHECK(turn.angle_is(turned));
+  keys_up();  // its hover is the mouse's, which takes the pen's application-wide cursor down
+  CHECK(scene.layer_bytes() == bytes_before);
+  CHECK(canvas->tool() == CanvasTool::Brush);
+  std::printf("[INFO] undo steps: %td before, %td after (the marquee adds its own)\n", undo_before,
+              scene.undo_depth());
+}
+
 // GitHub issue 390: the Crop tool icon leaves a larger clear square between its crop marks
 // (philipzae's mockup) and its art still spans 29 of 32 units (issue 338). The artifacts are
 // the issue shots: the palette around the Crop button and its open flyout, in both schemes
@@ -15771,14 +16978,18 @@ std::vector<patchy::test::TestCase> canvas_view_tools_tests() {
        ui_hand_options_bar_shows_zoom_view_buttons},
       {"ui_fill_and_fit_screen_stay_clear_of_rulers_and_scroll_bars",
        ui_fill_and_fit_screen_stay_clear_of_rulers_and_scroll_bars},
-      {"ui_hand_tool_ctrl_alt_click_zooms_and_drag_pans",
-       ui_hand_tool_ctrl_alt_click_zooms_and_drag_pans},
-      {"ui_stamp_and_gradient_flyouts_swap_tools",
-       ui_stamp_and_gradient_flyouts_swap_tools},
-      {"ui_object_selection_is_initial_w_tool",
-       ui_object_selection_is_initial_w_tool},
-      {"ui_tool_cycle_hotkeys_walk_each_flyout",
-       ui_tool_cycle_hotkeys_walk_each_flyout},
+      {"ui_hand_tool_ctrl_alt_click_zooms_and_drag_pans", ui_hand_tool_ctrl_alt_click_zooms_and_drag_pans},
+      {"ui_space_ctrl_drag_zooms_to_a_rectangle_and_alt_drag_zooms_live",
+       ui_space_ctrl_drag_zooms_to_a_rectangle_and_alt_drag_zooms_live},
+      {"ui_hand_drag_switches_between_pan_and_zoom_with_the_keys",
+       ui_hand_drag_switches_between_pan_and_zoom_with_the_keys},
+      {"ui_hand_ctrl_rectangle_matches_the_zoom_tool_marquee", ui_hand_ctrl_rectangle_matches_the_zoom_tool_marquee},
+      {"ui_space_shift_drag_turns_the_view_with_any_tool", ui_space_shift_drag_turns_the_view_with_any_tool},
+      {"ui_hand_drag_switches_between_turn_and_pan_with_shift", ui_hand_drag_switches_between_turn_and_pan_with_shift},
+      {"ui_space_shift_drag_ends_clean", ui_space_shift_drag_ends_clean},
+      {"ui_stamp_and_gradient_flyouts_swap_tools", ui_stamp_and_gradient_flyouts_swap_tools},
+      {"ui_tool_cycle_hotkeys_walk_each_flyout", ui_tool_cycle_hotkeys_walk_each_flyout},
+      {"ui_object_selection_is_initial_w_tool", ui_object_selection_is_initial_w_tool},
       {"ui_shape_flyout_leads_with_rect_and_cycles_in_menu_order",
        ui_shape_flyout_leads_with_rect_and_cycles_in_menu_order},
       {"ui_tool_flyout_double_click_opens_menu",

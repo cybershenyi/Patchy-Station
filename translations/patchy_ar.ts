@@ -23104,10 +23104,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>أشرطة تمرير RGB</translation>
     </message>
     <message>
-        <source>HSB Sliders</source>
-        <translation>أشرطة تمرير HSB</translation>
-    </message>
-    <message>
         <source>CMYK Sliders</source>
         <translation>أشرطة تمرير CMYK</translation>
     </message>
@@ -23135,11 +23131,6 @@ Each item&apos;s own View setting still applies.</source>
         <source>S</source>
         <comment>Saturation</comment>
         <translation>S</translation>
-    </message>
-    <message>
-        <source>B</source>
-        <comment>Brightness</comment>
-        <translation>B</translation>
     </message>
     <message>
         <source>C</source>
@@ -23182,10 +23173,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>التشبع</translation>
     </message>
     <message>
-        <source>Brightness</source>
-        <translation>السطوع</translation>
-    </message>
-    <message>
         <source>Cyan</source>
         <translation>سماوي</translation>
     </message>
@@ -23212,6 +23199,69 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Wheel</source>
         <translation>عجلة</translation>
+    </message>
+    <message>
+        <source>Quick Layouts</source>
+        <translation>تخطيطات سريعة</translation>
+    </message>
+    <message>
+        <source>Slider Orientation</source>
+        <translation>اتجاه أشرطة التمرير</translation>
+    </message>
+    <message>
+        <source>Horizontal</source>
+        <translation>أفقي</translation>
+    </message>
+    <message>
+        <source>Vertical</source>
+        <translation>رأسي</translation>
+    </message>
+    <message>
+        <source>No Cube or Wheel</source>
+        <translation>بلا مكعب أو عجلة</translation>
+    </message>
+    <message>
+        <source>Cube or Wheel Position</source>
+        <translation>موضع المكعب أو العجلة</translation>
+    </message>
+    <message>
+        <source>Above Sliders</source>
+        <translation>فوق أشرطة التمرير</translation>
+    </message>
+    <message>
+        <source>Below Sliders</source>
+        <translation>تحت أشرطة التمرير</translation>
+    </message>
+    <message>
+        <source>Beside Sliders</source>
+        <translation>بجانب أشرطة التمرير</translation>
+    </message>
+    <message>
+        <source>Hex and RGB Fields</source>
+        <translation>حقول Hex وRGB</translation>
+    </message>
+    <message>
+        <source>Color Swatches</source>
+        <translation>عينات الألوان</translation>
+    </message>
+    <message>
+        <source>%1 (%2)</source>
+        <comment>color channel and its unit</comment>
+        <translation>%1 (%2)</translation>
+    </message>
+    <message>
+        <source>HSV Sliders</source>
+        <translation>أشرطة تمرير HSV</translation>
+    </message>
+    <message>
+        <source>V</source>
+        <comment>Value</comment>
+        <translation>V</translation>
+    </message>
+    <message>
+        <source>Value</source>
+        <comment>HSV color channel</comment>
+        <translation>القيمة</translation>
     </message>
 </context>
 <context>
@@ -43423,10 +43473,6 @@ Dashed · reference</source>
         <translation>إضافة اللون الحالي في مقدمة الألوان المخصصة، أو استبدال الخانة المحددة (انقر على خانة لتحديدها)</translation>
     </message>
     <message>
-        <source>Square</source>
-        <translation>مربع</translation>
-    </message>
-    <message>
         <source>Wheel</source>
         <translation>عجلة</translation>
     </message>
@@ -43550,7 +43596,10 @@ Dashed · reference</source>
         <source>File: %1</source>
         <translation>الملف: %1</translation>
     </message>
-    
+    <message>
+        <source>Hue Cube</source>
+        <translation>مكعب الصبغة</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::PathsPanel</name>

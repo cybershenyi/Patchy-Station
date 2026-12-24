@@ -22835,10 +22835,6 @@ Własne ustawienie każdego elementu w menu Widok nadal obowiązuje.</translatio
         <translation>Suwaki RGB</translation>
     </message>
     <message>
-        <source>HSB Sliders</source>
-        <translation>Suwaki HSB</translation>
-    </message>
-    <message>
         <source>R</source>
         <comment>Red channel</comment>
         <translation>R</translation>
@@ -22864,11 +22860,6 @@ Własne ustawienie każdego elementu w menu Widok nadal obowiązuje.</translatio
         <translation>S</translation>
     </message>
     <message>
-        <source>B</source>
-        <comment>Brightness</comment>
-        <translation>B</translation>
-    </message>
-    <message>
         <source>Red</source>
         <translation>Czerwony</translation>
     </message>
@@ -22887,10 +22878,6 @@ Własne ustawienie każdego elementu w menu Widok nadal obowiązuje.</translatio
     <message>
         <source>Saturation</source>
         <translation>Nasycenie</translation>
-    </message>
-    <message>
-        <source>Brightness</source>
-        <translation>Jasność</translation>
     </message>
     <message>
         <source>Color panel settings</source>
@@ -22951,6 +22938,69 @@ Własne ustawienie każdego elementu w menu Widok nadal obowiązuje.</translatio
     <message>
         <source>Wheel</source>
         <translation>Koło</translation>
+    </message>
+    <message>
+        <source>Quick Layouts</source>
+        <translation>Szybkie układy</translation>
+    </message>
+    <message>
+        <source>Slider Orientation</source>
+        <translation>Orientacja suwaków</translation>
+    </message>
+    <message>
+        <source>Horizontal</source>
+        <translation>Pozioma</translation>
+    </message>
+    <message>
+        <source>Vertical</source>
+        <translation>Pionowa</translation>
+    </message>
+    <message>
+        <source>No Cube or Wheel</source>
+        <translation>Bez kostki i koła</translation>
+    </message>
+    <message>
+        <source>Cube or Wheel Position</source>
+        <translation>Pozycja kostki lub koła</translation>
+    </message>
+    <message>
+        <source>Above Sliders</source>
+        <translation>Nad suwakami</translation>
+    </message>
+    <message>
+        <source>Below Sliders</source>
+        <translation>Pod suwakami</translation>
+    </message>
+    <message>
+        <source>Beside Sliders</source>
+        <translation>Obok suwaków</translation>
+    </message>
+    <message>
+        <source>Hex and RGB Fields</source>
+        <translation>Pola szesnastkowe i RGB</translation>
+    </message>
+    <message>
+        <source>Color Swatches</source>
+        <translation>Próbki kolorów</translation>
+    </message>
+    <message>
+        <source>%1 (%2)</source>
+        <comment>color channel and its unit</comment>
+        <translation>%1 (%2)</translation>
+    </message>
+    <message>
+        <source>HSV Sliders</source>
+        <translation>Suwaki HSV</translation>
+    </message>
+    <message>
+        <source>V</source>
+        <comment>Value</comment>
+        <translation>V</translation>
+    </message>
+    <message>
+        <source>Value</source>
+        <comment>HSV color channel</comment>
+        <translation>Wartość</translation>
     </message>
 </context>
 <context>
@@ -42946,10 +42996,6 @@ Kreski · odniesienie</translation>
         <translation>Kolory niestandardowe</translation>
     </message>
     <message>
-        <source>Square</source>
-        <translation>Kwadrat</translation>
-    </message>
-    <message>
         <source>Wheel</source>
         <translation>Koło</translation>
     </message>
@@ -43085,7 +43131,10 @@ Kreski · odniesienie</translation>
         <source>Set as Background Color</source>
         <translation>Ustaw jako kolor tła</translation>
     </message>
-    
+    <message>
+        <source>Hue Cube</source>
+        <translation>Kostka barwy</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::PathsPanel</name>

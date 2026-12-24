@@ -906,6 +906,7 @@ void CanvasWidget::set_spacebar_panning(bool enabled) {
     update_tool_cursor();
   }
   invalidate_brush_overlay();
+  refresh_stroke_connect_preview();  // Shift held first showed its line (GitHub issue 875)
   if (enabled) {
     clear_tool_hover_feedback();
   } else {
@@ -1258,6 +1259,9 @@ CanvasWidget::HandDragMode CanvasWidget::hand_drag_mode_for(Qt::KeyboardModifier
     // The Zoom tool's own choice between its two drags (tools/zoomScrubby).
     return zoom_scrubby_ ? HandDragMode::ZoomScrub : HandDragMode::ZoomRect;
   }
+  if ((modifiers & Qt::ShiftModifier) != 0 && document_ != nullptr) {
+    return HandDragMode::Rotate;  // GitHub issue 875
+  }
   return HandDragMode::Pan;
 }
 
@@ -1275,6 +1279,8 @@ void CanvasWidget::begin_hand_drag(const QMouseEvent& event) {
 void CanvasWidget::set_hand_drag_mode(HandDragMode mode, bool alt, QPointF widget_position) {
   if (hand_drag_mode_ == HandDragMode::Pan) {
     stop_pan_motion();
+  } else if (hand_drag_mode_ == HandDragMode::Rotate) {
+    end_rotate_view_drag(false);  // the angle reached stays
   }
   hand_drag_mode_ = mode;
   hand_drag_alt_ = alt;
@@ -1296,7 +1302,11 @@ void CanvasWidget::set_hand_drag_mode(HandDragMode mode, bool alt, QPointF widge
       zoom_drag_anchor_widget_ = zoom_click_anchor(widget_position);
       zoom_drag_last_pos_ = widget_position;
       break;
+    case HandDragMode::Rotate:
+      begin_rotate_view_drag(widget_position);
+      break;
     case HandDragMode::None:
+    case HandDragMode::Cancelled:
       break;
   }
   update_tool_cursor();
@@ -1306,7 +1316,8 @@ void CanvasWidget::set_hand_drag_mode(HandDragMode mode, bool alt, QPointF widge
 }
 
 void CanvasWidget::sync_hand_drag_mode(Qt::KeyboardModifiers modifiers) {
-  if (hand_drag_mode_ == HandDragMode::None || (!spacebar_panning_ && tool_ != CanvasTool::Pan)) {
+  if (hand_drag_mode_ == HandDragMode::None || hand_drag_mode_ == HandDragMode::Cancelled ||
+      (!spacebar_panning_ && tool_ != CanvasTool::Pan)) {
     return;
   }
   const bool alt = (modifiers & Qt::AltModifier) != 0;
@@ -1332,6 +1343,8 @@ void CanvasWidget::finish_hand_drag(const QMouseEvent& event) {
   hand_drag_travelled_ = false;
   if (mode == HandDragMode::Pan) {
     stop_pan_motion();
+  } else if (mode == HandDragMode::Rotate) {
+    end_rotate_view_drag(false);
   }
   // Ctrl still down: into the rectangle. A live zoom already applied itself on every move. A
   // press that never travelled is the click of the key held at the press, also when that key
@@ -1362,6 +1375,10 @@ void CanvasWidget::end_hand_drag() {
   hand_drag_travelled_ = false;
   if (mode == HandDragMode::Pan) {
     (void)end_pan();
+    return;
+  }
+  if (mode == HandDragMode::Rotate) {
+    end_rotate_view_drag(false);
     return;
   }
   update_tool_cursor();

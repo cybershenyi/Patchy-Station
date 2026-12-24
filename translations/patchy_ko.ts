@@ -22661,10 +22661,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>RGB 슬라이더</translation>
     </message>
     <message>
-        <source>HSB Sliders</source>
-        <translation>HSB 슬라이더</translation>
-    </message>
-    <message>
         <source>R</source>
         <comment>Red channel</comment>
         <translation>R</translation>
@@ -22690,11 +22686,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>S</translation>
     </message>
     <message>
-        <source>B</source>
-        <comment>Brightness</comment>
-        <translation>B</translation>
-    </message>
-    <message>
         <source>Red</source>
         <translation>빨간색</translation>
     </message>
@@ -22713,10 +22704,6 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Saturation</source>
         <translation>채도</translation>
-    </message>
-    <message>
-        <source>Brightness</source>
-        <translation>밝기</translation>
     </message>
     <message>
         <source>Color panel settings</source>
@@ -22777,6 +22764,69 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Wheel</source>
         <translation>색상환</translation>
+    </message>
+    <message>
+        <source>Quick Layouts</source>
+        <translation>빠른 배치</translation>
+    </message>
+    <message>
+        <source>Slider Orientation</source>
+        <translation>슬라이더 방향</translation>
+    </message>
+    <message>
+        <source>Horizontal</source>
+        <translation>가로</translation>
+    </message>
+    <message>
+        <source>Vertical</source>
+        <translation>세로</translation>
+    </message>
+    <message>
+        <source>No Cube or Wheel</source>
+        <translation>큐브 및 색상환 없음</translation>
+    </message>
+    <message>
+        <source>Cube or Wheel Position</source>
+        <translation>큐브 또는 색상환 위치</translation>
+    </message>
+    <message>
+        <source>Above Sliders</source>
+        <translation>슬라이더 위</translation>
+    </message>
+    <message>
+        <source>Below Sliders</source>
+        <translation>슬라이더 아래</translation>
+    </message>
+    <message>
+        <source>Beside Sliders</source>
+        <translation>슬라이더 옆</translation>
+    </message>
+    <message>
+        <source>Hex and RGB Fields</source>
+        <translation>16진수 및 RGB 필드</translation>
+    </message>
+    <message>
+        <source>Color Swatches</source>
+        <translation>색상 견본</translation>
+    </message>
+    <message>
+        <source>%1 (%2)</source>
+        <comment>color channel and its unit</comment>
+        <translation>%1 (%2)</translation>
+    </message>
+    <message>
+        <source>HSV Sliders</source>
+        <translation>HSV 슬라이더</translation>
+    </message>
+    <message>
+        <source>V</source>
+        <comment>Value</comment>
+        <translation>V</translation>
+    </message>
+    <message>
+        <source>Value</source>
+        <comment>HSV color channel</comment>
+        <translation>명도</translation>
     </message>
 </context>
 <context>
@@ -42636,10 +42686,6 @@ Dashed · reference</source>
         <translation>맞춤 색상</translation>
     </message>
     <message>
-        <source>Square</source>
-        <translation>정사각형</translation>
-    </message>
-    <message>
         <source>Wheel</source>
         <translation>색상환</translation>
     </message>
@@ -42775,7 +42821,10 @@ Dashed · reference</source>
         <source>Set as Background Color</source>
         <translation>배경색으로 설정</translation>
     </message>
-    
+    <message>
+        <source>Hue Cube</source>
+        <translation>색조 큐브</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::PathsPanel</name>

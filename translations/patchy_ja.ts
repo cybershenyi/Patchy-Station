@@ -22661,10 +22661,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>RGB スライダー</translation>
     </message>
     <message>
-        <source>HSB Sliders</source>
-        <translation>HSB スライダー</translation>
-    </message>
-    <message>
         <source>R</source>
         <comment>Red channel</comment>
         <translation>R</translation>
@@ -22690,11 +22686,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>S</translation>
     </message>
     <message>
-        <source>B</source>
-        <comment>Brightness</comment>
-        <translation>B</translation>
-    </message>
-    <message>
         <source>Red</source>
         <translation>赤</translation>
     </message>
@@ -22713,10 +22704,6 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Saturation</source>
         <translation>彩度</translation>
-    </message>
-    <message>
-        <source>Brightness</source>
-        <translation>明るさ</translation>
     </message>
     <message>
         <source>Color panel settings</source>
@@ -22777,6 +22764,69 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Wheel</source>
         <translation>ホイール</translation>
+    </message>
+    <message>
+        <source>Quick Layouts</source>
+        <translation>クイックレイアウト</translation>
+    </message>
+    <message>
+        <source>Slider Orientation</source>
+        <translation>スライダーの向き</translation>
+    </message>
+    <message>
+        <source>Horizontal</source>
+        <translation>水平</translation>
+    </message>
+    <message>
+        <source>Vertical</source>
+        <translation>垂直</translation>
+    </message>
+    <message>
+        <source>No Cube or Wheel</source>
+        <translation>キューブとホイールなし</translation>
+    </message>
+    <message>
+        <source>Cube or Wheel Position</source>
+        <translation>キューブまたはホイールの位置</translation>
+    </message>
+    <message>
+        <source>Above Sliders</source>
+        <translation>スライダーの上</translation>
+    </message>
+    <message>
+        <source>Below Sliders</source>
+        <translation>スライダーの下</translation>
+    </message>
+    <message>
+        <source>Beside Sliders</source>
+        <translation>スライダーの横</translation>
+    </message>
+    <message>
+        <source>Hex and RGB Fields</source>
+        <translation>16進数と RGB のフィールド</translation>
+    </message>
+    <message>
+        <source>Color Swatches</source>
+        <translation>カラースウォッチ</translation>
+    </message>
+    <message>
+        <source>%1 (%2)</source>
+        <comment>color channel and its unit</comment>
+        <translation>%1 (%2)</translation>
+    </message>
+    <message>
+        <source>HSV Sliders</source>
+        <translation>HSV スライダー</translation>
+    </message>
+    <message>
+        <source>V</source>
+        <comment>Value</comment>
+        <translation>V</translation>
+    </message>
+    <message>
+        <source>Value</source>
+        <comment>HSV color channel</comment>
+        <translation>明度</translation>
     </message>
 </context>
 <context>
@@ -42680,10 +42730,6 @@ Dashed · reference</source>
         <translation>青:</translation>
     </message>
     <message>
-        <source>Square</source>
-        <translation>スクエア</translation>
-    </message>
-    <message>
         <source>Wheel</source>
         <translation>ホイール</translation>
     </message>
@@ -42775,7 +42821,10 @@ Dashed · reference</source>
         <source>Set as Background Color</source>
         <translation>背景色に設定</translation>
     </message>
-    
+    <message>
+        <source>Hue Cube</source>
+        <translation>色相キューブ</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::PathsPanel</name>

@@ -22724,10 +22724,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>HSB Sliders</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>R</source>
         <comment>Red channel</comment>
         <translation type="unfinished"></translation>
@@ -22753,11 +22749,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>B</source>
-        <comment>Brightness</comment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Red</source>
         <translation type="unfinished"></translation>
     </message>
@@ -22775,10 +22766,6 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Saturation</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Brightness</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -22839,6 +22826,69 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Wheel</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Quick Layouts</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Slider Orientation</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Horizontal</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Vertical</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No Cube or Wheel</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Cube or Wheel Position</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Above Sliders</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Below Sliders</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Beside Sliders</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Hex and RGB Fields</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Color Swatches</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 (%2)</source>
+        <comment>color channel and its unit</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>HSV Sliders</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>V</source>
+        <comment>Value</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Value</source>
+        <comment>HSV color channel</comment>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -42693,10 +42743,6 @@ Dashed · reference</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Square</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Wheel</source>
         <translation type="unfinished"></translation>
     </message>
@@ -42832,7 +42878,10 @@ Dashed · reference</source>
         <source>Set as Background Color</source>
         <translation type="unfinished"></translation>
     </message>
-    
+    <message>
+        <source>Hue Cube</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::PathsPanel</name>

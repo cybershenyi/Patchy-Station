@@ -22748,10 +22748,6 @@ A configuração própria de cada item no menu Visualizar continua valendo.</tra
         <translation>Controles deslizantes RGB</translation>
     </message>
     <message>
-        <source>HSB Sliders</source>
-        <translation>Controles deslizantes HSB</translation>
-    </message>
-    <message>
         <source>R</source>
         <comment>Red channel</comment>
         <translation>R</translation>
@@ -22777,11 +22773,6 @@ A configuração própria de cada item no menu Visualizar continua valendo.</tra
         <translation>S</translation>
     </message>
     <message>
-        <source>B</source>
-        <comment>Brightness</comment>
-        <translation>B</translation>
-    </message>
-    <message>
         <source>Red</source>
         <translation>Vermelho</translation>
     </message>
@@ -22800,10 +22791,6 @@ A configuração própria de cada item no menu Visualizar continua valendo.</tra
     <message>
         <source>Saturation</source>
         <translation>Saturação</translation>
-    </message>
-    <message>
-        <source>Brightness</source>
-        <translation>Brilho</translation>
     </message>
     <message>
         <source>Color panel settings</source>
@@ -22864,6 +22851,69 @@ A configuração própria de cada item no menu Visualizar continua valendo.</tra
     <message>
         <source>Wheel</source>
         <translation>Círculo cromático</translation>
+    </message>
+    <message>
+        <source>Quick Layouts</source>
+        <translation>Layouts rápidos</translation>
+    </message>
+    <message>
+        <source>Slider Orientation</source>
+        <translation>Orientação dos controles deslizantes</translation>
+    </message>
+    <message>
+        <source>Horizontal</source>
+        <translation>Horizontal</translation>
+    </message>
+    <message>
+        <source>Vertical</source>
+        <translation>Vertical</translation>
+    </message>
+    <message>
+        <source>No Cube or Wheel</source>
+        <translation>Sem cubo ou círculo cromático</translation>
+    </message>
+    <message>
+        <source>Cube or Wheel Position</source>
+        <translation>Posição do cubo ou do círculo cromático</translation>
+    </message>
+    <message>
+        <source>Above Sliders</source>
+        <translation>Acima dos controles deslizantes</translation>
+    </message>
+    <message>
+        <source>Below Sliders</source>
+        <translation>Abaixo dos controles deslizantes</translation>
+    </message>
+    <message>
+        <source>Beside Sliders</source>
+        <translation>Ao lado dos controles deslizantes</translation>
+    </message>
+    <message>
+        <source>Hex and RGB Fields</source>
+        <translation>Campos hexadecimal e RGB</translation>
+    </message>
+    <message>
+        <source>Color Swatches</source>
+        <translation>Amostras de cor</translation>
+    </message>
+    <message>
+        <source>%1 (%2)</source>
+        <comment>color channel and its unit</comment>
+        <translation>%1 (%2)</translation>
+    </message>
+    <message>
+        <source>HSV Sliders</source>
+        <translation>Controles deslizantes HSV</translation>
+    </message>
+    <message>
+        <source>V</source>
+        <comment>Value</comment>
+        <translation>V</translation>
+    </message>
+    <message>
+        <source>Value</source>
+        <comment>HSV color channel</comment>
+        <translation>Valor</translation>
     </message>
 </context>
 <context>
@@ -42791,10 +42841,6 @@ Tracejada · referência</translation>
         <translation>Cores personalizadas</translation>
     </message>
     <message>
-        <source>Square</source>
-        <translation>Quadrado</translation>
-    </message>
-    <message>
         <source>Wheel</source>
         <translation>Círculo cromático</translation>
     </message>
@@ -42930,7 +42976,10 @@ Tracejada · referência</translation>
         <source>Set as Background Color</source>
         <translation>Definir como cor de fundo</translation>
     </message>
-    
+    <message>
+        <source>Hue Cube</source>
+        <translation>Cubo de matiz</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::PathsPanel</name>

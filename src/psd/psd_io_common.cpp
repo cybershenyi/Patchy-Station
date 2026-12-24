@@ -20,6 +20,7 @@
 #include "psd/psd_smart_objects.hpp"
 #include "render/compositor.hpp"
 #include "support/atomic_file_write.hpp"
+#include "support/decode_budget.hpp"
 #include "support/string_utils.hpp"
 #include "support/translate_noop.hpp"
 
@@ -41,6 +42,7 @@
 #include <stdexcept>
 #include <string>
 #include <string_view>
+#include <system_error>
 #include <thread>
 #include <utility>
 #include <vector>
@@ -151,21 +153,25 @@ std::vector<std::uint8_t> read_file_bytes(const std::filesystem::path& path) {
   if (!file) {
     throw std::runtime_error(PATCHY_TRANSLATE_NOOP("QObject", "Could not open PSD file for reading"));
   }
-  // Bulk reads avoid a stream iterator and repeated reallocations for every channel byte.
-  // The size is only a hint. Bound speculative allocation and use the opened stream
-  // as the source of truth even if the file is replaced while it is being read.
+  // The size is only a guess (a pipe or a growing file has none): what is read decides.
+  std::error_code size_error;
+  const auto size = std::filesystem::file_size(path, size_error);
   std::vector<std::uint8_t> bytes;
-  std::error_code ec;
-  const auto size = std::filesystem::file_size(path, ec);
-  if (!ec) bytes.reserve(static_cast<std::size_t>(std::min<std::uintmax_t>(size, 256U << 20)));
-  auto buffer = std::make_unique_for_overwrite<char[]>(chunk);
-  do {
-    file.read(buffer.get(), chunk);
-    bytes.insert(bytes.end(), buffer.get(), buffer.get() + file.gcount());
-  } while (file);
+  std::size_t length = 0;
+  std::size_t wanted = !size_error && size < kMaxBufferBytes ? static_cast<std::size_t>(size) + 1U : std::size_t{1} << 16U;
+  for (;;) {
+    bytes.resize(wanted);
+    file.read(reinterpret_cast<char*>(bytes.data() + length), static_cast<std::streamsize>(wanted - length));
+    length += static_cast<std::size_t>(file.gcount());
+    if (!file) {
+      break;
+    }
+    wanted += std::max<std::size_t>(wanted / 2U, std::size_t{1} << 16U);
+  }
   if (file.bad() || !file.eof()) {
     throw std::runtime_error(PATCHY_TRANSLATE_NOOP("QObject", "Could not open PSD file for reading"));
   }
+  bytes.resize(length);
   return bytes;
 }
 
