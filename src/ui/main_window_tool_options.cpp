@@ -2892,6 +2892,7 @@ void MainWindow::apply_foreground_color(QColor color) {
   if (canvas_ == nullptr) {
     return;
   }
+  setProperty("studioLaunchForeground", QVariant());
   color.setAlpha(255);
   canvas_->set_primary_color(color);
   // What landed, which palette mode snaps to the document palette: the text and the shape
@@ -4661,6 +4662,7 @@ void MainWindow::stash_active_colors() {
   paint_intensity_ = canvas_->paint_intensity();
   bool changed = false;
   if (const auto foreground = canvas_->primary_color(); foreground != canvas_applied_foreground_) {
+    setProperty("studioLaunchForeground", QVariant());
     foreground_color_ = foreground;
     canvas_applied_foreground_ = foreground;
     changed = true;
@@ -4712,6 +4714,8 @@ void MainWindow::load_color_settings() {
     return color;
   };
   foreground_color_ = stored(kForegroundColorSettingsKey, QColor(Qt::black));
+  // Preserve the paint swatch without adopting the prior session's ink for new type.
+  setProperty("studioLaunchForeground", foreground_color_);
   background_color_ = stored(kBackgroundColorSettingsKey, QColor(Qt::white));
 }
 

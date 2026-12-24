@@ -1,5 +1,7 @@
 # Panel reordering and tab groups
 
+In Super, a drag from the expanded icon rail, a title or a grouped tab shows a snapshot that moves with the pointer. It ignores input so that a floating panel beneath it remains a drop target. A drop commits the layout. Check that a click without dragging still activates a tab, and that the snapshot disappears after a drop outside a group.
+
 Split from [right-docks.md](right-docks.md): dragging sections and tabs within the right panel column, the drag ghost, drop targets and indicators, and how tab groups form, merge and dissolve.
 
 ## Reordering

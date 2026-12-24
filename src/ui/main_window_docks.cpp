@@ -1058,6 +1058,12 @@ constexpr char kWindowPanelIdProperty[] = "patchy.windowPanelId";
 void MainWindow::show_panel(const QString& panel_id) {
   if (auto *native = findChild<QDockWidget *>("studio." + panel_id)) {
     release_home_screen_chrome(native);
+    for (auto* icon : findChildren<QToolButton*>("studioPanelIcon")) {
+      if (icon->isVisible() && icon->property("panelId").toString()==native->objectName()) {
+        if (!icon->isChecked()) icon->click();
+        return;
+      }
+    }
     native->show();
     native->raise();
     return;
@@ -1885,8 +1891,7 @@ void MainWindow::reset_panels() {
   }
   const auto state = property("studioDefaultDockLayout").toByteArray();
   if (!state.isEmpty()) {
-    restoreState(state);
-    size_default_studio_workspace();
+    arrange_studio_workspace(active_workspace());
   }
   // The titles first, so the heights below are measured with the rows in place.
   set_panel_titles_visible(true);

@@ -39881,8 +39881,12 @@ Die eigene Ansicht-Einstellung jedes Elements gilt weiterhin.</translation>
         <translation>Backup and Migration</translation>
     </message>
     <message>
-        <source>Author Recommended (Default)</source>
-        <translation>Author Recommended (Default)</translation>
+        <source>Default</source>
+        <translation>Standard</translation>
+    </message>
+    <message>
+        <source>Author Recommended</source>
+        <translation>Vom Autor empfohlen</translation>
     </message>
     <message>
         <source>Essentials</source>

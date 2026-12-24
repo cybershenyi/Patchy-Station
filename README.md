@@ -6,15 +6,15 @@
 
 </div>
 
-**[1.57.99 更新日志](docs/releases/studio-v1.57.99-zh-CN.md)** · 新增 38 款画笔预设，优化 Mac 上的 Metal 绘制和画布平移。拖入 .atn 动作和 .kys 快捷键即可导入。欢迎页可直接查看往期更新。
+**[1.61.101 更新日志](docs/releases/studio-v1.61.101-zh-CN.md)** · 优化面板拖动、参考图预览和字体选择。 [Windows x64 下载](https://github.com/cybershenyi/Patchy-Station/releases/tag/studio-v1.61.101)
 
 **Patchy Station 是基于 Seth A. Robinson 的 Patchy 深度改进的开源 PSD 图像编辑器，由我独立维护，适用于 macOS 和 Windows。**
 
-我在 Patchy 原版基础上做了 **数十项改进**，解决了不少修图时反复碰到的痛点，也加了不少我自己用着特别爽的功能。很多优化藏在操作细节里，有些功能则有了它的名字，比如「AI发牌手」「大爆炸」和 一步（OneStep）（没错，大量灵感来源于 SmartisanOS）。
+我在 Patchy 原版基础上做了 **数十项改进**，解决了不少修图时反复碰到的痛点，也加了不少我自己用着特别爽的功能。很多优化藏在操作细节里，有些功能则有了它的名字，比如「AI发牌手」「大爆炸」和 一步（OneStep）（大量灵感来源于 SmartisanOS）。
 
 <div align="center">
 
-[![正式版](https://img.shields.io/badge/release-v1.57.99-208442)](https://github.com/cybershenyi/Patchy-Station/releases/tag/studio-v1.57.99) [![平台](https://img.shields.io/badge/platform-macOS%20%C2%B7%20Windows-626d78)](#兼容性) [![许可证](https://img.shields.io/badge/license-MIT-1976b9)](LICENSE)
+[![正式版](https://img.shields.io/badge/release-v1.61.101-208442)](https://github.com/cybershenyi/Patchy-Station/releases/tag/studio-v1.61.101) [![平台](https://img.shields.io/badge/platform-macOS%20%C2%B7%20Windows-626d78)](#兼容性) [![许可证](https://img.shields.io/badge/license-MIT-1976b9)](LICENSE)
 
 [兼容性](#兼容性) · [亮点](#亮点) · [25 项特色功能](#25-项特色功能) · [常见问题](#常见问题) · [项目来源](#项目来源) · [English](README.en.md)
 
@@ -25,10 +25,9 @@
 ✅ 支持　🟡 有限制
 
 - ✅ **macOS**　支持搭载 Apple 芯片、运行 macOS 12 或更高版本的 Mac。正式版已签名并通过 Apple 公证。
-- 🟡 **本地 AI 分割**　Mac 版的本地分割引擎需要 macOS 14 或更高版本。
 - ✅ **Windows**　支持 x64 架构，解压后即可运行。
 - ✅ **PSD 互通**　与 Photoshop 的常用 PSD 工作流程高度兼容，文字、图层蒙版和智能对象可保留在原有图层中继续编辑。
-- 🟡 **超大画笔**　使用超大尺寸画笔时，笔触跟随速度仍不及 Photoshop。
+- 🟡 **GPU加速**　Mac 版通过 Metal 加速画布平移、部分画笔绘制和蒙版预览，其他操作仍主要由 CPU 处理。超大尺寸画笔下，流畅度暂不及Photoshop，尚未解决。
 
 ## 亮点
 
@@ -67,7 +66,7 @@
 
 ## 25 项特色功能
 
-*也许还不止 25 项。以下功能介绍由 AI 撰写。*
+*也许还不止 25 项。*
 
 [找素材](#找素材) · [改文字](#改文字) · [调图层](#调图层) · [局部修图](#局部修图) · [出图交付](#出图交付) · [工作台](#工作台)
 
@@ -143,3 +142,7 @@
 这个分支由我独立维护，基于 Seth A. Robinson 的 [Patchy](https://github.com/SethRobinson/Patchy)。一步（OneStep）、大爆炸、AI发牌手、图钉的灵感来自锤子科技的 SmartisanOS，自动布局参考了 Figma。再次感谢原作者和所有开源贡献者。
 
 [MIT 许可证](LICENSE) · [第三方组件声明](NOTICE-THIRD-PARTY.md) · [回到顶部](#patchy-station)
+
+## 另一个项目
+
+我还维护着另一款开源修图工具 [PhotoCraft Station](https://github.com/cybershenyi/PhotoCraft-Station)，基于 PhotoCraft（Rust / egui） 开发。两边都有「一步」「大爆炸」「AI 发牌手」和快速导出，常用的修图流程可以沿用。两个项目由我同步维护，感兴趣的话，欢迎[下载体验](https://github.com/cybershenyi/PhotoCraft-Station/releases/latest)。

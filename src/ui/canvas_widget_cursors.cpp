@@ -451,18 +451,22 @@ void CanvasWidget::update_tool_cursor() {
     apply_guide_drag_cursor();  // a guide drag owns the cursor until it ends (GitHub issue 472)
     return;
   }
-  if (ruler_hover_ && rulers_visible_ && !spacebar_panning_ && !transient_read_callback_ &&
-      !canvas_color_picker_active(*this)) {
-    setCursor(Qt::ArrowCursor);  // the rulers and their corner, whatever the tool (GitHub issue 472)
-    return;
-  }
   if (hand_drag_mode_ != HandDragMode::None) {
     // The Hand's drag keeps the cursor of its mode until the button comes up, also when Space
     // is let go first (GitHub issue 865).
     apply_hand_cursor(Qt::NoModifier);
     return;
   }
-  if (ruler_hover_ && rulers_visible_ && !spacebar_panning_ && !transient_read_callback_) {
+  // Dialog sampling owns the pointer even when a different tool is selected.
+  if (transient_read_callback_) {
+    setCursor(transient_read_cursor_);
+    return;
+  }
+  if (!spacebar_panning_ && canvas_color_picker_active(*this)) {
+    setCursor(eyedropper_cursor());
+    return;
+  }
+  if (ruler_hover_ && rulers_visible_ && !spacebar_panning_) {
     setCursor(Qt::ArrowCursor);  // the rulers and their corner, whatever the tool (GitHub issue 472)
     return;
   }

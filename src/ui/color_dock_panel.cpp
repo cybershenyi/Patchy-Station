@@ -1012,7 +1012,7 @@ void ColorDockPanel::end_channel_drag() {
 
 void ColorDockPanel::set_mask_colors_locked(bool locked) {
   // Keep Swap and Default available outside the color editing pages.
-  views_->setEnabled(!locked);
+  page_->setEnabled(!locked);
   hdr_controls_->setEnabled(!locked);
 }
 

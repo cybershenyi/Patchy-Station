@@ -39737,8 +39737,12 @@ Each item&apos;s own View setting still applies.</source>
         <translation>Backup and Migration</translation>
     </message>
     <message>
-        <source>Author Recommended (Default)</source>
-        <translation>Author Recommended (Default)</translation>
+        <source>Default</source>
+        <translation>기본값</translation>
+    </message>
+    <message>
+        <source>Author Recommended</source>
+        <translation>작가 추천</translation>
     </message>
     <message>
         <source>Essentials</source>

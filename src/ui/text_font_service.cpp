@@ -392,7 +392,11 @@ QStringList available_text_family_styles(const QString& family) {
   const auto cache_key = resolved.toCaseFolded();
   const QMutexLocker lock(&cache_mutex);
   if (const auto it = cache.constFind(cache_key); it != cache.constEnd()) {
-    return *it;
+    // Lazy face discovery can complete without a fontDatabaseChanged signal.
+    const auto listed = QFontDatabase::styles(resolved);
+    if (std::all_of(listed.cbegin(), listed.cend(), [&](const QString& face) {
+          return it->contains(face, Qt::CaseInsensitive);
+        })) return *it;
   }
   // A family that is not installed at all has no style list to report, and the substitute Qt
   // picks honours the plain bold/italic flags perfectly well. Offer the four standard faces so

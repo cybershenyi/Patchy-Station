@@ -771,7 +771,7 @@ void ui_tile_picker_keeps_target_and_type_activation() {
     dialog.show();
     QApplication::processEvents();
     CHECK(patchy::ui::canvas_color_picker_active(*source));
-    CHECK(source->cursor().shape() == patchy::ui::eyedropper_cursor().shape());
+    CHECK(source->cursor().pixmap().cacheKey() == patchy::ui::eyedropper_cursor().pixmap().cacheKey());
 #ifdef Q_OS_MACOS
     if (cocoa) {
       // Inspect AppKit independently of Qt. Simulate a native cursor reset

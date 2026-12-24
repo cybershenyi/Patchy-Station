@@ -2,6 +2,31 @@
 
 [Patchy Station releases](https://github.com/cybershenyi/Patchy-Station/releases)
 
+## 1.61.101 - December 25, 2026
+
+- Merged Patchy 1.61 and improved panel docking, reference previews and font weight selection.
+## 1.60.100 - December 23, 2026
+
+- Default workspace now groups properties above layers. Author Recommended remains available as the second preset.
+- Compact AI model rows align dropdown arrows and place the three reference ranges beside Surroundings.
+- New text starts in black without recoloring existing layers. Browse a taller font list and avoid a crash when closing the picker.
+- Compare the original with the current result from the new icon.
+- Updated AI Dealer artwork and dark backgrounds for Qwen, FLUX and Hunyuan.
+- Big Bang resizes after recognition. Replace Model comes first in the card menu. The GPT card now has a silver border.
+- Export individual artboards and preview fonts without closing the picker.
+
+## 1.60.100.011 - December 23, 2026
+
+- Default workspace now groups properties above layers. Author Recommended remains available as the second preset.
+- Compact AI model rows align dropdown arrows and place the three reference ranges beside Surroundings.
+- New text starts in black without recoloring existing layers. Browse a taller font list and avoid a crash when closing the picker.
+- Compare the original with the current result from the new icon. Click the status message to view event history.
+- Updated AI Dealer artwork and dark backgrounds for Qwen, FLUX and Hunyuan.
+
+## 1.60.100.010 - December 23, 2026
+
+Big Bang now opens near its toolbar button on first use. Estimated costs in previous AI tasks follow the interface language. Font search supports additional Huawei and Xiaomi keywords.
+
 ## 1.60.100.009 - December 23, 2026
 
 Export previews and image files use the selected artboard, including when a child layer is selected. Export As crops numbered page folders. OpenAI edits use the selected crop for prompted rectangular edits.

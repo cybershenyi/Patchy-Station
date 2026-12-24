@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.26)
 
 project(
   PatchyStation
-  VERSION 1.60.100.009
+  VERSION 1.61.101
   DESCRIPTION "Patchy Station PSD image editor"
   LANGUAGES CXX
 )
@@ -2849,6 +2849,7 @@ exec \"$(dirname \"$(readlink -f \"$0\")\")/patchy\" --mcp-connector \"$@\"
            "${PROJECT_SOURCE_DIR}/resources/model-icons/appicon-*.png")
       list(APPEND patchy_model_portrait_files
         "${PROJECT_SOURCE_DIR}/resources/model-portraits/seed-C.webp"
+        "${PROJECT_SOURCE_DIR}/resources/model-portraits/original-seed-C-revised.webp"
         "${PROJECT_SOURCE_DIR}/resources/model-portraits/studio-welcome-share-rice.webp"
         "${PROJECT_SOURCE_DIR}/resources/dealer-default-cards/NOTICE.md"
         "${PROJECT_SOURCE_DIR}/resources/model-icons/NOTICE.md")

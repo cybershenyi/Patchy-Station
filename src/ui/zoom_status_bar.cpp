@@ -393,7 +393,8 @@ void ZoomStatusBar::paintEvent(QPaintEvent* event) {
     return;
   }
   painter.setPen(highlight_active_ ? highlight_text_color(highlight_is_notice_) : palette().windowText().color());
-  painter.drawText(QRect(text_left, 0, right - text_left, height()),
+  const QRect area(text_left, 0, right - text_left, height());
+  painter.drawText(area,
                    Qt::AlignLeading | Qt::AlignVCenter | Qt::TextSingleLine, message);
 }
 

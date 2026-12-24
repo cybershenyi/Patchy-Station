@@ -990,6 +990,37 @@ public:
     data.add_pixel_layer("Sample", PixelBuffer(120,120,PixelFormat::rgba8()));
     w.add_document_session(std::move(data),"Rail");
     settle();
+    w.switch_studio_workspace("default",true);
+    settle();
+    auto *ai=w.findChild<QDockWidget*>("studio.openAiToolsDock");
+    require(ai,"AI dock");
+    QToolButton *button=nullptr;
+    for (auto *b:w.findChildren<QToolButton*>("studioPanelIcon"))
+      if (b->property("panelId").toString()==ai->objectName() && b->isVisible()) button=b;
+    require(button,"default AI icon");
+    button->click();
+    settle();
+    auto *header=w.findChild<QWidget*>("studioCardHeader");
+    require(header && header->isVisible(), "visible AI card");
+    auto send=[&](QEvent::Type kind,QPoint pos){
+      QMouseEvent event(kind,header->mapFromGlobal(pos),pos,kind==QEvent::MouseMove?Qt::NoButton:Qt::LeftButton,
+                        kind==QEvent::MouseButtonRelease?Qt::NoButton:Qt::LeftButton,Qt::NoModifier);
+      QApplication::sendEvent(header,&event);
+      settle();
+    };
+    send(QEvent::MouseButtonPress,header->mapToGlobal(header->rect().center()));
+    const QPoint target=w.centralWidget()->mapToGlobal(w.centralWidget()->rect().center());
+    send(QEvent::MouseMove,target);
+    auto *ghost=w.findChild<QLabel*>("studioPanelDragPreview");
+    require(ghost && ghost->isVisible(),"live card preview");
+    const QPoint first=ghost->pos(), shift(26,15);
+    send(QEvent::MouseMove,target+shift);
+    require(ghost->pos()==first+shift,"preview follows pointer");
+    send(QEvent::MouseButtonRelease,target+shift);
+    require(ai->isFloating() && ai->isVisible(),"AI panel released");
+    qInfo()<<"PASS floating AI card";
+    w.switch_studio_workspace("author",true);
+    settle();
     auto* layers=w.findChild<QDockWidget*>("studio.layersDock");
     auto* original=layers->widget();
     auto* fold=w.character_dock_->findChild<QToolButton*>("studioColumnFold");
@@ -10767,6 +10798,16 @@ public:
     {
       const QSignalBlocker block(w.text_style_combo_);
       while (w.text_style_combo_->count()>1) w.text_style_combo_->removeItem(1);
+    }
+    for (auto* face : {w.findChild<QComboBox*>("studioCharacterFace"),
+                       w.canvas_->findChild<QComboBox*>("floatingTextFace"), w.text_style_combo_}) {
+      require(face != nullptr, "style picker exists");
+      face->showPopup();
+      require(face->count() >= QFontDatabase::styles(family).size(), "restore weights on popup");
+      require(face->currentIndex() == w.text_style_combo_->currentIndex(), "mirror chosen weight");
+      face->hidePopup();
+      const QSignalBlocker block(w.text_style_combo_);
+      while (w.text_style_combo_->count() > 1) w.text_style_combo_->removeItem(1);
     }
     emit dock->activated(dock->findData(family));
     require(w.text_style_combo_->count() >= QFontDatabase::styles(family).size(), "refresh on same family");

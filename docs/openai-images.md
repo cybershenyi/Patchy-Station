@@ -1,5 +1,7 @@
 # AI Image Tools
 
+In Super, click a Dealer reference thumbnail to preview the image at its original aspect ratio. Escape or Space dismisses just the preview. The remove button deletes the reference without opening the preview.
+
 Plugins > Companions > AI Image Tools (`pluginsOpenAiImagesAction`, command `plugins.openai_images`, unbound) opens a dockable desktop panel. It sends an image request with the user’s own API key when they click an operation’s submit button. The panel can float or dock beside Properties. Closing the dock hides it. See [Edit and Remove](#edit-and-remove) for selection-based results.
 
 Code: `src/ui/openai_images.{hpp,cpp}` (request sizing, request and response bodies, key store, `openai::Client`), `src/ui/openai_images_dialog.{hpp,cpp}` (`OpenAiImagesDialog`), `src/ui/main_window_openai_images.cpp` (references from the document, layer insertion). Tests: `tests/ui/openai_images_tests.cpp`.

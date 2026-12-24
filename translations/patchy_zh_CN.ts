@@ -39737,8 +39737,12 @@ Each item&apos;s own View setting still applies.</source>
         <translation>备份与迁移</translation>
     </message>
     <message>
-        <source>Author Recommended (Default)</source>
-        <translation>作者推荐（默认）</translation>
+        <source>Default</source>
+        <translation>默认</translation>
+    </message>
+    <message>
+        <source>Author Recommended</source>
+        <translation>作者推荐</translation>
     </message>
     <message>
         <source>Essentials</source>

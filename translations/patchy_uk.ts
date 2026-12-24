@@ -229,6 +229,137 @@
     </message>
 </context>
 <context>
+    <name>DealerCards</name>
+    <message>
+        <source>Card artwork</source>
+        <translation>Card artwork</translation>
+    </message>
+    <message>
+        <source>Could not restore the default card.</source>
+        <translation>Could not restore the default card.</translation>
+    </message>
+    <message>
+        <source>Continue to file selection</source>
+        <translation>Continue to file selection</translation>
+    </message>
+    <message>
+        <source>Apply card</source>
+        <translation>Apply card</translation>
+    </message>
+    <message>
+        <source>Choose a readable PNG, JPEG, WebP or BMP still image (at most 12 MiB, 4096 pixels per side and 12 million pixels).</source>
+        <translation>Choose a readable PNG, JPEG, WebP or BMP still image (at most 12 MiB, 4096 pixels per side and 12 million pixels).</translation>
+    </message>
+    <message>
+        <source>Could not save the card image.</source>
+        <translation>Could not save the card image.</translation>
+    </message>
+    <message>
+        <source>Add custom card…</source>
+        <translation>Add custom card…</translation>
+    </message>
+    <message>
+        <source>Only use images or packs you own or have permission to use. The selected card stays on this device.</source>
+        <translation>Only use images or packs you own or have permission to use. The selected card stays on this device.</translation>
+    </message>
+    <message>
+        <source>Images and ZIP packs</source>
+        <translation>Images and ZIP packs</translation>
+    </message>
+    <message>
+        <source>This pack has no artwork for this card’s model.</source>
+        <translation>This pack has no artwork for this card’s model.</translation>
+    </message>
+    <message>
+        <source>The artwork pack is unreadable, unsafe, or exceeds the size limits.</source>
+        <translation>The artwork pack is unreadable, unsafe, or exceeds the size limits.</translation>
+    </message>
+    <message>
+        <source>Preview a matching image, then apply it to this card only.</source>
+        <translation>Preview a matching image, then apply it to this card only.</translation>
+    </message>
+    <message>
+        <source>This image could not be previewed.</source>
+        <translation>This image could not be previewed.</translation>
+    </message>
+    <message>
+        <source>Could not save the supplemental pack on this device.</source>
+        <translation>Could not save the supplemental pack on this device.</translation>
+    </message>
+    <message>
+        <source>Choose local artwork folder…</source>
+        <translation>Choose local artwork folder…</translation>
+    </message>
+    <message>
+        <source>Preview the folder before adding it. The files will be read from this folder, not copied.</source>
+        <translation>Preview the folder before adding it. The files will be read from this folder, not copied.</translation>
+    </message>
+    <message>
+        <source>Preview the pack before installing it. Installing replaces any previously installed card ZIP on this device.</source>
+        <translation>Preview the pack before installing it. Installing replaces any previously installed card ZIP on this device.</translation>
+    </message>
+    <message>
+        <source>No cards change when you add a pack. Right-click a card and choose Replace card face to apply artwork to it.</source>
+        <translation>No cards change when you add a pack. Right-click a card and choose Replace card face to apply artwork to it.</translation>
+    </message>
+    <message>
+        <source>Use this folder</source>
+        <translation>Use this folder</translation>
+    </message>
+    <message>
+        <source>Install ZIP</source>
+        <translation>Install ZIP</translation>
+    </message>
+    <message>
+        <source>ZIP artwork packs</source>
+        <translation>ZIP artwork packs</translation>
+    </message>
+    <message>
+        <source>Installed ZIP</source>
+        <translation>Installed ZIP</translation>
+    </message>
+    <message>
+        <source>Local folder</source>
+        <translation>Local folder</translation>
+    </message>
+    <message>
+        <source>Local candidate</source>
+        <translation>Local candidate</translation>
+    </message>
+    <message>
+        <source>08 Seed · Original C Revised (local only)</source>
+        <translation>08 Seed · Original C Revised (local only)</translation>
+    </message>
+    <message>
+        <source>No matching artwork. Add a pack in Card themes.</source>
+        <translation>No matching artwork. Add a pack in Card themes.</translation>
+    </message>
+    <message>
+        <source>Card themes…</source>
+        <translation>Card themes…</translation>
+    </message>
+    <message>
+        <source>Import local folder…</source>
+        <translation>Import local folder…</translation>
+    </message>
+    <message>
+        <source>Import local ZIP…</source>
+        <translation>Import local ZIP…</translation>
+    </message>
+    <message>
+        <source>Replace card face</source>
+        <translation>Replace card face</translation>
+    </message>
+    <message>
+        <source>%1
+
+Apply this artwork to this card only. Use it only if you have permission.</source>
+        <translation>%1
+
+Apply this artwork to this card only. Use it only if you have permission.</translation>
+    </message>
+</context>
+<context>
     <name>FillDialog</name>
     <message>
         <source>Foreground Color</source>
@@ -967,6 +1098,153 @@
     <message>
         <source>Fill:</source>
         <translation>Заливка:</translation>
+    </message>
+</context>
+<context>
+    <name>PatchyStudio</name>
+    <message>
+        <source>Reset adjustments</source>
+        <translation>Reset adjustments</translation>
+    </message>
+    <message>
+        <source>Fill</source>
+        <translation>Fill</translation>
+    </message>
+    <message>
+        <source>Visible</source>
+        <translation>Visible</translation>
+    </message>
+    <message>
+        <source>Stroke</source>
+        <translation>Stroke</translation>
+    </message>
+    <message>
+        <source>Inside</source>
+        <translation>Inside</translation>
+    </message>
+    <message>
+        <source>Center</source>
+        <translation>Center</translation>
+    </message>
+    <message>
+        <source>Outside</source>
+        <translation>Outside</translation>
+    </message>
+    <message>
+        <source>Weight</source>
+        <translation>Weight</translation>
+    </message>
+    <message>
+        <source>Position</source>
+        <translation>Position</translation>
+    </message>
+    <message>
+        <source>Stroke settings…</source>
+        <translation>Stroke settings…</translation>
+    </message>
+    <message>
+        <source>Miter</source>
+        <translation>Miter</translation>
+    </message>
+    <message>
+        <source>Round</source>
+        <translation>Round</translation>
+    </message>
+    <message>
+        <source>Bevel</source>
+        <translation>Bevel</translation>
+    </message>
+    <message>
+        <source>Solid</source>
+        <translation>Solid</translation>
+    </message>
+    <message>
+        <source>Dashed</source>
+        <translation>Dashed</translation>
+    </message>
+    <message>
+        <source>Join</source>
+        <translation>Join</translation>
+    </message>
+    <message>
+        <source>Miter limit</source>
+        <translation>Miter limit</translation>
+    </message>
+    <message>
+        <source>Style</source>
+        <translation>Style</translation>
+    </message>
+    <message>
+        <source>Dash / gap</source>
+        <translation>Dash / gap</translation>
+    </message>
+    <message>
+        <source>Corner radius</source>
+        <translation>Corner radius</translation>
+    </message>
+    <message>
+        <source>Maximum radius</source>
+        <translation>Maximum radius</translation>
+    </message>
+    <message>
+        <source>Individual corners</source>
+        <translation>Individual corners</translation>
+    </message>
+    <message>
+        <source>All corners</source>
+        <translation>All corners</translation>
+    </message>
+    <message>
+        <source>Top left</source>
+        <translation>Top left</translation>
+    </message>
+    <message>
+        <source>Top right</source>
+        <translation>Top right</translation>
+    </message>
+    <message>
+        <source>Bottom right</source>
+        <translation>Bottom right</translation>
+    </message>
+    <message>
+        <source>Bottom left</source>
+        <translation>Bottom left</translation>
+    </message>
+    <message>
+        <source>Change color…</source>
+        <translation>Change color…</translation>
+    </message>
+    <message>
+        <source>Today&apos;s PSDs</source>
+        <translation>Today&apos;s PSDs</translation>
+    </message>
+    <message>
+        <source>Pinned folder</source>
+        <translation>Pinned folder</translation>
+    </message>
+    <message>
+        <source>＋ Add folder</source>
+        <translation>＋ Add folder</translation>
+    </message>
+    <message>
+        <source>Filter files…</source>
+        <translation>Filter files…</translation>
+    </message>
+    <message>
+        <source>List</source>
+        <translation>List</translation>
+    </message>
+    <message>
+        <source>Grid</source>
+        <translation>Grid</translation>
+    </message>
+    <message>
+        <source>Unpin</source>
+        <translation>Unpin</translation>
+    </message>
+    <message>
+        <source>No matching files</source>
+        <translation>No matching files</translation>
     </message>
 </context>
 <context>
@@ -5366,6 +5644,7 @@
         <source>Animation from visible layers</source>
         <translation>Анімація з видимих шарів</translation>
     </message>
+
     <message>
         <source> s</source>
         <translation> с</translation>
@@ -6246,10 +6525,6 @@
         <translation>Відновити все</translation>
     </message>
     <message>
-        <source>Liquify edits pixels directly. Rasterize a Smart Object before using it.</source>
-        <translation>Фільтр «Пластика» змінює пікселі безпосередньо. Перед застосуванням раструйте смарт-об’єкт.</translation>
-    </message>
-    <message>
         <source>Missing Font</source>
         <translation>Відсутній шрифт</translation>
     </message>
@@ -6686,12 +6961,6 @@
         <translation>%1 на рівні теки</translation>
     </message>
     <message>
-        <source>%1
-Mixed selection</source>
-        <translation>%1
-Змішане виділення</translation>
-    </message>
-    <message>
         <source>Pixel Layer</source>
         <translation>Піксельний шар</translation>
     </message>
@@ -6850,18 +7119,6 @@ Mixed selection</source>
     <message>
         <source> raster preview</source>
         <translation> растровий попередній перегляд</translation>
-    </message>
-    <message>
-        <source>%1
-Font: %2, %3 pt%4
-Color: %5
-Flow: %6
-%7</source>
-        <translation>%1
-Шрифт: %2, %3 пт%4
-Колір: %5
-Розміщення тексту: %6
-%7</translation>
     </message>
     <message>
         <source>, %1</source>
@@ -7306,20 +7563,8 @@ Flow: %6
         <translation>Файли палітр (*.pal *.gpl *.hex *.act *.aco *.ase *.bmp);;Усі файли (*)</translation>
     </message>
     <message>
-        <source>Could not load the palette file.
-%1</source>
-        <translation>Не вдалося завантажити файл палітри.
-%1</translation>
-    </message>
-    <message>
         <source>From file: %1</source>
         <translation>З файла: %1</translation>
-    </message>
-    <message>
-        <source>%1
-RGB: %2, %3, %4</source>
-        <translation>%1
-RGB: %2, %3, %4</translation>
     </message>
     <message>
         <source>Set Name</source>
@@ -7348,12 +7593,6 @@ RGB: %2, %3, %4</translation>
     <message>
         <source>GIMP Palette (*.gpl);;Hex Colors (*.hex);;JASC Palette (*.pal);;Adobe Color Table (*.act);;Adobe Color Swatches (*.aco);;PNG Swatch Strip (*.png)</source>
         <translation>Палітра GIMP (*.gpl);;Шістнадцяткові коди кольорів (*.hex);;Палітра JASC (*.pal);;Таблиця кольорів Adobe (*.act);;Зразки кольорів Adobe (*.aco);;Смуга зразків кольорів PNG (*.png)</translation>
-    </message>
-    <message>
-        <source>Could not save the palette file.
-%1</source>
-        <translation>Не вдалося зберегти файл палітри.
-%1</translation>
     </message>
     <message>
         <source>Textures</source>
@@ -8257,10 +8496,6 @@ RGB: %2, %3, %4</translation>
         <translation>Пікове використання пам’яті: %1</translation>
     </message>
     <message>
-        <source>Patchy Image Editor</source>
-        <translation>Редактор зображень Patchy</translation>
-    </message>
-    <message>
         <source>Open source photo editing. Free forever, no subscriptions.</source>
         <translation>Фоторедактор із відкритим вихідним кодом. Завжди безплатний, без передплат.</translation>
     </message>
@@ -8828,6 +9063,7 @@ RGB: %2, %3, %4</translation>
         <source>Pages</source>
         <translation>Сторінки</translation>
     </message>
+
     <message>
         <source>Move Up</source>
         <translation>Перемістити вгору</translation>
@@ -10369,14 +10605,6 @@ RGB: %2, %3, %4</translation>
         <translation>Профіль CMYK файла %1 відрізняється від робочого профілю CMYK %2, який використовується для збереження в CMYK</translation>
     </message>
     <message>
-        <source>%1
-
-%2</source>
-        <translation>%1
-
-%2</translation>
-    </message>
-    <message>
         <source>The file is empty (0 bytes).</source>
         <translation>Файл порожній (0 байтів).</translation>
     </message>
@@ -10621,24 +10849,8 @@ RGB: %2, %3, %4</translation>
         <translation>Ця збірка Patchy не може декодувати зображення HEIC.</translation>
     </message>
     <message>
-        <source>This build of Patchy cannot decode HEIC images because the system&apos;s libheif library is not installed. Install it and try again.
-Debian/Ubuntu: sudo apt install libheif1
-Fedora: sudo dnf install libheif</source>
-        <translation>Ця збірка Patchy не може декодувати зображення HEIC, оскільки в системі не встановлено бібліотеку libheif. Установіть її та спробуйте ще раз.
-Debian/Ubuntu: sudo apt install libheif1
-Fedora: sudo dnf install libheif</translation>
-    </message>
-    <message>
         <source>This build of Patchy cannot decode HEIC images because the installed libheif library is too old. Patchy needs libheif 1.12 or newer.</source>
         <translation>Ця збірка Patchy не може декодувати зображення HEIC, оскільки встановлена бібліотека libheif застаріла. Для Patchy потрібна libheif версії 1.12 або новішої.</translation>
-    </message>
-    <message>
-        <source>The system&apos;s libheif library has no HEVC decoder plug-in, so Patchy cannot decode HEIC images. Install it and try again.
-Debian/Ubuntu: sudo apt install libheif-plugin-libde265
-Fedora (RPM Fusion): sudo dnf install libheif-freeworld</source>
-        <translation>У системній бібліотеці libheif немає модуля декодування HEVC, тому Patchy не може декодувати зображення HEIC. Установіть модуль і спробуйте ще раз.
-Debian/Ubuntu: sudo apt install libheif-plugin-libde265
-Fedora (RPM Fusion): sudo dnf install libheif-freeworld</translation>
     </message>
     <message>
         <source>This HEIC image&apos;s bit depth is not supported by the installed libheif library.</source>
@@ -11275,6 +11487,7 @@ Fedora (RPM Fusion): sudo dnf install libheif-freeworld</translation>
         <source>Game Store Header</source>
         <translation>Шапка магазину ігор</translation>
     </message>
+
     <message>
         <source>Search every template group by name or size (%CTRL%+F)</source>
         <translation>Шукати за назвою або розміром у всіх групах шаблонів (%CTRL%+F)</translation>
@@ -12929,12 +13142,6 @@ Fedora (RPM Fusion): sudo dnf install libheif-freeworld</translation>
         <translation>Параметри показу допоміжних елементів</translation>
     </message>
     <message>
-        <source>View &gt; Extras shows and hides the items ticked here.
-Each item&apos;s own View setting still applies.</source>
-        <translation>Команда «Перегляд &gt; Допоміжні елементи» показує та приховує позначені тут елементи.
-Для кожного елемента й далі діє його власне налаштування в меню «Перегляд».</translation>
-    </message>
-    <message>
         <source>The JPEG file is damaged or truncated</source>
         <translation>Файл JPEG пошкоджений або неповний</translation>
     </message>
@@ -13013,10 +13220,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>Повноколірний режим</translation>
     </message>
     <message>
-        <source>Export for Web</source>
-        <translation>Експортувати для вебу</translation>
-    </message>
-    <message>
         <source>Sizes are the real encoded files at each format&apos;s own settings and update as you change them.</source>
         <translation>Показано фактичні розміри файлів, закодованих із поточними параметрами кожного формату. Зі зміною параметрів розміри оновлюються.</translation>
     </message>
@@ -13063,18 +13266,6 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>File Info metadata to include. None writes the smallest file.</source>
         <translation>Метадані з розділу «Відомості про файл», які слід включити. Варіант «Немає» дає найменший файл.</translation>
-    </message>
-    <message>
-        <source>Convert to sRGB (from %1)</source>
-        <translation>Перетворити на sRGB (з %1)</translation>
-    </message>
-    <message>
-        <source>Browsers show untagged images as sRGB. Unchecked, the file keeps its color profile.</source>
-        <translation>Браузери показують зображення без профілю як sRGB. Якщо зняти позначку, файл збереже свій колірний профіль.</translation>
-    </message>
-    <message>
-        <source>sRGB, no profile needed</source>
-        <translation>sRGB, профіль не потрібен</translation>
     </message>
     <message>
         <source>Split</source>
@@ -15070,6 +15261,8 @@ Each item&apos;s own View setting still applies.</source>
         <source>The scanner sent an incomplete image</source>
         <translation>Сканер надіслав неповне зображення</translation>
     </message>
+
+
     <message>
         <source>Each visible top-level layer becomes one frame, with the top layer first. A layer named &quot;all&quot; is drawn in every frame instead of being one, and each layer inside a group named &quot;all&quot; is its own frame.</source>
         <translation>Кожен видимий шар верхнього рівня стає окремим кадром, починаючи з верхнього шару. Шар із назвою &quot;all&quot; відображається в кожному кадрі й не утворює окремого кадру. Кожен шар усередині групи з назвою &quot;all&quot; стає окремим кадром.</translation>
@@ -15077,13 +15270,6 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>This document has no palette yet. Set one in the Palette panel, or open an indexed image.</source>
         <translation>Цей документ ще не має палітри. Задайте її на панелі «Палітра» або відкрийте зображення з індексованими кольорами.</translation>
-    </message>
-    <message>
-        <source>%1 already exists.
-Do you want to replace it?</source>
-        <extracomment>Save dialog: the typed name got the picked file type&apos;s extension and that file exists</extracomment>
-        <translation>%1 уже існує.
-Замінити його?</translation>
     </message>
     <message>
         <source>Transform controls (Move tool and Free Transform)</source>
@@ -16665,6 +16851,286 @@ Do you want to replace it?</source>
         <source>PP-OCR reads Japanese, Chinese, Korean, English and many other languages on any system. It needs its models first, a one-time download. They are PaddlePaddle&apos;s PP-OCR models, under the Apache License 2.0.</source>
         <translation>PP-OCR розпізнає японську, китайську, корейську, англійську й багато інших мов у будь-якій системі. Спочатку потрібно один раз завантажити моделі. Це моделі PP-OCR від PaddlePaddle за ліцензією Apache 2.0.</translation>
     </message>
+    <message>
+        <source>Default export folder</source>
+        <translation>Default export folder</translation>
+    </message>
+    <message>
+        <source>Could not read image.</source>
+        <translation>Could not read image.</translation>
+    </message>
+    <message>
+        <source>Watermark</source>
+        <translation>Watermark</translation>
+    </message>
+    <message>
+        <source>Recognize and copy text</source>
+        <translation>Recognize and copy text</translation>
+    </message>
+    <message>
+        <source>Hide export watermark</source>
+        <translation>Hide export watermark</translation>
+    </message>
+    <message>
+        <source>Show export watermark</source>
+        <translation>Show export watermark</translation>
+    </message>
+    <message>
+        <source>Watermark settings</source>
+        <translation>Watermark settings</translation>
+    </message>
+    <message>
+        <source>Split and copy</source>
+        <translation>Split and copy</translation>
+    </message>
+    <message>
+        <source>Recognizing text…</source>
+        <translation>Recognizing text…</translation>
+    </message>
+    <message>
+        <source>Copy all</source>
+        <translation>Copy all</translation>
+    </message>
+    <message>
+        <source>No text found.</source>
+        <translation>No text found.</translation>
+    </message>
+    <message>
+        <source>Original proof strip</source>
+        <translation>Original proof strip</translation>
+    </message>
+    <message>
+        <source>Minimal type</source>
+        <translation>Minimal type</translation>
+    </message>
+    <message>
+        <source>Moon and stars</source>
+        <translation>Moon and stars</translation>
+    </message>
+    <message>
+        <source>Ripple lines</source>
+        <translation>Ripple lines</translation>
+    </message>
+    <message>
+        <source>Delivery ticket</source>
+        <translation>Delivery ticket</translation>
+    </message>
+    <message>
+        <source>Crop marks</source>
+        <translation>Crop marks</translation>
+    </message>
+    <message>
+        <source>Orbital seal</source>
+        <translation>Orbital seal</translation>
+    </message>
+    <message>
+        <source>Template</source>
+        <translation>Template</translation>
+    </message>
+    <message>
+        <source>Watermark text:</source>
+        <translation>Watermark text:</translation>
+    </message>
+    <message>
+        <source>Import image</source>
+        <translation>Import image</translation>
+    </message>
+    <message>
+        <source>Save template</source>
+        <translation>Save template</translation>
+    </message>
+    <message>
+        <source>Choose a different name.</source>
+        <translation>Choose a different name.</translation>
+    </message>
+    <message>
+        <source>Could not save watermark image.</source>
+        <translation>Could not save watermark image.</translation>
+    </message>
+    <message>
+        <source>Export Preview</source>
+        <translation>Export Preview</translation>
+    </message>
+    <message>
+        <source>Add watermark</source>
+        <translation>Add watermark</translation>
+    </message>
+    <message>
+        <source>Single image</source>
+        <translation>Single image</translation>
+    </message>
+    <message>
+        <source>Click again to switch between original and result</source>
+        <translation>Click again to switch between original and result</translation>
+    </message>
+    <message>
+        <source>Content-Aware Fill</source>
+        <translation>Content-Aware Fill</translation>
+    </message>
+    <message>
+        <source>Brush over source pixels in green. The red selection is the area to fill.</source>
+        <translation>Brush over source pixels in green. The red selection is the area to fill.</translation>
+    </message>
+    <message>
+        <source>Clear</source>
+        <translation>Clear</translation>
+    </message>
+    <message>
+        <source>Processing…</source>
+        <translation>Processing…</translation>
+    </message>
+    <message>
+        <source>Add more source pixels and preview again.</source>
+        <translation>Add more source pixels and preview again.</translation>
+    </message>
+    <message>
+        <source>Unsaved</source>
+        <translation>Unsaved</translation>
+    </message>
+    <message>
+        <source>File %1   Scratch %2   CPU %3%   RAM %4 MB</source>
+        <translation>File %1   Scratch %2   CPU %3%   RAM %4 MB</translation>
+    </message>
+    <message>
+        <source>Set to 300 PPI</source>
+        <translation>Set to 300 PPI</translation>
+    </message>
+    <message>
+        <source>Set print resolution to 300 pixels/inch and keep the original pixel dimensions.</source>
+        <translation>Set print resolution to 300 pixels/inch and keep the original pixel dimensions.</translation>
+    </message>
+    <message>
+        <source>Copied to clipboard</source>
+        <translation>Copied to clipboard</translation>
+    </message>
+    <message>
+        <source>Click to copy. Drag across words to copy them together.</source>
+        <translation>Click to copy. Drag across words to copy them together.</translation>
+    </message>
+    <message>
+        <source>Teaching sample</source>
+        <translation>Teaching sample</translation>
+    </message>
+    <message>
+        <source>Top left</source>
+        <translation>Top left</translation>
+    </message>
+    <message>
+        <source>Top right</source>
+        <translation>Top right</translation>
+    </message>
+    <message>
+        <source>Bottom left</source>
+        <translation>Bottom left</translation>
+    </message>
+    <message>
+        <source>Bottom right</source>
+        <translation>Bottom right</translation>
+    </message>
+    <message>
+        <source>Position</source>
+        <translation>Position</translation>
+    </message>
+    <message>
+        <source>Folders</source>
+        <translation>Folders</translation>
+    </message>
+    <message>
+        <source>Archive PSDs by month and day</source>
+        <translation>Archive PSDs by month and day</translation>
+    </message>
+    <message>
+        <source>Skip</source>
+        <translation>Skip</translation>
+    </message>
+    <message>
+        <source>Interface Scale</source>
+        <translation>Interface Scale</translation>
+    </message>
+    <message>
+        <source>Polished Gold</source>
+        <translation>Polished Gold</translation>
+    </message>
+    <message>
+        <source>Metallic Gold</source>
+        <translation>Metallic Gold</translation>
+    </message>
+    <message>
+        <source>Champagne Gold</source>
+        <translation>Champagne Gold</translation>
+    </message>
+    <message>
+        <source>Rose Gold</source>
+        <translation>Rose Gold</translation>
+    </message>
+    <message>
+        <source>Antique Gold</source>
+        <translation>Antique Gold</translation>
+    </message>
+    <message>
+        <source>Mirror Gold</source>
+        <translation>Mirror Gold</translation>
+    </message>
+    <message>
+        <source>Satin Gold</source>
+        <translation>Satin Gold</translation>
+    </message>
+    <message>
+        <source>Add a phrase or drop words here</source>
+        <translation>Add a phrase or drop words here</translation>
+    </message>
+    <message>
+        <source>Recognized words</source>
+        <translation>Recognized words</translation>
+    </message>
+    <message>
+        <source>Global phrases</source>
+        <translation>Global phrases</translation>
+    </message>
+    <message>
+        <source>Document phrases</source>
+        <translation>Document phrases</translation>
+    </message>
+    <message>
+        <source>Pin reference image</source>
+        <translation>Pin reference image</translation>
+    </message>
+    <message>
+        <source>Open as document</source>
+        <translation>Open as document</translation>
+    </message>
+    <message>
+        <source>Images (*.png *.jpg *.jpeg *.webp *.bmp *.gif *.tif *.tiff *.heic *.avif);;All files (*)</source>
+        <translation>Images (*.png *.jpg *.jpeg *.webp *.bmp *.gif *.tif *.tiff *.heic *.avif);;All files (*)</translation>
+    </message>
+    <message>
+        <source>Could not read image</source>
+        <translation>Could not read image</translation>
+    </message>
+    <message>
+        <source>Reference image</source>
+        <translation>Reference image</translation>
+    </message>
+    <message>
+        <source>Keep document profile</source>
+        <translation>Keep document profile</translation>
+    </message>
+    <message>
+        <source>Export color space</source>
+        <translation>Export color space</translation>
+    </message>
+    <message>
+        <source>This export uses sRGB.</source>
+        <translation>This export uses sRGB.</translation>
+    </message>
+    <message>
+        <source>Purple</source>
+        <translation>Purple</translation>
+    </message>
+    <message>
+        <source>Orange</source>
+        <translation>Orange</translation>
+    </message>
     <message numerus="yes">
         <source>%n layers each preserve %1 unknown PSD layer block(s): %2.</source>
         <translation>
@@ -16828,18 +17294,13 @@ Do you want to replace it?</source>
         <translation>Кожен кадр малюється разом із попередніми, тож на останньому видно всі кадри. Порядок шарів у стосі зберігається.</translation>
     </message>
     <message>
+        <source>Restore original file name</source>
+        <translation>Restore original file name</translation>
+    </message>
+    <message>
         <source>This file has text, shape, fill or adjustment layers or layer styles. Their stored colors keep the file&apos;s values: &apos;%1&apos; converts only the pixels.</source>
         <extracomment>%1 is the name of the dialog&apos;s Convert to sRGB button. Keep it in quotes.</extracomment>
         <translation>Цей файл містить текстові чи коригувальні шари, шари фігур або заливки чи стилі шарів. Їхні кольори зберігають значення з файла, оскільки команда «%1» перетворює лише пікселі.</translation>
-    </message>
-    <message>
-        <source>&apos;%1&apos; opened with notes:
-
-%2</source>
-        <extracomment>%1 is a file name; keep it in quotes. %2 is the list of notes.</extracomment>
-        <translation>«%1» відкрито із зауваженнями:
-
-%2</translation>
     </message>
     <message>
         <source>same design, newer release</source>
@@ -16871,6 +17332,30 @@ Do you want to replace it?</source>
         <comment>suggested font and reason</comment>
         <extracomment>Missing Fonts dialog, under the font list after &quot;Suggested:&quot;. %1 is the suggested font, %2 why it is suggested (&quot;similar design&quot;, &quot;same character widths&quot;).</extracomment>
         <translation>%1 (%2)</translation>
+    </message>
+    <message>
+        <source>Large two columns</source>
+        <translation>Large two columns</translation>
+    </message>
+    <message>
+        <source>Close Document</source>
+        <translation>Close Document</translation>
+    </message>
+    <message>
+        <source>OneStep</source>
+        <translation>OneStep</translation>
+    </message>
+    <message>
+        <source>Drag layers between PSDs</source>
+        <translation>Drag layers between PSDs</translation>
+    </message>
+    <message>
+        <source>Recognize and edit text on the canvas</source>
+        <translation>Recognize and edit text on the canvas</translation>
+    </message>
+    <message>
+        <source>Remove from OneStep</source>
+        <translation>Remove from OneStep</translation>
     </message>
     <message>
         <source>Some PDF text used a font with no Unicode mapping and could not be recovered as text (%1).</source>
@@ -16910,13 +17395,115 @@ Do you want to replace it?</source>
         <translation>Температура</translation>
     </message>
     <message>
+        <source>Vibrance: vibrance %1, saturation %2, temperature %3, tint %4</source>
+        <translation>Соковитість: соковитість %1, насиченість %2, температура %3, тонування %4</translation>
+    </message>
+    <message>
+        <source>This build of Patchy cannot decode HEIC images because the system&apos;s libheif library is not installed. Install it and try again.
+Debian/Ubuntu: sudo apt install libheif1
+Fedora: sudo dnf install libheif</source>
+        <translation>Ця збірка Patchy не може декодувати зображення HEIC, оскільки в системі не встановлено бібліотеку libheif. Установіть її та спробуйте ще раз.
+Debian/Ubuntu: sudo apt install libheif1
+Fedora: sudo dnf install libheif</translation>
+    </message>
+    <message>
+        <source>The system&apos;s libheif library has no HEVC decoder plug-in, so Patchy cannot decode HEIC images. Install it and try again.
+Debian/Ubuntu: sudo apt install libheif-plugin-libde265
+Fedora (RPM Fusion): sudo dnf install libheif-freeworld</source>
+        <translation>У системній бібліотеці libheif немає модуля декодування HEVC, тому Patchy не може декодувати зображення HEIC. Установіть модуль і спробуйте ще раз.
+Debian/Ubuntu: sudo apt install libheif-plugin-libde265
+Fedora (RPM Fusion): sudo dnf install libheif-freeworld</translation>
+    </message>
+    <message>
         <source>Tint</source>
         <comment>white balance</comment>
         <translation>Тонування</translation>
     </message>
     <message>
-        <source>Vibrance: vibrance %1, saturation %2, temperature %3, tint %4</source>
-        <translation>Соковитість: соковитість %1, насиченість %2, температура %3, тонування %4</translation>
+        <source>%1 already exists.
+Do you want to replace it?</source>
+        <extracomment>Save dialog: the typed name got the picked file type&apos;s extension and that file exists</extracomment>
+        <translation>%1 уже існує.
+Замінити його?</translation>
+    </message>
+    <message>
+        <source>File: %1
+Scratch folder: %2
+Recovery folder: %3
+Patchy temporary and recovery files: %4
+Disk space available: %5</source>
+        <translation>File: %1
+Scratch folder: %2
+Recovery folder: %3
+Patchy temporary and recovery files: %4
+Disk space available: %5</translation>
+    </message>
+    <message>
+        <source>&apos;%1&apos; opened with notes:
+
+%2</source>
+        <extracomment>%1 is a file name; keep it in quotes. %2 is the list of notes.</extracomment>
+        <translation>«%1» відкрито із зауваженнями:
+
+%2</translation>
+    </message>
+    <message>
+        <source>%1
+
+%2</source>
+        <translation>%1
+
+%2</translation>
+    </message>
+    <message>
+        <source>%1
+Mixed selection</source>
+        <translation>%1
+Змішане виділення</translation>
+    </message>
+    <message>
+        <source>%1
+Font: %2, %3 pt%4
+Color: %5
+Flow: %6
+%7</source>
+        <translation>%1
+Шрифт: %2, %3 пт%4
+Колір: %5
+Розміщення тексту: %6
+%7</translation>
+    </message>
+    <message>
+        <source>Could not load the palette file.
+%1</source>
+        <translation>Не вдалося завантажити файл палітри.
+%1</translation>
+    </message>
+    <message>
+        <source>%1
+RGB: %2, %3, %4</source>
+        <translation>%1
+RGB: %2, %3, %4</translation>
+    </message>
+    <message>
+        <source>Could not save the palette file.
+%1</source>
+        <translation>Не вдалося зберегти файл палітри.
+%1</translation>
+    </message>
+    <message>
+        <source>View &gt; Extras shows and hides the items ticked here.
+Each item&apos;s own View setting still applies.</source>
+        <translation>Команда «Перегляд &gt; Допоміжні елементи» показує та приховує позначені тут елементи.
+Для кожного елемента й далі діє його власне налаштування в меню «Перегляд».</translation>
+    </message>
+    <message>
+        <source>Ultimate Big Bang</source>
+        <translation>Ultimate Big Bang</translation>
+    </message>
+    <message>
+        <source>Big Bang</source>
+        <translation>Big Bang</translation>
     </message>
     <message>
         <source>Quick Mask Options</source>
@@ -17037,18 +17624,6 @@ Do you want to replace it?</source>
     <message>
         <source>Images above 150 pixels per inch are reduced to 150, JPEG quality 75. For email and screens.</source>
         <translation>Роздільна здатність зображень понад 150 пікселів на дюйм знижується до 150, якість JPEG — 75. Для електронної пошти й перегляду на екрані.</translation>
-    </message>
-    <message numerus="yes">
-        <source>One page per open document (%n document(s))</source>
-        <translation>
-            <numerusform>Окрема сторінка для кожного відкритого документа (%n документ)</numerusform>
-            <numerusform>Окрема сторінка для кожного відкритого документа (%n документи)</numerusform>
-            <numerusform>Окрема сторінка для кожного відкритого документа (%n документів)</numerusform>
-        </translation>
-    </message>
-    <message>
-        <source>One page per open document (only one is open)</source>
-        <translation>Одна сторінка на відкритий документ (відкрито лише один)</translation>
     </message>
     <message>
         <source>Keep layers for reopening in Patchy or Photoshop</source>
@@ -17262,6 +17837,22 @@ Do you want to replace it?</source>
     <message>
         <source>Patchy and Photoshop reopen the PDF with all its layers. Other PDF programs show only the page, and the file is larger.</source>
         <translation>Patchy та Photoshop повторно відкривають PDF з усіма шарами. Інші програми для роботи з PDF показують лише сторінку. Розмір файла збільшується.</translation>
+    </message>
+    <message>
+        <source>Directional Jitter</source>
+        <translation>Directional Jitter</translation>
+    </message>
+    <message>
+        <source>Downward</source>
+        <translation>Downward</translation>
+    </message>
+    <message>
+        <source>Bottom row, large thumbnails</source>
+        <translation>Bottom row, large thumbnails</translation>
+    </message>
+    <message>
+        <source>Bottom row, small thumbnails</source>
+        <translation>Bottom row, small thumbnails</translation>
     </message>
     <message>
         <source>Frame delay presets</source>
@@ -17712,32 +18303,8 @@ Do you want to replace it?</source>
         <translation>Завантажити й використати</translation>
     </message>
     <message>
-        <source>Warm Fade</source>
-        <translation>Тепле вицвітання</translation>
-    </message>
-    <message>
-        <source>Cool Fade</source>
-        <translation>Холодне вицвітання</translation>
-    </message>
-    <message>
-        <source>Split Tone Warm/Cool</source>
-        <translation>Роздільне тонування — теплі й холодні тони</translation>
-    </message>
-    <message>
-        <source>Split Tone Gold/Teal</source>
-        <translation>Роздільне тонування — золотий і бірюзовий</translation>
-    </message>
-    <message>
-        <source>Soft Contrast</source>
-        <translation>М’який контраст</translation>
-    </message>
-    <message>
-        <source>Muted</source>
-        <translation>Приглушені кольори</translation>
-    </message>
-    <message>
-        <source>Vivid</source>
-        <translation>Яскраві кольори</translation>
+        <source>Black &amp; White Green Filter</source>
+        <translation>Чорно-біле, зелений фільтр</translation>
     </message>
     <message>
         <source>Black &amp; White Neutral</source>
@@ -17748,28 +18315,70 @@ Do you want to replace it?</source>
         <translation>Чорно-біле, червоний фільтр</translation>
     </message>
     <message>
-        <source>Black &amp; White Green Filter</source>
-        <translation>Чорно-біле, зелений фільтр</translation>
-    </message>
-    <message>
         <source>Blue Tone</source>
         <translation>Синій тон</translation>
     </message>
     <message>
-        <source>Day for Night</source>
-        <translation>Імітація ночі вдень</translation>
+        <source>Built-in look:</source>
+        <translation>Вбудована стилізація:</translation>
     </message>
     <message>
         <source>Choose a look</source>
         <translation>Вибрати стилізацію</translation>
     </message>
     <message>
+        <source>Cool Fade</source>
+        <translation>Холодне вицвітання</translation>
+    </message>
+    <message>
+        <source>Day for Night</source>
+        <translation>Імітація ночі вдень</translation>
+    </message>
+    <message>
+        <source>Muted</source>
+        <translation>Приглушені кольори</translation>
+    </message>
+    <message>
         <source>Patchy&apos;s own looks. The table is saved in the document like a loaded LUT file.</source>
         <translation>Власні стилізації Patchy. Таблиця зберігається в документі так само, як завантажений файл LUT.</translation>
     </message>
     <message>
-        <source>Built-in look:</source>
-        <translation>Вбудована стилізація:</translation>
+        <source>Soft Contrast</source>
+        <translation>М’який контраст</translation>
+    </message>
+    <message>
+        <source>Split Tone Gold/Teal</source>
+        <translation>Роздільне тонування — золотий і бірюзовий</translation>
+    </message>
+    <message>
+        <source>Split Tone Warm/Cool</source>
+        <translation>Роздільне тонування — теплі й холодні тони</translation>
+    </message>
+    <message>
+        <source>Vivid</source>
+        <translation>Яскраві кольори</translation>
+    </message>
+    <message>
+        <source>Warm Fade</source>
+        <translation>Тепле вицвітання</translation>
+    </message>
+
+
+
+
+
+
+    <message numerus="yes">
+        <source>One page per open document (%n document(s))</source>
+        <translation>
+            <numerusform>Окрема сторінка для кожного відкритого документа (%n документ)</numerusform>
+            <numerusform>Окрема сторінка для кожного відкритого документа (%n документи)</numerusform>
+            <numerusform>Окрема сторінка для кожного відкритого документа (%n документів)</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>One page per open document (only one is open)</source>
+        <translation>Одна сторінка на відкритий документ (відкрито лише один)</translation>
     </message>
     <message>
         <source>Search all templates (%CTRL%+F)</source>
@@ -18193,283 +18802,6 @@ Do you want to replace it?</source>
     <message>
         <source>Utilities</source>
         <translation>Утиліти</translation>
-    </message>
-</context>
-<context>
-    <name>ScriptInstall</name>
-    <message>
-        <source>The script is larger than 16 MB.</source>
-        <translation>Розмір скрипту перевищує 16 МБ.</translation>
-    </message>
-    <message>
-        <source>This is not a script or a script package.</source>
-        <translation>Цей файл не є скриптом або пакунком скриптів.</translation>
-    </message>
-    <message>
-        <source>This address returned a web page, not a script. Use the raw link to the file.</source>
-        <translation>За цією адресою отримано вебсторінку замість скрипту. Скористайтеся прямим посиланням на файл.</translation>
-    </message>
-    <message>
-        <source>The script is empty.</source>
-        <translation>Скрипт порожній.</translation>
-    </message>
-    <message>
-        <source>The script package is larger than 64 MB.</source>
-        <translation>Розмір пакунка скриптів перевищує 64 МБ.</translation>
-    </message>
-    <message>
-        <source>The script package is not a readable zip file.</source>
-        <translation>Не вдалося прочитати пакунок скриптів як ZIP-архів.</translation>
-    </message>
-    <message>
-        <source>The script package is past the package limits (64 MB in all, 16 MB a file, 2048 files).</source>
-        <translation>Пакунок скриптів перевищує допустимі межі (64 МБ загалом, 16 МБ на файл, 2048 файлів).</translation>
-    </message>
-    <message>
-        <source>The script package uses encryption or a compression method Patchy cannot read.</source>
-        <translation>У пакунку скриптів використано шифрування або метод стиснення, який Patchy не підтримує.</translation>
-    </message>
-    <message>
-        <source>A file in the script package is damaged.</source>
-        <translation>Один із файлів у пакунку скриптів пошкоджено.</translation>
-    </message>
-    <message>
-        <source>The script package holds a path outside the package: %1</source>
-        <translation>Пакунок скриптів містить шлях, що виходить за його межі: %1</translation>
-    </message>
-    <message>
-        <source>The script package is empty.</source>
-        <translation>Пакунок скриптів порожній.</translation>
-    </message>
-    <message>
-        <source>The package&apos;s script.json is not a valid JSON object.</source>
-        <translation>Вміст файла script.json у пакунку не є коректним об’єктом JSON.</translation>
-    </message>
-    <message>
-        <source>%1 in the package is not a text file.</source>
-        <translation>Файл %1 у пакунку не є текстовим.</translation>
-    </message>
-    <message>
-        <source>This is a theme package. Add it in Preferences &gt; Themes instead.</source>
-        <translation>Це пакунок теми. Додайте його в розділі «Налаштування &gt; Теми».</translation>
-    </message>
-    <message>
-        <source>The script package holds no scripts (.js files).</source>
-        <translation>У пакунку немає скриптів (файлів .js).</translation>
-    </message>
-    <message>
-        <source>This zip file holds no script.json or .js files.</source>
-        <translation>У цьому ZIP-архіві немає файла script.json чи файлів .js.</translation>
-    </message>
-    <message>
-        <source>Could not write %1: %2</source>
-        <translation>Не вдалося записати %1: %2</translation>
-    </message>
-    <message>
-        <source>Enter the address of a script or script package.</source>
-        <translation>Введіть адресу скрипту або пакунка скриптів.</translation>
-    </message>
-    <message>
-        <source>Patchy installs scripts only from https:// addresses.</source>
-        <translation>Patchy встановлює скрипти лише з адрес, що починаються з https://.</translation>
-    </message>
-    <message>
-        <source>The file is empty.</source>
-        <translation>Файл порожній.</translation>
-    </message>
-    <message>
-        <source>&quot;%1&quot; is the name of a bundled scripts folder, where your edited copies of bundled scripts are kept. Rename the package and try again.</source>
-        <translation>«%1» — назва теки вбудованих скриптів, де зберігаються відредаговані вами копії цих скриптів. Перейменуйте пакунок і повторіть спробу.</translation>
-    </message>
-    <message>
-        <source>The scripts folder could not be found.</source>
-        <translation>Не вдалося знайти теку скриптів.</translation>
-    </message>
-    <message>
-        <source>a folder has that name</source>
-        <translation>тека з такою назвою вже існує</translation>
-    </message>
-    <message>
-        <source>a file has that name</source>
-        <translation>файл із такою назвою вже існує</translation>
-    </message>
-    <message>
-        <source>the folder could not be made</source>
-        <translation>не вдалося створити теку</translation>
-    </message>
-    <message>
-        <source>Could not replace %1. Close any program that uses a file in it and try again.</source>
-        <translation>Не вдалося замінити %1. Закрийте всі програми, що використовують файли в цій теці, і повторіть спробу.</translation>
-    </message>
-    <message>
-        <source>the folder could not be renamed</source>
-        <translation>не вдалося перейменувати теку</translation>
-    </message>
-    <message>
-        <source>The address led to a page that is not https://.</source>
-        <translation>За цією адресою відкривається сторінка, що не використовує https://.</translation>
-    </message>
-    <message>
-        <source>Could not reach %1.</source>
-        <translation>Не вдалося з’єднатися з %1.</translation>
-    </message>
-    <message>
-        <source>The download is larger than %1 MB.</source>
-        <translation>Розмір завантажуваного файла перевищує %1 МБ.</translation>
-    </message>
-    <message>
-        <source>The address redirected too many times.</source>
-        <translation>Забагато переспрямувань за цією адресою.</translation>
-    </message>
-    <message>
-        <source>The server answered %1 for %2.</source>
-        <translation>Сервер повернув відповідь %1 для %2.</translation>
-    </message>
-    <message>
-        <source>Could not download %1: %2</source>
-        <translation>Не вдалося завантажити %1: %2</translation>
-    </message>
-</context>
-<context>
-    <name>ScriptInstallDialog</name>
-    <message>
-        <source>(none)</source>
-        <translation>(немає)</translation>
-    </message>
-    <message>
-        <source>Install %1?</source>
-        <translation>Установити %1?</translation>
-    </message>
-    <message>
-        <source>Install</source>
-        <translation>Установити</translation>
-    </message>
-    <message>
-        <source>Replace</source>
-        <translation>Замінити</translation>
-    </message>
-    <message>
-        <source>Something named %1 is already in your scripts folder. Replace it?</source>
-        <translation>У теці скриптів уже є об’єкт із назвою %1. Замінити його?</translation>
-    </message>
-    <message>
-        <source>Update %1 from %2 to %3?</source>
-        <translation>Оновити %1 з версії %2 до %3?</translation>
-    </message>
-    <message>
-        <source>Update</source>
-        <translation>Оновити</translation>
-    </message>
-    <message>
-        <source>%1 %2 is already installed. Install it again?</source>
-        <translation>%1 %2 уже встановлено. Установити ще раз?</translation>
-    </message>
-    <message>
-        <source>Reinstall</source>
-        <translation>Перевстановити</translation>
-    </message>
-    <message>
-        <source>You have %1 installed. This is %2, an older version. Replace it anyway?</source>
-        <translation>У вас установлено %1. Ця версія (%2) старіша. Усе одно замінити?</translation>
-    </message>
-    <message>
-        <source>%1 is already installed (installed version: %2, this version: %3). Replace it?</source>
-        <translation>%1 уже встановлено (встановлена версія: %2, ця версія: %3). Замінити?</translation>
-    </message>
-    <message>
-        <source>%1, version %2</source>
-        <translation>%1, версія %2</translation>
-    </message>
-    <message>
-        <source>by %1</source>
-        <translation>Автор: %1</translation>
-    </message>
-    <message numerus="yes">
-        <source>and %n more script(s)</source>
-        <translation>
-            <numerusform>і ще %n скрипт</numerusform>
-            <numerusform>і ще %n скрипти</numerusform>
-            <numerusform>і ще %n скриптів</numerusform>
-        </translation>
-    </message>
-    <message>
-        <source>Install Script from URL</source>
-        <translation>Установити скрипт за URL-адресою</translation>
-    </message>
-    <message>
-        <source>The https:// address of a script (.js) or a script package (.patchyscript or .zip). A GitHub file page or a gist page works too.</source>
-        <translation>Адреса скрипту (.js) або пакунка скриптів (.patchyscript чи .zip), що починається з https://. Також підійде посилання на сторінку файла на GitHub або на сторінку Gist.</translation>
-    </message>
-    <message>
-        <source>Nothing is installed or run yet: the next step shows what the download holds.</source>
-        <translation>Поки нічого не встановлено й не запущено. На наступному кроці ви побачите вміст завантаженого файла.</translation>
-    </message>
-    <message>
-        <source>Download</source>
-        <translation>Завантажити</translation>
-    </message>
-    <message>
-        <source>Install Script</source>
-        <translation>Установити скрипт</translation>
-    </message>
-    <message>
-        <source>Everything in the installed folder %1 is replaced.</source>
-        <translation>Увесь вміст уже встановленої теки %1 буде замінено.</translation>
-    </message>
-    <message>
-        <source>From: %1</source>
-        <translation>Джерело: %1</translation>
-    </message>
-    <message>
-        <source>&quot;%1&quot; is made for Patchy %2 or later. This is Patchy %3, so parts of it may not work as intended.</source>
-        <translation>«%1» призначено для Patchy %2 або новішої версії. У вас Patchy %3, тому деякі функції можуть працювати некоректно.</translation>
-    </message>
-    <message numerus="yes">
-        <source>%n file(s), %1 in all:</source>
-        <translation>
-            <numerusform>%n файл, загалом %1:</numerusform>
-            <numerusform>%n файли, загалом %1:</numerusform>
-            <numerusform>%n файлів, загалом %1:</numerusform>
-        </translation>
-    </message>
-    <message>
-        <source>Before you install</source>
-        <translation>Перед установленням</translation>
-    </message>
-    <message>
-        <source>change or delete the contents of your open documents</source>
-        <translation>змінювати або видаляти вміст відкритих документів</translation>
-    </message>
-    <message>
-        <source>read, write and delete any file your user account can, on this computer and in network folders it can reach</source>
-        <translation>читати, записувати й видаляти будь-які файли, доступні вашому обліковому запису на цьому комп’ютері та в доступних йому мережевих теках</translation>
-    </message>
-    <message>
-        <source>start the downloads of Patchy&apos;s own AI model files (it has no command for other web addresses)</source>
-        <translation>ініціювати завантаження файлів власних моделей ШІ Patchy (команд для доступу до інших вебадрес немає)</translation>
-    </message>
-    <message>
-        <source>Once installed, a script runs with your permissions whenever you choose it. It can:</source>
-        <translation>Після встановлення скрипт запускатиметься з вашими правами щоразу, коли ви його вибиратимете. Він може:</translation>
-    </message>
-    <message>
-        <source>Because it can write files anywhere, a harmful script can do as much damage as any program you run. Patchy has not reviewed this script. Nothing runs during the install.</source>
-        <translation>Шкідливий скрипт може записувати файли будь-де, тому здатен завдати такої самої шкоди, як і будь-яка інша програма, яку ви запускаєте. Команда Patchy не перевіряла цей скрипт. Під час установлення нічого не запускається.</translation>
-    </message>
-    <message>
-        <source>I understand the risks and trust where this script came from</source>
-        <translation>Я розумію ризики й довіряю джерелу цього скрипту</translation>
-    </message>
-</context>
-<context>
-    <name>ScriptMetadata</name>
-    <message>
-        <source>@homepage is not an http or https address (ignored): %1</source>
-        <translation>Значення @homepage не є адресою http або https (проігноровано): %1</translation>
-    </message>
-    <message>
-        <source>@minPatchyVersion must be a version such as 1.20 (ignored): %1</source>
-        <translation>Значення @minPatchyVersion має бути номером версії, наприклад 1.20 (проігноровано): %1</translation>
     </message>
 </context>
 <context>
@@ -20966,10 +21298,6 @@ Do you want to replace it?</source>
         <translation>Межі виділення</translation>
     </message>
     <message>
-        <source>Size: %1 px  Soft: %2%</source>
-        <translation>Розмір: %1 пкс  М’якість: %2%</translation>
-    </message>
-    <message>
         <source>Healing source set at %1, %2</source>
         <translation>Джерело відновлення задано в точці %1, %2</translation>
     </message>
@@ -22292,6 +22620,10 @@ Do you want to replace it?</source>
     <message>
         <source>Selection Brush added to the selection</source>
         <translation>Пензель виділення додав ділянку до виділення</translation>
+    </message>
+    <message>
+        <source>Size: %1 px  Soft: %2%</source>
+        <translation>Розмір: %1 пкс  М’якість: %2%</translation>
     </message>
     <message>
         <source>Selection Brush</source>
@@ -24918,6 +25250,14 @@ Do you want to replace it?</source>
         <translation>Створити копію файла на новій вкладці, щоб випробувати зміни на копії</translation>
     </message>
     <message>
+        <source>Compress visible layers and mask the copy to the selection</source>
+        <translation>Compress visible layers and mask the copy to the selection</translation>
+    </message>
+    <message>
+        <source>Draw hard text edges on the pixel grid</source>
+        <translation>Draw hard text edges on the pixel grid</translation>
+    </message>
+    <message>
         <source>Search the wording of text layers and change it</source>
         <translation>Знайти й замінити текст на текстових шарах</translation>
     </message>
@@ -24946,24 +25286,32 @@ Do you want to replace it?</source>
         <translation>Показати встановлені гарнітури, схожі на шрифт виділеного тексту</translation>
     </message>
     <message>
-        <source>Download a script or script package from a web address and add it</source>
-        <translation>Завантажити скрипт або пакунок скриптів за вебадресою й додати його</translation>
+        <source>Save the selection as PNG and open a masked Smart Object</source>
+        <translation>Save the selection as PNG and open a masked Smart Object</translation>
     </message>
     <message>
-        <source>Add a script or script package file to your scripts</source>
-        <translation>Додати файл скрипту або пакунка скриптів до своїх скриптів</translation>
+        <source>Save the mask as a grayscale PNG</source>
+        <translation>Save the mask as a grayscale PNG</translation>
     </message>
     <message>
         <source>Mirror the view left to right without changing the image</source>
         <translation>Віддзеркалити перегляд зліва направо без змін у зображенні</translation>
     </message>
     <message>
+        <source>Mirror the view top to bottom without changing the image</source>
+        <translation>Віддзеркалити перегляд згори донизу без змін у зображенні</translation>
+    </message>
+    <message>
         <source>Turn the canvas upright again and turn its flips off</source>
         <translation>Відновити вертикальне положення полотна й вимкнути віддзеркалення</translation>
     </message>
     <message>
-        <source>Mirror the view top to bottom without changing the image</source>
-        <translation>Віддзеркалити перегляд згори донизу без змін у зображенні</translation>
+        <source>Download a script or script package from a web address and add it</source>
+        <translation>Завантажити скрипт або пакунок скриптів за вебадресою й додати його</translation>
+    </message>
+    <message>
+        <source>Add a script or script package file to your scripts</source>
+        <translation>Додати файл скрипту або пакунка скриптів до своїх скриптів</translation>
     </message>
     <message>
         <source>Dock the tool palette at the left side of the window</source>
@@ -25138,18 +25486,6 @@ Do you want to replace it?</source>
         <translation>Знайти:</translation>
     </message>
     <message>
-        <source>Replace with:</source>
-        <translation>Замінити на:</translation>
-    </message>
-    <message>
-        <source>Match case</source>
-        <translation>Враховувати регістр</translation>
-    </message>
-    <message>
-        <source>Whole words</source>
-        <translation>Цілі слова</translation>
-    </message>
-    <message>
         <source>Skip matches that are part of a longer word</source>
         <translation>Пропускати збіги, що є частиною довшого слова</translation>
     </message>
@@ -25178,10 +25514,6 @@ Do you want to replace it?</source>
         <translation>Знайти наступний</translation>
     </message>
     <message>
-        <source>Replace</source>
-        <translation>Замінити</translation>
-    </message>
-    <message>
         <source>Replace the selected match and find the next one</source>
         <translation>Замінити виділений збіг і знайти наступний</translation>
     </message>
@@ -25192,6 +25524,22 @@ Do you want to replace it?</source>
     <message>
         <source>Replace every match in one undo step</source>
         <translation>Замінити всі збіги з можливістю скасувати заміни однією дією</translation>
+    </message>
+    <message>
+        <source>Replace with:</source>
+        <translation>Замінити на:</translation>
+    </message>
+    <message>
+        <source>Match case</source>
+        <translation>Враховувати регістр</translation>
+    </message>
+    <message>
+        <source>Whole words</source>
+        <translation>Цілі слова</translation>
+    </message>
+    <message>
+        <source>Replace</source>
+        <translation>Замінити</translation>
     </message>
 </context>
 <context>
@@ -25865,6 +26213,46 @@ Do you want to replace it?</source>
 <context>
     <name>patchy::ui::MainWindow</name>
     <message>
+        <source>This bitmap may look blurry</source>
+        <translation>This bitmap may look blurry</translation>
+    </message>
+    <message>
+        <source>Shrinking a bitmap loses detail. Convert it to a Smart Object before resizing.</source>
+        <translation>Shrinking a bitmap loses detail. Convert it to a Smart Object before resizing.</translation>
+    </message>
+    <message>
+        <source>Restore original and convert to Smart Object</source>
+        <translation>Restore original and convert to Smart Object</translation>
+    </message>
+    <message>
+        <source>Layer changed. Original not restored.</source>
+        <translation>Layer changed. Original not restored.</translation>
+    </message>
+    <message>
+        <source>Don&apos;t remind me</source>
+        <translation>Don&apos;t remind me</translation>
+    </message>
+    <message>
+        <source>Got it</source>
+        <translation>Got it</translation>
+    </message>
+    <message>
+        <source>Could not restore the original bitmap</source>
+        <translation>Could not restore the original bitmap</translation>
+    </message>
+    <message>
+        <source>Replace layer mask?</source>
+        <translation>Replace layer mask?</translation>
+    </message>
+    <message>
+        <source>Replace the destination layer&apos;s existing mask?</source>
+        <translation>Replace the destination layer&apos;s existing mask?</translation>
+    </message>
+    <message>
+        <source>Copy layer mask</source>
+        <translation>Copy layer mask</translation>
+    </message>
+    <message>
         <source>Editing layer mask (click to exit)</source>
         <translation>Редагування маски шару (клацніть, щоб вийти)</translation>
     </message>
@@ -25923,14 +26311,6 @@ Do you want to replace it?</source>
     <message>
         <source>Slant the current face synthetically instead of switching to the family&apos;s italic face</source>
         <translation>Штучно нахилити символи поточного накреслення без переходу на курсивне накреслення цієї гарнітури</translation>
-    </message>
-    <message>
-        <source>Leading:</source>
-        <translation>Інтерліньяж:</translation>
-    </message>
-    <message>
-        <source>Space between characters, in 1/1000 em (Photoshop tracking)</source>
-        <translation>Відстань між символами в тисячних частках em (трекінг у Photoshop)</translation>
     </message>
     <message>
         <source>Tracking:</source>
@@ -27585,6 +27965,10 @@ Do you want to replace it?</source>
         <translation>Сильне</translation>
     </message>
     <message>
+        <source>Strong Plus</source>
+        <translation>Strong Plus</translation>
+    </message>
+    <message>
         <source>Smooth</source>
         <translation>Зі згладжуванням</translation>
     </message>
@@ -27611,14 +27995,6 @@ Do you want to replace it?</source>
     <message>
         <source>Align Right</source>
         <translation>Вирівняти праворуч</translation>
-    </message>
-    <message>
-        <source>Warp...</source>
-        <translation>Деформувати...</translation>
-    </message>
-    <message>
-        <source>Warp Text (Photoshop-style styles: arc, flag, fish, ...)</source>
-        <translation>Деформувати текст (стилі як у Photoshop: дуга, прапор, риба тощо)</translation>
     </message>
     <message>
         <source>Character...</source>
@@ -27801,26 +28177,6 @@ Do you want to replace it?</source>
         <translation>Клацніть точку, щоб змінити її тип із кутової на гладку або навпаки.</translation>
     </message>
     <message>
-        <source>Pen: click to add points, drag for curves. On a path, click a segment to add a point, click a point to delete it, %ALT%+click converts it, %CTRL%+drag selects or moves points.</source>
-        <translation>Перо: клацайте, щоб додати точки, перетягуйте, щоб створити криві. Клацніть сегмент контуру, щоб додати точку, або точку, щоб видалити її. %ALT%+клацання змінює тип точки, %CTRL%+перетягування виділяє або переміщує точки.</translation>
-    </message>
-    <message>
-        <source>Direct Select: click or marquee points, drag points or handles. Shift adds, arrows nudge, Delete removes, %CTRL%+T transforms the selected points.</source>
-        <translation>Пряме виділення: виділяйте точки клацанням або рамкою, перетягуйте точки чи маркери. Shift додає точки до виділення, стрілки посувають їх, Delete вилучає, %CTRL%+T перетворює виділені точки.</translation>
-    </message>
-    <message>
-        <source>Add Anchor Point: click a path segment to insert a point.</source>
-        <translation>Додавання опорної точки: клацніть сегмент контуру, щоб вставити точку.</translation>
-    </message>
-    <message>
-        <source>Delete Anchor Point: click a point to remove it.</source>
-        <translation>Видалення опорної точки: клацніть точку, щоб вилучити її.</translation>
-    </message>
-    <message>
-        <source>Convert Point: click a point to switch it between corner and smooth.</source>
-        <translation>Перетворення точки: клацніть точку, щоб змінити її тип із кутової на гладку або навпаки.</translation>
-    </message>
-    <message>
         <source>Marquee Tools</source>
         <translation>Інструменти виділення рамкою</translation>
     </message>
@@ -27909,10 +28265,6 @@ Do you want to replace it?</source>
         <translation>Відтінок/насиченість</translation>
     </message>
     <message>
-        <source>Cancelled Hue/Saturation</source>
-        <translation>Скасовано корекцію відтінку й насиченості</translation>
-    </message>
-    <message>
         <source>Color Balance</source>
         <translation>Баланс кольорів</translation>
     </message>
@@ -27943,10 +28295,6 @@ Do you want to replace it?</source>
     <message>
         <source>Brightness/Contrast</source>
         <translation>Яскравість/контрастність</translation>
-    </message>
-    <message>
-        <source>Cancelled Brightness/Contrast</source>
-        <translation>Скасовано корекцію яскравості й контрастності</translation>
     </message>
     <message>
         <source>%1 adjustment layer</source>
@@ -28229,12 +28577,6 @@ Do you want to replace it?</source>
         <translation>Скасувати</translation>
     </message>
     <message>
-        <source>Applying %1...
-%2</source>
-        <translation>Застосування «%1»...
-%2</translation>
-    </message>
-    <message>
         <source>%1 made no changes</source>
         <translation>Після застосування «%1» змін немає</translation>
     </message>
@@ -28417,16 +28759,6 @@ Do you want to replace it?</source>
     <message>
         <source>Info</source>
         <translation>Відомості</translation>
-    </message>
-    <message>
-        <source>X: -
-Y: -
-RGB: -
-Rect: -</source>
-        <translation>X: -
-Y: -
-RGB: -
-Прямокутник: -</translation>
     </message>
     <message>
         <source>Palette</source>
@@ -28666,12 +28998,6 @@ RGB: -
         <translation>Розділення фотографій...</translation>
     </message>
     <message>
-        <source>Dividing photos...
-%1</source>
-        <translation>Розділення фотографій...
-%1</translation>
-    </message>
-    <message>
         <source>Cancelled Divide Scanned Photos</source>
         <translation>Розділення сканованих фотографій скасовано</translation>
     </message>
@@ -28718,12 +29044,6 @@ RGB: -
     <message>
         <source>Background</source>
         <translation>Тло</translation>
-    </message>
-    <message>
-        <source>Saving photos...
-%1</source>
-        <translation>Збереження фотографій...
-%1</translation>
     </message>
     <message>
         <source>Save failed</source>
@@ -28900,34 +29220,6 @@ RGB: -
     <message>
         <source>Print output created</source>
         <translation>Створено дані для друку</translation>
-    </message>
-    <message>
-        <source>Patchy %1 is available. You are using version %2.
-
-Download the DMG, quit Patchy, and drag the new Patchy into Applications.</source>
-        <translation>Доступна версія Patchy %1. Ви користуєтеся версією %2.
-
-Завантажте файл DMG, закрийте Patchy і перетягніть нову версію Patchy до теки «Програми».</translation>
-    </message>
-    <message>
-        <source>Patchy %1 is available. You are using version %2.
-
-To update, paste this into a terminal:
-
-%3</source>
-        <translation>Доступна версія Patchy %1. Ви користуєтеся версією %2.
-
-Щоб оновити програму, вставте в термінал цю команду:
-
-%3</translation>
-    </message>
-    <message>
-        <source>Patchy %1 is available. You are using version %2.
-
-Save your work and close Patchy before running the installer.</source>
-        <translation>Доступна версія Patchy %1. Ви користуєтеся версією %2.
-
-Перед запуском інсталятора збережіть результати роботи й закрийте Patchy.</translation>
     </message>
     <message>
         <source>Update Available</source>
@@ -29520,10 +29812,6 @@ Save your work and close Patchy before running the installer.</source>
     <message>
         <source>Liquify is unavailable while viewing a document channel</source>
         <translation>«Пластика» недоступна під час перегляду каналу документа</translation>
-    </message>
-    <message>
-        <source>Rasterize the Smart Object before using Liquify</source>
-        <translation>Перш ніж застосовувати «Пластику», раструйте смарт-об’єкт</translation>
     </message>
     <message>
         <source>Liquify</source>
@@ -30286,36 +30574,6 @@ Save your work and close Patchy before running the installer.</source>
         <translation>Інші шари приховано</translation>
     </message>
     <message>
-        <source>
-Folder with %1 layers%2</source>
-        <translation>
-Тека, шарів: %1%2</translation>
-    </message>
-    <message>
-        <source>
-Collapsed</source>
-        <translation>
-Згорнуто</translation>
-    </message>
-    <message>
-        <source>
-Hidden by parent folder</source>
-        <translation>
-Приховано разом із батьківською текою</translation>
-    </message>
-    <message>
-        <source>
-Layer mask</source>
-        <translation>
-Маска шару</translation>
-    </message>
-    <message>
-        <source>
-Clipped to the layer below</source>
-        <translation>
-Відсічено за нижнім шаром</translation>
-    </message>
-    <message>
         <source>Layer: No active layer</source>
         <translation>Шар: немає активного шару</translation>
     </message>
@@ -30424,10 +30682,6 @@ Clipped to the layer below</source>
         <translation>Непрозорість: %1%</translation>
     </message>
     <message>
-        <source>Softness: %1%</source>
-        <translation>М’якість: %1%</translation>
-    </message>
-    <message>
         <source>Smoothing: %1%</source>
         <translation>Згладжування: %1%</translation>
     </message>
@@ -30530,16 +30784,6 @@ Clipped to the layer below</source>
     <message>
         <source>%1: %2 x %3  at %4, %5</source>
         <translation>%1: %2 × %3  у точці %4, %5</translation>
-    </message>
-    <message>
-        <source>X: %1
-Y: %2
-%3
-%4</source>
-        <translation>X: %1
-Y: %2
-%3
-%4</translation>
     </message>
     <message>
         <source>Rename palette color</source>
@@ -31438,10 +31682,6 @@ Y: %2
         <translation>Зберегти зміни в «%1» перед закриттям?</translation>
     </message>
     <message>
-        <source>Rasterize Smart Filters before changing document geometry</source>
-        <translation>Перш ніж змінювати геометрію документа, раструйте смарт-фільтри</translation>
-    </message>
-    <message>
         <source>Select a smart object layer first</source>
         <translation>Спершу виберіть шар смарт-об’єкта</translation>
     </message>
@@ -31620,10 +31860,6 @@ Y: %2
     <message>
         <source>Select layers to convert to a smart object</source>
         <translation>Виділіть шари для перетворення на смарт-об’єкт</translation>
-    </message>
-    <message>
-        <source>Smart Objects with Smart Filters cannot be wrapped in another Smart Object yet</source>
-        <translation>Смарт-об’єкти зі смарт-фільтрами поки що не можна вкладати в інший смарт-об’єкт</translation>
     </message>
     <message>
         <source>The selected layers have no pixels to convert</source>
@@ -32294,10 +32530,6 @@ Y: %2
         <translation>Розмір пензля: натисніть [ або ] чи перетягніть вказівник на полотні, утримуючи %ALT% і праву кнопку миші</translation>
     </message>
     <message>
-        <source>Brush edge softness: %ALT%+Right-drag up or down on the canvas</source>
-        <translation>М’якість краю пензля: перетягніть вказівник на полотні вгору або вниз, утримуючи %ALT% і праву кнопку миші</translation>
-    </message>
-    <message>
         <source>Quick Select brush size: press [ or ]</source>
         <translation>Розмір пензля швидкого виділення: натисніть [ або ]</translation>
     </message>
@@ -32376,10 +32608,6 @@ Y: %2
     <message>
         <source>Lay Latin letters on their side along the column instead of upright (Photoshop&apos;s Standard Vertical Roman Alignment)</source>
         <translation>Класти латинські літери набік уздовж стовпця замість вертикального розташування (стандартне вертикальне вирівнювання латиниці у Photoshop)</translation>
-    </message>
-    <message>
-        <source>Line spacing (Photoshop leading). Entering a value turns Auto leading off.</source>
-        <translation>Міжрядковий інтервал (інтерліньяж у Photoshop). Введення значення вимикає автоматичний інтерліньяж.</translation>
     </message>
     <message>
         <source>Width of the active shape</source>
@@ -32510,14 +32738,6 @@ Y: %2
         </translation>
     </message>
     <message>
-        <source>These files could not be opened:
-
-%1</source>
-        <translation>Не вдалося відкрити такі файли:
-
-%1</translation>
-    </message>
-    <message>
         <source>Export Documents to Folder</source>
         <translation>Експортувати документи в теку</translation>
     </message>
@@ -32576,10 +32796,6 @@ Y: %2
     <message>
         <source>Remove Object</source>
         <translation>Вилучити об’єкт</translation>
-    </message>
-    <message>
-        <source>Patch: draw around the area to fix, then drag the selection to a clean source area, or press Enter to remove the object automatically</source>
-        <translation>Латка: обведіть ділянку, яку потрібно виправити, а потім перетягніть виділення на чисту ділянку зразка або натисніть Enter, щоб автоматично вилучити об’єкт</translation>
     </message>
     <message>
         <source>Fill the selection from its surroundings with the content-aware search (Enter)</source>
@@ -32656,10 +32872,6 @@ Y: %2
     <message>
         <source>Distribute Vertical S&amp;pacing</source>
         <translation>Вирівняти проміжки по вертикалі (&amp;P)</translation>
-    </message>
-    <message>
-        <source>Snap moved layers to other layers, guides, the grid, and the canvas (View &gt; Snap). Choose the targets under View &gt; Snap To.</source>
-        <translation>Прив’язувати переміщувані шари до інших шарів, напрямних, сітки й полотна («Перегляд &gt; Прив’язка»). Об’єкти прив’язки виберіть у меню «Перегляд &gt; Прив’язати до».</translation>
     </message>
     <message>
         <source>Finish the current drag before aligning layers</source>
@@ -32829,14 +33041,6 @@ Y: %2
         <source>Add files as layers</source>
         <translation>Додати файли як шари</translation>
     </message>
-    <message>
-        <source>These files could not be added as layers:
-
-%1</source>
-        <translation>Не вдалося додати як шари такі файли:
-
-%1</translation>
-    </message>
     <message numerus="yes">
         <source>Added %n layer(s)</source>
         <translation>
@@ -32986,10 +33190,6 @@ Y: %2
         <translation>Перш ніж перетворювати зв’язаний смарт-об’єкт на шари, вбудуйте його</translation>
     </message>
     <message>
-        <source>Delete the Smart Filters before converting this Smart Object to layers</source>
-        <translation>Перш ніж перетворювати цей смарт-об’єкт на шари, видаліть смарт-фільтри</translation>
-    </message>
-    <message>
         <source>A warped or perspective Smart Object can&apos;t be converted to layers; rasterize it instead</source>
         <translation>Смарт-об’єкт із деформацією або перетворенням перспективи неможливо перетворити на шари. Натомість раструйте його</translation>
     </message>
@@ -33004,6 +33204,14 @@ Y: %2
     <message>
         <source>Could not convert the smart object to layers</source>
         <translation>Не вдалося перетворити смарт-об’єкт на шари</translation>
+    </message>
+    <message>
+        <source>Smart Filter backup</source>
+        <translation>Smart Filter backup</translation>
+    </message>
+    <message>
+        <source>Layers unpacked. Smart Filters remain on the hidden original inside the group.</source>
+        <translation>Layers unpacked. Smart Filters remain on the hidden original inside the group.</translation>
     </message>
     <message numerus="yes">
         <source>Converted the smart object to %n layer(s)</source>
@@ -33028,14 +33236,6 @@ Y: %2
     <message>
         <source>Plug-in: %1</source>
         <translation>Модуль: %1</translation>
-    </message>
-    <message>
-        <source>%1 could not run.
-
-%2</source>
-        <translation>Не вдалося запустити «%1».
-
-%2</translation>
     </message>
     <message>
         <source>Legacy Photoshop plug-ins run on Windows only.</source>
@@ -33376,22 +33576,6 @@ Y: %2
             <numerusform>%1 і ще %n</numerusform>
             <numerusform>%1 і ще %n</numerusform>
         </translation>
-    </message>
-    <message>
-        <source>SVG keeps shape layers as vectors, but this document has content SVG cannot hold as vectors. Continue saving and bake it into images in the linked file?
-
-Baked into images: %1.</source>
-        <translation>У форматі SVG шари фігур зберігаються як векторні, але цей документ містить елементи, які SVG не може зберегти у векторному вигляді. Продовжити збереження й раструвати ці елементи у зв’язаному файлі?
-
-Буде растровано: %1.</translation>
-    </message>
-    <message>
-        <source>SVG keeps shape layers as vectors, but this document has content SVG cannot hold as vectors, so Patchy will save a copy with that content baked into images. The open document will keep its layers and unsaved changes. To keep everything editable, save as a Photoshop document (.psd) instead.
-
-Baked into images: %1.</source>
-        <translation>У форматі SVG шари фігур зберігаються як векторні, але цей документ містить елементи, які SVG не може зберегти у векторному вигляді. Тому Patchy збереже копію, у якій ці елементи буде растровано. У відкритому документі залишаться шари й незбережені зміни. Щоб зберегти можливість редагування всіх елементів, скористайтеся форматом документа Photoshop (.psd).
-
-Буде растровано: %1.</translation>
     </message>
     <message>
         <source>Crop to Selection (Advance&amp;d)...</source>
@@ -33838,32 +34022,12 @@ Baked into images: %1.</source>
         <translation>Оновлення не встановлено, оскільки Patchy залишилася відкритою</translation>
     </message>
     <message>
-        <source>Patchy %1 is available. You are using version %2.
-
-Patchy can download the update, close, install it, and start again. You will be asked about unsaved work first.</source>
-        <translation>Доступна версія Patchy %1. Ви користуєтеся версією %2.
-
-Patchy може завантажити оновлення, закритися, установити його й запуститися знову. Спершу програма запитає, чи зберегти незбережені зміни.</translation>
-    </message>
-    <message>
         <source>Update Now</source>
         <translation>Оновити зараз</translation>
     </message>
     <message>
         <source>Patchy Updated</source>
         <translation>Patchy оновлено</translation>
-    </message>
-    <message>
-        <source>Patchy was updated to version %1.
-
-These apps are still connected to the old version: %2.
-
-Restart them to finish updating.</source>
-        <translation>Patchy оновлено до версії %1.
-
-Ці програми досі під’єднано до старої версії: %2.
-
-Перезапустіть їх, щоб завершити оновлення.</translation>
     </message>
     <message>
         <source>The downloaded installer is no longer on this computer.</source>
@@ -33884,18 +34048,6 @@ Restart them to finish updating.</source>
     <message>
         <source>Windows could not start the installer.</source>
         <translation>Windows не вдалося запустити інсталятор.</translation>
-    </message>
-    <message>
-        <source>The update was not installed.
-
-%1
-
-You can still download it in your browser.</source>
-        <translation>Оновлення не встановлено.
-
-%1
-
-Його можна завантажити через браузер.</translation>
     </message>
     <message>
         <source>G&apos;&amp;MIC Filter Library...</source>
@@ -33920,14 +34072,6 @@ You can still download it in your browser.</source>
     <message>
         <source>G&apos;MIC Filter Library</source>
         <translation>Бібліотека фільтрів G&apos;MIC</translation>
-    </message>
-    <message>
-        <source>%1 could not be applied.
-
-%2</source>
-        <translation>Не вдалося застосувати «%1».
-
-%2</translation>
     </message>
     <message>
         <source>Applied %1 (new layers: %2)</source>
@@ -34142,18 +34286,6 @@ You can still download it in your browser.</source>
         <translation>Збережено копію у форматі анімованого JPEG XL: %1</translation>
     </message>
     <message>
-        <source>Patchy %1 is available. You are using version %2.
-
-Download the new AppImage, quit Patchy, and replace this file with it:
-
-%3</source>
-        <translation>Доступна версія Patchy %1. Ви користуєтеся версією %2.
-
-Завантажте новий AppImage, закрийте Patchy і замініть ним цей файл:
-
-%3</translation>
-    </message>
-    <message>
         <source>The downloaded AppImage is no longer on this computer.</source>
         <translation>Завантаженого файла AppImage більше немає на цьому комп’ютері.</translation>
     </message>
@@ -34164,14 +34296,6 @@ Download the new AppImage, quit Patchy, and replace this file with it:
     <message>
         <source>The new AppImage could not be put in place of this one.</source>
         <translation>Не вдалося замінити поточний файл AppImage новим.</translation>
-    </message>
-    <message>
-        <source>Patchy %1 is available. You are using version %2.
-
-Patchy can download the update, replace this AppImage, and start again. You will be asked about unsaved work first.</source>
-        <translation>Доступна версія Patchy %1. Ви користуєтеся версією %2.
-
-Patchy може завантажити оновлення, замінити цей файл AppImage і запуститися знову. Спершу програма запитає, чи зберегти незбережені зміни.</translation>
     </message>
     <message>
         <source>&amp;Flatten Image</source>
@@ -34571,20 +34695,12 @@ Patchy може завантажити оновлення, замінити це
         <translation>Автоматично вкладати шари</translation>
     </message>
     <message>
-        <source>A layer moved onto an artboard joins it, and one moved off every artboard leaves it</source>
-        <translation>Шар, переміщений на монтажну область, стає її частиною, а переміщений за межі всіх монтажних областей — виходить із неї</translation>
-    </message>
-    <message>
         <source>Artboard</source>
         <translation>Монтажна область</translation>
     </message>
     <message>
         <source>Drag on empty space to add an artboard, drag an artboard to move it with its content (%ALT% copies it), drag a handle to resize it, click + to add one beside it.</source>
         <translation>Протягніть вказівник на порожньому місці, щоб додати монтажну область. Перетягуйте область, щоб перемістити її разом із вмістом (із %ALT% — скопіювати), або маркер, щоб змінити розмір. Клацніть «+», щоб додати область поруч.</translation>
-    </message>
-    <message>
-        <source>Artboard: drag on empty space to add an artboard, drag one or its name to move it with its content (%ALT% copies it), drag a handle to resize it, click + to add one beside it, double-click a name to rename it. Arrows nudge.</source>
-        <translation>Монтажна область: протягніть вказівник на порожньому місці, щоб додати область. Перетягуйте область або її назву, щоб перемістити її разом із вмістом (із %ALT% — скопіювати), або маркер, щоб змінити розмір. Клацніть «+», щоб додати область поруч, або двічі клацніть назву, щоб змінити її. Клавіші зі стрілками посувають область.</translation>
     </message>
     <message>
         <source>Move Tools</source>
@@ -34935,30 +35051,6 @@ Patchy може завантажити оновлення, замінити це
         </translation>
     </message>
     <message>
-        <source>Rectangular Marquee: drag to select. Shift+drag adds, %SUBTRACT_KEY%+drag subtracts, Shift+%SUBTRACT_KEY%+drag intersects. With nothing selected, Shift draws a square and %SUBTRACT_KEY% draws from the center.</source>
-        <translation>Прямокутне виділення: протягніть вказівник, щоб виділити ділянку. Shift+перетягування додає до виділення, %SUBTRACT_KEY%+перетягування віднімає, Shift+%SUBTRACT_KEY%+перетягування залишає перетин. Якщо виділення немає, Shift дає змогу виділити квадрат, а %SUBTRACT_KEY% — почати виділення від центра.</translation>
-    </message>
-    <message>
-        <source>Elliptical Marquee: drag to select. Shift+drag adds, %SUBTRACT_KEY%+drag subtracts, Shift+%SUBTRACT_KEY%+drag intersects. With nothing selected, Shift draws a circle and %SUBTRACT_KEY% draws from the center.</source>
-        <translation>Еліптичне виділення: протягніть вказівник, щоб виділити ділянку. Shift+перетягування додає до виділення, %SUBTRACT_KEY%+перетягування віднімає, Shift+%SUBTRACT_KEY%+перетягування залишає перетин. Якщо виділення немає, Shift дає змогу виділити коло, а %SUBTRACT_KEY% — почати виділення від центра.</translation>
-    </message>
-    <message>
-        <source>Magnetic Lasso: click an edge and follow it; click to pin a point. Start with Shift+click to add, %SUBTRACT_KEY%+click to subtract, Shift+%SUBTRACT_KEY%+click to intersect. Backspace removes the last point, Enter closes, Esc cancels.</source>
-        <translation>Магнітне ласо: клацніть край і ведіть уздовж нього вказівник. Клацайте, щоб закріплювати точки. Почніть із Shift+клацання для додавання, %SUBTRACT_KEY%+клацання для віднімання або Shift+%SUBTRACT_KEY%+клацання для перетину. Backspace вилучає останню точку, Enter замикає контур, Esc скасовує дію.</translation>
-    </message>
-    <message>
-        <source>Magic Wand: click a color to select it. Shift+click adds, %SUBTRACT_KEY%+click subtracts, Shift+%SUBTRACT_KEY%+click intersects.</source>
-        <translation>Чарівна паличка: клацніть колір, щоб виділити його. Shift+клацання додає до виділення, %SUBTRACT_KEY%+клацання віднімає, Shift+%SUBTRACT_KEY%+клацання залишає перетин.</translation>
-    </message>
-    <message>
-        <source>Quick Select: paint over the area to select; later strokes add to it. Shift+drag adds, %SUBTRACT_KEY%+drag subtracts.</source>
-        <translation>Швидке виділення: проведіть пензлем по ділянці, яку слід виділити. Наступні мазки розширюють виділення. Shift+перетягування додає до виділення, %SUBTRACT_KEY%+перетягування віднімає.</translation>
-    </message>
-    <message>
-        <source>Object Selection: drag a box around an object or click it. Shift+drag adds, %SUBTRACT_KEY%+drag subtracts.</source>
-        <translation>Виділення об’єктів: обведіть об’єкт рамкою або клацніть його. Shift+перетягування додає до виділення, %SUBTRACT_KEY%+перетягування віднімає.</translation>
-    </message>
-    <message>
         <source>Daily</source>
         <translation>Щодня</translation>
     </message>
@@ -35247,10 +35339,6 @@ Patchy може завантажити оновлення, замінити це
         <translation>Виділяйте й перетягуйте точки та маркери. %ALT%+клацання виділяє весь підконтур, %ALT%+перетягування маркера роз’єднує пару, %CTRL% перемикає на виділення контуру. Delete вилучає виділені точки.</translation>
     </message>
     <message>
-        <source>Path Select: click a shape to select it, drag to move it, %ALT%+drag to duplicate it. %CTRL%+T transforms the path, Delete removes the selected shape.</source>
-        <translation>Виділення контуру: клацніть фігуру, щоб виділити її, перетягніть для переміщення або перетягніть із %ALT% для дублювання. %CTRL%+T перетворює контур, Delete вилучає виділену фігуру.</translation>
-    </message>
-    <message>
         <source>Prevent Auto-Nesting</source>
         <translation>Заборонити автоматичне вкладення</translation>
     </message>
@@ -35265,18 +35353,6 @@ Patchy може завантажити оновлення, замінити це
     <message>
         <source>&amp;Vibrance...</source>
         <translation>Соковитість (&amp;V)...</translation>
-    </message>
-    <message>
-        <source>Cancelled Vibrance</source>
-        <translation>Корекцію соковитості скасовано</translation>
-    </message>
-    <message>
-        <source>Switch to the Artboard tool to add, resize or duplicate artboards</source>
-        <translation>Перейдіть до інструмента «Монтажна область», щоб додавати й дублювати монтажні області або змінювати їхній розмір</translation>
-    </message>
-    <message>
-        <source>Switch to the Artboard tool (%1) to add, resize or duplicate artboards</source>
-        <translation>Перейдіть до інструмента «Монтажна область» (%1), щоб додавати й дублювати монтажні області або змінювати їхній розмір</translation>
     </message>
     <message>
         <source>Show %1</source>
@@ -35385,14 +35461,6 @@ Patchy може завантажити оновлення, замінити це
     <message>
         <source>Click to place points, Shift keeps 45 degrees, %ALT%+drag draws freehand. Click the start point, double-click or press Enter to close.</source>
         <translation>Клацайте для розміщення точок. Shift обмежує кут кроком 45°, %ALT%+перетягування дає змогу малювати від руки. Щоб замкнути контур, клацніть початкову точку, двічі клацніть або натисніть Enter.</translation>
-    </message>
-    <message>
-        <source>Lasso: drag around the area to select. Shift+drag adds, %SUBTRACT_KEY%+drag subtracts, Shift+%SUBTRACT_KEY%+drag intersects. Press %ALT% mid-drag and let go of the button to click straight segments until %ALT% is released.</source>
-        <translation>Ласо: обведіть ділянку, яку слід виділити. Shift+перетягування додає до виділення, %SUBTRACT_KEY%+перетягування віднімає, Shift+%SUBTRACT_KEY%+перетягування залишає перетин. Під час перетягування затисніть %ALT% і відпустіть кнопку миші. Клацання створюватимуть прямі відрізки, доки ви не відпустите %ALT%.</translation>
-    </message>
-    <message>
-        <source>Polygonal Lasso: click to place points. Start with Shift+click to add, %SUBTRACT_KEY%+click to subtract, Shift+%SUBTRACT_KEY%+click to intersect. Shift keeps 45 degrees, %ALT%+drag draws freehand. Click the start point, double-click or press Enter to close; Backspace removes the last point, Esc cancels.</source>
-        <translation>Багатокутне ласо: клацайте для розміщення точок. Почніть із Shift+клацання для додавання, %SUBTRACT_KEY%+клацання для віднімання або Shift+%SUBTRACT_KEY%+клацання для перетину. Shift обмежує кут кроком 45°, %ALT%+перетягування дає змогу малювати від руки. Щоб замкнути контур, клацніть початкову точку, двічі клацніть або натисніть Enter. Backspace вилучає останню точку, Esc скасовує дію.</translation>
     </message>
     <message>
         <source>New &amp;Layer...</source>
@@ -36116,10 +36184,6 @@ Patchy може завантажити оновлення, замінити це
         <translation>Червоні очі</translation>
     </message>
     <message>
-        <source>Red Eye: click a red pupil, or drag a box around the eye. Pupil Size takes in more of the reddish rim, Darken Amount sets how dark the pupil gets.</source>
-        <translation>Червоні очі: клацніть червону зіницю або обведіть око рамкою. Більше значення параметра «Розмір зіниці» охоплює більшу частину червонуватого обідка. «Ступінь затемнення» визначає, наскільки темною стане зіниця.</translation>
-    </message>
-    <message>
         <source>Pupil Size:</source>
         <translation>Розмір зіниці:</translation>
     </message>
@@ -36180,14 +36244,6 @@ Patchy може завантажити оновлення, замінити це
         <translation>Частину вмісту буде вбудовано в пікселі шарів</translation>
     </message>
     <message>
-        <source>OpenRaster keeps layers, groups, opacity and blend modes, but some of this document&apos;s content cannot be stored as it is. Continue saving with it baked into layer pixels or left out? To keep everything editable, also save a Photoshop document (.psd).
-
-Changed: %1.</source>
-        <translation>Формат OpenRaster зберігає шари, групи, непрозорість і режими змішування, але частину вмісту цього документа неможливо зберегти в початковому вигляді. Продовжити збереження, вбудувавши такий вміст у пікселі шарів або пропустивши його? Щоб зберегти можливість редагувати весь вміст, збережіть також копію у форматі Photoshop (.psd).
-
-Буде змінено: %1.</translation>
-    </message>
-    <message>
         <source>Blend Modes Not Supported</source>
         <translation>Режими змішування не підтримуються</translation>
     </message>
@@ -36198,22 +36254,6 @@ Changed: %1.</source>
             <numerusform>У файлах %1 неможливо зберегти такі режими змішування: %2 (%n шари).</numerusform>
             <numerusform>У файлах %1 неможливо зберегти такі режими змішування: %2 (%n шарів).</numerusform>
         </translation>
-    </message>
-    <message>
-        <source>Layers: %1.
-
-Keep the look: each of these layers is saved as a Normal layer that shows what its blend mode showed, so the saved image looks the same. Its pixels then include what was below it, and a folder or clipping group that holds one is saved as one layer.
-
-Save as Normal: the layers keep their own pixels but switch to Normal, so the saved image looks different.
-
-The open document keeps its blend modes either way.</source>
-        <translation>Шари: %1.
-
-Зберегти вигляд: кожен із цих шарів буде збережено в режимі «Звичайний» із відтворенням ефекту його режиму змішування. Вигляд зображення не зміниться. До пікселів кожного такого шару увійде вміст під ним, а теку чи відсічну групу, яка його містить, буде збережено як один шар.
-
-Зберегти у звичайному режимі: шари збережуть власні пікселі, але перейдуть у режим «Звичайний», тому вигляд збереженого зображення зміниться.
-
-В обох випадках режими змішування у відкритому документі залишаться без змін.</translation>
     </message>
     <message>
         <source>Keep the Look</source>
@@ -36484,18 +36524,6 @@ The open document keeps its blend modes either way.</source>
         <translation>Цільовий контур (&amp;T)</translation>
     </message>
     <message>
-        <source>%1: Shift+click draws a line, %PICK_KEY%+click picks a color, %ALT%+right-drag changes size and softness.</source>
-        <translation>%1: Shift+клацання проводить пряму лінію, %PICK_KEY%+клацання вибирає колір, %ALT%+перетягування правою кнопкою миші змінює розмір і м’якість.</translation>
-    </message>
-    <message>
-        <source>%1: %SOURCE_KEY%+click sets the source, Shift+click draws a line, %ALT%+right-drag changes size and softness.</source>
-        <translation>%1: %SOURCE_KEY%+клацання задає джерело, Shift+клацання проводить пряму лінію, %ALT%+перетягування правою кнопкою миші змінює розмір і м’якість.</translation>
-    </message>
-    <message>
-        <source>%1: Shift+click draws a line, %ALT%+right-drag changes size and softness.</source>
-        <translation>%1: Shift+клацання проводить пряму лінію, %ALT%+перетягування правою кнопкою миші змінює розмір і м’якість.</translation>
-    </message>
-    <message>
         <source>%ALT%-click to hide the layer or the selection</source>
         <translation>Клацніть, утримуючи %ALT%, щоб приховати шар або виділену ділянку</translation>
     </message>
@@ -36634,10 +36662,6 @@ The open document keeps its blend modes either way.</source>
     <message>
         <source>Drag to measure, Shift keeps 45 degrees. Drag an end or the line to adjust it, %ALT%+drag an end to measure an angle.</source>
         <translation>Перетягніть, щоб виміряти відстань. Утримуйте Shift для кроку 45°. Щоб змінити лінію, перетягніть її або її кінець. Щоб виміряти кут, перетягніть кінець, утримуючи %ALT%.</translation>
-    </message>
-    <message>
-        <source>Ruler: drag to measure, Shift keeps 45 degrees. Drag an end or the line to adjust it, %ALT%+drag an end to add a second leg and measure the angle between them. Straighten levels the line.</source>
-        <translation>Лінійка: перетягніть, щоб виміряти відстань. Утримуйте Shift для кроку 45°. Щоб змінити лінію, перетягніть її або її кінець. Щоб додати другий відрізок і виміряти кут між відрізками, перетягніть кінець, утримуючи %ALT%. Команда «Вирівняти» робить лінію горизонтальною.</translation>
     </message>
     <message>
         <source>Pick Tools</source>
@@ -37023,6 +37047,18 @@ The open document keeps its blend modes either way.</source>
         <translation>Налаштування джерела клонування: джерела, зсув, масштаб, поворот, віддзеркалення й перекриття</translation>
     </message>
     <message>
+        <source>Export Selection for External AI Editing</source>
+        <translation>Export Selection for External AI Editing</translation>
+    </message>
+    <message>
+        <source>Quick Export Layer Mask as PNG</source>
+        <translation>Quick Export Layer Mask as PNG</translation>
+    </message>
+    <message>
+        <source>Quick Export Vector Mask as PNG</source>
+        <translation>Quick Export Vector Mask as PNG</translation>
+    </message>
+    <message>
         <source>Quick Export as PNG</source>
         <translation>Швидкий експорт у PNG</translation>
     </message>
@@ -37049,6 +37085,18 @@ The open document keeps its blend modes either way.</source>
     <message>
         <source>Nothing was exported: the selected layers have no visible pixels</source>
         <translation>Нічого не експортовано: вибрані шари не містять видимих пікселів</translation>
+    </message>
+    <message>
+        <source>Could not crop artboard %1</source>
+        <translation>Could not crop artboard %1</translation>
+    </message>
+    <message>
+        <source>No visible artboards</source>
+        <translation>No visible artboards</translation>
+    </message>
+    <message>
+        <source>Exported %1 artboards to %2</source>
+        <translation>Exported %1 artboards to %2</translation>
     </message>
     <message>
         <source>Exported %1 layers to %2</source>
@@ -37291,21 +37339,9 @@ The open document keeps its blend modes either way.</source>
         <translation>Автоматичне вкладення</translation>
     </message>
     <message>
-        <source>
-Locked: %1</source>
-        <translation>
-Заблоковано: %1</translation>
-    </message>
-    <message>
         <source>, </source>
         <comment>separator between lock names</comment>
         <translation>, </translation>
-    </message>
-    <message>
-        <source>%1
-%2% opacity%3%4%5%6%7</source>
-        <translation>%1
-Непрозорість %2%%3%4%5%6%7</translation>
     </message>
     <message>
         <source>Styles Manager...</source>
@@ -38216,10 +38252,6 @@ Locked: %1</source>
         <translation>Переміщення з урахуванням вмісту</translation>
     </message>
     <message>
-        <source>Content-Aware Move: draw around an object, then drag the selection to its new place. Move fills the spot it leaves, Extend keeps the original.</source>
-        <translation>Переміщення з урахуванням вмісту: обведіть об’єкт і перетягніть виділення на нове місце. «Перемістити» заповнює звільнене місце, а «Розширити» зберігає оригінал.</translation>
-    </message>
-    <message>
         <source>Angle</source>
         <translation>Кут</translation>
     </message>
@@ -38436,10 +38468,6 @@ Locked: %1</source>
         <translation>Перетягніть, щоб повернути подання. Утримуйте Shift для кроку 15°. Клавіша Esc або команда «Скинути поворот подання» повертає його у вихідне положення. Зображення не змінюється.</translation>
     </message>
     <message>
-        <source>Rotate View: drag to turn the view like a sheet of paper, Shift snaps to 15 degrees. Esc turns it upright. Only the view turns; the image is unchanged.</source>
-        <translation>Поворот подання: перетягніть, щоб повернути подання, як аркуш паперу. Утримуйте Shift для кроку 15°. Клавіша Esc відновлює вихідне положення. Повертається лише подання, зображення не змінюється.</translation>
-    </message>
-    <message>
         <source>Hand Tools</source>
         <translation>Інструменти групи «Рука»</translation>
     </message>
@@ -38528,14 +38556,6 @@ Locked: %1</source>
         <translation>Останній набір параметрів</translation>
     </message>
     <message>
-        <source>OpenAI %1: %2</source>
-        <translation>OpenAI %1: %2</translation>
-    </message>
-    <message>
-        <source>OpenAI: %1</source>
-        <translation>OpenAI: %1</translation>
-    </message>
-    <message>
         <source>Open a document first.</source>
         <translation>Спершу відкрийте документ.</translation>
     </message>
@@ -38582,10 +38602,6 @@ Locked: %1</source>
     <message>
         <source>The active layer&apos;s pixels are locked; choose New layer as the target.</source>
         <translation>Пікселі активного шару заблоковано. Виберіть ціль «Новий шар».</translation>
-    </message>
-    <message>
-        <source>OpenAI Image Tools via API Key (built-in)...</source>
-        <translation>Інструменти OpenAI для зображень із ключем API (вбудовані)...</translation>
     </message>
     <message>
         <source>OpenAI Image Tools</source>
@@ -38676,10 +38692,6 @@ Locked: %1</source>
         <translation>Змінити колір контрольної точки</translation>
     </message>
     <message>
-        <source>%1: %SWAP_KEY%+drag paints with %2, Shift+click draws a line, %ALT%+right-drag changes size and softness.</source>
-        <translation>%1: перетягування з %SWAP_KEY% малює кольором %2, клацання з Shift проводить лінію, а перетягування правою кнопкою з %ALT% змінює розмір і м’якість.</translation>
-    </message>
-    <message>
         <source>Pages as layers</source>
         <translation>Сторінки як шари</translation>
     </message>
@@ -38706,10 +38718,6 @@ Locked: %1</source>
     <message>
         <source>Type, then commit: the letters become a selection and no layer is made. Shift+click adds, %ALT%+click subtracts, Shift+%ALT%+click intersects.</source>
         <translation>Введіть текст і підтвердьте: літери стануть виділенням без створення шару. Клацання з Shift додає, з %ALT% віднімає, із Shift+%ALT% залишає перетин.</translation>
-    </message>
-    <message>
-        <source>Type Mask: click or drag a box and type. %CTRL%+Enter makes a selection from the letters; Shift adds, %ALT% subtracts, Shift+%ALT% intersects. Esc cancels.</source>
-        <translation>Текстова маска: клацніть або розтягніть рамку й введіть текст. %CTRL%+Enter створює виділення з літер. Shift додає, %ALT% віднімає, Shift+%ALT% залишає перетин. Esc скасовує.</translation>
     </message>
     <message>
         <source>Type Tools</source>
@@ -38796,24 +38804,8 @@ Locked: %1</source>
         <translation>Згладжування:</translation>
     </message>
     <message>
-        <source>Bold (faux bold: thickens the current face)</source>
-        <translation>Жирний (імітація жирного накреслення потовщенням поточного)</translation>
-    </message>
-    <message>
-        <source>Italic (faux italic: slants the current face)</source>
-        <translation>Курсив (імітація курсиву нахилом поточного накреслення)</translation>
-    </message>
-    <message>
         <source>Justify: spread lines to both edges; the last line follows Left, Center or Right</source>
         <translation>За шириною: розтягнути рядки до обох країв, а останній вирівняти ліворуч, по центру або праворуч</translation>
-    </message>
-    <message>
-        <source>RTL</source>
-        <translation>RTL</translation>
-    </message>
-    <message>
-        <source>Right to left paragraph direction (press again for left to right)</source>
-        <translation>Напрямок абзацу справа наліво (натисніть ще раз, щоб змінити на зліва направо)</translation>
     </message>
     <message>
         <source>Filter</source>
@@ -39573,14 +39565,6 @@ Locked: %1</source>
         <translation>Завантажити виділення з альфа-каналу</translation>
     </message>
     <message>
-        <source>Keep the look by baking the affected layers, or keep their editable pixels and use the blend modes this format supports.
-
-%1</source>
-        <translation>Щоб зберегти вигляд, зафіксуйте результат обробки відповідних шарів. Щоб зберегти можливість редагувати їхні пікселі, скористайтеся режимами змішування, які підтримує цей формат.
-
-%1</translation>
-    </message>
-    <message>
         <source>Show Effects</source>
         <translation>Показати ефекти</translation>
     </message>
@@ -39651,10 +39635,6 @@ Locked: %1</source>
     <message>
         <source>Files dropped on a canvas:</source>
         <translation>Файли, перетягнуті на полотно:</translation>
-    </message>
-    <message>
-        <source>%MOVE_KEY%+drag moves the selected pixels.</source>
-        <translation>Перетягування з %MOVE_KEY% переміщує виділені пікселі.</translation>
     </message>
     <message>
         <source>Add to Assets</source>
@@ -39731,14 +39711,6 @@ Locked: %1</source>
     <message>
         <source>What happens to an image dropped on a document&apos;s canvas. Place as Smart Object embeds it in that document, as File &gt; Place &gt; Place Embedded does; Ask every time offers both. A file dropped on the document tabs still opens in a new tab, and so do PDFs and camera raw files.</source>
         <translation>Дія під час перетягування зображення на полотно документа. «Розмістити як смарт-об’єкт» вбудовує його в документ, як і команда «Файл &gt; Розмістити &gt; Розмістити вбудований об’єкт». «Запитувати щоразу» пропонує обидва варіанти. Файл, перетягнутий на вкладки документів, як і раніше, відкривається на новій вкладці. Те саме стосується файлів PDF і необроблених знімків із камери.</translation>
-    </message>
-    <message>
-        <source>Remove every file from the Recent Files list?
-
-This cannot be undone. The files themselves are not deleted.</source>
-        <translation>Вилучити всі файли зі списку нещодавніх файлів?
-
-Цю дію неможливо скасувати. Самі файли не буде видалено.</translation>
     </message>
     <message>
         <source>%1 changed on disk. To reload it, close its open smart object contents, then open the file again</source>
@@ -39832,6 +39804,258 @@ This cannot be undone. The files themselves are not deleted.</source>
         <source>When enabled, Patchy reads recent files on network locations in the background to make their thumbnails, and leaves a location that does not answer alone for a few minutes. When disabled, such a file gets its thumbnail only when you open or save it in Patchy.</source>
         <translation>Якщо ввімкнено, Patchy у фоновому режимі читає нещодавні файли з мережевих ресурсів, щоб створити мініатюри. Якщо ресурс не відповідає, програма кілька хвилин не звертається до нього. Якщо вимкнено, мініатюра створюється лише під час відкриття або збереження файла в Patchy.</translation>
     </message>
+    <message>
+        <source>Selection Brush</source>
+        <translation>Пензель виділення</translation>
+    </message>
+    <message>
+        <source>Result %1</source>
+        <translation>Result %1</translation>
+    </message>
+    <message>
+        <source>Fill with AI</source>
+        <translation>Fill with AI</translation>
+    </message>
+    <message>
+        <source>Remove selection with AI</source>
+        <translation>Remove selection with AI</translation>
+    </message>
+    <message>
+        <source>Alternative results</source>
+        <translation>Alternative results</translation>
+    </message>
+    <message>
+        <source>Drag to move</source>
+        <translation>Drag to move</translation>
+    </message>
+    <message>
+        <source>Pin position</source>
+        <translation>Pin position</translation>
+    </message>
+    <message>
+        <source>AI Image Tools</source>
+        <translation>AI Image Tools</translation>
+    </message>
+    <message>
+        <source>Home</source>
+        <translation>Home</translation>
+    </message>
+    <message>
+        <source>Auto width</source>
+        <translation>Auto width</translation>
+    </message>
+    <message>
+        <source>Auto height</source>
+        <translation>Auto height</translation>
+    </message>
+    <message>
+        <source>Fixed size</source>
+        <translation>Fixed size</translation>
+    </message>
+    <message>
+        <source>Percentage Quality Copy...</source>
+        <translation>Percentage Quality Copy...</translation>
+    </message>
+    <message>
+        <source>JPEG quality:</source>
+        <translation>JPEG quality:</translation>
+    </message>
+    <message>
+        <source>%1 quality copy</source>
+        <translation>%1 quality copy</translation>
+    </message>
+    <message>
+        <source>Save PSD, export and close</source>
+        <translation>Save PSD, export and close</translation>
+    </message>
+    <message>
+        <source>Quick export</source>
+        <translation>Quick export</translation>
+    </message>
+    <message>
+        <source>Default export folder</source>
+        <translation>Default export folder</translation>
+    </message>
+    <message>
+        <source>Name from image</source>
+        <translation>Name from image</translation>
+    </message>
+    <message>
+        <source>Browse...</source>
+        <translation>Browse...</translation>
+    </message>
+    <message>
+        <source>Reset</source>
+        <translation>Reset</translation>
+    </message>
+    <message>
+        <source>Available space: %1</source>
+        <translation>Available space: %1</translation>
+    </message>
+    <message>
+        <source>Drive unavailable. Using system storage.</source>
+        <translation>Drive unavailable. Using system storage.</translation>
+    </message>
+    <message>
+        <source>Choose a folder on an internal or external drive for temporary image encoding, scans and smart object editing. Recovery copies use this location from the next launch. Undo history stays in memory.</source>
+        <translation>Choose a folder on an internal or external drive for temporary image encoding, scans and smart object editing. Recovery copies use this location from the next launch. Undo history stays in memory.</translation>
+    </message>
+    <message>
+        <source>Scratch disk</source>
+        <translation>Scratch disk</translation>
+    </message>
+    <message>
+        <source>Cannot write to this folder.</source>
+        <translation>Cannot write to this folder.</translation>
+    </message>
+    <message>
+        <source>Increase interface scale</source>
+        <translation>Increase interface scale</translation>
+    </message>
+    <message>
+        <source>Decrease interface scale</source>
+        <translation>Decrease interface scale</translation>
+    </message>
+    <message>
+        <source>Drag this file to a chat or another app</source>
+        <translation>Drag this file to a chat or another app</translation>
+    </message>
+    <message>
+        <source>Open export folder</source>
+        <translation>Open export folder</translation>
+    </message>
+    <message>
+        <source>Copy to other documents</source>
+        <translation>Copy to other documents</translation>
+    </message>
+    <message>
+        <source>View preview</source>
+        <translation>View preview</translation>
+    </message>
+    <message>
+        <source>Baseline shift</source>
+        <translation>Baseline shift</translation>
+    </message>
+    <message>
+        <source>Panel layout</source>
+        <translation>Panel layout</translation>
+    </message>
+    <message>
+        <source>Two columns for typography, layers, properties, AI image tools and actions.</source>
+        <translation>Two columns for typography, layers, properties, AI image tools and actions.</translation>
+    </message>
+    <message>
+        <source>A single column with properties and layers.</source>
+        <translation>A single column with properties and layers.</translation>
+    </message>
+    <message>
+        <source>Layers, properties and actions for preparing animation frames.</source>
+        <translation>Layers, properties and actions for preparing animation frames.</translation>
+    </message>
+    <message>
+        <source>Color and palette tabs above layers.</source>
+        <translation>Color and palette tabs above layers.</translation>
+    </message>
+    <message>
+        <source>Properties, history and image information above layers.</source>
+        <translation>Properties, history and image information above layers.</translation>
+    </message>
+    <message>
+        <source>Typography and colors above layers and paths.</source>
+        <translation>Typography and colors above layers and paths.</translation>
+    </message>
+    <message>
+        <source>Reset Workspace</source>
+        <translation>Reset Workspace</translation>
+    </message>
+    <message>
+        <source>Workspace</source>
+        <translation>Workspace</translation>
+    </message>
+    <message>
+        <source>Choose what to back up</source>
+        <translation>Choose what to back up</translation>
+    </message>
+    <message>
+        <source>Recorded actions</source>
+        <translation>Recorded actions</translation>
+    </message>
+    <message>
+        <source>Application and tool preferences</source>
+        <translation>Application and tool preferences</translation>
+    </message>
+    <message>
+        <source>Export selected…</source>
+        <translation>Export selected…</translation>
+    </message>
+    <message>
+        <source>Export all…</source>
+        <translation>Export all…</translation>
+    </message>
+    <message>
+        <source>Restore from backup…</source>
+        <translation>Restore from backup…</translation>
+    </message>
+    <message>
+        <source>Patchy settings backup (*.patchybackup)</source>
+        <translation>Patchy settings backup (*.patchybackup)</translation>
+    </message>
+    <message>
+        <source>Back Up Settings</source>
+        <translation>Back Up Settings</translation>
+    </message>
+    <message>
+        <source>Backup saved.</source>
+        <translation>Backup saved.</translation>
+    </message>
+    <message>
+        <source>This backup could not be read.</source>
+        <translation>This backup could not be read.</translation>
+    </message>
+    <message>
+        <source>Replace these settings on the next launch?</source>
+        <translation>Replace these settings on the next launch?</translation>
+    </message>
+    <message>
+        <source>The restore could not be scheduled.</source>
+        <translation>The restore could not be scheduled.</translation>
+    </message>
+    <message>
+        <source>Backup and Migration</source>
+        <translation>Backup and Migration</translation>
+    </message>
+    <message>
+        <source>Default</source>
+        <translation>Default</translation>
+    </message>
+    <message>
+        <source>Author Recommended</source>
+        <translation>Author Recommended</translation>
+    </message>
+    <message>
+        <source>Essentials</source>
+        <translation>Essentials</translation>
+    </message>
+    <message>
+        <source>Motion</source>
+        <translation>Motion</translation>
+    </message>
+    <message>
+        <source>Painting</source>
+        <translation>Painting</translation>
+    </message>
+    <message>
+        <source>Photography</source>
+        <translation>Photography</translation>
+    </message>
+    <message>
+        <source>Graphic and Web</source>
+        <translation>Graphic and Web</translation>
+    </message>
+    <message>
+        <source>Add Custom Color…</source>
+        <translation>Add Custom Color…</translation>
+    </message>
     <message numerus="yes">
         <source>%n CMYK file(s) from this folder opened in Image &gt; Mode &gt; CMYK Proof.</source>
         <translation>
@@ -39922,6 +40146,102 @@ This cannot be undone. The files themselves are not deleted.</source>
             <numerusform> (+%n файлів із примітками щодо імпорту)</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Hardness:</source>
+        <translation>Жорсткість:</translation>
+    </message>
+    <message>
+        <source>Brush edge hardness: %ALT%+Right-drag up or down on the canvas</source>
+        <translation>Brush edge hardness: %ALT%+Right-drag up or down on the canvas</translation>
+    </message>
+    <message>
+        <source>Windows-style No Anti-Alias</source>
+        <translation>Windows-style No Anti-Alias</translation>
+    </message>
+    <message>
+        <source>Too many Smart Filters</source>
+        <translation>Too many Smart Filters</translation>
+    </message>
+    <message>
+        <source>Paste Smart Filters</source>
+        <translation>Paste Smart Filters</translation>
+    </message>
+    <message>
+        <source>Pasted Smart Filters</source>
+        <translation>Pasted Smart Filters</translation>
+    </message>
+    <message>
+        <source>Copy Smart Filters</source>
+        <translation>Copy Smart Filters</translation>
+    </message>
+    <message>
+        <source>Move layer mask</source>
+        <translation>Move layer mask</translation>
+    </message>
+    <message>
+        <source>2-up Vertical</source>
+        <translation>2-up Vertical</translation>
+    </message>
+    <message>
+        <source>3-up Vertical</source>
+        <translation>3-up Vertical</translation>
+    </message>
+    <message>
+        <source>2-up Horizontal</source>
+        <translation>2-up Horizontal</translation>
+    </message>
+    <message>
+        <source>3-up Horizontal</source>
+        <translation>3-up Horizontal</translation>
+    </message>
+    <message>
+        <source>Save Beside Reference</source>
+        <translation>Save Beside Reference</translation>
+    </message>
+    <message>
+        <source>Select an editable Smart Object to replay this action</source>
+        <translation>Select an editable Smart Object to replay this action</translation>
+    </message>
+    <message>
+        <source>Add Smart Filters</source>
+        <translation>Add Smart Filters</translation>
+    </message>
+    <message>
+        <source>Added Smart Filters</source>
+        <translation>Added Smart Filters</translation>
+    </message>
+    <message>
+        <source>Line height:</source>
+        <translation>Line height:</translation>
+    </message>
+    <message>
+        <source>Line height</source>
+        <translation>Line height</translation>
+    </message>
+    <message>
+        <source>Tracking</source>
+        <translation>Tracking</translation>
+    </message>
+    <message>
+        <source>Auto, pixels (with or without px), or a percentage of font size.</source>
+        <translation>Auto, pixels (with or without px), or a percentage of font size.</translation>
+    </message>
+    <message>
+        <source>Pixels (with or without px), or a percentage of font size. Negative values tighten spacing.</source>
+        <translation>Pixels (with or without px), or a percentage of font size. Negative values tighten spacing.</translation>
+    </message>
+    <message>
+        <source>View editing history and splits</source>
+        <translation>View editing history and splits</translation>
+    </message>
+    <message>
+        <source>Previous sessions (on this device)</source>
+        <translation>Previous sessions (on this device)</translation>
+    </message>
+    <message>
+        <source>Restart Patchy Station to finish restoring the backup.</source>
+        <translation>Restart Patchy Station to finish restoring the backup.</translation>
+    </message>
     <message numerus="yes">
         <source>Placed %n file(s) as linked smart objects</source>
         <translation>
@@ -39999,10 +40319,6 @@ This cannot be undone. The files themselves are not deleted.</source>
         <translation>Розмір пензля виділення: натисніть [ або ]</translation>
     </message>
     <message>
-        <source>Hardness:</source>
-        <translation>Жорсткість:</translation>
-    </message>
-    <message>
         <source>100% paints a hard edge; lower values fade the edge, so it is partly selected</source>
         <translation>За 100% край чіткий. За менших значень край розмивається й виділяється частково</translation>
     </message>
@@ -40017,10 +40333,6 @@ This cannot be undone. The files themselves are not deleted.</source>
     <message>
         <source>Paint to select, as with a brush. A lower Hardness gives a soft, partly selected edge. %SUBTRACT_KEY%+drag takes away from the selection.</source>
         <translation>Малюйте пензлем, щоб виділити область. Що менша жорсткість, то м’якший край із частковим виділенням. Перетягування з %SUBTRACT_KEY% віднімає від виділення.</translation>
-    </message>
-    <message>
-        <source>Selection Brush</source>
-        <translation>Пензель виділення</translation>
     </message>
     <message>
         <source>Hardness: %1%</source>
@@ -40053,6 +40365,522 @@ This cannot be undone. The files themselves are not deleted.</source>
     <message>
         <source>How scrolling is read where the system does not say which device it came from: Windows, X11 and the web version. A trackpad pans in any direction and zooms on a pinch. A mouse wheel follows the option above. Choose your device if automatic detection gets it wrong. With Trackpad chosen, a mouse wheel&apos;s notches still work as a wheel.</source>
         <translation>Як обробляти прокручування, коли система не вказує його джерело (Windows, X11 і вебверсія). Сенсорна панель дає змогу переміщувати подання в будь-якому напрямку й змінювати масштаб зведенням або розведенням пальців. Коліщатко миші діє відповідно до параметра вище. Якщо автоматичне визначення помиляється, виберіть свій пристрій. У режимі «Сенсорна панель» крокові рухи коліщатка миші й далі обробляються як рухи коліщатка.</translation>
+    </message>
+    <message>
+        <source>Pen: click to add points, drag for curves. On a path, click a segment to add a point, click a point to delete it, %ALT%+click converts it, %CTRL%+drag selects or moves points.</source>
+        <translation>Перо: клацайте, щоб додати точки, перетягуйте, щоб створити криві. Клацніть сегмент контуру, щоб додати точку, або точку, щоб видалити її. %ALT%+клацання змінює тип точки, %CTRL%+перетягування виділяє або переміщує точки.</translation>
+    </message>
+    <message>
+        <source>Path Select: click a shape to select it, drag to move it, %ALT%+drag to duplicate it. %CTRL%+T transforms the path, Delete removes the selected shape.</source>
+        <translation>Виділення контуру: клацніть фігуру, щоб виділити її, перетягніть для переміщення або перетягніть із %ALT% для дублювання. %CTRL%+T перетворює контур, Delete вилучає виділену фігуру.</translation>
+    </message>
+    <message>
+        <source>Direct Select: click or marquee points, drag points or handles. Shift adds, arrows nudge, Delete removes, %CTRL%+T transforms the selected points.</source>
+        <translation>Пряме виділення: виділяйте точки клацанням або рамкою, перетягуйте точки чи маркери. Shift додає точки до виділення, стрілки посувають їх, Delete вилучає, %CTRL%+T перетворює виділені точки.</translation>
+    </message>
+    <message>
+        <source>Ruler: drag to measure, Shift keeps 45 degrees. Drag an end or the line to adjust it, %ALT%+drag an end to add a second leg and measure the angle between them. Straighten levels the line.</source>
+        <translation>Лінійка: перетягніть, щоб виміряти відстань. Утримуйте Shift для кроку 45°. Щоб змінити лінію, перетягніть її або її кінець. Щоб додати другий відрізок і виміряти кут між відрізками, перетягніть кінець, утримуючи %ALT%. Команда «Вирівняти» робить лінію горизонтальною.</translation>
+    </message>
+    <message>
+        <source>Add Anchor Point: click a path segment to insert a point.</source>
+        <translation>Додавання опорної точки: клацніть сегмент контуру, щоб вставити точку.</translation>
+    </message>
+    <message>
+        <source>Delete Anchor Point: click a point to remove it.</source>
+        <translation>Видалення опорної точки: клацніть точку, щоб вилучити її.</translation>
+    </message>
+    <message>
+        <source>Convert Point: click a point to switch it between corner and smooth.</source>
+        <translation>Перетворення точки: клацніть точку, щоб змінити її тип із кутової на гладку або навпаки.</translation>
+    </message>
+    <message>
+        <source>Artboard: drag on empty space to add an artboard, drag one or its name to move it with its content (%ALT% copies it), drag a handle to resize it, click + to add one beside it, double-click a name to rename it. Arrows nudge.</source>
+        <translation>Монтажна область: протягніть вказівник на порожньому місці, щоб додати область. Перетягуйте область або її назву, щоб перемістити її разом із вмістом (із %ALT% — скопіювати), або маркер, щоб змінити розмір. Клацніть «+», щоб додати область поруч, або двічі клацніть назву, щоб змінити її. Клавіші зі стрілками посувають область.</translation>
+    </message>
+    <message>
+        <source>Red Eye: click a red pupil, or drag a box around the eye. Pupil Size takes in more of the reddish rim, Darken Amount sets how dark the pupil gets.</source>
+        <translation>Червоні очі: клацніть червону зіницю або обведіть око рамкою. Більше значення параметра «Розмір зіниці» охоплює більшу частину червонуватого обідка. «Ступінь затемнення» визначає, наскільки темною стане зіниця.</translation>
+    </message>
+    <message>
+        <source>Patch: draw around the area to fix, then drag the selection to a clean source area, or press Enter to remove the object automatically</source>
+        <translation>Латка: обведіть ділянку, яку потрібно виправити, а потім перетягніть виділення на чисту ділянку зразка або натисніть Enter, щоб автоматично вилучити об’єкт</translation>
+    </message>
+    <message>
+        <source>Content-Aware Move: draw around an object, then drag the selection to its new place. Move fills the spot it leaves, Extend keeps the original.</source>
+        <translation>Переміщення з урахуванням вмісту: обведіть об’єкт і перетягніть виділення на нове місце. «Перемістити» заповнює звільнене місце, а «Розширити» зберігає оригінал.</translation>
+    </message>
+    <message>
+        <source>Rotate View: drag to turn the view like a sheet of paper, Shift snaps to 15 degrees. Esc turns it upright. Only the view turns; the image is unchanged.</source>
+        <translation>Поворот подання: перетягніть, щоб повернути подання, як аркуш паперу. Утримуйте Shift для кроку 15°. Клавіша Esc відновлює вихідне положення. Повертається лише подання, зображення не змінюється.</translation>
+    </message>
+    <message>
+        <source>Type Mask: click or drag a box and type. %CTRL%+Enter makes a selection from the letters; Shift adds, %ALT% subtracts, Shift+%ALT% intersects. Esc cancels.</source>
+        <translation>Текстова маска: клацніть або розтягніть рамку й введіть текст. %CTRL%+Enter створює виділення з літер. Shift додає, %ALT% віднімає, Shift+%ALT% залишає перетин. Esc скасовує.</translation>
+    </message>
+    <message>
+        <source>Rectangular Marquee: drag to select. Shift+drag adds, %SUBTRACT_KEY%+drag subtracts, Shift+%SUBTRACT_KEY%+drag intersects. With nothing selected, Shift draws a square and %SUBTRACT_KEY% draws from the center.</source>
+        <translation>Прямокутне виділення: протягніть вказівник, щоб виділити ділянку. Shift+перетягування додає до виділення, %SUBTRACT_KEY%+перетягування віднімає, Shift+%SUBTRACT_KEY%+перетягування залишає перетин. Якщо виділення немає, Shift дає змогу виділити квадрат, а %SUBTRACT_KEY% — почати виділення від центра.</translation>
+    </message>
+    <message>
+        <source>Elliptical Marquee: drag to select. Shift+drag adds, %SUBTRACT_KEY%+drag subtracts, Shift+%SUBTRACT_KEY%+drag intersects. With nothing selected, Shift draws a circle and %SUBTRACT_KEY% draws from the center.</source>
+        <translation>Еліптичне виділення: протягніть вказівник, щоб виділити ділянку. Shift+перетягування додає до виділення, %SUBTRACT_KEY%+перетягування віднімає, Shift+%SUBTRACT_KEY%+перетягування залишає перетин. Якщо виділення немає, Shift дає змогу виділити коло, а %SUBTRACT_KEY% — почати виділення від центра.</translation>
+    </message>
+    <message>
+        <source>Lasso: drag around the area to select. Shift+drag adds, %SUBTRACT_KEY%+drag subtracts, Shift+%SUBTRACT_KEY%+drag intersects. Press %ALT% mid-drag and let go of the button to click straight segments until %ALT% is released.</source>
+        <translation>Ласо: обведіть ділянку, яку слід виділити. Shift+перетягування додає до виділення, %SUBTRACT_KEY%+перетягування віднімає, Shift+%SUBTRACT_KEY%+перетягування залишає перетин. Під час перетягування затисніть %ALT% і відпустіть кнопку миші. Клацання створюватимуть прямі відрізки, доки ви не відпустите %ALT%.</translation>
+    </message>
+    <message>
+        <source>Polygonal Lasso: click to place points. Start with Shift+click to add, %SUBTRACT_KEY%+click to subtract, Shift+%SUBTRACT_KEY%+click to intersect. Shift keeps 45 degrees, %ALT%+drag draws freehand. Click the start point, double-click or press Enter to close; Backspace removes the last point, Esc cancels.</source>
+        <translation>Багатокутне ласо: клацайте для розміщення точок. Почніть із Shift+клацання для додавання, %SUBTRACT_KEY%+клацання для віднімання або Shift+%SUBTRACT_KEY%+клацання для перетину. Shift обмежує кут кроком 45°, %ALT%+перетягування дає змогу малювати від руки. Щоб замкнути контур, клацніть початкову точку, двічі клацніть або натисніть Enter. Backspace вилучає останню точку, Esc скасовує дію.</translation>
+    </message>
+    <message>
+        <source>Magnetic Lasso: click an edge and follow it; click to pin a point. Start with Shift+click to add, %SUBTRACT_KEY%+click to subtract, Shift+%SUBTRACT_KEY%+click to intersect. Backspace removes the last point, Enter closes, Esc cancels.</source>
+        <translation>Магнітне ласо: клацніть край і ведіть уздовж нього вказівник. Клацайте, щоб закріплювати точки. Почніть із Shift+клацання для додавання, %SUBTRACT_KEY%+клацання для віднімання або Shift+%SUBTRACT_KEY%+клацання для перетину. Backspace вилучає останню точку, Enter замикає контур, Esc скасовує дію.</translation>
+    </message>
+    <message>
+        <source>Magic Wand: click a color to select it. Shift+click adds, %SUBTRACT_KEY%+click subtracts, Shift+%SUBTRACT_KEY%+click intersects.</source>
+        <translation>Чарівна паличка: клацніть колір, щоб виділити його. Shift+клацання додає до виділення, %SUBTRACT_KEY%+клацання віднімає, Shift+%SUBTRACT_KEY%+клацання залишає перетин.</translation>
+    </message>
+    <message>
+        <source>Quick Select: paint over the area to select; later strokes add to it. Shift+drag adds, %SUBTRACT_KEY%+drag subtracts.</source>
+        <translation>Швидке виділення: проведіть пензлем по ділянці, яку слід виділити. Наступні мазки розширюють виділення. Shift+перетягування додає до виділення, %SUBTRACT_KEY%+перетягування віднімає.</translation>
+    </message>
+    <message>
+        <source>Object Selection: drag a box around an object or click it. Shift+drag adds, %SUBTRACT_KEY%+drag subtracts.</source>
+        <translation>Виділення об’єктів: обведіть об’єкт рамкою або клацніть його. Shift+перетягування додає до виділення, %SUBTRACT_KEY%+перетягування віднімає.</translation>
+    </message>
+    <message>
+        <source>%MOVE_KEY%+drag moves the selected pixels.</source>
+        <translation>Перетягування з %MOVE_KEY% переміщує виділені пікселі.</translation>
+    </message>
+    <message>
+        <source>%1: Shift+click draws a line, %PICK_KEY%+click picks a color, %ALT%+right-drag changes size and softness.</source>
+        <translation>%1: Shift+клацання проводить пряму лінію, %PICK_KEY%+клацання вибирає колір, %ALT%+перетягування правою кнопкою миші змінює розмір і м’якість.</translation>
+    </message>
+    <message>
+        <source>%1: %SOURCE_KEY%+click sets the source, Shift+click draws a line, %ALT%+right-drag changes size and softness.</source>
+        <translation>%1: %SOURCE_KEY%+клацання задає джерело, Shift+клацання проводить пряму лінію, %ALT%+перетягування правою кнопкою миші змінює розмір і м’якість.</translation>
+    </message>
+    <message>
+        <source>%1: %SWAP_KEY%+drag paints with %2, Shift+click draws a line, %ALT%+right-drag changes size and softness.</source>
+        <translation>%1: перетягування з %SWAP_KEY% малює кольором %2, клацання з Shift проводить лінію, а перетягування правою кнопкою з %ALT% змінює розмір і м’якість.</translation>
+    </message>
+    <message>
+        <source>%1: Shift+click draws a line, %ALT%+right-drag changes size and softness.</source>
+        <translation>%1: Shift+клацання проводить пряму лінію, %ALT%+перетягування правою кнопкою миші змінює розмір і м’якість.</translation>
+    </message>
+    <message>
+        <source>Applying %1...
+%2</source>
+        <translation>Застосування «%1»...
+%2</translation>
+    </message>
+    <message>
+        <source>X: -
+Y: -
+RGB: -
+Rect: -</source>
+        <translation>X: -
+Y: -
+RGB: -
+Прямокутник: -</translation>
+    </message>
+    <message>
+        <source>Layers: %1.
+
+Keep the look: each of these layers is saved as a Normal layer that shows what its blend mode showed, so the saved image looks the same. Its pixels then include what was below it, and a folder or clipping group that holds one is saved as one layer.
+
+Save as Normal: the layers keep their own pixels but switch to Normal, so the saved image looks different.
+
+The open document keeps its blend modes either way.</source>
+        <translation>Шари: %1.
+
+Зберегти вигляд: кожен із цих шарів буде збережено в режимі «Звичайний» із відтворенням ефекту його режиму змішування. Вигляд зображення не зміниться. До пікселів кожного такого шару увійде вміст під ним, а теку чи відсічну групу, яка його містить, буде збережено як один шар.
+
+Зберегти у звичайному режимі: шари збережуть власні пікселі, але перейдуть у режим «Звичайний», тому вигляд збереженого зображення зміниться.
+
+В обох випадках режими змішування у відкритому документі залишаться без змін.</translation>
+    </message>
+    <message>
+        <source>Keep the look by baking the affected layers, or keep their editable pixels and use the blend modes this format supports.
+
+%1</source>
+        <translation>Щоб зберегти вигляд, зафіксуйте результат обробки відповідних шарів. Щоб зберегти можливість редагувати їхні пікселі, скористайтеся режимами змішування, які підтримує цей формат.
+
+%1</translation>
+    </message>
+    <message>
+        <source>These files could not be opened:
+
+%1</source>
+        <translation>Не вдалося відкрити такі файли:
+
+%1</translation>
+    </message>
+    <message>
+        <source>These files could not be added as layers:
+
+%1</source>
+        <translation>Не вдалося додати як шари такі файли:
+
+%1</translation>
+    </message>
+    <message>
+        <source>Dividing photos...
+%1</source>
+        <translation>Розділення фотографій...
+%1</translation>
+    </message>
+    <message>
+        <source>Saving photos...
+%1</source>
+        <translation>Збереження фотографій...
+%1</translation>
+    </message>
+    <message>
+        <source>SVG keeps shape layers as vectors, but this document has content SVG cannot hold as vectors. Continue saving and bake it into images in the linked file?
+
+Baked into images: %1.</source>
+        <translation>У форматі SVG шари фігур зберігаються як векторні, але цей документ містить елементи, які SVG не може зберегти у векторному вигляді. Продовжити збереження й раструвати ці елементи у зв’язаному файлі?
+
+Буде растровано: %1.</translation>
+    </message>
+    <message>
+        <source>SVG keeps shape layers as vectors, but this document has content SVG cannot hold as vectors, so Patchy will save a copy with that content baked into images. The open document will keep its layers and unsaved changes. To keep everything editable, save as a Photoshop document (.psd) instead.
+
+Baked into images: %1.</source>
+        <translation>У форматі SVG шари фігур зберігаються як векторні, але цей документ містить елементи, які SVG не може зберегти у векторному вигляді. Тому Patchy збереже копію, у якій ці елементи буде растровано. У відкритому документі залишаться шари й незбережені зміни. Щоб зберегти можливість редагування всіх елементів, скористайтеся форматом документа Photoshop (.psd).
+
+Буде растровано: %1.</translation>
+    </message>
+    <message>
+        <source>OpenRaster keeps layers, groups, opacity and blend modes, but some of this document&apos;s content cannot be stored as it is. Continue saving with it baked into layer pixels or left out? To keep everything editable, also save a Photoshop document (.psd).
+
+Changed: %1.</source>
+        <translation>Формат OpenRaster зберігає шари, групи, непрозорість і режими змішування, але частину вмісту цього документа неможливо зберегти в початковому вигляді. Продовжити збереження, вбудувавши такий вміст у пікселі шарів або пропустивши його? Щоб зберегти можливість редагувати весь вміст, збережіть також копію у форматі Photoshop (.psd).
+
+Буде змінено: %1.</translation>
+    </message>
+    <message>
+        <source>The update was not installed.
+
+%1
+
+You can still download it in your browser.</source>
+        <translation>Оновлення не встановлено.
+
+%1
+
+Його можна завантажити через браузер.</translation>
+    </message>
+    <message>
+        <source>Patchy %1 is available. You are using version %2.
+
+Download the DMG, quit Patchy, and drag the new Patchy into Applications.</source>
+        <translation>Доступна версія Patchy %1. Ви користуєтеся версією %2.
+
+Завантажте файл DMG, закрийте Patchy і перетягніть нову версію Patchy до теки «Програми».</translation>
+    </message>
+    <message>
+        <source>Patchy %1 is available. You are using version %2.
+
+To update, paste this into a terminal:
+
+%3</source>
+        <translation>Доступна версія Patchy %1. Ви користуєтеся версією %2.
+
+Щоб оновити програму, вставте в термінал цю команду:
+
+%3</translation>
+    </message>
+    <message>
+        <source>Patchy %1 is available. You are using version %2.
+
+Patchy can download the update, replace this AppImage, and start again. You will be asked about unsaved work first.</source>
+        <translation>Доступна версія Patchy %1. Ви користуєтеся версією %2.
+
+Patchy може завантажити оновлення, замінити цей файл AppImage і запуститися знову. Спершу програма запитає, чи зберегти незбережені зміни.</translation>
+    </message>
+    <message>
+        <source>Patchy %1 is available. You are using version %2.
+
+Download the new AppImage, quit Patchy, and replace this file with it:
+
+%3</source>
+        <translation>Доступна версія Patchy %1. Ви користуєтеся версією %2.
+
+Завантажте новий AppImage, закрийте Patchy і замініть ним цей файл:
+
+%3</translation>
+    </message>
+    <message>
+        <source>Patchy %1 is available. You are using version %2.
+
+Patchy can download the update, close, install it, and start again. You will be asked about unsaved work first.</source>
+        <translation>Доступна версія Patchy %1. Ви користуєтеся версією %2.
+
+Patchy може завантажити оновлення, закритися, установити його й запуститися знову. Спершу програма запитає, чи зберегти незбережені зміни.</translation>
+    </message>
+    <message>
+        <source>Patchy %1 is available. You are using version %2.
+
+Save your work and close Patchy before running the installer.</source>
+        <translation>Доступна версія Patchy %1. Ви користуєтеся версією %2.
+
+Перед запуском інсталятора збережіть результати роботи й закрийте Patchy.</translation>
+    </message>
+    <message>
+        <source>Patchy was updated to version %1.
+
+These apps are still connected to the old version: %2.
+
+Restart them to finish updating.</source>
+        <translation>Patchy оновлено до версії %1.
+
+Ці програми досі під’єднано до старої версії: %2.
+
+Перезапустіть їх, щоб завершити оновлення.</translation>
+    </message>
+    <message>
+        <source>Remove every file from the Recent Files list?
+
+This cannot be undone. The files themselves are not deleted.</source>
+        <translation>Вилучити всі файли зі списку нещодавніх файлів?
+
+Цю дію неможливо скасувати. Самі файли не буде видалено.</translation>
+    </message>
+    <message>
+        <source>%1 could not be applied.
+
+%2</source>
+        <translation>Не вдалося застосувати «%1».
+
+%2</translation>
+    </message>
+    <message>
+        <source>
+Locked: %1</source>
+        <translation>
+Заблоковано: %1</translation>
+    </message>
+    <message>
+        <source>
+Folder with %1 layers%2</source>
+        <translation>
+Тека, шарів: %1%2</translation>
+    </message>
+    <message>
+        <source>
+Collapsed</source>
+        <translation>
+Згорнуто</translation>
+    </message>
+    <message>
+        <source>%1
+%2% opacity%3%4%5%6%7</source>
+        <translation>%1
+Непрозорість %2%%3%4%5%6%7</translation>
+    </message>
+    <message>
+        <source>
+Hidden by parent folder</source>
+        <translation>
+Приховано разом із батьківською текою</translation>
+    </message>
+    <message>
+        <source>
+Layer mask</source>
+        <translation>
+Маска шару</translation>
+    </message>
+    <message>
+        <source>
+Clipped to the layer below</source>
+        <translation>
+Відсічено за нижнім шаром</translation>
+    </message>
+    <message>
+        <source>X: %1
+Y: %2
+%3
+%4</source>
+        <translation>X: %1
+Y: %2
+%3
+%4</translation>
+    </message>
+    <message>
+        <source>%1 could not run.
+
+%2</source>
+        <translation>Не вдалося запустити «%1».
+
+%2</translation>
+    </message>
+    <message>
+        <source>Open an image first to run One-Click Channel Cutout</source>
+        <translation>Open an image first to run One-Click Channel Cutout</translation>
+    </message>
+    <message>
+        <source>One-Click Channel Cutout</source>
+        <translation>One-Click Channel Cutout</translation>
+    </message>
+    <message>
+        <source>Black point</source>
+        <translation>Black point</translation>
+    </message>
+    <message>
+        <source>White point</source>
+        <translation>White point</translation>
+    </message>
+    <message>
+        <source>Gamma</source>
+        <translation>Gamma</translation>
+    </message>
+    <message>
+        <source>Duplicate Channel</source>
+        <translation>Duplicate Channel</translation>
+    </message>
+    <message>
+        <source>Duplicated channel as %1</source>
+        <translation>Duplicated channel as %1</translation>
+    </message>
+    <message>
+        <source>Select a pixel layer to run One-Click Channel Cutout</source>
+        <translation>Select a pixel layer to run One-Click Channel Cutout</translation>
+    </message>
+    <message>
+        <source>One-Click Channel Cutout needs an active pixel layer</source>
+        <translation>One-Click Channel Cutout needs an active pixel layer</translation>
+    </message>
+    <message>
+        <source>The selection is outside the image</source>
+        <translation>The selection is outside the image</translation>
+    </message>
+    <message>
+        <source>The selection does not overlap the active layer</source>
+        <translation>The selection does not overlap the active layer</translation>
+    </message>
+    <message>
+        <source>Original gray</source>
+        <translation>Original gray</translation>
+    </message>
+    <message>
+        <source>Source: current layer · selection only</source>
+        <translation>Source: current layer · selection only</translation>
+    </message>
+    <message>
+        <source>Source: current layer · whole image</source>
+        <translation>Source: current layer · whole image</translation>
+    </message>
+    <message>
+        <source>Original</source>
+        <translation>Original</translation>
+    </message>
+    <message>
+        <source>Transparent result</source>
+        <translation>Transparent result</translation>
+    </message>
+    <message>
+        <source>Mask</source>
+        <translation>Маска</translation>
+    </message>
+    <message>
+        <source>Fit window</source>
+        <translation>Fit window</translation>
+    </message>
+    <message>
+        <source>01  Choose channel</source>
+        <translation>01  Choose channel</translation>
+    </message>
+    <message>
+        <source>02  Adjust levels</source>
+        <translation>02  Adjust levels</translation>
+    </message>
+    <message>
+        <source>Dark strokes</source>
+        <translation>Dark strokes</translation>
+    </message>
+    <message>
+        <source>Light strokes</source>
+        <translation>Light strokes</translation>
+    </message>
+    <message>
+        <source>Deepen strokes</source>
+        <translation>Deepen strokes</translation>
+    </message>
+    <message>
+        <source>Remove paper background</source>
+        <translation>Remove paper background</translation>
+    </message>
+    <message>
+        <source>Advanced</source>
+        <translation>Advanced</translation>
+    </message>
+    <message>
+        <source>Restore automatic</source>
+        <translation>Restore automatic</translation>
+    </message>
+    <message>
+        <source>03  Output</source>
+        <translation>03  Output</translation>
+    </message>
+    <message>
+        <source>New layer (keep original)</source>
+        <translation>New layer (keep original)</translation>
+    </message>
+    <message>
+        <source>Generate selection</source>
+        <translation>Generate selection</translation>
+    </message>
+    <message>
+        <source>Add layer mask (coming soon)</source>
+        <translation>Add layer mask (coming soon)</translation>
+    </message>
+    <message>
+        <source>Cut out new layer</source>
+        <translation>Cut out new layer</translation>
+    </message>
+    <message>
+        <source>Adding a layer mask is not supported in this beta yet</source>
+        <translation>Adding a layer mask is not supported in this beta yet</translation>
+    </message>
+    <message>
+        <source>Cutout created as a selection</source>
+        <translation>Cutout created as a selection</translation>
+    </message>
+    <message>
+        <source>Channel Cutout</source>
+        <translation>Channel Cutout</translation>
+    </message>
+    <message>
+        <source>Cut out to a new layer</source>
+        <translation>Cut out to a new layer</translation>
+    </message>
+    <message>
+        <source>Fill color</source>
+        <translation>Fill color</translation>
+    </message>
+    <message>
+        <source>Pure black</source>
+        <translation>Pure black</translation>
+    </message>
+    <message>
+        <source>Custom...</source>
+        <translation>Custom...</translation>
+    </message>
+    <message>
+        <source>Choose fill color</source>
+        <translation>Choose fill color</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n recovery file(s) were set aside because the last launch stopped while opening them; the copies are in %1</source>
+        <translation><numerusform>%n recovery file(s) were set aside because the last launch stopped while opening them; the copies are in %1</numerusform><numerusform>%n recovery file(s) were set aside because the last launch stopped while opening them; the copies are in %1</numerusform><numerusform>%n recovery file(s) were set aside because the last launch stopped while opening them; the copies are in %1</numerusform></translation>
+    </message>
+    <message>
+        <source>Ultimate Big Bang</source>
+        <translation>Ultimate Big Bang</translation>
     </message>
     <message>
         <source>Selection strength of each stroke</source>
@@ -40125,14 +40953,6 @@ This cannot be undone. The files themselves are not deleted.</source>
     <message>
         <source>&amp;Modify</source>
         <translation>Змінити (&amp;M)</translation>
-    </message>
-    <message>
-        <source>Raise the selected characters above the baseline, or lower them with a negative value</source>
-        <translation>Підняти виділені символи над базовою лінією або опустити їх, задавши від’ємне значення</translation>
-    </message>
-    <message>
-        <source>Baseline shift:</source>
-        <translation>Зсув базової лінії:</translation>
     </message>
     <message>
         <source>Keep layers editable: shape layers become paths, text stays real text, and pixel layers become images, so the PDF opens as separate pieces in Patchy and other editors. Adjustment layers, layer styles, and clipping masks are flattened into images where needed, so the page may not look exactly like the canvas.
@@ -40269,6 +41089,42 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
     <message>
         <source>Patchy edits in RGB. This profile sets what CMYK numbers mean in the color picker, the Info panel and CMYK swatches. Image &gt; Mode &gt; CMYK Proof, View &gt; Proof &gt; Proof Colors, and CMYK saves and exports also convert colors through it.</source>
         <translation>Patchy редагує зображення в RGB. Цей профіль визначає, яким кольорам відповідають значення CMYK у вікні вибору кольору, на панелі «Інформація» та в зразках кольорів CMYK. Він також використовується для перетворення кольорів командами «Зображення &gt; Режим &gt; Кольоропроба CMYK» і «Перегляд &gt; Кольоропроба &gt; Імітувати кольори», а також під час збереження й експорту в CMYK.</translation>
+    </message>
+    <message>
+        <source>Delete layer style</source>
+        <translation>Delete layer style</translation>
+    </message>
+    <message>
+        <source>Layer Style</source>
+        <translation>Layer Style</translation>
+    </message>
+    <message>
+        <source>Repair</source>
+        <translation>Repair</translation>
+    </message>
+    <message>
+        <source>Hardness</source>
+        <translation>Hardness</translation>
+    </message>
+    <message>
+        <source>Restore original</source>
+        <translation>Restore original</translation>
+    </message>
+    <message>
+        <source>Paint color</source>
+        <translation>Paint color</translation>
+    </message>
+    <message>
+        <source>Erase repair</source>
+        <translation>Erase repair</translation>
+    </message>
+    <message>
+        <source>Undo stroke</source>
+        <translation>Undo stroke</translation>
+    </message>
+    <message>
+        <source>Pan with middle drag or Space + left drag. Scroll to zoom.</source>
+        <translation>Pan with middle drag or Space + left drag. Scroll to zoom.</translation>
     </message>
     <message>
         <source>Prefere&amp;nces...</source>
@@ -40419,6 +41275,49 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
         <translation>Введіть рядок: новий текстовий шар використовує шрифт %1. Команда «Прочитати текст» лише допомагає знайти шрифт, тому розпізнаний текст не додається до шару. (Деякі обмеження цієї функції зумовлено чинними патентами.)</translation>
     </message>
     <message>
+        <source>&amp;Distribute</source>
+        <translation>&amp;Distribute</translation>
+    </message>
+    <message>
+        <source>Clipped</source>
+        <translation>Відсічено</translation>
+    </message>
+    <message>
+        <source>Smart Filters</source>
+        <translation>Смарт-фільтри</translation>
+    </message>
+    <message>
+        <source>Turn the view upright and turn its flips off (View &gt; Rotate View &gt; Reset View)</source>
+        <translation>Відновити початкову орієнтацію подання й вимкнути віддзеркалення («Перегляд &gt; Повернути подання &gt; Скинути поворот подання»)</translation>
+    </message>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    <message>
         <source>Patchy %1 is available. You are using version %2.
 
 This copy was installed with Homebrew. To update, copy this command, quit Patchy, and run it in Terminal:
@@ -40463,22 +41362,6 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
         <translation>Установлено %1. Скрипти доступні в меню «Файл &gt; Скрипти».</translation>
     </message>
     <message>
-        <source>Mask</source>
-        <translation>Маска</translation>
-    </message>
-    <message>
-        <source>Clipped</source>
-        <translation>Відсічено</translation>
-    </message>
-    <message>
-        <source>Smart Filters</source>
-        <translation>Смарт-фільтри</translation>
-    </message>
-    <message>
-        <source>Turn the view upright and turn its flips off (View &gt; Rotate View &gt; Reset View)</source>
-        <translation>Відновити початкову орієнтацію подання й вимкнути віддзеркалення («Перегляд &gt; Повернути подання &gt; Скинути поворот подання»)</translation>
-    </message>
-    <message>
         <source>Left Edge</source>
         <translation>Лівий край</translation>
     </message>
@@ -40494,26 +41377,11 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
         <source>Tool Palette Layout</source>
         <translation>Компонування палітри інструментів</translation>
     </message>
-    <message>
-        <source>Gemini Image Tools via API Key (built-in)...</source>
-        <translation>Інструменти Gemini для зображень із ключем API (вбудовані)...</translation>
-    </message>
-    <message>
-        <source>Gemini Image Tools</source>
-        <translation>Інструменти Gemini для зображень</translation>
-    </message>
-    <message>
-        <source>Gemini %1: %2</source>
-        <translation>Gemini %1: %2</translation>
-    </message>
-    <message>
-        <source>Gemini: %1</source>
-        <translation>Gemini: %1</translation>
-    </message>
-    <message>
-        <source>Gemini Animation</source>
-        <translation>Анімація Gemini</translation>
-    </message>
+
+
+
+
+
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>
@@ -40665,6 +41533,145 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     </message>
 </context>
 <context>
+    <name>patchy::ui::MediumBangPanel</name>
+    <message>
+        <source>Ultimate Big Bang</source>
+        <translation>Ultimate Big Bang</translation>
+    </message>
+    <message>
+        <source>Analyze again</source>
+        <translation>Analyze again</translation>
+    </message>
+    <message>
+        <source>Analysis</source>
+        <translation>Analysis</translation>
+    </message>
+    <message>
+        <source>Locate layer</source>
+        <translation>Locate layer</translation>
+    </message>
+    <message>
+        <source>Recognize text on canvas</source>
+        <translation>Recognize text on canvas</translation>
+    </message>
+    <message>
+        <source>Calibrate</source>
+        <translation>Calibrate</translation>
+    </message>
+    <message>
+        <source>Overlay</source>
+        <translation>Overlay</translation>
+    </message>
+    <message>
+        <source>Original</source>
+        <translation>Original</translation>
+    </message>
+    <message>
+        <source>Result</source>
+        <translation>Result</translation>
+    </message>
+    <message>
+        <source>Difference</source>
+        <translation>Difference</translation>
+    </message>
+    <message>
+        <source>Text</source>
+        <translation>Text</translation>
+    </message>
+    <message>
+        <source>Size</source>
+        <translation>Size</translation>
+    </message>
+    <message>
+        <source>Tracking</source>
+        <translation>Tracking</translation>
+    </message>
+    <message>
+        <source>Gap px</source>
+        <translation>Gap px</translation>
+    </message>
+    <message>
+        <source>Shift px</source>
+        <translation>Shift px</translation>
+    </message>
+    <message>
+        <source>Apply to selected run</source>
+        <translation>Apply to selected run</translation>
+    </message>
+    <message>
+        <source>Samples</source>
+        <translation>Samples</translation>
+    </message>
+    <message>
+        <source>Only checked text layers and their image crops are saved locally. Check the crops for private information before sharing.</source>
+        <translation>Only checked text layers and their image crops are saved locally. Check the crops for private information before sharing.</translation>
+    </message>
+    <message>
+        <source>Clear selection</source>
+        <translation>Clear selection</translation>
+    </message>
+    <message>
+        <source>Save training sample…</source>
+        <translation>Save training sample…</translation>
+    </message>
+    <message>
+        <source>Linked edits</source>
+        <translation>Linked edits</translation>
+    </message>
+    <message>
+        <source>Replace the entire source text in checked rows</source>
+        <translation>Replace the entire source text in checked rows</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Cancel</translation>
+    </message>
+    <message>
+        <source>Apply</source>
+        <translation>Apply</translation>
+    </message>
+    <message>
+        <source>Bold</source>
+        <translation>Bold</translation>
+    </message>
+    <message>
+        <source>%1 of %2 selected</source>
+        <translation>%1 of %2 selected</translation>
+    </message>
+    <message>
+        <source>No editable text layers. Try canvas recognition.</source>
+        <translation>No editable text layers. Try canvas recognition.</translation>
+    </message>
+    <message>
+        <source>Position %1, %2  ·  %3 × %4 px</source>
+        <translation>Position %1, %2  ·  %3 × %4 px</translation>
+    </message>
+    <message>
+        <source>Mixed</source>
+        <translation>Mixed</translation>
+    </message>
+    <message>
+        <source>Preview unavailable</source>
+        <translation>Preview unavailable</translation>
+    </message>
+    <message>
+        <source>Sample saved</source>
+        <translation>Sample saved</translation>
+    </message>
+    <message>
+        <source>Document changed. Analyze again.</source>
+        <translation>Document changed. Analyze again.</translation>
+    </message>
+    <message>
+        <source>Updated %1 of %2 layers</source>
+        <translation>Updated %1 of %2 layers</translation>
+    </message>
+    <message>
+        <source>Apply to %1</source>
+        <translation>Apply to %1</translation>
+    </message>
+</context>
+<context>
     <name>patchy::ui::ModifierNames</name>
     <message>
         <source>Command</source>
@@ -40788,10 +41795,6 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>Background:</source>
         <translation>Тло:</translation>
-    </message>
-    <message>
-        <source>Each image becomes its own layer, and each one is billed</source>
-        <translation>Кожне зображення стає окремим шаром і оплачується окремо</translation>
     </message>
     <message>
         <source>Stop</source>
@@ -40942,6 +41945,14 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
         <translation>Patchy ніколи не записує ключ у файл налаштувань і надсилає його лише до OpenAI.</translation>
     </message>
     <message>
+        <source>Patchy saves the key in Windows Credential Manager, under Windows Credentials, as the generic credential &quot;com.rtsoft.patchy.openai&quot;. Only your Windows account can read it. Untick &quot;Remember the key on this computer&quot; to delete it.</source>
+        <translation>Patchy saves the key in Windows Credential Manager, under Windows Credentials, as the generic credential &quot;com.rtsoft.patchy.openai&quot;. Only your Windows account can read it. Untick &quot;Remember the key on this computer&quot; to delete it.</translation>
+    </message>
+    <message>
+        <source>Patchy saves the key in your login keychain as the password item &quot;com.rtsoft.patchy.openai&quot; (account &quot;api-key&quot;), which the Keychain Access app shows. Only your macOS account can read it. Untick &quot;Remember the key on this computer&quot; to delete it.</source>
+        <translation>Patchy saves the key in your login keychain as the password item &quot;com.rtsoft.patchy.openai&quot; (account &quot;api-key&quot;), which the Keychain Access app shows. Only your macOS account can read it. Untick &quot;Remember the key on this computer&quot; to delete it.</translation>
+    </message>
+    <message>
         <source>The key will be saved unencrypted in %1. Only your user account can open the file, but any program running as you can read it.</source>
         <translation>Ключ буде збережено без шифрування у файлі %1. Відкрити файл можна лише з вашого облікового запису, однак будь-яка програма, запущена від вашого імені, зможе його прочитати.</translation>
     </message>
@@ -40954,16 +41965,16 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
         <translation>Спершу відкрийте документ.</translation>
     </message>
     <message>
-        <source>OpenAI Remove</source>
-        <translation>Вилучення за допомогою OpenAI</translation>
-    </message>
-    <message>
         <source>Removing...</source>
         <translation>Вилучення...</translation>
     </message>
     <message>
         <source>The images arrived, but the document they were made for is closed.</source>
         <translation>Зображення отримано, але документ, для якого їх створено, уже закрито.</translation>
+    </message>
+    <message>
+        <source>Patchy saves the key in the file %1. The file is not encrypted: only your user account can open it, but any program running as you can read it. Untick &quot;Remember the key on this computer&quot; to delete the file. You can instead set the OPENAI_API_KEY environment variable, which the dialog reads when it opens.</source>
+        <translation>Patchy saves the key in the file %1. The file is not encrypted: only your user account can open it, but any program running as you can read it. Untick &quot;Remember the key on this computer&quot; to delete the file. You can instead set the OPENAI_API_KEY environment variable, which the dialog reads when it opens.</translation>
     </message>
     <message>
         <source> px</source>
@@ -41000,10 +42011,6 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>The new canvas would be larger than %1 px on a side.</source>
         <translation>Одна зі сторін нового полотна перевищуватиме %1 пкс.</translation>
-    </message>
-    <message>
-        <source>OpenAI Expand</source>
-        <translation>Розширення за допомогою OpenAI</translation>
     </message>
     <message>
         <source>Expanding...</source>
@@ -41134,10 +42141,6 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
         <translation>Показано варіант %1.</translation>
     </message>
     <message>
-        <source>Your prompt and any reference images are sent to OpenAI, and generations use your API key, so be careful as they cost real money.</source>
-        <translation>Ваш запит і всі зображення-зразки надсилаються до OpenAI. Будьте уважні: за створення зображень із вашим ключем API стягуються реальні кошти.</translation>
-    </message>
-    <message>
         <source>Checking...</source>
         <translation>Перевірка...</translation>
     </message>
@@ -41226,16 +42229,12 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
         <translation>Не вдалося з’єднатися з OpenAI: %1</translation>
     </message>
     <message>
-        <source>Describe what the selection should become, or leave it empty to continue the surroundings</source>
-        <translation>Опишіть, що має з’явитися у виділеній області, або залиште поле порожнім, щоб продовжити оточення</translation>
+        <source>Describe your edit. With a selection, leave this blank to remove its contents and fill in the background.</source>
+        <translation>Describe your edit. With a selection, leave this blank to remove its contents and fill in the background.</translation>
     </message>
     <message>
         <source>Edit</source>
         <translation>Редагувати</translation>
-    </message>
-    <message>
-        <source>0% keeps the result inside the selection with a hard edge; 100% lets it reach past the selection with a soft edge</source>
-        <translation>За 0% результат обмежено виділенням із чітким краєм, за 100% він може виходити за межі виділення з м’яким переходом</translation>
     </message>
     <message>
         <source>%1%</source>
@@ -41244,14 +42243,6 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>Edge blend:</source>
         <translation>Змішування на краях:</translation>
-    </message>
-    <message>
-        <source>OpenAI Edit</source>
-        <translation>Редагування за допомогою OpenAI</translation>
-    </message>
-    <message>
-        <source>OpenAI Edit: %1</source>
-        <translation>Редагування за допомогою OpenAI: %1</translation>
     </message>
     <message>
         <source>Editing...</source>
@@ -41390,6 +42381,342 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
         <translation>Повноколірний режим (експериментальний)</translation>
     </message>
     <message>
+        <source>Estimated US$%1</source>
+        <translation>Estimated US$%1</translation>
+    </message>
+    <message>
+        <source>Estimated ¥%1</source>
+        <translation>Estimated ¥%1</translation>
+    </message>
+    <message>
+        <source>See provider bill for cost.</source>
+        <translation>See provider bill for cost.</translation>
+    </message>
+    <message>
+        <source>Usage not reported.</source>
+        <translation>Usage not reported.</translation>
+    </message>
+    <message>
+        <source>Each generated result is billed separately</source>
+        <translation>Each generated result is billed separately</translation>
+    </message>
+    <message>
+        <source>Seedream accepts up to 10 input images.</source>
+        <translation>Seedream accepts up to 10 input images.</translation>
+    </message>
+    <message>
+        <source>Image service</source>
+        <translation>Image service</translation>
+    </message>
+    <message>
+        <source>Volcengine · Seedream</source>
+        <translation>Volcengine · Seedream</translation>
+    </message>
+    <message>
+        <source>Custom · OpenAI Images API</source>
+        <translation>Custom · OpenAI Images API</translation>
+    </message>
+    <message>
+        <source>Base URL</source>
+        <translation>Base URL</translation>
+    </message>
+    <message>
+        <source>API key for this service</source>
+        <translation>API key for this service</translation>
+    </message>
+    <message>
+        <source>This service key is kept for this session.</source>
+        <translation>This service key is kept for this session.</translation>
+    </message>
+    <message>
+        <source>Enter a valid HTTPS base URL and model ID.</source>
+        <translation>Enter a valid HTTPS base URL and model ID.</translation>
+    </message>
+    <message>
+        <source>Match canvas (economy)</source>
+        <translation>Match canvas (economy)</translation>
+    </message>
+    <message>
+        <source>Current selection</source>
+        <translation>Current selection</translation>
+    </message>
+    <message>
+        <source>Very high</source>
+        <translation>Very high</translation>
+    </message>
+    <message>
+        <source>Maximum</source>
+        <translation>Максимальна</translation>
+    </message>
+    <message>
+        <source>Completed</source>
+        <translation>Completed</translation>
+    </message>
+    <message>
+        <source>Partially completed</source>
+        <translation>Partially completed</translation>
+    </message>
+    <message>
+        <source>Failed</source>
+        <translation>Failed</translation>
+    </message>
+    <message>
+        <source>Stopped</source>
+        <translation>Stopped</translation>
+    </message>
+    <message>
+        <source>Last task: %1 · %2 · %3/%4 · %5 s</source>
+        <translation>Last task: %1 · %2 · %3/%4 · %5 s</translation>
+    </message>
+    <message>
+        <source>Requested %1</source>
+        <translation>Requested %1</translation>
+    </message>
+    <message>
+        <source>Returned %1</source>
+        <translation>Returned %1</translation>
+    </message>
+    <message>
+        <source>Include surrounding pixels</source>
+        <translation>Include surrounding pixels</translation>
+    </message>
+    <message>
+        <source>Remember key</source>
+        <translation>Remember key</translation>
+    </message>
+    <message>
+        <source>Drop reference images here</source>
+        <translation>Drop reference images here</translation>
+    </message>
+    <message>
+        <source>Standard API, USD per million tokens. Text input %1, image input %2, image output %3.</source>
+        <translation>Standard API, USD per million tokens. Text input %1, image input %2, image output %3.</translation>
+    </message>
+    <message>
+        <source>Input %1 per image. Output per image by total pixels: up to 2.61 MP %2, up to 4.63 MP %3, up to 8.30 MP %4.</source>
+        <translation>Input %1 per image. Output per image by total pixels: up to 2.61 MP %2, up to 4.63 MP %3, up to 8.30 MP %4.</translation>
+    </message>
+    <message>
+        <source>See your provider for this model’s rates.</source>
+        <translation>See your provider for this model’s rates.</translation>
+    </message>
+    <message>
+        <source>Official pricing</source>
+        <translation>Official pricing</translation>
+    </message>
+    <message>
+        <source>Leave off for small text. Enable when the model needs the nearby background.</source>
+        <translation>Leave off for small text. Enable when the model needs the nearby background.</translation>
+    </message>
+    <message>
+        <source>Start at 0% for text. Increase to 10–30% if the join is visible.</source>
+        <translation>Start at 0% for text. Increase to 10–30% if the join is visible.</translation>
+    </message>
+    <message>
+        <source>References</source>
+        <translation>References</translation>
+    </message>
+    <message>
+        <source>One output up to 2.61 MP: text only %1, editing one input image %2.</source>
+        <translation>One output up to 2.61 MP: text only %1, editing one input image %2.</translation>
+    </message>
+    <message>
+        <source>Poker Dealer</source>
+        <translation>Poker Dealer</translation>
+    </message>
+    <message>
+        <source>Each selected model receives the same prompt and input images and returns its own result layer.</source>
+        <translation>Each selected model receives the same prompt and input images and returns its own result layer.</translation>
+    </message>
+    <message>
+        <source>Configure the service and API key first.</source>
+        <translation>Configure the service and API key first.</translation>
+    </message>
+    <message>
+        <source>Result %1</source>
+        <translation>Result %1</translation>
+    </message>
+    <message>
+        <source>Deal</source>
+        <translation>Deal</translation>
+    </message>
+    <message>
+        <source>Large area</source>
+        <translation>Large area</translation>
+    </message>
+    <message>
+        <source>Larger areas include more background but may leave fewer output pixels for the selection.</source>
+        <translation>Larger areas include more background but may leave fewer output pixels for the selection.</translation>
+    </message>
+    <message>
+        <source>Selection tasks</source>
+        <translation>Selection tasks</translation>
+    </message>
+    <message>
+        <source>Result ready</source>
+        <translation>Result ready</translation>
+    </message>
+    <message>
+        <source>Resubmit</source>
+        <translation>Resubmit</translation>
+    </message>
+    <message>
+        <source>Delete task and output layers</source>
+        <translation>Delete task and output layers</translation>
+    </message>
+    <message>
+        <source>None</source>
+        <translation>None</translation>
+    </message>
+    <message>
+        <source>Ready</source>
+        <translation>Ready</translation>
+    </message>
+    <message>
+        <source>Waiting for results…</source>
+        <translation>Waiting for results…</translation>
+    </message>
+    <message>
+        <source>Sending in %1 s…</source>
+        <translation>Sending in %1 s…</translation>
+    </message>
+    <message>
+        <source>Cancelled before sending</source>
+        <translation>Cancelled before sending</translation>
+    </message>
+    <message>
+        <source>Cancel task</source>
+        <translation>Cancel task</translation>
+    </message>
+    <message>
+        <source>Cancel all</source>
+        <translation>Cancel all</translation>
+    </message>
+    <message>
+        <source>Whole image</source>
+        <translation>Whole image</translation>
+    </message>
+    <message>
+        <source>Adds about %1% of the selection bounds as surrounding area.</source>
+        <translation>Adds about %1% of the selection bounds as surrounding area.</translation>
+    </message>
+    <message>
+        <source>Add model</source>
+        <translation>Add model</translation>
+    </message>
+    <message>
+        <source>Selection expansion</source>
+        <translation>Selection expansion</translation>
+    </message>
+    <message>
+        <source>No expansion</source>
+        <translation>No expansion</translation>
+    </message>
+    <message>
+        <source>Small expansion</source>
+        <translation>Small expansion</translation>
+    </message>
+    <message>
+        <source>Large expansion</source>
+        <translation>Large expansion</translation>
+    </message>
+    <message>
+        <source>Submitted %1</source>
+        <translation>Submitted %1</translation>
+    </message>
+    <message>
+        <source>Deep blend:</source>
+        <translation>Deep blend:</translation>
+    </message>
+    <message>
+        <source>Softly fades about 8–50% of the result from the outside inward. 0% turns it off.</source>
+        <translation>Softly fades about 8–50% of the result from the outside inward. 0% turns it off.</translation>
+    </message>
+    <message>
+        <source>✓ Returned · %1 s</source>
+        <translation>✓ Returned · %1 s</translation>
+    </message>
+    <message>
+        <source>Rank %1</source>
+        <translation>Rank %1</translation>
+    </message>
+    <message>
+        <source>Shared reference area</source>
+        <translation>Shared reference area</translation>
+    </message>
+    <message>
+        <source>All dealers share this reference area.</source>
+        <translation>All dealers share this reference area.</translation>
+    </message>
+    <message>
+        <source>Small</source>
+        <translation>Small</translation>
+    </message>
+    <message>
+        <source>Large</source>
+        <translation>Large</translation>
+    </message>
+    <message>
+        <source>Full</source>
+        <translation>Full</translation>
+    </message>
+    <message>
+        <source>Preview result</source>
+        <translation>Preview result</translation>
+    </message>
+    <message>
+        <source>Show results</source>
+        <translation>Show results</translation>
+    </message>
+    <message>
+        <source>%1 returned</source>
+        <translation>%1 returned</translation>
+    </message>
+    <message>
+        <source>Insert as layer</source>
+        <translation>Insert as layer</translation>
+    </message>
+    <message>
+        <source>Reference: %1 × %2 px</source>
+        <translation>Reference: %1 × %2 px</translation>
+    </message>
+    <message>
+        <source>Back to model settings</source>
+        <translation>Back to model settings</translation>
+    </message>
+    <message>
+        <source>Submit again</source>
+        <translation>Submit again</translation>
+    </message>
+    <message>
+        <source>Crashed</source>
+        <translation>Crashed</translation>
+    </message>
+    <message>
+        <source>Solid · selection
+Dotted · edit bounds
+Dashed · reference</source>
+        <translation>Solid · selection
+Dotted · edit bounds
+Dashed · reference</translation>
+    </message>
+    <message>
+        <source>Click the image, or press Space / Esc to close</source>
+        <translation>Click the image, or press Space / Esc to close</translation>
+    </message>
+    <message>
+        <source>Click to view the selection at full size</source>
+        <translation>Click to view the selection at full size</translation>
+    </message>
+
+
+
+
+
+
+
+
+    <message>
         <source>Google did not accept this API key. Check that it was copied whole, or create a new one.</source>
         <translation>Google не прийняв цей ключ API. Перевірте, чи скопійовано його повністю, або створіть новий.</translation>
     </message>
@@ -41461,262 +42788,68 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
         <source>Could not reach Google: %1</source>
         <translation>Не вдалося з’єднатися з Google: %1</translation>
     </message>
-    <message>
-        <source>This API key has reached its own spending limit, so nothing was generated. Raise the key&apos;s limit to keep going.</source>
-        <translation>Для цього ключа API досягнуто його власного ліміту витрат, тому нічого не створено. Збільште ліміт ключа, щоб продовжити.</translation>
-    </message>
-    <message>
-        <source>%1 (about %2 MP)</source>
-        <translation>%1 (приблизно %2 Мп)</translation>
-    </message>
-    <message>
-        <source>Gemini Image Tools via API Key</source>
-        <translation>Інструменти Gemini для зображень із ключем API</translation>
-    </message>
-    <message>
-        <source>Enlarge a picture and let Gemini add detail. The result opens as a new document; this one stays as it is.</source>
-        <translation>Збільште зображення, а Gemini додасть деталей. Результат відкриється в новому документі, а цей залишиться без змін.</translation>
-    </message>
-    <message>
-        <source>The largest size to reach. A picture grows at most 4 times on each side, and larger sizes cost more.</source>
-        <translation>Найбільший розмір, якого слід досягти. Кожна сторона зображення збільшується щонайбільше в 4 рази, а більші розміри коштують дорожче.</translation>
-    </message>
-    <message>
-        <source>Resolution:</source>
-        <translation>Роздільність:</translation>
-    </message>
-    <message>
-        <source>Upscale</source>
-        <translation>Збільшити</translation>
-    </message>
-    <message>
-        <source>Cut out an object</source>
-        <translation>Вирізати об’єкт</translation>
-    </message>
-    <message>
-        <source>Split into layers</source>
-        <translation>Розділити на шари</translation>
-    </message>
-    <message>
-        <source>Task:</source>
-        <translation>Завдання:</translation>
-    </message>
-    <message>
-        <source>Gemini redraws the whole visible image as a filled-in background and up to 5 elements in front of it, each on its own layer in a new folder. The selection is not used, and fine detail can differ from the original.</source>
-        <translation>Gemini перемальовує все видиме зображення як заповнене тло й до 5 елементів перед ним, кожен на окремому шарі в новій теці. Виділення не використовується, а дрібні деталі можуть відрізнятися від оригіналу.</translation>
-    </message>
-    <message>
-        <source>Gemini redraws what you name on a new transparent layer, in its place on the canvas. It works on the whole visible image: the selection is not used, and fine detail can differ from the original.</source>
-        <translation>Gemini перемальовує вказаний вами об’єкт на новому прозорому шарі, у тому самому місці полотна. Обробляється все видиме зображення: виділення не використовується, а дрібні деталі можуть відрізнятися від оригіналу.</translation>
-    </message>
-    <message>
-        <source>Optional: what to put on its own layer, one per line, from back to front</source>
-        <translation>За бажанням укажіть, що розмістити на окремих шарах: по одному елементу в рядку, від заднього плану до переднього</translation>
-    </message>
-    <message>
-        <source>Name what to cut out, for example: the red car with its driver</source>
-        <translation>Укажіть, що вирізати, наприклад: червоний автомобіль із водієм</translation>
-    </message>
-    <message>
-        <source>Extract</source>
-        <translation>Видобути</translation>
-    </message>
-    <message>
-        <source>Square (1:1)</source>
-        <translation>Квадратний (1:1)</translation>
-    </message>
-    <message>
-        <source>Landscape (3:2)</source>
-        <translation>Альбомний (3:2)</translation>
-    </message>
-    <message>
-        <source>Portrait (2:3)</source>
-        <translation>Книжковий (2:3)</translation>
-    </message>
-    <message>
-        <source>Wide (16:9)</source>
-        <translation>Широкий (16:9)</translation>
-    </message>
-    <message>
-        <source>Tall (9:16)</source>
-        <translation>Високий (9:16)</translation>
-    </message>
-    <message>
-        <source>Larger pictures take longer and cost more</source>
-        <translation>Більші зображення створюються довше й коштують дорожче</translation>
-    </message>
-    <message>
-        <source>How much of the original next to the new area takes Gemini&apos;s version before fading into the original: 0% keeps the original up to its edge, 100% uses Gemini&apos;s whole picture</source>
-        <translation>Яку частину оригіналу біля нової області замінює версія Gemini перед плавним переходом до оригіналу: 0% зберігає оригінал до самого краю, 100% використовує все зображення від Gemini</translation>
-    </message>
-    <message>
-        <source>Gemini draws every frame on one sheet, so many large frames need a larger picture, which costs more</source>
-        <translation>Gemini малює всі кадри на одному аркуші, тому для багатьох великих кадрів потрібне більше зображення, яке коштує дорожче</translation>
-    </message>
-    <message>
-        <source>The image below goes to Google&apos;s %1 model, which writes a detailed description of it here. Nothing is added to the document.</source>
-        <translation>Зображення нижче надсилається моделі %1 від Google, яка надасть тут його докладний опис. До документа нічого не додається.</translation>
-    </message>
-    <message>
-        <source>Minimal</source>
-        <translation>Мінімальна</translation>
-    </message>
-    <message>
-        <source>How long the model plans a picture before drawing it. High follows long prompts better and takes longer.</source>
-        <translation>Як довго модель планує зображення, перш ніж його намалювати. «Висока» точніше дотримується довгих запитів, але потребує більше часу.</translation>
-    </message>
-    <message>
-        <source>Extra high</source>
-        <translation>Дуже висока</translation>
-    </message>
-    <message>
-        <source>Maximum</source>
-        <translation>Максимальна</translation>
-    </message>
-    <message>
-        <source>Higher quality takes longer and costs more</source>
-        <translation>Вища якість потребує більше часу й коштує дорожче</translation>
-    </message>
-    <message>
-        <source>Thinking:</source>
-        <translation>Глибина мислення:</translation>
-    </message>
-    <message>
-        <source>The thinking level applies to every image tab but Upscale. Describe always uses %1.</source>
-        <translation>Глибина мислення застосовується до всіх вкладок зображень, крім «Збільшити». Команда «Описати» завжди використовує %1.</translation>
-    </message>
-    <message>
-        <source>Your prompt and pictures are sent to Google, and generations use your API key, so be careful as they cost real money.</source>
-        <translation>Ваш запит і зображення надсилаються до Google. Будьте уважні: за створення зображень із вашим ключем API стягуються реальні кошти.</translation>
-    </message>
-    <message>
-        <source>Using the key from the GEMINI_API_KEY environment variable.</source>
-        <translation>Використовується ключ зі змінної середовища GEMINI_API_KEY.</translation>
-    </message>
-    <message>
-        <source>Enter your Gemini API key first.</source>
-        <translation>Спершу введіть свій ключ API Gemini.</translation>
-    </message>
-    <message>
-        <source>The key works, but it cannot use Nano Banana 3.</source>
-        <translation>Ключ працює, але не надає доступу до Nano Banana 3.</translation>
-    </message>
-    <message>
-        <source>Split Into Layers</source>
-        <translation>Розділити на шари</translation>
-    </message>
-    <message>
-        <source>Cut Out</source>
-        <translation>Вирізати</translation>
-    </message>
-    <message>
-        <source>Gemini Expand</source>
-        <translation>Розширення за допомогою Gemini</translation>
-    </message>
-    <message>
-        <source>Gemini&apos;s reply held no animation.</source>
-        <translation>Відповідь Gemini не містила анімації.</translation>
-    </message>
-    <message>
-        <source>Gemini drew %1 frames, to fill a %2 x %3 sheet.</source>
-        <translation>Gemini збільшив кількість кадрів до %1, щоб заповнити аркуш %2 × %3.</translation>
-    </message>
-    <message>
-        <source>Describe the change first, so Gemini knows what to do with the reference images.</source>
-        <translation>Спершу опишіть зміну, щоб Gemini знав, що робити із зображеннями-зразками.</translation>
-    </message>
-    <message>
-        <source>Gemini Remove</source>
-        <translation>Вилучення за допомогою Gemini</translation>
-    </message>
-    <message>
-        <source>Gemini Edit</source>
-        <translation>Редагування за допомогою Gemini</translation>
-    </message>
-    <message>
-        <source>Gemini Edit: %1</source>
-        <translation>Редагування за допомогою Gemini: %1</translation>
-    </message>
-    <message>
-        <source>Upscaling...</source>
-        <translation>Збільшення...</translation>
-    </message>
-    <message>
-        <source>Gemini Upscale</source>
-        <translation>Збільшення за допомогою Gemini</translation>
-    </message>
-    <message>
-        <source>Opened the upscaled picture, %1 x %2 px, as a new document.</source>
-        <translation>Збільшене зображення, %1 × %2 пкс, відкрито як новий документ.</translation>
-    </message>
-    <message>
-        <source>Name what to cut out first.</source>
-        <translation>Спершу вкажіть, що вирізати.</translation>
-    </message>
-    <message>
-        <source>Cutting out...</source>
-        <translation>Вирізання...</translation>
-    </message>
-    <message>
-        <source>Gemini Cut Out: %1</source>
-        <translation>Вирізання за допомогою Gemini: %1</translation>
-    </message>
-    <message>
-        <source>Gemini can put at most %1 elements on layers of their own.</source>
-        <translation>Максимальна кількість елементів, які Gemini може розмістити на окремих шарах: %1.</translation>
-    </message>
-    <message>
-        <source>Splitting into layers...</source>
-        <translation>Розділення на шари...</translation>
-    </message>
-    <message>
-        <source>Splitting...</source>
-        <translation>Розділення...</translation>
-    </message>
-    <message>
-        <source>Gemini Background</source>
-        <translation>Тло Gemini</translation>
-    </message>
-    <message>
-        <source>Gemini Layer %1</source>
-        <translation>Шар Gemini %1</translation>
-    </message>
-    <message>
-        <source>Gemini Layers</source>
-        <translation>Шари Gemini</translation>
-    </message>
-    <message>
-        <source>Stopped. Google may still bill a request it had already started.</source>
-        <translation>Зупинено. Google усе ще може стягнути плату за запит, обробку якого вже розпочато.</translation>
-    </message>
-    <message numerus="yes">
-        <source>%n variation(s) failed: %1</source>
-        <translation>
-            <numerusform>Не вдалося створити %n варіант: %1</numerusform>
-            <numerusform>Не вдалося створити %n варіанти: %1</numerusform>
-            <numerusform>Не вдалося створити %n варіантів: %1</numerusform>
-        </translation>
-    </message>
-    <message>
-        <source>Gemini takes at most %1 reference images.</source>
-        <translation>Максимальна кількість зображень-зразків для Gemini: %1.</translation>
-    </message>
-    <message>
-        <source>The key is never written to Patchy&apos;s settings file, and Patchy sends it only to Google.</source>
-        <translation>Patchy ніколи не записує ключ у файл налаштувань і надсилає його лише до Google.</translation>
-    </message>
-    <message>
-        <source>Patchy saves the key in Windows Credential Manager, under Windows Credentials, as the generic credential &quot;%1&quot;. Only your Windows account can read it. Untick &quot;Remember the key on this computer&quot; to delete it.</source>
-        <translation>Patchy зберігає ключ у диспетчері облікових даних Windows у розділі «Облікові дані Windows» як загальні облікові дані «%1». Прочитати його можна лише з вашого облікового запису Windows. Щоб видалити ключ, зніміть прапорець «Запам’ятати ключ на цьому комп’ютері».</translation>
-    </message>
-    <message>
-        <source>Patchy saves the key in your login keychain as the password item &quot;%1&quot; (account &quot;api-key&quot;), which the Keychain Access app shows. Only your macOS account can read it. Untick &quot;Remember the key on this computer&quot; to delete it.</source>
-        <translation>Patchy зберігає ключ у в’язці ключів для входу як пароль «%1» (обліковий запис «api-key»), який можна переглянути в програмі «В’язка ключів». Прочитати його можна лише з вашого облікового запису macOS. Щоб видалити ключ, зніміть прапорець «Запам’ятати ключ на цьому комп’ютері».</translation>
-    </message>
-    <message>
-        <source>Patchy saves the key in the file %1. The file is not encrypted: only your user account can open it, but any program running as you can read it. Untick &quot;Remember the key on this computer&quot; to delete the file. You can instead set the %2 environment variable, which the dialog reads when it opens.</source>
-        <translation>Patchy зберігає ключ у файлі %1. Файл не зашифровано: відкрити його можна лише з вашого облікового запису, однак будь-яка програма, запущена від вашого імені, зможе його прочитати. Щоб видалити файл, зніміть прапорець «Запам’ятати ключ на цьому комп’ютері». Також можна задати змінну середовища %2, яку діалогове вікно читає під час відкриття.</translation>
-    </message>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 </context>
 <context>
     <name>patchy::ui::PaintMode</name>
@@ -41917,10 +43050,6 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>Blue:</source>
         <translation>Синій:</translation>
-    </message>
-    <message>
-        <source>HTML:</source>
-        <translation>HTML:</translation>
     </message>
     <message>
         <source>Basic colors</source>
@@ -44421,6 +45550,7 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
         <source>%1: layers needs colorMode: &quot;rgb&quot;; a TIFF with layers is saved in RGB.</source>
         <translation>%1: для layers потрібно задати colorMode: &quot;rgb&quot;. Багатошаровий TIFF зберігається в RGB.</translation>
     </message>
+
     <message>
         <source>%1: an animated PNG is full color, so animate cannot be combined with pngColors: &quot;palette&quot;.</source>
         <translation>%1: анімований PNG є повноколірним, тому animate не можна поєднувати з pngColors: &quot;palette&quot;.</translation>
@@ -44537,6 +45667,54 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
         <translation>Очистити список нещодавніх файлів</translation>
     </message>
     <message>
+        <source>Return to editor</source>
+        <translation>Return to editor</translation>
+    </message>
+    <message>
+        <source>Studio fork: %1</source>
+        <translation>Studio fork: %1</translation>
+    </message>
+    <message>
+        <source>Back to parent folder</source>
+        <translation>Back to parent folder</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>Open</translation>
+    </message>
+    <message>
+        <source>Copy file</source>
+        <translation>Copy file</translation>
+    </message>
+    <message>
+        <source>Paste files</source>
+        <translation>Paste files</translation>
+    </message>
+    <message>
+        <source>Show in file manager</source>
+        <translation>Show in file manager</translation>
+    </message>
+    <message>
+        <source>Color tag</source>
+        <translation>Color tag</translation>
+    </message>
+    <message>
+        <source>No color</source>
+        <translation>No color</translation>
+    </message>
+    <message>
+        <source>Could not change the file’s color tag.</source>
+        <translation>Could not change the file’s color tag.</translation>
+    </message>
+    <message>
+        <source>Move to Trash</source>
+        <translation>Move to Trash</translation>
+    </message>
+    <message>
+        <source>Could not move the file to Trash.</source>
+        <translation>Could not move the file to Trash.</translation>
+    </message>
+    <message>
         <source>Name</source>
         <comment>Recent Files sort order: by file name</comment>
         <translation>Назва</translation>
@@ -44615,6 +45793,12 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>%1 TB</source>
         <translation>%1 ТБ</translation>
+    </message>
+    <message>
+        <source>Could not copy these files:
+%1</source>
+        <translation>Could not copy these files:
+%1</translation>
     </message>
     <message>
         <source>Drop images anywhere on this page to open them.</source>
@@ -44879,6 +46063,283 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>Don&apos;t show What&apos;s New after future updates</source>
         <translation>Не показувати «Що нового» після наступних оновлень</translation>
+    </message>
+</context>
+<context>
+    <name>ScriptInstall</name>
+    <message>
+        <source>The script is larger than 16 MB.</source>
+        <translation>Розмір скрипту перевищує 16 МБ.</translation>
+    </message>
+    <message>
+        <source>This is not a script or a script package.</source>
+        <translation>Цей файл не є скриптом або пакунком скриптів.</translation>
+    </message>
+    <message>
+        <source>This address returned a web page, not a script. Use the raw link to the file.</source>
+        <translation>За цією адресою отримано вебсторінку замість скрипту. Скористайтеся прямим посиланням на файл.</translation>
+    </message>
+    <message>
+        <source>The script is empty.</source>
+        <translation>Скрипт порожній.</translation>
+    </message>
+    <message>
+        <source>The script package is larger than 64 MB.</source>
+        <translation>Розмір пакунка скриптів перевищує 64 МБ.</translation>
+    </message>
+    <message>
+        <source>The script package is not a readable zip file.</source>
+        <translation>Не вдалося прочитати пакунок скриптів як ZIP-архів.</translation>
+    </message>
+    <message>
+        <source>The script package is past the package limits (64 MB in all, 16 MB a file, 2048 files).</source>
+        <translation>Пакунок скриптів перевищує допустимі межі (64 МБ загалом, 16 МБ на файл, 2048 файлів).</translation>
+    </message>
+    <message>
+        <source>The script package uses encryption or a compression method Patchy cannot read.</source>
+        <translation>У пакунку скриптів використано шифрування або метод стиснення, який Patchy не підтримує.</translation>
+    </message>
+    <message>
+        <source>A file in the script package is damaged.</source>
+        <translation>Один із файлів у пакунку скриптів пошкоджено.</translation>
+    </message>
+    <message>
+        <source>The script package holds a path outside the package: %1</source>
+        <translation>Пакунок скриптів містить шлях, що виходить за його межі: %1</translation>
+    </message>
+    <message>
+        <source>The script package is empty.</source>
+        <translation>Пакунок скриптів порожній.</translation>
+    </message>
+    <message>
+        <source>The package&apos;s script.json is not a valid JSON object.</source>
+        <translation>Вміст файла script.json у пакунку не є коректним об’єктом JSON.</translation>
+    </message>
+    <message>
+        <source>%1 in the package is not a text file.</source>
+        <translation>Файл %1 у пакунку не є текстовим.</translation>
+    </message>
+    <message>
+        <source>This is a theme package. Add it in Preferences &gt; Themes instead.</source>
+        <translation>Це пакунок теми. Додайте його в розділі «Налаштування &gt; Теми».</translation>
+    </message>
+    <message>
+        <source>The script package holds no scripts (.js files).</source>
+        <translation>У пакунку немає скриптів (файлів .js).</translation>
+    </message>
+    <message>
+        <source>This zip file holds no script.json or .js files.</source>
+        <translation>У цьому ZIP-архіві немає файла script.json чи файлів .js.</translation>
+    </message>
+    <message>
+        <source>Could not write %1: %2</source>
+        <translation>Не вдалося записати %1: %2</translation>
+    </message>
+    <message>
+        <source>Enter the address of a script or script package.</source>
+        <translation>Введіть адресу скрипту або пакунка скриптів.</translation>
+    </message>
+    <message>
+        <source>Patchy installs scripts only from https:// addresses.</source>
+        <translation>Patchy встановлює скрипти лише з адрес, що починаються з https://.</translation>
+    </message>
+    <message>
+        <source>The file is empty.</source>
+        <translation>Файл порожній.</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; is the name of a bundled scripts folder, where your edited copies of bundled scripts are kept. Rename the package and try again.</source>
+        <translation>«%1» — назва теки вбудованих скриптів, де зберігаються відредаговані вами копії цих скриптів. Перейменуйте пакунок і повторіть спробу.</translation>
+    </message>
+    <message>
+        <source>The scripts folder could not be found.</source>
+        <translation>Не вдалося знайти теку скриптів.</translation>
+    </message>
+    <message>
+        <source>a folder has that name</source>
+        <translation>тека з такою назвою вже існує</translation>
+    </message>
+    <message>
+        <source>a file has that name</source>
+        <translation>файл із такою назвою вже існує</translation>
+    </message>
+    <message>
+        <source>the folder could not be made</source>
+        <translation>не вдалося створити теку</translation>
+    </message>
+    <message>
+        <source>Could not replace %1. Close any program that uses a file in it and try again.</source>
+        <translation>Не вдалося замінити %1. Закрийте всі програми, що використовують файли в цій теці, і повторіть спробу.</translation>
+    </message>
+    <message>
+        <source>the folder could not be renamed</source>
+        <translation>не вдалося перейменувати теку</translation>
+    </message>
+    <message>
+        <source>The address led to a page that is not https://.</source>
+        <translation>За цією адресою відкривається сторінка, що не використовує https://.</translation>
+    </message>
+    <message>
+        <source>Could not reach %1.</source>
+        <translation>Не вдалося з’єднатися з %1.</translation>
+    </message>
+    <message>
+        <source>The download is larger than %1 MB.</source>
+        <translation>Розмір завантажуваного файла перевищує %1 МБ.</translation>
+    </message>
+    <message>
+        <source>The address redirected too many times.</source>
+        <translation>Забагато переспрямувань за цією адресою.</translation>
+    </message>
+    <message>
+        <source>The server answered %1 for %2.</source>
+        <translation>Сервер повернув відповідь %1 для %2.</translation>
+    </message>
+    <message>
+        <source>Could not download %1: %2</source>
+        <translation>Не вдалося завантажити %1: %2</translation>
+    </message>
+</context>
+<context>
+    <name>ScriptInstallDialog</name>
+    <message>
+        <source>(none)</source>
+        <translation>(немає)</translation>
+    </message>
+    <message>
+        <source>Install %1?</source>
+        <translation>Установити %1?</translation>
+    </message>
+    <message>
+        <source>Install</source>
+        <translation>Установити</translation>
+    </message>
+    <message>
+        <source>Replace</source>
+        <translation>Замінити</translation>
+    </message>
+    <message>
+        <source>Something named %1 is already in your scripts folder. Replace it?</source>
+        <translation>У теці скриптів уже є об’єкт із назвою %1. Замінити його?</translation>
+    </message>
+    <message>
+        <source>Update %1 from %2 to %3?</source>
+        <translation>Оновити %1 з версії %2 до %3?</translation>
+    </message>
+    <message>
+        <source>Update</source>
+        <translation>Оновити</translation>
+    </message>
+    <message>
+        <source>%1 %2 is already installed. Install it again?</source>
+        <translation>%1 %2 уже встановлено. Установити ще раз?</translation>
+    </message>
+    <message>
+        <source>Reinstall</source>
+        <translation>Перевстановити</translation>
+    </message>
+    <message>
+        <source>You have %1 installed. This is %2, an older version. Replace it anyway?</source>
+        <translation>У вас установлено %1. Ця версія (%2) старіша. Усе одно замінити?</translation>
+    </message>
+    <message>
+        <source>%1 is already installed (installed version: %2, this version: %3). Replace it?</source>
+        <translation>%1 уже встановлено (встановлена версія: %2, ця версія: %3). Замінити?</translation>
+    </message>
+    <message>
+        <source>%1, version %2</source>
+        <translation>%1, версія %2</translation>
+    </message>
+    <message>
+        <source>by %1</source>
+        <translation>Автор: %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>and %n more script(s)</source>
+        <translation>
+            <numerusform>і ще %n скрипт</numerusform>
+            <numerusform>і ще %n скрипти</numerusform>
+            <numerusform>і ще %n скриптів</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Install Script from URL</source>
+        <translation>Установити скрипт за URL-адресою</translation>
+    </message>
+    <message>
+        <source>The https:// address of a script (.js) or a script package (.patchyscript or .zip). A GitHub file page or a gist page works too.</source>
+        <translation>Адреса скрипту (.js) або пакунка скриптів (.patchyscript чи .zip), що починається з https://. Також підійде посилання на сторінку файла на GitHub або на сторінку Gist.</translation>
+    </message>
+    <message>
+        <source>Nothing is installed or run yet: the next step shows what the download holds.</source>
+        <translation>Поки нічого не встановлено й не запущено. На наступному кроці ви побачите вміст завантаженого файла.</translation>
+    </message>
+    <message>
+        <source>Download</source>
+        <translation>Завантажити</translation>
+    </message>
+    <message>
+        <source>Install Script</source>
+        <translation>Установити скрипт</translation>
+    </message>
+    <message>
+        <source>Everything in the installed folder %1 is replaced.</source>
+        <translation>Увесь вміст уже встановленої теки %1 буде замінено.</translation>
+    </message>
+    <message>
+        <source>From: %1</source>
+        <translation>Джерело: %1</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; is made for Patchy %2 or later. This is Patchy %3, so parts of it may not work as intended.</source>
+        <translation>«%1» призначено для Patchy %2 або новішої версії. У вас Patchy %3, тому деякі функції можуть працювати некоректно.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n file(s), %1 in all:</source>
+        <translation>
+            <numerusform>%n файл, загалом %1:</numerusform>
+            <numerusform>%n файли, загалом %1:</numerusform>
+            <numerusform>%n файлів, загалом %1:</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Before you install</source>
+        <translation>Перед установленням</translation>
+    </message>
+    <message>
+        <source>change or delete the contents of your open documents</source>
+        <translation>змінювати або видаляти вміст відкритих документів</translation>
+    </message>
+    <message>
+        <source>read, write and delete any file your user account can, on this computer and in network folders it can reach</source>
+        <translation>читати, записувати й видаляти будь-які файли, доступні вашому обліковому запису на цьому комп’ютері та в доступних йому мережевих теках</translation>
+    </message>
+    <message>
+        <source>start the downloads of Patchy&apos;s own AI model files (it has no command for other web addresses)</source>
+        <translation>ініціювати завантаження файлів власних моделей ШІ Patchy (команд для доступу до інших вебадрес немає)</translation>
+    </message>
+    <message>
+        <source>Once installed, a script runs with your permissions whenever you choose it. It can:</source>
+        <translation>Після встановлення скрипт запускатиметься з вашими правами щоразу, коли ви його вибиратимете. Він може:</translation>
+    </message>
+    <message>
+        <source>Because it can write files anywhere, a harmful script can do as much damage as any program you run. Patchy has not reviewed this script. Nothing runs during the install.</source>
+        <translation>Шкідливий скрипт може записувати файли будь-де, тому здатен завдати такої самої шкоди, як і будь-яка інша програма, яку ви запускаєте. Команда Patchy не перевіряла цей скрипт. Під час установлення нічого не запускається.</translation>
+    </message>
+    <message>
+        <source>I understand the risks and trust where this script came from</source>
+        <translation>Я розумію ризики й довіряю джерелу цього скрипту</translation>
+    </message>
+</context>
+<context>
+    <name>ScriptMetadata</name>
+    <message>
+        <source>@homepage is not an http or https address (ignored): %1</source>
+        <translation>Значення @homepage не є адресою http або https (проігноровано): %1</translation>
+    </message>
+    <message>
+        <source>@minPatchyVersion must be a version such as 1.20 (ignored): %1</source>
+        <translation>Значення @minPatchyVersion має бути номером версії, наприклад 1.20 (проігноровано): %1</translation>
     </message>
 </context>
 </TS>

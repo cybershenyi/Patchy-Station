@@ -9313,6 +9313,11 @@ int text_editor_screen_floor(int pixels, double zoom) {
 
 }  // namespace
 
+static QColor new_type_color(const QObject& window, const CanvasWidget& canvas) {
+  const auto foreground = canvas.primary_color();
+  return window.property("studioLaunchForeground").value<QColor>() == foreground ? QColor(Qt::black) : foreground;
+}
+
 void MainWindow::add_text_at(QPoint document_point, QRect requested_text_box, bool show_editor,
                              std::optional<VectorPath> requested_area, std::optional<LayerId> target_text_layer,
                              std::optional<TextPathFrame> requested_path) {
@@ -9439,7 +9444,7 @@ void MainWindow::add_text_at(QPoint document_point, QRect requested_text_box, bo
   QString text_style =
       !picker_style.isEmpty() && !text_style_is_flag_expressible(picker_style) ? picker_style : QString();
   int text_anti_alias = text_anti_alias_;
-  QColor text_color = canvas_->primary_color();
+  QColor text_color = new_type_color(*this, *canvas_);
   bool boxed_text = requested_text_box.isValid() && requested_text_box.width() >= kMinimumTextBoxDocumentSize &&
                     requested_text_box.height() >= kMinimumTextBoxDocumentSize;
   if (boxed_text) {
@@ -12106,7 +12111,7 @@ void MainWindow::open_text_character_dialog() {
   family->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Fixed);
   family->setCurrentIndex(family->findData(text_options_bar_family()));
   layout->addWidget(family, 0, 0, 1, 2);
-  auto* face = new QComboBox(dialog);
+  auto* face = make_text_face_picker(dialog);
   face->setObjectName("studioCharacterFace");
   face->setModel(text_style_combo_->model());
   face->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Fixed);
@@ -13485,6 +13490,33 @@ std::pair<QString, QString> missing_text_family_parts(const QString& family) {
 constexpr const char* kTextStyleComboShowsMissingProperty = "patchy.showsMissingFontStyle";
 
 }  // namespace
+
+QComboBox* MainWindow::make_text_face_picker(QWidget* parent) {
+  class FacePicker final : public QComboBox {
+   public:
+    using QComboBox::QComboBox;
+    std::function<void()> prepare;
+    void showPopup() override {
+      prepare();
+      QComboBox::showPopup();
+    }
+  };
+  auto* picker = new FacePicker(parent);
+  picker->prepare = [this, picker] {
+    if (!text_style_combo_ || !text_font_combo_) return;
+    const auto family = text_font_combo_->currentFont().family();
+    if (family.isEmpty() || text_family_missing_from_computer(family)) return;
+    // The toolbar blocks signals while repopulating the shared model. A mirror
+    // can therefore still point at row zero after the toolbar chose another face.
+    const auto preferred = current_text_style_name();
+    refresh_text_style_combo(family, preferred);
+    if (picker != text_style_combo_) {
+      const QSignalBlocker guard(picker);
+      picker->setCurrentIndex(text_style_combo_->currentIndex());
+    }
+  };
+  return picker;
+}
 
 void MainWindow::refresh_text_style_combo(const QString& family, const QString& preferred,
                                           bool fallback_bold, bool fallback_italic) {
@@ -15834,7 +15866,7 @@ QColor MainWindow::current_text_color() const {
         return inputs->color;
       }
     }
-    return canvas_->primary_color();
+    return new_type_color(*this, *canvas_);
   }
   return QColor(Qt::black);
 }

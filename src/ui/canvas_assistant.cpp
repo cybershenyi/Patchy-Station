@@ -1680,7 +1680,7 @@ class ComparisonPane final : public ZoomableImagePreview {
 
 class CanvasComparison final : public QDialog {
  public:
-  CanvasComparison(QWidget* canvas, const QImage& before, const QImage& after)
+  CanvasComparison(QWidget* canvas, const QImage& before, const QImage& after, const QString& sourceTitle)
       : QDialog(canvas, Qt::Dialog | Qt::FramelessWindowHint) {
     setObjectName("canvasComparison");
     setWindowTitle(assistant_text("对比视图", "Compare"));
@@ -1710,8 +1710,9 @@ class CanvasComparison final : public QDialog {
       columns->addLayout(column, 1);
       return pane;
     };
-    auto* left = addPane("compareBefore", assistant_text("打开时", "As opened"), before);
-    auto* right = addPane("compareAfter", assistant_text("当前效果", "Current"), after);
+    sourceTitle_ = sourceTitle;
+    auto* left = addPane("compareBefore", sourceTitle_, before);
+    auto* right = addPane("compareAfter", assistant_text("最终效果", "Final result"), after);
     right_ = right;
     before_ = before;
     after_ = after;
@@ -1755,7 +1756,7 @@ class CanvasComparison final : public QDialog {
     if (held == held_) return;
     held_ = held;
     right_->set_image(held ? before_ : after_, after_.size());
-    rightLabel_->setText(held ? assistant_text("打开时", "As opened") : assistant_text("当前效果", "Current"));
+    rightLabel_->setText(held ? sourceTitle_ : assistant_text("最终效果", "Final result"));
   }
   bool eventFilter(QObject* target, QEvent* event) override {
     if (target == this && event->type() == QEvent::WindowDeactivate) showOriginal(false);
@@ -1772,6 +1773,7 @@ class CanvasComparison final : public QDialog {
     }
     return QDialog::eventFilter(target, event);
   }
+  QString sourceTitle_;
   ComparisonPane* right_{};
   QLabel* rightLabel_{};
   QImage before_, after_;
@@ -1794,20 +1796,50 @@ class CompareButton final : public GlassButton {
       }
       const auto after = display_qimage_from_pixel_buffer(flatten_document_rgba8(*current));
       if (before_.isNull() || after.isNull()) {
-        QMessageBox::warning(this, text(), assistant_text("无法生成对比预览", "Could not render the comparison"));
+        QMessageBox::warning(this, accessibleName(), assistant_text("无法生成对比预览", "Could not render the comparison"));
         return;
       }
-      auto* view = new CanvasComparison(parentWidget(), before_, after);
+      const auto title = hasBase_ ? assistant_text("原图", "Original")
+                                  : assistant_text("打开时的画面（未找到原图层）", "As opened (no source layer found)");
+      auto* view = new CanvasComparison(parentWidget(), before_, after, title);
       view->show();
       view->activateWindow();
     });
   }
   void reset(const Document& doc, std::function<const Document*()> current) {
-    opened_ = std::make_unique<Document>(doc);
+    // PSD layers are stored bottom first. Keep the source pixels independent of
+    // visibility, masks, styles and edits already saved above the original.
+    hasBase_ = false;
+    if (!doc.layers().empty()) {
+      const auto& base = doc.layers().front();
+      const auto bounds = base.bounds();
+      if (base.kind() == LayerKind::Pixel && bounds.x == 0 && bounds.y == 0 &&
+          base.pixels().width() == doc.width() && base.pixels().height() == doc.height()) {
+        opened_ = std::make_unique<Document>(doc.width(), doc.height(), doc.format());
+        opened_->add_pixel_layer(base.name(), base.pixels());
+        hasBase_ = true;
+      }
+    }
+    if (!hasBase_) opened_ = std::make_unique<Document>(doc);
     before_ = {};
     current_ = std::move(current);
   }
  private:
+  void paintEvent(QPaintEvent* event) override {
+    GlassButton::paintEvent(event);
+    QPainter painter(this);
+    painter.setRenderHint(QPainter::Antialiasing);
+    painter.translate(QRectF(rect()).center());
+    const QColor ink = isEnabled() ? theme().text_primary : theme().text_secondary;
+    painter.setPen(QPen(ink, 1.7, Qt::SolidLine, Qt::RoundCap));
+    const QRectF frame(-9, -7, 18, 14);
+    painter.drawRoundedRect(frame, 2.5, 2.5);
+    painter.drawLine(QPointF(0, -10), QPointF(0, 10));
+    painter.setClipRect(QRectF(0, -8, 10, 16));
+    painter.setBrush(ink);
+    painter.drawRoundedRect(frame, 2.5, 2.5);
+  }
+  bool hasBase_{};
   std::unique_ptr<Document> opened_;
   QImage before_;
   std::function<const Document*()> current_;
@@ -1981,9 +2013,8 @@ public:
     retranslate_launcher_ = [this, refreshAvatar, sendShortcut] {
       setText(QStringLiteral("✦  AI"));
       setAccessibleName(QStringLiteral("AI"));
-      compare_->setText(assistant_text("对比", "Compare"));
-      compare_->setToolTip(assistant_text("对比打开时与当前画面，按 Esc 退出", "Compare with the opening image. Press Esc to exit."));
-      compare_->setAccessibleName(compare_->text());
+      compare_->setAccessibleName(assistant_text("对比", "Compare"));
+      compare_->setToolTip(assistant_text("原图与最终效果对比", "Compare original and final result"));
       praisePhoto->setText(assistant_text("夸","Praise"));
       critiquePhoto->setText(assistant_text("锐评","Critique"));
       critique->setText(assistant_text("☆  锐评照片", "☆  Photo review"));
@@ -2003,13 +2034,17 @@ public:
       refreshAvatar();
       position();
     };
-    expanded = app_settings().value("assistant/canvasExpanded", false).toBool();
+    expanded = false;
     restyle();
     retranslate_launcher_();
   }
   void changeEvent(QEvent* event) override {
     GlassButton::changeEvent(event);
     if (event->type() == QEvent::LanguageChange && retranslate_launcher_) retranslate_launcher_();
+  }
+  void paintEvent(QPaintEvent* event) override {
+    // Keep the collapsed hit target live, including on hover, without painting it.
+    if (integrated) GlassButton::paintEvent(event);
   }
   ~Launcher() override { if (photoDock_) delete photoDock_.data(); }
 
@@ -2053,7 +2088,6 @@ public:
   void expand(bool value){
     if(expanded==value || (!value && (recordingUI||transcribing)))return;
     expanded=value;
-    app_settings().setValue("assistant/canvasExpanded", value);
     position();
     if(value)entry->setFocus(Qt::MouseFocusReason);
     else parentWidget()->setFocus(Qt::OtherFocusReason);
@@ -2134,7 +2168,9 @@ public:
       content=content.intersected(QRectF(host->mapFromGlobal(workArea.topLeft()),workArea.size()));
     }
     const int left=qCeil(content.left())+6;
-    const int edge=qFloor(content.right())-10;
+    constexpr int compareWidth = 32;
+    const int compareLeft = qFloor(content.right()) - 10 - compareWidth;
+    const int edge = compareLeft - 6;
     const int top=qCeil(content.top())+10;
     const int room=qFloor(content.bottom())-top-2;
     constexpr int chromeHeight=63;  // header and send row, outside the editor
@@ -2209,8 +2245,6 @@ public:
       entry->setGeometry(40,(32-line)/2,std::max(1,w-115),line);
       micButton->setGeometry(w-73,2,28,28);
     }
-    const int compareWidth = std::max(66, compare_->fontMetrics().horizontalAdvance(compare_->text()) + 22);
-    const int compareLeft = (showComposer ? composer->x() : x()) - compareWidth - 6;
     compare_->setGeometry(compareLeft, top, compareWidth, 32);
     compare_->setVisible(compareLeft >= left);
     compare_->raise();

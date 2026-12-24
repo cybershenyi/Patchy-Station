@@ -39881,8 +39881,12 @@ El ajuste propio de cada elemento en el menú Vista sigue aplicándose.</transla
         <translation>Backup and Migration</translation>
     </message>
     <message>
-        <source>Author Recommended (Default)</source>
-        <translation>Author Recommended (Default)</translation>
+        <source>Default</source>
+        <translation>Predeterminado</translation>
+    </message>
+    <message>
+        <source>Author Recommended</source>
+        <translation>Recomendado por el autor</translation>
     </message>
     <message>
         <source>Essentials</source>

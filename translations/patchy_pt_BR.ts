@@ -39881,8 +39881,12 @@ A configuração própria de cada item no menu Visualizar continua valendo.</tra
         <translation>Backup and Migration</translation>
     </message>
     <message>
-        <source>Author Recommended (Default)</source>
-        <translation>Author Recommended (Default)</translation>
+        <source>Default</source>
+        <translation>Padrão</translation>
+    </message>
+    <message>
+        <source>Author Recommended</source>
+        <translation>Recomendado pelo autor</translation>
     </message>
     <message>
         <source>Essentials</source>

@@ -560,20 +560,20 @@ static QPixmap normalizeDealerBack(const QPixmap& artwork) {
 struct DealerTone { QColor night, paper, jewel; };
 DealerTone dealerTone(const QString& brand) {
   static const QHash<QString,DealerTone> tones{
-    {"openai",{QColor("#1D2046"),QColor("#EDEEFF"),QColor("#A6B1FF")}},
-    {"seed",{QColor("#432C24"),QColor("#FFF0DF"),QColor("#FFC281")}},
-    {"gemini",{QColor("#103842"),QColor("#E0F6F4"),QColor("#66DBCE")}},
-    {"deepseek",{QColor("#123442"),QColor("#DEF2FA"),QColor("#7AD4F6")}},
-    {"grok",{QColor("#181F43"),QColor("#E8EDFF"),QColor("#93B2FF")}},
-    {"claude",{QColor("#202747"),QColor("#F0EDFF"),QColor("#C1ADF8")}},
-    {"qwen",{QColor("#422B30"),QColor("#FFEDE6"),QColor("#FFA994")}},
-    {"hunyuan",{QColor("#19364D"),QColor("#E3F3FF"),QColor("#8ACBFF")}},
-    {"flux",{QColor("#403223"),QColor("#FFF3DE"),QColor("#FFD085")}},
-    {"glm",{QColor("#302543"),QColor("#F3EAFF"),QColor("#CBAAFF")}},
-    {"kimi",{QColor("#241F46"),QColor("#EFEAFF"),QColor("#BEAEFF")}},
-    {"mimo",{QColor("#102D46"),QColor("#E4F3FF"),QColor("#84CBFA")}},
-    {"minimax",{QColor("#242343"),QColor("#F0EAFF"),QColor("#D4B4FF")}},
-    {"baidu",{QColor("#242C50"),QColor("#E9EEFF"),QColor("#B1BFFF")}},
+    {"openai",{QColor("#172B34"),QColor("#EDF7F8"),QColor("#8EDCE1")}},
+    {"seed",{QColor("#371D2A"),QColor("#FFF2EE"),QColor("#FFB28D")}},
+    {"gemini",{QColor("#251A40"),QColor("#F6F1FF"),QColor("#C9ABFF")}},
+    {"deepseek",{QColor("#122446"),QColor("#EDF4FF"),QColor("#95BBFF")}},
+    {"grok",{QColor("#33232B"),QColor("#FFF4EA"),QColor("#F7C28F")}},
+    {"claude",{QColor("#382421"),QColor("#FFF2E9"),QColor("#FFAF8F")}},
+    {"qwen",{QColor("#181B38"),QColor("#F1F2FF"),QColor("#ACB6FF")}},
+    {"hunyuan",{QColor("#102E40"),QColor("#E8F8FF"),QColor("#8BDAFA")}},
+    {"flux",{QColor("#102F2C"),QColor("#EBFAF3"),QColor("#79E3BD")}},
+    {"glm",{QColor("#242437"),QColor("#F5F5FC"),QColor("#C1BCEB")}},
+    {"kimi",{QColor("#20203A"),QColor("#F1F1FC"),QColor("#ACB0FF")}},
+    {"mimo",{QColor("#352619"),QColor("#FFF6E6"),QColor("#FFC26D")}},
+    {"minimax",{QColor("#39211F"),QColor("#FFF1EC"),QColor("#FFAB89")}},
+    {"baidu",{QColor("#182849"),QColor("#EFF4FF"),QColor("#A1BCFF")}},
     {"relay",{QColor("#112F40"),QColor("#E2F4FA"),QColor("#79DCDF")}},
   };
   return tones.value(brand,tones.value("relay"));
@@ -582,10 +582,11 @@ DealerTone dealerTone(const QString& brand) {
 QString dealerJuniorLabel(QString key) {
   if (key=="openai") return "OpenAI";
   if (key=="seed") return panel_text("doubao","豆包");
-  if (key=="original-seed") return panel_text("doubao Seedream · Purple & Doll","Seed/豆包");
+  if (key=="original-seed") return panel_text("Doubao · Original","Seed/豆包");
   if (key=="hunyuan") return panel_text("Hunyuan","腾讯混元");
   if (key=="qwen") return panel_text("Qwen","千问");
   if (key=="grok") return "Grok";
+  if (key=="minimax") return "MiniMax";
   if (key=="flux") return "FLUX";
   if (key=="gemini") return "Gemini";
   if (key=="relay") return panel_text("Custom","自定义");
@@ -735,10 +736,23 @@ class DealerModelCard final : public QFrame {
   }
 
   void populateCardFaceMenu(QMenu& menu) {
+    const auto purpleFile = QStringLiteral("original-seed-C-revised.webp");
+    if (model_artwork_directory().exists(purpleFile)) {
+      const auto name = panel_text("Doubao · Purple & Doll", "豆包 · 紫发与玩偶");
+      auto* purple = menu.addAction(name + QChar(0x2026));
+      purple->setObjectName("dealerSeedPurpleDoll");
+      connect(purple, &QAction::triggered, this, [this, purpleFile, name] {
+        previewAndApply(load_model_artwork(purpleFile).toImage(), name);
+      });
+    }
     auto* juniors = menu.addMenu(panel_text("Junior cards", "幼年卡牌"));
     juniors->setObjectName("dealerJuniorCards");
     const auto dir = model_artwork_directory();
-    for (const auto& file : dir.entryList({"*-junior*.webp"}, QDir::Files, QDir::Name)) {
+    auto faces = dir.entryList({"*-junior*.webp"}, QDir::Files, QDir::Name);
+    for (const auto& name : {QStringLiteral("seed-junior.webp"), QStringLiteral("original-seed-junior.webp")}) {
+      if (faces.removeOne(name)) faces.append(name);
+    }
+    for (const auto& file : faces) {
       if (file.startsWith("front-")) continue;
       const auto name = dealerJuniorLabel(QString(file).replace("-junior", "").chopped(5));
       if (name.isEmpty()) continue;
@@ -1723,7 +1737,8 @@ QString OpenAiImagesDialog::account_path(int index) const {
 class ModelChevron final : public QToolButton {
  public:
   explicit ModelChevron(QWidget* parent) : QToolButton(parent) {
-    setFixedSize(22, 23);
+    setStyleSheet("QToolButton { min-width: 22px; max-width: 22px; min-height: 22px; max-height: 22px; margin: 0; padding: 0; border: none; }");
+    setFixedSize(22, 22);
     setCursor(Qt::PointingHandCursor);
     setAutoRaise(true);
   }
@@ -1742,7 +1757,7 @@ class ModelChevron final : public QToolButton {
     p.setPen(QPen(ink,1.6,Qt::SolidLine,Qt::RoundCap,Qt::RoundJoin));
     p.translate(width()/2., height()/2.);
     if (active) p.rotate(180);
-    p.drawPolyline(QPolygonF{QPointF(-4,-1),QPointF(0,2),QPointF(4,-1)});
+    p.drawPolyline(QPolygonF{QPointF(-4,-1.75),QPointF(0,1.75),QPointF(4,-1.75)});
   }
 };
 
@@ -1750,18 +1765,21 @@ void OpenAiImagesDialog::add_account_check(int index) {
   auto* cell = new QWidget(account_strip_layout_->parentWidget());
   auto* layout = new QHBoxLayout(cell);
   layout->setContentsMargins(0,0,0,0);
-  layout->setSpacing(1);
+  layout->setSpacing(0);
+  cell->setFixedHeight(22);
   auto* check = new QCheckBox(provider_combo_->itemText(index), cell);
   check->setObjectName(QStringLiteral("imageAccountCheck%1").arg(index));
   account_checks_->addButton(check, index);
-  layout->addWidget(check);
+  check->setFixedHeight(22);
+  check->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Fixed);
+  layout->addWidget(check, 1, Qt::AlignVCenter);
   auto* versions = new ModelChevron(cell);
   versions->setObjectName(QStringLiteral("imageModelSwitch"));
   versions->setAccessibleName(panel_text("Switch model","切换模型")+" · "+check->text());
   versions->setCheckable(true);
   versions->setToolTip(panel_text("Switch model","切换模型"));
-  layout->addWidget(versions);
-  static_cast<QGridLayout*>(account_strip_layout_)->addWidget(cell,index/2,index%2,Qt::AlignLeft);
+  layout->addWidget(versions, 0, Qt::AlignVCenter);
+  static_cast<QGridLayout*>(account_strip_layout_)->addWidget(cell,index/2,index%2);
   connect(versions,&QToolButton::clicked,cell,[this,check,versions]{
     const int i=account_checks_->id(check);
     if (i<0) return;
@@ -1889,7 +1907,8 @@ void OpenAiImagesDialog::build_ui() {
   service_strip->setObjectName("imageToolsServiceStrip");
   auto* serviceGrid = new QGridLayout(service_strip);
   serviceGrid->setHorizontalSpacing(4);
-  serviceGrid->setVerticalSpacing(2);
+  serviceGrid->setVerticalSpacing(1);
+  service_strip->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
   serviceGrid->setColumnStretch(0, 1);
   serviceGrid->setColumnStretch(1, 1);
   account_strip_layout_ = serviceGrid;
@@ -2077,7 +2096,10 @@ void OpenAiImagesDialog::build_ui() {
   auto* headerGrid = new QGridLayout;
   headerGrid->setSpacing(3);
   for (int column=0; column<6; ++column) headerGrid->setColumnStretch(column,1);
-  headerGrid->addWidget(service_strip,0,0,1,docked_ ? 5 : 6);
+  auto* serviceRow = new QHBoxLayout;
+  serviceRow->setSpacing(4);
+  serviceRow->addWidget(service_strip, 1);
+  headerGrid->addLayout(serviceRow,0,0,1,6);
   content->addLayout(headerGrid);
   openai_url_ = client_->base_url();
   auto* config_page = new QWidget(this);
@@ -2903,7 +2925,10 @@ void OpenAiImagesDialog::build_ui() {
       set_themed_style(*button, QStringLiteral(
           "QToolButton { min-width: 0; min-height: 18px; padding: 1px 3px; }"
           "QToolButton:checked:enabled { color: @text_on_accent; }"));
-      if (index == ConfigTab) headerGrid->addWidget(button,0,5);
+      if (index == ConfigTab) {
+        button->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
+        serviceRow->addWidget(button);
+      }
       else headerGrid->addWidget(button,1+index/3,2*(index%3),1,2);
       operations->addButton(button, index);
     }
@@ -3267,27 +3292,44 @@ void OpenAiImagesDialog::build_ui() {
   bindText([=, this] { include_surroundings_->setToolTip(tr("Leave off for small text. Enable when the model needs the nearby background.")); });
   bindText([=, this] { edge_slider_->setToolTip(tr("Start at 0% for text. Increase to 10–30% if the join is visible.")); });
   bindText([=, this] { edge_value_label_->setToolTip(edge_slider_->toolTip()); });
-  shared_options->insertRow(0, include_surroundings_);
   auto* scope = new QWidget(this);
   scope->setObjectName("removeReferenceScope");
-  auto* scopeRow = new FlowLayout(scope, 4, 3);
+  auto* scopeRow = new QHBoxLayout(scope);
+  scopeRow->setSpacing(3);
+  scopeRow->addWidget(include_surroundings_, 0, Qt::AlignVCenter);
   scopeRow->setContentsMargins(0,0,0,0);
   reference_ranges_ = new QButtonGroup(scope);
   reference_ranges_->setObjectName("aiReferenceRanges");
   auto* ranges = reference_ranges_;
   for (const auto& label : {panel_text("Small area","小范围"), tr("Large area"), tr("Full")}) {
     auto* button = new QPushButton(label, scope);
+    if (docked_) {
+      button->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
+      set_themed_style(*button, QStringLiteral("QPushButton { min-width: 0; padding: 2px 4px; }"));
+    }
     button->setCheckable(true);
     const int index = ranges->buttons().size();
     ranges->addButton(button,index);
     button->setChecked(index == std::clamp(app_settings().value("imageServices/removeScope",0).toInt(),0,2));
     scopeRow->addWidget(button);
   }
+  scopeRow->addStretch(1);
+  bindText([this] {
+    include_surroundings_->setText(docked_ ? panel_text("Surroundings","参考周围像素") : tr("Include surrounding pixels"));
+    include_surroundings_->setAccessibleName(tr("Include surrounding pixels"));
+    const QStringList labels{docked_ ? panel_text("Small","小范围") : panel_text("Small area","小范围"),
+                             docked_ ? panel_text("Large","大范围") : tr("Large area"), tr("Full")};
+    for (int i=0; i<labels.size(); ++i) {
+      auto* button = reference_ranges_->button(i);
+      button->setText(labels[i]);
+      if (docked_) button->setFixedWidth(button->fontMetrics().horizontalAdvance(labels[i])+10);
+    }
+  });
   bindText([scope] { scope->setToolTip(tr("Larger areas include more background but may leave fewer output pixels for the selection.")); });
-  shared_options->insertRow(1, scope);
+  shared_options->insertRow(0, scope);
   auto* rangeHint=new QLabel(this);
   rangeHint->setWordWrap(true);
-  shared_options->insertRow(2, rangeHint);
+  shared_options->insertRow(1, rangeHint);
   auto updateScope = [this, scope, shared_options, rangeHint,ranges] {
     const int tab = mode_tabs_->currentIndex();
     const bool visible=tab==RemoveTab || tab==EditTab;
@@ -3342,7 +3384,6 @@ void OpenAiImagesDialog::build_ui() {
   const auto sync_tab = [this, shared_options, count_row, masked_row] {
     const bool masked = mode_tabs_->currentIndex() == EditTab || mode_tabs_->currentIndex() == RemoveTab;
     shared_options->setRowVisible(masked_row, masked);
-    shared_options->setRowVisible(include_surroundings_, masked);
     // Variations apply to the image tabs; Describe uses a text model, Config sends nothing.
     const bool images = mode_tabs_->currentIndex() != DescribeTab && mode_tabs_->currentIndex() != ConfigTab;
     shared_options->setRowVisible(count_row, images);
@@ -4117,11 +4158,8 @@ void OpenAiImagesDialog::build_ui() {
     selection_preview_->setToolTip(tr("Current selection"));
     expansion_label->setText(tr("Selection expansion"));
     const QStringList expansions{tr("No expansion"), tr("Small expansion"), tr("Large expansion")};
-    const QStringList scopes{panel_text("Small area","小范围"), tr("Large area"), tr("Full")};
-    for (int index = 0; index < expansions.size(); ++index) {
+    for (int index = 0; index < expansions.size(); ++index)
       expansion_group_->button(index)->setText(expansions[index]);
-      reference_ranges_->button(index)->setText(scopes[index]);
-    }
     expansion_hint_->setText(expansion_label_text(selection_preview_bounds_, selection_expansion()));
     const auto reference_title = tr("References (up to %1; the prompt names them by number):")
                                      .arg(openai::kMaxReferenceImages);
@@ -4145,7 +4183,7 @@ void OpenAiImagesDialog::build_ui() {
     deep_blend_value->setText(tr("%1%").arg(deep_blend_slider_->value()));
     deep_blend_slider_->setToolTip(tr("Softly fades about 8–50% of the result from the outside inward. 0% turns it off."));
     deep_blend_value->setToolTip(deep_blend_slider_->toolTip());
-    include_surroundings_->setText(tr("Include surrounding pixels"));
+
     updateScope();
     key_label->setText(tr("API key:"));
     check_button_->setText(account_workbench_visible_ ? panel_text("Test connection","测试连接") : tr("Check Key"));
@@ -4568,7 +4606,7 @@ void OpenAiImagesDialog::refresh_key_state() {
       if (configured) {
         if (cell->property("stripSlot").toInt() != slot + 1) {
           grid->removeWidget(cell);
-          grid->addWidget(cell, slot / 2, slot % 2, Qt::AlignLeft);
+          grid->addWidget(cell, slot / 2, slot % 2);
           cell->setProperty("stripSlot", ++slot);
         } else ++slot;
       }
@@ -5721,10 +5759,13 @@ void OpenAiImagesDialog::dispatch_models() {
   refs->setUniformItemSizes(true);
   refs->setHorizontalScrollMode(QAbstractItemView::ScrollPerPixel);
   refs->setModel(references_list_->model());
-  refs->setItemDelegate(new ReferenceDelegate(refs, [this](int row) { remove_reference(row); }));
-  connect(refs, &QListView::clicked, this, [this, refs](const QModelIndex& index) {
-    if (ReferenceDelegate::close_rect(refs->visualRect(index)).contains(refs->viewport()->mapFromGlobal(QCursor::pos()))) return;
-    show_reference_preview(index.row());
+  refs->setItemDelegate(new ReferenceDelegate(refs, [this](int row) {
+    const QPersistentModelIndex index(references_list_->model()->index(row,0));
+    QTimer::singleShot(0,this,[this,index] { if (index.isValid()) remove_reference(index.row()); });
+  }));
+  connect(refs, &QListView::clicked, this, [this, refs, board](const QModelIndex& index) {
+    if (!index.isValid() || ReferenceDelegate::close_rect(refs->visualRect(index)).contains(refs->viewport()->mapFromGlobal(QCursor::pos()))) return;
+    show_reference_preview(index.row(),board);
   });
   const auto addDropped = [this](const QMimeData* mime) { add_references_from_mime(mime); };
   new ImageReferenceDrop(*referenceBox, addDropped);
@@ -5854,8 +5895,8 @@ void OpenAiImagesDialog::dispatch_models() {
 
     const auto portraitIdentity = account ? account->artwork_identity() : model + ' ' + providerName;
     // Account avatar overrides do not change the model's dealer default or front ornament.
-    const auto artworkIdentity = account && account->custom_gateway() ? QStringLiteral("relay")
-        : model_brand(model).id ? model : providerName;
+    const auto artworkIdentity = model_brand(model).id ? model
+        : account && account->custom_gateway() ? QStringLiteral("relay") : providerName;
     const auto juniorBrand = model_brand(model);
     const auto fallbackBrand = model_brand(artworkIdentity);
     card->setProperty("juniorBrand", QString::fromLatin1(juniorBrand.id ? juniorBrand.id : fallbackBrand.id ? fallbackBrand.id : "relay"));
@@ -6462,6 +6503,17 @@ void OpenAiImagesDialog::dispatch_models() {
     QMenu menu(board);
     QMenu* replacements=&menu;
     if (previous) {
+      replacements=menu.addMenu(panel_text("Replace model…","替换模型…"));
+      replacements->setObjectName("dealerReplaceModel");
+      auto* artwork = menu.addMenu(dealer_card_text(QT_TRANSLATE_NOOP("DealerCards", "Replace card face"), "替换卡面"));
+      artwork->setObjectName("dealerReplaceCardFace");
+      artwork->setToolTipsVisible(true);
+      // Read installed packs only if this submenu is opened, not on every right-click.
+      artwork->addAction(dealer_card_title())->setEnabled(false);
+      connect(artwork, &QMenu::aboutToShow, artwork, [previous, artwork] {
+        artwork->clear();
+        previous->populateCardFaceMenu(*artwork);
+      });
       auto* rename = menu.addAction(panel_text("Rename card…", "重命名…"));
       rename->setObjectName("dealerRenameCard");
       connect(rename, &QAction::triggered, previous, [previous] {
@@ -6479,15 +6531,6 @@ void OpenAiImagesDialog::dispatch_models() {
         else app_settings().setValue(key, value);
         label->setText(value.isEmpty() ? label->property("originalTitle").toString() : value);
       });
-      auto* artwork = menu.addMenu(dealer_card_text(QT_TRANSLATE_NOOP("DealerCards", "Replace card face"), "替换卡面"));
-      artwork->setObjectName("dealerReplaceCardFace");
-      artwork->setToolTipsVisible(true);
-      // Read installed packs only if this submenu is opened, not on every right-click.
-      artwork->addAction(dealer_card_title())->setEnabled(false);
-      connect(artwork, &QMenu::aboutToShow, artwork, [previous, artwork] {
-        artwork->clear();
-        previous->populateCardFaceMenu(*artwork);
-      });
       menu.addSeparator();
       auto* remove = menu.addAction(panel_text("Remove card", "移除卡牌"));
       remove->setEnabled(seatCount->currentIndex() > 0);
@@ -6498,8 +6541,6 @@ void OpenAiImagesDialog::dispatch_models() {
         saveSeats();
         seatCount->setCurrentIndex(seatCount->currentIndex() - 1);
       });
-      replacements=menu.addMenu(panel_text("Replace model…","替换模型…"));
-      replacements->setObjectName("dealerReplaceModel");
     }
     QHash<QString, int> matchingNames;
     for (const auto& row : *rows)
@@ -7127,6 +7168,13 @@ void OpenAiImagesDialog::refresh_last_task() {
     if (!returned.isEmpty()) summary += QStringLiteral(" · ") + tr("Returned %1").arg(openai::size_parameter(returned));
   }
   auto cost = record.value("costSummary").toString();
+  // Receipts from earlier versions store the localized estimate inline.
+  for (const auto& prefix : {QStringLiteral("参考费用约 "), QStringLiteral("參考費用約 "), QStringLiteral("Estimated ")}) {
+    for (const auto& currency : {QStringLiteral("US$"), QStringLiteral("¥")}) {
+      if (cost.contains(prefix + currency))
+        cost.replace(prefix + currency, panel_text("Estimated ", "参考费用约 ") + currency);
+    }
+  }
   // Older releases stored the translated conversion and dated exchange rate inline.
   const auto conversion = cost.indexOf(QStringLiteral(" ≈ CN¥"));
   if (conversion >= 0) cost.truncate(conversion);
@@ -7554,10 +7602,6 @@ QDialog* OpenAiImagesDialog::make_preview_popup(QWidget* popup_parent, const QSt
   // after a preview (parented to the main window) closes, macOS can leave the
   // board underneath the main window. Bring it back to the front on close so
   // returning from a preview shows the board the user came from.
-  // The dealer board is a separate floating window parented to this dialog;
-  // after a preview (parented to the main window) closes, macOS can leave the
-  // board underneath the main window. Bring it back to the front on close so
-  // returning from a preview shows the board the user came from.
   QObject::connect(popup, &QDialog::finished, this, [this](int) {
     if (!docked_ || !dispatch_results_) return;
     QPointer<QDialog> board = dispatch_results_;
@@ -7573,7 +7617,7 @@ QDialog* OpenAiImagesDialog::make_preview_popup(QWidget* popup_parent, const QSt
   return popup;
 }
 
-void OpenAiImagesDialog::show_reference_preview(int row) {
+void OpenAiImagesDialog::show_reference_preview(int row, QWidget* owner) {
   if (row < 0 || row >= references_list_->count()) return;
   auto* item = references_list_->item(row);
   const auto image = item->data(Qt::UserRole).value<QImage>();
@@ -7584,7 +7628,8 @@ void OpenAiImagesDialog::show_reference_preview(int row) {
     preview_dialog_->activateWindow();
     return;
   }
-  QWidget* preview_parent = window_ ? static_cast<QWidget*>(window_.data()) : static_cast<QWidget*>(this);
+  // Keep the preview in front of the active dealer on macOS.
+  QWidget* preview_parent = owner ? owner : (window_ ? static_cast<QWidget*>(window_.data()) : static_cast<QWidget*>(this));
   auto* popup = make_preview_popup(preview_parent, QStringLiteral("referencePreview"));
   popup->setProperty("referenceRow", row);
   popup->setWindowTitle(item->data(kReferenceLabelRole).toString());
@@ -7593,13 +7638,16 @@ void OpenAiImagesDialog::show_reference_preview(int row) {
   view->setObjectName(QStringLiteral("referencePreviewImage"));
   view->set_image(image);
   layout->addWidget(view, 1);
-  auto* close = new QShortcut(QKeySequence(Qt::Key_Space), popup);
-  close->setContext(Qt::WindowShortcut);
-  QObject::connect(close, &QShortcut::activated, popup, &QDialog::close);
+  for (auto key : {Qt::Key_Space,Qt::Key_Escape}) {
+    auto* close = new QShortcut(QKeySequence(key), popup);
+    close->setAutoRepeat(false);
+    close->setContext(Qt::WindowShortcut);
+    QObject::connect(close, &QShortcut::activated, popup, &QDialog::close);
+  }
   const QRect available = screen()->availableGeometry();
   popup->resize(std::min(900, qRound(available.width() * .7)), qRound(available.height() * .7));
-  view->zoom_to_fit();
   popup->open();
+  QTimer::singleShot(0,view,[view]{ view->zoom_to_fit(); });
   // Give the popup keyboard focus so Esc/Space go to it, not to the dealer
   // dialog behind it. Without this, key events can land on the dealer and
   // QDialog's default Esc->reject() hides the whole dock.
@@ -7807,7 +7855,7 @@ void OpenAiImagesDialog::keyPressEvent(QKeyEvent* event) {
   // WindowModal dialog). If focus ever lands back on the dealer, Esc would
   // hit QDialog::reject() -> done() and hide the dock. Route it to the popup
   // instead so closing a preview can never close the dealer board.
-  if (docked_ && preview_dialog_ && event->key() == Qt::Key_Escape) {
+  if (preview_dialog_ && preview_dialog_->isVisible() && (event->key()==Qt::Key_Escape || event->key()==Qt::Key_Space)) {
     preview_dialog_->reject();
     event->accept();
     return;

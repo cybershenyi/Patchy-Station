@@ -273,6 +273,9 @@ private:
  void addCell(const QString& token, const QString& separator) {
    const int index = cells_.size();
    auto* button = new QPushButton(QString(token).replace("&", "&&"), this);
+   auto sizePolicy = button->sizePolicy();
+   sizePolicy.setRetainSizeWhenHidden(true);
+   button->setSizePolicy(sizePolicy);
    button->setCheckable(true);
    button->setProperty("ocrIndex", index);
    cells_.push_back({button, token, separator});
@@ -574,7 +577,12 @@ public:
 
   explicit BigBangDock(QMainWindow* parent) : QDockWidget(QObject::tr("Big Bang"), parent) {
     setObjectName("studio.bigBangDock");
-    scroll = new QScrollArea;
+    class FitArea final : public QScrollArea {
+      void wheelEvent(QWheelEvent* event) override {
+        if (!window()->inherits("QDockWidget")) QScrollArea::wheelEvent(event);
+      }
+    };
+    scroll = new FitArea;
     scroll->setObjectName("bigBangContentScroll");
     scroll->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
     scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
@@ -618,7 +626,8 @@ public:
       if (is_result) {result_header=header;header->setObjectName("bigBangResultHeader");}
       header->setChecked(is_result || app_settings().value(setting, true).toBool());
       display(header->isChecked());
-      connect(header, &QToolButton::toggled, body, [display, setting, is_result](bool expanded) {
+      connect(header, &QToolButton::toggled, body, [this, display, setting, is_result](bool expanded) {
+        if (expanded && isVisible()) QTimer::singleShot(0, this, [this] { fit_for_open(); });
         display(expanded);
         if (!is_result) app_settings().setValue(setting, expanded);
       });
@@ -702,6 +711,9 @@ public:
     }
     all->setEnabled(!lines.isEmpty());
     words->setToolTip(QObject::tr("Click to copy. Drag across words to copy them together."));
+    if (!preparing && isVisible() && isFloating()) {
+      QTimer::singleShot(0, this, [this] { if (isVisible()) fit_for_open(); });
+    }
   }
   void moveEvent(QMoveEvent* event) override {
     QDockWidget::moveEvent(event);
@@ -738,8 +750,8 @@ public:
     int height = measure(width);
     const bool loading = current && current->property("bigBangRecognizing").toBool();
     if (loading) height = std::max(height, 580);
-    while (height > available && width < std::min(area.width(), 720)) {
-      width = std::min(width + 64, std::min(area.width(), 720));
+    while (height > available && width < area.width()) {
+      width = std::min(width + 64, area.width());
       height = measure(width);
     }
     if (loading) height = std::max(height, 580);
@@ -752,11 +764,24 @@ public:
     const bool opening = !isVisible();
     result_header->setChecked(true);
     bind(owner, title, true);
-    if (property("floatOnFirstOpen").toBool()) {
+    const bool firstOpen = property("floatOnFirstOpen").toBool();
+    if (firstOpen) {
       setProperty("floatOnFirstOpen", false);
       setFloating(true);
     }
-    if (opening) fit_for_open();
+    if (firstOpen && parentWidget()) {
+      auto* button = parentWidget()->findChild<QToolButton*>("studioOcrClipboard");
+      QWidget* anchor = button && button->isVisible() ? static_cast<QWidget*>(button) : parentWidget();
+      const QPoint below = anchor->mapToGlobal(anchor == button
+          ? QPoint(anchor->width() / 2, anchor->height() + 8)
+          : QPoint(anchor->width() * 3 / 4, 88));
+      move(below - QPoint(width() / 2, 0));
+      fit_for_open();
+      const auto area = anchor->screen()->availableGeometry().adjusted(6,6,-6,-6);
+      const auto size = frameGeometry().size();
+      move(std::clamp(below.x() - size.width()/2, area.left(), std::max(area.left(), area.right()-size.width()+1)),
+           std::clamp(below.y(), area.top(), std::max(area.top(), area.bottom()-size.height()+1)));
+    } else if (opening) fit_for_open();
     show();
     raise();
     if (isFloating()) activateWindow();

@@ -7036,7 +7036,7 @@ void MainWindow::build_options_bar(ActionBuildContext& ctx) {
   // (no B/I buttons, like Photoshop). A family with no italic simply does not offer one, and
   // Ctrl+B / Ctrl+I toggle the real face during a session, falling back to faux when the family
   // lacks that axis.
-  text_style_combo_ = new QComboBox(toolbar);
+  text_style_combo_ = make_text_face_picker(toolbar);
   text_style_combo_->setObjectName(QStringLiteral("textStyleCombo"));
   bind_tooltip(text_style_combo_, QT_TR_NOOP("Font style"));
   text_style_combo_->setFixedWidth(ui_text_length(104));

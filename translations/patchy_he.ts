@@ -39985,8 +39985,12 @@ Each item&apos;s own View setting still applies.</source>
         <translation>Backup and Migration</translation>
     </message>
     <message>
-        <source>Author Recommended (Default)</source>
-        <translation>Author Recommended (Default)</translation>
+        <source>Default</source>
+        <translation>ברירת מחדל</translation>
+    </message>
+    <message>
+        <source>Author Recommended</source>
+        <translation>המלצת המחבר</translation>
     </message>
     <message>
         <source>Essentials</source>

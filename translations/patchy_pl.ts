@@ -40025,8 +40025,12 @@ Własne ustawienie każdego elementu w menu Widok nadal obowiązuje.</translatio
         <translation>Backup and Migration</translation>
     </message>
     <message>
-        <source>Author Recommended (Default)</source>
-        <translation>Author Recommended (Default)</translation>
+        <source>Default</source>
+        <translation>Domyślny</translation>
+    </message>
+    <message>
+        <source>Author Recommended</source>
+        <translation>Polecany przez autora</translation>
     </message>
     <message>
         <source>Essentials</source>

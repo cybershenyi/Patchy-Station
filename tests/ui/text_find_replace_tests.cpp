@@ -3,10 +3,15 @@
 #include <QTemporaryDir>
 #include "ui/studio_text_segments.hpp"
 #include "ui/medium_bang_panel.hpp"
+#include "ui/ocr_clipboard.hpp"
+#include <QDockWidget>
+#include <QScrollArea>
+#include <QScrollBar>
 #include "ui/theme_manager.hpp"
 #include <QTranslator>
 #include "ui/app_settings.hpp"
 #include <QToolButton>
+#include <QMenu>
 #include <QTabBar>
 #include <QFontComboBox>
 #include "ui/text_font_service.hpp"
@@ -841,6 +846,30 @@ void ui_find_replace_text_review_file() {
   CHECK(std::filesystem::exists(path));
 }
 
+void ui_big_bang_fit() {
+  using namespace patchy::ui;
+  QMainWindow window;
+  QWidget owner;
+  window.show();
+  owner.setProperty("bigBangRecognizing",true);
+  show_ocr_clipboard(&window, QImage(), "QA", &owner);
+  auto* dock = window.findChild<QDockWidget*>("studio.bigBangDock");
+  CHECK(dock && dock->isVisible());
+  QStringList lines;
+  for (int i=0;i<16;++i) lines << QStringLiteral("Text sample page %1").arg(i);
+  owner.setProperty("bigBangRecognizing",false);
+  owner.setProperty("bigBangLines",lines);
+  bind_big_bang_document(&window,&owner,"Ready");
+  for (bool dark : {true,false}) {
+    ThemeManager::instance().set_preference(dark?ColorSchemePreference::Dark:ColorSchemePreference::Light,false);
+    patchy::test::ui::process_events_for(350);
+    auto* scroll=dock->findChild<QScrollArea*>("bigBangContentScroll");
+    CHECK(scroll && scroll->verticalScrollBar()->maximum()==0);
+    if (const auto dir=qEnvironmentVariable("PATCHY_CARD_QA");!dir.isEmpty())
+      CHECK(dock->grab().save(dir+(dark?"/bang-dark.png":"/bang-light.png")));
+  }
+}
+
 void ui_medium_bang_panel() {
   using namespace patchy::ui;
   const QString story="3分12秒";
@@ -905,12 +934,38 @@ void ui_medium_bang_panel() {
   for (auto* bar : window.findChildren<QTabBar*>("studioTitleTabs")) {
     if(bar->count()>1&&bar->isVisible()&&window.rect().contains(bar->mapTo(&window,bar->rect().center()))){
       qInfo()<<"First dock tab"<<bar->tabText(0)<<bar->currentIndex()<<bar->tabData(0);
-      CHECK(bar->currentIndex()==0);
-      if(bar->count()==3)CHECK(bar->tabData(0)=="customCharacterDock"||bar->tabData(0)=="studio.layersDock");
+      if (bar->count()==4) {
+        CHECK(bar->tabData(0)=="customCharacterDock");
+        CHECK(bar->tabData(2)=="studio.colorDock");
+        CHECK(bar->tabData(3)=="studio.propertiesDock");
+        CHECK(bar->currentIndex()==3);
+      } else {
+        CHECK(bar->tabData(0)=="studio.layersDock");
+        CHECK(bar->currentIndex()==0);
+      }
       ++groups;
     }
   }
   CHECK(groups>=2);
+  auto* workspaceMenu=window.findChild<QMenu*>("studioWorkspaceMenu");
+  CHECK(workspaceMenu);
+  workspaceMenu->aboutToShow();
+  const auto presets=workspaceMenu->actions();
+  CHECK(presets.size()>=2 && presets[0]->isChecked());
+  auto hasRail=[&] {
+    for (auto* rail : window.findChildren<QWidget*>("studioIconRail"))
+      if (rail->isVisible()) return true;
+    return false;
+  };
+  CHECK(hasRail());
+  presets[1]->trigger();
+  patchy::test::ui::process_events_for(200);
+  CHECK(!hasRail());
+  presets[0]->trigger();
+  patchy::test::ui::process_events_for(250);
+  CHECK(hasRail());
+  if (const auto dir=qEnvironmentVariable("PATCHY_CARD_QA");!dir.isEmpty())
+    CHECK(window.grab(QRect(window.width()-380,0,380,window.height())).save(dir+"/workspace.png"));
   for (const auto& key: {"channelCutoutButton","toolbarChannelCutout","studioOcrClipboard","studioOneStep"}){
     auto* button=window.findChild<QToolButton*>(key);
     CHECK(button&&!button->icon().isNull());
@@ -920,6 +975,18 @@ void ui_medium_bang_panel() {
   QTranslator translator;
   CHECK(translator.load("translations/patchy_zh_CN.qm"));
   QApplication::installTranslator(&translator);
+  workspaceMenu->aboutToShow();
+  CHECK(workspaceMenu->actions().at(0)->text()==QStringLiteral("默认"));
+  CHECK(workspaceMenu->actions().at(1)->text()==QStringLiteral("作者推荐"));
+  CHECK(workspaceMenu->actions().at(0)->isChecked());
+  {
+    MainWindow reopened;
+    patchy::test::ui::show_window_empty(reopened);
+    run_script(reopened,QStringLiteral("app.newDocument(320,240);"));
+    patchy::test::ui::process_events_for(300);
+    auto* rail=reopened.findChild<QWidget*>("studioIconRail");
+    CHECK(rail && rail->isVisible());
+  }
   action->trigger();
   auto* dock=static_cast<MediumBangPanel*>(window.findChild<QDockWidget*>("mediumBangPanel"));
   CHECK(dock);
@@ -1038,6 +1105,7 @@ void ui_medium_bang_panel() {
 
 std::vector<patchy::test::TestCase> text_find_replace_tests() {
   return {
+      {"ui_big_bang_fit", ui_big_bang_fit},
       {"ui_medium_bang_panel", ui_medium_bang_panel},
       {"ui_find_text_matches_case_words_and_unicode", ui_find_text_matches_case_words_and_unicode},
       {"ui_replace_text_matches_keeps_run_formatting", ui_replace_text_matches_keeps_run_formatting},

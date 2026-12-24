@@ -755,6 +755,11 @@ int main(int argc, char* argv[]) {
       argument = QStringLiteral("--stress-test=quick");
     }
   }
+#ifdef Q_OS_MACOS
+  // Preserve the existing settings domain for normal launches.
+  if (arguments.size() == 2 && (arguments.last() == "--version" || arguments.last() == "-v"))
+    app.setApplicationName(QStringLiteral("Patchy Station"));
+#endif
   parser.process(arguments);
 
   const bool stress_mode = parser.isSet(stress_option);

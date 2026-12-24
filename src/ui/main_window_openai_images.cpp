@@ -890,7 +890,7 @@ void MainWindow::install_openai_selection_bar(CanvasWidget* canvas) {
   family->setObjectName("floatingTextFamily");
   family->setFixedWidth(ui_text_length(185));
   row->addWidget(family);
-  auto* face = new QComboBox(tools);
+  auto* face = make_text_face_picker(tools);
   face->setObjectName("floatingTextFace");
   if (text_style_combo_) face->setModel(text_style_combo_->model());
   face->setFixedWidth(ui_text_length(68));
@@ -1120,6 +1120,9 @@ void MainWindow::install_openai_docks() {
     });
     timer->start(150);
   };
+  auto* prepare=new QAction(tools);
+  prepare->setObjectName("prepareRailContent");
+  connect(prepare,&QAction::triggered,tools,ensureTools);
   tools->enter_tools = [this,ensureTools, last_session = std::int64_t{-1}, last_region = QRegion{},
                         last_mask = qint64{}, last_bounds = QRect{}](bool just_opened) mutable {
     ensureTools();
@@ -1146,8 +1149,7 @@ void MainWindow::install_openai_docks() {
 void MainWindow::open_openai_images_dialog(bool edit_selection) {
   auto* dock = findChild<QDockWidget*>("studio.openAiToolsDock");
   if (!dock) return;
-  dock->show();
-  dock->raise();
+  show_panel(QStringLiteral("openAiToolsDock"));
   static_cast<ImageToolsDock*>(dock)->enter_tools(false);
   auto* dialog = qobject_cast<OpenAiImagesDialog*>(openai_images_dialog_.data());
   if (dialog) dialog->show_operation(edit_selection ? OpenAiImagesDialog::EditTab : OpenAiImagesDialog::RemoveTab);
@@ -1274,8 +1276,7 @@ void MainWindow::refresh_openai_variations() {
     }
   }
   if (panel->multiple) {
-    dock->show();
-    dock->raise();
+    show_panel(QStringLiteral("openAiToolsDock"));
   }
   panel->setVisible(panel->multiple && openai_images_dialog_);
 }

@@ -4,6 +4,8 @@
 #include <QApplication>
 #include <QDockWidget>
 #include <QKeyEvent>
+#include <QMouseEvent>
+#include <functional>
 #include <QLabel>
 #include <QMainWindow>
 #include <QPainter>
@@ -93,12 +95,20 @@ class StudioPanelIcon final : public QToolButton {
     } else if (id_ == "studio.historyDock") {
       p.drawEllipse(QPointF(),8,8);
       p.drawPolyline(QPolygonF{{0,-5},{0,0},{4,2}});
+    } else if (id_ == "studio.openAiToolsDock") {
+      // Match the history ring. Draw the initials independently of the UI font.
+      p.drawEllipse(QPointF(),8,8);
+      p.setPen(QPen(ink,1.35,Qt::SolidLine,Qt::RoundCap,Qt::RoundJoin));
+      p.drawPolyline(QPolygonF{{-4.5,2.9},{-2.4,-2.9},{-0.3,2.9}});
+      p.drawLine(QPointF(-3.8,1),QPointF(-1,1));
+      p.drawLine(QPointF(2.9,-2.9),QPointF(2.9,2.9));
+      for (qreal y : {-2.9,2.9}) p.drawLine(QPointF(1.7,y),QPointF(4.1,y));
     } else {
       auto f = font();
       f.setPixelSize(16);
       p.setFont(f);
       const QString symbol = id_ == "customCharacterDock" ? "A|" : id_ == "studioParagraphDock" ? "¶" :
-          id_ == "studio.openAiToolsDock" ? "✦" : id_ == "studio.infoDock" ? "ⓘ" : accessibleName().left(1);
+          id_ == "studio.infoDock" ? "ⓘ" : accessibleName().left(1);
       p.drawText(QRectF(-14,-14,28,28), Qt::AlignCenter, symbol);
     }
   }
@@ -127,6 +137,8 @@ class StudioPanelCard final : public QFrame {
     row->setContentsMargins(9,3,4,3);
     title_ = new QLabel(this);
     title_->setObjectName("studioCardHeading");
+    title_->setAttribute(Qt::WA_TransparentForMouseEvents);
+    header->setCursor(Qt::OpenHandCursor);
     title_->setTextFormat(Qt::PlainText);
     row->addWidget(title_,1);
     auto* close = new QToolButton(this);
@@ -142,6 +154,9 @@ class StudioPanelCard final : public QFrame {
     layout->addWidget(scroll_,1);
     hide();
   }
+
+  std::function<void(QDockWidget*,QPoint,QPoint,bool)> dragPanel;
+  std::function<void()> cancelDrag;
 
   void activate(QDockWidget* owner, QDockWidget* panel, QToolButton* button, QWidget* ownerBody) {
     const bool same = panel_ == panel;
@@ -201,6 +216,8 @@ class StudioPanelCard final : public QFrame {
 
   void dismiss() {
     if (!panel_ && !button_ && !scroll_->widget()) return;
+    if (moving_ && cancelDrag) cancelDrag();
+    held_=moving_=false;
     qApp->removeEventFilter(this);
     hide();
     if (button_) button_->setChecked(false);
@@ -222,6 +239,30 @@ class StudioPanelCard final : public QFrame {
 
  protected:
   bool eventFilter(QObject* object, QEvent* event) override {
+    if (object->parent()==this && object->objectName()=="studioCardHeader") {
+      if (event->type()==QEvent::MouseButtonPress || event->type()==QEvent::MouseMove ||
+          event->type()==QEvent::MouseButtonRelease) {
+        auto* mouse=static_cast<QMouseEvent*>(event);
+        const QPoint pos=mouse->globalPosition().toPoint();
+        if (event->type()==QEvent::MouseButtonPress && mouse->button()==Qt::LeftButton) {
+          held_=true; press_=pos; offset_=pos-mapToGlobal(QPoint()); return true;
+        }
+        if (held_ && event->type()==QEvent::MouseMove && mouse->buttons().testFlag(Qt::LeftButton)) {
+          moving_|=(pos-press_).manhattanLength()>=QApplication::startDragDistance();
+          if (moving_ && panel_ && dragPanel) dragPanel(panel_,pos,offset_,false);
+          return true;
+        }
+        if (held_ && event->type()==QEvent::MouseButtonRelease && mouse->button()==Qt::LeftButton) {
+          const bool drop=moving_;
+          moving_=held_=false;
+          if (drop && panel_ && dragPanel) dragPanel(panel_,pos,offset_,true);
+          return true;
+        }
+      } else if (event->type()==QEvent::UngrabMouse) {
+        if (moving_ && cancelDrag) cancelDrag();
+        moving_=held_=false;
+      }
+    }
     if (event->type()==QEvent::LayoutRequest && (object==scroll_->widget() || object==this))
       QTimer::singleShot(0,this,[this]{if (isVisible()) position();});
     if ((object == owner_ && event->type() == QEvent::Hide) ||
@@ -243,6 +284,8 @@ class StudioPanelCard final : public QFrame {
   }
 
  private:
+  QPoint press_,offset_;
+  bool held_=false,moving_=false;
   QLabel* title_;
   QScrollArea* scroll_;
   QPointer<QDockWidget> owner_, panel_;

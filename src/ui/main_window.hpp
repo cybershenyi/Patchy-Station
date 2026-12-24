@@ -4086,6 +4086,7 @@ private:
   // describe; `current_text_style_name` is the selected face ("Demi", "Bold Italic", empty
   // for Regular).
   // A family this computer lacks shows the face its name carries, marked missing (issue 669).
+  QComboBox* make_text_face_picker(QWidget* parent);
   void refresh_text_style_combo(const QString& family, const QString& preferred,
                                 bool fallback_bold = false, bool fallback_italic = false);
   void fill_text_style_combo(const QString& family, const QString& preferred, bool fallback_bold,

@@ -1,3 +1,6 @@
+#include "psd/psd_document_io.hpp"
+#include "ui/zoom_status_bar.hpp"
+#include <QDockWidget>
 #include "ui/studio_prompt_menu.hpp"
 #include <QButtonGroup>
 #include "ui/studio_result_preview.hpp"
@@ -81,6 +84,14 @@
 namespace patchy::ui {
 class DealerCostTest {
  public:
+  static void configureStrip(OpenAiImagesDialog& dock) {
+    if (dock.provider_combo_->count() < 4)
+      dock.add_account_profile("test-compact-panel",2,"Long account name");
+    for (int i=1;i<4;++i) dock.service_keys_[i]="local-fixture";
+    dock.provider_combo_->setItemText(3,"Long account name");
+    dock.refresh_key_state();
+    dock.show_operation(OpenAiImagesDialog::EditTab);
+  }
   static QStringList simulate(OpenAiImagesDialog& dock) {
     auto* board = new QDialog(&dock);
     dock.dispatch_results_ = board;
@@ -1926,6 +1937,8 @@ void ui_openai_quick_model_switch() {
     theme.set_preference(scheme,false);
     QApplication::processEvents();
     CHECK(arrow->isVisible() && arrow->width() >= 20);
+    CHECK(arrow->geometry().center().y() == box->geometry().center().y());
+    save_widget_artifact(scheme == patchy::ui::ColorSchemePreference::Light ? "arrow_light" : "arrow_dark", *box->parentWidget());
     arrow->clearFocus();
     arrow->setAttribute(Qt::WA_UnderMouse,false);
     const auto normal = arrow->grab().toImage();
@@ -1946,6 +1959,35 @@ void ui_openai_quick_model_switch() {
     QCoreApplication::sendPostedEvents(nullptr,QEvent::DeferredDelete);
     CHECK(settings.value("openAiImages/model").toString()==target);
     CHECK(box->isChecked()==enabled && !arrow->isChecked());
+  }
+  patchy::ui::DealerCostTest::configureStrip(dock);
+  auto& language=patchy::ui::LocalizationManager::instance();
+  const auto previousLanguage=language.current_language();
+  const auto restoreLanguage=qScopeGuard([&]{language.set_language(previousLanguage,false);});
+  for (const auto& lang : {QStringLiteral("en"),QStringLiteral("zh_CN")}) {
+    language.set_language(lang,false);
+    for (auto scheme : {patchy::ui::ColorSchemePreference::Light,patchy::ui::ColorSchemePreference::Dark}) {
+      theme.set_preference(scheme,false);
+      QApplication::processEvents();
+      // This isolated panel normally inherits the main window's style through its dock.
+      dock.setStyleSheet(window.styleSheet());
+      patchy::test::ui::process_events_for(120);
+      CHECK(arrow->height()==box->height());
+      CHECK(arrow->geometry().center().y()==box->geometry().center().y());
+      auto* include=dock.findChild<QCheckBox*>("aiIncludeSurroundings");
+      auto* ranges=dock.findChild<QButtonGroup*>("aiReferenceRanges");
+      CHECK(include && ranges && ranges->button(0));
+      CHECK(ranges->button(0)->x() - include->x() <= include->sizeHint().width() + 4);
+      for (auto* button : ranges->buttons()) {
+        CHECK(button->isVisible() && button->x()>=include->geometry().right());
+        CHECK(qAbs(button->geometry().center().y()-include->geometry().center().y())<=1);
+      }
+      auto* strip=dock.findChild<QWidget*>("imageToolsServiceStrip");
+      auto* second=dock.findChild<QCheckBox*>("imageAccountCheck2");
+      CHECK(second->isVisible() && strip->height()<=2*box->height()+3);
+      if (const auto dir=qEnvironmentVariable("PATCHY_CARD_QA");!dir.isEmpty())
+        CHECK(dock.grab().save(dir+"/panel-"+lang+(scheme==patchy::ui::ColorSchemePreference::Light?"-light.png":"-dark.png")));
+    }
   }
   const auto prices = patchy::ui::DealerCostTest::simulate(dock);
   CHECK(prices[0].contains("US$0.03918") && prices[1].contains("US$0.03918"));
@@ -1989,6 +2031,58 @@ void ui_ai_first_submission_timestamp() {
   CHECK(queued.msecsTo(client.submitted_at()) >= 1900);
 }
 
+void ui_status_message_is_plain_text() {
+  using namespace patchy::ui;
+  MainWindow window;
+  patchy::Document doc(64, 48, patchy::PixelFormat::rgba8());
+  doc.add_pixel_layer("Base", solid_pixels(64, 48, doc.format(), Qt::red));
+  window.add_document_session(std::move(doc), QStringLiteral("History"));
+  show_window(window);
+  window.resize(1680, 900);
+  auto* bar = qobject_cast<ZoomStatusBar*>(window.statusBar());
+  auto* controls = window.findChild<QWidget*>("statusZoomControls");
+  auto* history = window.findChild<QDockWidget*>("studio.historyDock");
+  CHECK(bar && controls);
+  if (!bar || !controls) return;
+  if (history) history->hide();
+  bar->showMessage("Copied selection to a new layer");
+  QApplication::processEvents();
+  bar->repaint();
+  const QPoint at(controls->geometry().right() + 19, bar->height()/2);
+  QTest::mouseMove(bar, at);
+  CHECK(bar->cursor().shape() != Qt::PointingHandCursor);
+  for (auto button : {Qt::RightButton, Qt::LeftButton}) {
+    QTest::mouseClick(bar, button, Qt::NoModifier, at);
+    QApplication::processEvents();
+    CHECK(!history || !history->isVisible());
+    CHECK(bar->currentMessage() == "Copied selection to a new layer");
+  }
+}
+
+void ui_compare_reopened_psd() {
+  using namespace patchy::ui;
+  MainWindow window;
+  show_window(window);
+  const auto format = patchy::PixelFormat::rgba8();
+  patchy::Document doc(64, 48, format);
+  doc.add_pixel_layer("source.PNG", solid_pixels(64, 48, format, Qt::red)).set_visible(false);
+  doc.add_pixel_layer("Saved edit", solid_pixels(64, 48, format, Qt::green));
+  auto reopened = patchy::psd::DocumentIo::read(patchy::psd::DocumentIo::write_layered_rgb8(doc));
+  window.add_document_session(std::move(reopened), QStringLiteral("Compare.psd"));
+  QApplication::processEvents();
+  auto* canvas = MainWindowTestAccess::canvas(window);
+  auto* button = canvas->findChild<QPushButton*>("canvasCompareLaunch");
+  CHECK(button && button->text().isEmpty() && !button->accessibleName().isEmpty());
+  if (!button) return;
+  button->click();
+  QApplication::processEvents();
+  auto* left = dynamic_cast<ZoomableImagePreview*>(canvas->findChild<QWidget*>("compareBefore"));
+  auto* right = dynamic_cast<ZoomableImagePreview*>(canvas->findChild<QWidget*>("compareAfter"));
+  CHECK(left && left->image().pixelColor(5,5) == QColor(Qt::red));
+  CHECK(right && right->image().pixelColor(5,5) == QColor(Qt::green));
+  CHECK(!MainWindowTestAccess::document(window).layers().front().visible());
+}
+
 void ui_canvas_compare_and_pin_clipboard() {
   using namespace patchy::ui;
   MainWindow window;
@@ -2000,8 +2094,17 @@ void ui_canvas_compare_and_pin_clipboard() {
   auto* canvas = MainWindowTestAccess::canvas(window);
   auto* compare = canvas->findChild<QPushButton*>("canvasCompareLaunch");
   auto* ai = canvas->findChild<QPushButton*>("canvasAssistantLaunch");
-  CHECK(compare && ai && compare->isVisible() && compare->geometry().right() < ai->x());
+  CHECK(compare && ai && compare->isVisible() && ai->geometry().right() < compare->x());
   if (!compare || !ai) return;
+  CHECK(canvas->childAt(ai->geometry().center()) == ai);
+  const auto comparePosition = compare->pos();
+  QTest::mouseClick(ai, Qt::LeftButton);
+  auto* composer = canvas->findChild<QWidget*>("assistantComposer");
+  CHECK(composer && composer->isVisible() && composer->geometry().right() < compare->x());
+  CHECK(compare->pos() == comparePosition);
+  if (!composer) return;
+  QTest::keyClick(composer->findChild<QPlainTextEdit*>(), Qt::Key_Escape);
+  CHECK(!composer->isVisible());
   auto& document = MainWindowTestAccess::document(window);
   document.add_pixel_layer("Edit", solid_pixels(640,480,patchy::PixelFormat::rgba8(),Qt::blue));
   const auto zoom = canvas->zoom();
@@ -2049,6 +2152,14 @@ void ui_canvas_compare_and_pin_clipboard() {
     const std::string key = scheme == ColorSchemePreference::Light ? "compare_light" : "compare_dark";
     save_widget_artifact(key, *view);
     save_widget_artifact(key + "_button", *compare);
+    ai->setAttribute(Qt::WA_UnderMouse, true);
+    QImage hidden(ai->size(), QImage::Format_ARGB32_Premultiplied);
+    hidden.fill(Qt::transparent);
+    ai->render(&hidden, QPoint(), QRegion(), QWidget::DrawChildren);
+    QImage clear(hidden.size(), hidden.format());
+    clear.fill(Qt::transparent);
+    CHECK(hidden == clear);
+    ai->setAttribute(Qt::WA_UnderMouse, false);
     compare->setAttribute(Qt::WA_UnderMouse, true);
     save_widget_artifact(key + "_hover", *compare);
     compare->setDown(true);
@@ -2852,9 +2963,10 @@ void ui_dealer_card_theme_menu_filters_and_previews_local_art() {
         const auto local = faces->findChildren<QAction*>("dealerLocalCardCandidate");
         modelMatched = local.size() == 1 && local.front()->data().toString() == expected;
         const auto* restore = faces->findChild<QAction*>("dealerRestoreDefaultCard");
-        manualActions = faces->findChild<QAction*>("dealerAddCustomCard") &&
+        manualActions = faces->findChild<QAction*>("dealerSeedPurpleDoll") &&
+                        faces->findChild<QAction*>("dealerAddCustomCard") &&
                         faces->findChild<QAction*>("dealerChooseLocalArtworkFolder") && restore &&
-                        faces->findChild<QMenu*>("dealerJuniorCards") && faces->findChild<QMenu*>("dealerJuniorCards")->actions().size()==9;
+                        faces->findChild<QMenu*>("dealerJuniorCards") && faces->findChild<QMenu*>("dealerJuniorCards")->actions().size()==10;
         if (preview && modelMatched) {
           faces->hide();
           menu->hide();
@@ -2865,6 +2977,24 @@ void ui_dealer_card_theme_menu_filters_and_previews_local_art() {
             }
           });
           local.front()->trigger();
+          if (auto* purple = faces->findChild<QAction*>("dealerSeedPurpleDoll")) {
+            auto& theme = ThemeManager::instance();
+            const auto previous = theme.preference();
+            const auto restore = qScopeGuard([&] { theme.set_preference(previous, false); });
+            for (const auto scheme : {ColorSchemePreference::Light, ColorSchemePreference::Dark}) {
+              theme.set_preference(scheme, false);
+              bool rendered = false;
+              QTimer::singleShot(0, board, [&] {
+                if (auto* box = qobject_cast<QMessageBox*>(QApplication::activeModalWidget())) {
+                  rendered = !box->iconPixmap().isNull() && box->text().contains(purple->text().chopped(1));
+                  save_widget_artifact(scheme == ColorSchemePreference::Light ? "purple_light" : "purple_dark", *box);
+                  box->reject();
+                }
+              });
+              purple->trigger();
+              showedPreview = showedPreview && rendered;
+            }
+          }
         }
         faces->close();
       }
@@ -2901,12 +3031,17 @@ void ui_dealer_card_theme_menu_filters_and_previews_local_art() {
   checkCard(QStringLiteral("seed"), seedPath, true);
   checkCard(QStringLiteral("openai"), gptPath, false);
   if (const auto output=qEnvironmentVariable("PATCHY_CARD_QA"); !output.isEmpty()) {
+    board->resize(1460, 1080);
     auto& theme = ThemeManager::instance();
     const auto previous = theme.preference();
     const auto restore = qScopeGuard([&]{theme.set_preference(previous,false);});
     for (auto scheme : {ColorSchemePreference::Light,ColorSchemePreference::Dark}) {
       theme.set_preference(scheme,false);
       QApplication::processEvents();
+      for (auto* frame : board->findChildren<QFrame*>("dealerModel")) {
+        if (!frame->isVisible()) continue;
+        if (auto* back = frame->findChild<QWidget*>("dealerCardBack")) back->hide();
+      }
       CHECK(board->grab().save(output+(scheme==ColorSchemePreference::Light?"/light.png":"/dark.png")));
     }
   }
@@ -3021,7 +3156,7 @@ void ui_dealer_refreshes_live_board_after_compatible_account_save() {
     menu->close();
   });
   added->customContextMenuRequested(added->rect().center());
-  CHECK(brands == 7 && added->property("dealerSeatId").toString() == seatId);
+  CHECK(brands == 8 && added->property("dealerSeatId").toString() == seatId);
   QCheckBox* configured = nullptr;
   for (auto* check : added->findChildren<QCheckBox*>())
     if (check->accessibleName() == modelId) { configured = check; break; }
@@ -3271,6 +3406,8 @@ std::vector<patchy::test::TestCase> openai_images_tests() {
       {"ui_dealer_preview_close_keeps_docked_board_open", ui_dealer_preview_close_keeps_docked_board_open},
       {"ui_dealer_paste_routes_into_open_board_references", ui_dealer_paste_routes_into_open_board_references},
       {"ui_ai_first_submission_timestamp", ui_ai_first_submission_timestamp},
+      {"ui_status_message_is_plain_text", ui_status_message_is_plain_text},
+      {"ui_compare_reopened_psd", ui_compare_reopened_psd},
       {"ui_canvas_compare_and_pin_clipboard", ui_canvas_compare_and_pin_clipboard},
       {"ui_layer_png_alignment", ui_layer_png_alignment},
       {"ui_studio_reference_drop",ui_studio_reference_drop},

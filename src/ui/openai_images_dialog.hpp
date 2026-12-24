@@ -318,7 +318,7 @@ class OpenAiImagesDialog final : public QDialog {
   [[nodiscard]] int first_reference_number() const;
   [[nodiscard]] std::vector<QImage> reference_images(int max) const;
   void remove_reference(int row);
-  void show_reference_preview(int row);
+  void show_reference_preview(int row, QWidget* owner = nullptr);
   void add_reference_from_layer();
   void add_reference_from_visible();
   void add_reference_from_file();

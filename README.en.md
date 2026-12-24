@@ -1,10 +1,10 @@
 # Patchy Station
 
-Version 1.57.99 adds 38 brush presets, smoother Metal painting and panning on Mac, and drag-and-drop import for .atn actions and .kys shortcuts. Open What's New on the welcome screen to browse previous releases.
+Version 1.61.101 for Mac and Windows improves panel docking, reference previews and font selection. [Windows x64 download](https://github.com/cybershenyi/Patchy-Station/releases/tag/studio-v1.61.101)
 
 <img src="packaging/branding/patchy-pro.png" alt="Patchy Station" width="112" align="right">
 
-[中文](README.md) · [Downloads](https://github.com/cybershenyi/Patchy-Station/releases) · [1.57.99 release notes](docs/releases/studio-v1.57.99-en.md)
+[中文](README.md) · [Downloads](https://github.com/cybershenyi/Patchy-Station/releases) · [1.61.101 release notes](docs/releases/studio-v1.61.101-en.md)
 
 **Patchy Station is an open-source PSD editor for macOS and Windows. I maintain it independently as a fork of Seth A. Robinson’s Patchy.**
 
@@ -59,7 +59,7 @@ The Properties panel brings together fills, strokes, corner radii and typography
 
 Make a canvas selection, open Poker Dealer and configure your image accounts. Add references and a prompt, flip the cards you want to use, then deal. Each selected model returns its results to separate layers. API charges are handled by your chosen provider.
 
-Choose one to eight seats at the top of Poker Dealer. Hold and drag a card to move its seat. Its context menu lets you switch artwork or use a different model. The model name opens the available versions for the current account.
+Choose 4, 6 or 8 seats at the top of AI Dealer. Hold and drag a card to move its seat. Its context menu lets you switch artwork or use a different model. The model name opens the available versions for the current account.
 
 Poker Dealer uses the same default cards in every theme. You can customize or reset each card independently.
 

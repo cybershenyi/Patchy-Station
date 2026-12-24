@@ -1,5 +1,7 @@
 # Platforms, privacy, and interface
 
+Drag a panel out of the icon rail or a tab group to see its contents follow the pointer. Drop it onto a floating panel to combine them. Click a Dealer reference thumbnail for a larger view. Escape or Space closes the preview.
+
 Drag a panel title to the left edge of a right dock to create a column. Drop inside a dock to group tabs. Collapse the column to icons, drag the icons to reorder them and click an icon to toggle its panel.
 
 Super supports rotated layer frames, Reset Bounding Box and wrapping AI errors.

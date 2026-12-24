@@ -332,9 +332,9 @@ const std::vector<FontSearchGroup>& builtin_font_search_groups() {
       for (auto* font : fonts) row.families.append(QString::fromUtf8(font));
       rows.push_back(std::move(row));
     };
-    add(Kind::Brand, {"小米", "Xiaomi", "米", "猴", "MIUI", "澎湃", "雷军", "小米兰亭", "雷子",
+    add(Kind::Brand, {"小米", "后来者", "总有机会", "Xiaomi", "米", "猴", "MIUI", "澎湃", "雷军", "小米兰亭", "雷子",
                       "Are you OK", "小爱同学", "小爱", "红米", "Redmi"}, {"MiSans"});
-    add(Kind::Brand, {"华为", "Huawei", "鸿蒙", "HarmonyOS", "加油 China", "加油", "China", "加油华为"},
+    add(Kind::Brand, {"华为", "遥遥领先", "永远追不上", "Huawei", "鸿蒙", "HarmonyOS", "加油 China", "加油", "China", "加油华为"},
         {"HarmonyOS Sans"});
     add(Kind::Brand, {"vivo", "蓝厂", "iQOO", "田曦薇", "OriginOS"}, {"vivo Sans"});
     add(Kind::Brand, {"OPPO", "绿厂", "黑厂", "真我", "一加", "OnePlus", "realme", "ColorOS"}, {"OPPO Sans"});
@@ -470,6 +470,10 @@ bool FontDisplayNames::matches_search(const QString& family, const QString& text
   for (const auto& candidate : candidates) {
     if (font_brand_family_matches(family, candidate) ||
         font_brand_family_matches(display_name(family), candidate)) return true;
+  }
+  if (text.trimmed() == QStringLiteral("阿里") || text.trimmed() == QStringLiteral("阿里巴巴") ||
+      text.trimmed() == QStringLiteral("普惠体")) {
+    if (font_brand_key(family).startsWith(QStringLiteral("alibaba"))) return true;
   }
   const auto brand = font_brand_search_family(text);
   if (font_brand_family_matches(family,brand) || font_brand_family_matches(display_name(family),brand)) return true;

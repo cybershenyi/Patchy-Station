@@ -253,3 +253,5 @@ face Qt really holds, so the layer renders with the condensed face on every plat
 still stores the GDI names. Pinned with `local-test-fixtures/fonts/FUTURABC.TTF` by
 `ui_title02_tracked_legacy_text_caret_matches_glyphs_if_available` (Title02.psd,
 `FuturaBT-BoldCondensed` / `Futura BdCn BT`).
+
+Opening a face picker refreshes the shared model and restores the toolbar selection before showing the popup. Check truncated lists with --check-partial-font on the toolbar, Character dock and floating bar.

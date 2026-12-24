@@ -222,7 +222,7 @@ bool patchy::ui::follow_export_display(QWidget* owner,std::function<bool(double)
   bool chinese = patchy::ui::LocalizationManager::instance().current_language() == "zh_CN";
   self.title = chinese ? @"🇨🇳 简中" : @"🇺🇸 EN";
   [self setAccessibilityLabel:chinese ? @"简体中文" : @"English"];
-  self.toolTip = chinese ? @"切换到 English" : @"Switch to 简体中文";
+  self.toolTip = chinese ? @"切换到 English" : @"Switch to Simplified Chinese";
 }
 - (void)toggleLocale:(id)sender {
   auto& locale = patchy::ui::LocalizationManager::instance();

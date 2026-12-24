@@ -39881,8 +39881,12 @@ Le réglage propre de chaque élément dans le menu Affichage s&apos;applique to
         <translation>Backup and Migration</translation>
     </message>
     <message>
-        <source>Author Recommended (Default)</source>
-        <translation>Author Recommended (Default)</translation>
+        <source>Default</source>
+        <translation>Par défaut</translation>
+    </message>
+    <message>
+        <source>Author Recommended</source>
+        <translation>Recommandé par l’auteur</translation>
     </message>
     <message>
         <source>Essentials</source>

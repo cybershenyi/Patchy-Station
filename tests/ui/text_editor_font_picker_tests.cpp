@@ -10,6 +10,7 @@
 #include "ui/color_panel.hpp"
 #include "ui/filter_workflows.hpp"
 #include "ui/font_picker.hpp"
+#include "ui/font_display_names.hpp"
 #include "ui/user_fonts.hpp"
 #include "formats/miniz/miniz.h"
 #include "formats/acv_curves_io.hpp"
@@ -858,7 +859,10 @@ void ui_text_font_picker_popup_filters_and_commits() {
   int verdana_row = -1;
   for (int row = 0; row < model->rowCount(); ++row) {
     const auto family = model->index(row, 0).data(Qt::DisplayRole).toString();
-    CHECK(family.contains(QStringLiteral("erda"), Qt::CaseInsensitive));
+    // Localized family names are searchable by their full pinyin too.
+    const auto shown=model->index(row,0).data(patchy::ui::kFontPickerShownNameRole).toString();
+    CHECK(family.contains(QStringLiteral("erda"), Qt::CaseInsensitive) ||
+          patchy::ui::font_search_spellings(shown).contains(QStringLiteral("erda"),Qt::CaseInsensitive));
     if (family == QStringLiteral("Verdana")) {
       verdana_row = row;
     }
