@@ -1886,6 +1886,8 @@ void ui_openai_plan_presets() {
   const QString full=QString::fromLatin1(openai::kArkPlan)+"/images/generations";
   CHECK(openai::image_base(full+"/")==openai::kArkPlan);
   CHECK(openai::image_model(full,openai::kSeedreamModel)=="doubao-seedream-5.5");
+  CHECK(openai::image_model(openai::kArkBaseUrl,"doubao-seedream-5.5")==openai::kSeedreamModel);
+  CHECK(openai::image_model(openai::kArkBaseUrl,"ep-custom")=="ep-custom");
   CHECK(openai::image_model(openai::kArkBaseUrl,openai::kSeedreamModel)==openai::kSeedreamModel);
   CHECK(openai::image_base("https://example.org/images/generations")=="https://example.org/images/generations");
   if (const auto dir=qEnvironmentVariable("PATCHY_CARD_QA");!dir.isEmpty()) {
@@ -3124,7 +3126,7 @@ void ui_dealer_refreshes_live_board_after_compatible_account_save() {
     auto* menu = candidates ? candidates->parentWidget() : QApplication::activePopupWidget();
     if (candidates) {
       for (auto* candidate : candidates->actions()) {
-        if (candidate->text() != modelId) continue;
+        if (candidate->data().toString() != seatId) continue;
         offered = true;
         candidate->trigger();
         break;

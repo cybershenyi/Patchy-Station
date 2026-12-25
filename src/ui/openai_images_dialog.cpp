@@ -181,7 +181,8 @@ class ReferenceList final : public QListWidget {
   }
 
   void fit_row() {
-    setFixedHeight(compact_ && count() == 0 ? fontMetrics().height() + 12 : kReferenceListHeight);
+    if (!compact_) setFixedHeight(kReferenceListHeight);
+    else setFixedHeight(count() == 0 ? fontMetrics().height() + 12 : kReferenceIconSize + fontMetrics().height() + 24);
   }
 
  protected:
@@ -1415,10 +1416,46 @@ void select_data(QComboBox& combo, const QString& value) {
 // Full-size, zoomable view of the dealer's "Current selection" thumbnail. Clicking the
 // small preview opens this; Space / Esc (or clicking the image) closes it and focus returns
 // to the dealer board automatically.
+static void style_panel_control(QToolButton* button) {
+  button->setCursor(Qt::PointingHandCursor);
+  button->setFixedHeight(24);
+  button->setAutoRaise(false);
+  set_themed_style(*button, QStringLiteral(
+      "QToolButton { min-width:0px; min-height:0px; margin:0px; color:@text_primary; background:@field_bg_large; border:1px solid @field_border; border-radius:4px; padding:0 5px; }"
+      "QToolButton#imageProviderPicker {padding-right:20px;}"
+      "QToolButton:hover {background:@button_hover_bg; border-color:@accent;}"
+      "QToolButton:pressed {background:@accent; color:@text_on_accent;}"));
+}
+
+class ProviderPicker final : public QToolButton {
+ public:
+  using QToolButton::QToolButton;
+  void paintEvent(QPaintEvent* event) override {
+    QToolButton::paintEvent(event);
+    QPainter painter(this);
+    painter.setRenderHint(QPainter::Antialiasing);
+    painter.setPen(QPen(palette().color(QPalette::ButtonText), 1.5, Qt::SolidLine, Qt::RoundCap));
+    painter.translate(width()-11, height()/2);
+    painter.drawLine(-4,-2,0,2);
+    painter.drawLine(0,2,4,-2);
+  }
+};
+
 class SelectionThumbnailLabel final : public QLabel {
  public:
   using QLabel::QLabel;
+  void fitPreview() {
+    const auto image = pixmap();
+    if (property("fitPreview").toBool() && !image.isNull() && width() > 0) {
+      const int target = std::clamp(qRound(double(width()) * image.height() / image.width()), 48, 156);
+      if (height() != target) setFixedHeight(target);
+    }
+  }
  protected:
+  void resizeEvent(QResizeEvent* event) override {
+    QLabel::resizeEvent(event);
+    fitPreview();
+  }
   void paintEvent(QPaintEvent* event) override {
     const auto image = pixmap();
     const auto room = contentsRect();
@@ -1798,9 +1835,11 @@ void OpenAiImagesDialog::add_account_check(int index) {
     if (openai::image_base(url)==openai::kArkPlan) {
       choices=openai::ark_plan_models();
       current=openai::image_model(url,current);
-    } else if (provider == openai::Provider::Seedream) {
+    } else if (provider == openai::Provider::Seedream || openai::image_base(url)==openai::kArkBaseUrl) {
+      choices.removeIf([](const QString& id){return openai::ark_plan_models().contains(id);});
+      current=openai::image_model(openai::kArkBaseUrl,current);
+      if (openai::ark_plan_models().contains(current)) current=openai::kSeedreamModel;
       choices.append(QString::fromLatin1(openai::kSeedreamModel));
-      choices.append(QStringLiteral("doubao-seedream-5-5"));
     }
     if (!choices.contains(current)) choices.prepend(current);
     choices.removeAll(QString());
@@ -2100,13 +2139,15 @@ void OpenAiImagesDialog::build_ui() {
   auto* serviceRow = new QHBoxLayout;
   serviceRow->setSpacing(4);
   if (docked_) {
-    auto* picker = new QToolButton(this);
+    auto* picker = new ProviderPicker(this);
     picker->setObjectName("imageProviderPicker");
     bindText([picker]{ picker->setText(panel_text("Models","模型")); });
-    picker->setMinimumWidth(72);
-    picker->setPopupMode(QToolButton::InstantPopup);
+    style_panel_control(picker);
+    picker->setFixedWidth(82);
     auto* menu = new QMenu(picker);
-    picker->setMenu(menu);
+    connect(picker,&QToolButton::clicked,menu,[picker,menu]{
+      menu->popup(picker->mapToGlobal(QPoint(0,picker->height())));
+    });
     connect(menu,&QMenu::aboutToShow,this,[this,menu] {
       menu->clear();
       for (int i=0;i<provider_combo_->count();++i) {
@@ -2126,7 +2167,7 @@ void OpenAiImagesDialog::build_ui() {
         if(window_) window_->open_image_generation_accounts();
       });
     });
-    picker->setFixedHeight(25);serviceRow->addWidget(picker);
+    serviceRow->addWidget(picker);
     connect(account_checks_,&QButtonGroup::idToggled,this,[this](int,bool){
       QTimer::singleShot(0,this,[this]{refresh_key_state();});
     });
@@ -2960,8 +3001,8 @@ void OpenAiImagesDialog::build_ui() {
           "QToolButton:checked:enabled { color: @text_on_accent; }"));
       if (index == ConfigTab) {
         button->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
-        button->setFixedHeight(25);
-        button->setMinimumWidth(80);
+        style_panel_control(button);
+        button->setMinimumWidth(82);
         button->setText(panel_text("API settings","API 配置"));
         serviceRow->addWidget(button);
         serviceRow->addStretch(1);
@@ -3003,6 +3044,13 @@ void OpenAiImagesDialog::build_ui() {
   expansion->setSpacing(3);
   auto* expansion_label = new QLabel(tr("Selection expansion"), selection_row_);
   expansion->addWidget(expansion_label);
+  QHBoxLayout* expansionButtons = nullptr;
+  if (docked_) {
+    expansion_label->hide();
+    expansionButtons = new QHBoxLayout;
+    expansionButtons->setSpacing(4);
+    expansion->addLayout(expansionButtons);
+  }
   expansion_group_ = new QButtonGroup(this);
   expansion_group_->setObjectName("aiSelectionExpansion");
   const QStringList options{tr("No expansion"), tr("Small expansion"), tr("Large expansion")};
@@ -3013,7 +3061,11 @@ void OpenAiImagesDialog::build_ui() {
     option->setMinimumHeight(option->fontMetrics().height() + 8);
     option->setSizePolicy(QSizePolicy::Minimum, QSizePolicy::Fixed);
     expansion_group_->addButton(option,i);
-    expansion->addWidget(option);
+    if (expansionButtons) {
+      option->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Fixed);
+      option->setFixedHeight(24);
+      expansionButtons->addWidget(option,1);
+    } else expansion->addWidget(option);
   }
   const int expansionMode = app_settings().value("imageServices/selectionExpansion", 0).toInt();
   expansion_group_->button(std::clamp(expansionMode, 0, 2))->setChecked(true);
@@ -3025,11 +3077,13 @@ void OpenAiImagesDialog::build_ui() {
   auto* growth=new QWidget(this);
   auto* fold=new QToolButton(this);
   if (docked_) {
-    selection_preview_->setFixedHeight(156);
+    selection_preview_->setProperty("fitPreview", true);
     expansion->setContentsMargins(0,0,0,0);
     growth->setLayout(expansion);
     expansion->setContentsMargins(0,0,0,0);
     growth->hide();
+    fold->setAutoRaise(true);
+    set_themed_style(*fold,QStringLiteral("QToolButton, QToolButton:checked {color:@text_primary; padding:0px; border:0; background:transparent;} QToolButton:hover {color:@accent;}"));
     fold->setText(tr("Selection expansion"));
     fold->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
     fold->setArrowType(Qt::RightArrow);
@@ -3351,12 +3405,15 @@ void OpenAiImagesDialog::build_ui() {
   add_blend_row(1, deep_blend_label, deep_blend_slider_, deep_blend_value);
   deep_blend_slider_->setToolTip(tr("Softly fades about 8–50% of the result from the outside inward. 0% turns it off."));
   deep_blend_value->setToolTip(deep_blend_slider_->toolTip());
-  masked_row_layout->addSpacing(8);
-  masked_row_layout->addWidget(blend_row, 3);
+  if (!docked_) {
+    masked_row_layout->addSpacing(8);
+    masked_row_layout->addWidget(blend_row, 3);
+  }
   masked_row->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
   blend_row->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
   masked_row_layout->setAlignment(Qt::AlignTop);
   shared_options->addRow(target_label_, masked_row);
+  if (docked_) shared_options->addRow(blend_row);
   include_surroundings_ = new QCheckBox(tr("Include surrounding pixels"), this);
   include_surroundings_->setObjectName("aiIncludeSurroundings");
   bindText([=, this] { include_surroundings_->setToolTip(tr("Leave off for small text. Enable when the model needs the nearby background.")); });
@@ -3408,6 +3465,8 @@ void OpenAiImagesDialog::build_ui() {
   auto makePick = [quick](const char* name, int size, std::function<void(int)> select) {
     auto* button = new QToolButton(quick);
     button->setObjectName(name);
+    style_panel_control(button);
+    button->setMinimumWidth(30);
     auto* menu = new QMenu(button);
     for (int i = 0; i < size; ++i) {
       auto* option = menu->addAction(QString());
@@ -3426,22 +3485,28 @@ void OpenAiImagesDialog::build_ui() {
   });
   auto* scopeLabel = new QLabel(quick);
   quickRow->addWidget(growPick);
+  quickRow->addSpacing(4);
   quickRow->addWidget(scopeLabel);
   quickRow->addWidget(scopePick);
   if (docked_) {
     auto* line = qobject_cast<QHBoxLayout*>(content->itemAt(content->indexOf(growth)-1)->layout());
     if (line) { line->addWidget(quick); line->addStretch(1); }
     fold->setChecked(app_settings().value("studio/rangeOpen",true).toBool());
+    bindText([this]{
+      const QStringList labels{panel_text("None","无"),panel_text("Small","小"),panel_text("Large","大")};
+      for (int i=0;i<labels.size();++i) expansion_group_->button(i)->setText(labels[i]);
+    });
   } else quick->hide();
   auto syncPicks = [this,fold,growPick,scopePick,scopeLabel,ranges] {
     const QStringList labels{panel_text("None","无"),panel_text("Small","小"),panel_text("Large","大"),tr("Full")};
-    fold->setText(tr("Selection expansion"));
-    scopeLabel->setText(panel_text("Surroundings","参考周围像素"));
+    fold->setText(panel_text("Expand","选区扩展"));
+    scopeLabel->setText(panel_text("Context","参考周围像素"));
     for (auto* button : {growPick,scopePick}) {
       auto* menu = button->findChild<QMenu*>();
       const int current = button == growPick ? expansion_group_->checkedId() :
                           include_surroundings_->isChecked() ? ranges->checkedId()+1 : 0;
       button->setText(labels.value(current,labels.first()));
+      button->setFixedWidth(std::max(30,button->fontMetrics().horizontalAdvance(button->text())+16));
       button->setAccessibleName((button == growPick ? fold->text() : scopeLabel->text()) + " " + button->text());
       const auto actions = menu->actions();
       int widest = 0;
@@ -3512,9 +3577,10 @@ void OpenAiImagesDialog::build_ui() {
     }
     expand_blend_slider_->setMinimumWidth(60);
   }
-  const auto sync_tab = [this, shared_options, count_row, masked_row] {
+  const auto sync_tab = [this, shared_options, count_row, masked_row, blend_row] {
     const bool masked = mode_tabs_->currentIndex() == EditTab || mode_tabs_->currentIndex() == RemoveTab;
     shared_options->setRowVisible(masked_row, masked);
+    if (docked_) shared_options->setRowVisible(blend_row, masked);
     // Variations apply to the image tabs; Describe uses a text model, Config sends nothing.
     const bool images = mode_tabs_->currentIndex() != DescribeTab && mode_tabs_->currentIndex() != ConfigTab;
     shared_options->setRowVisible(count_row, images);
@@ -4294,7 +4360,8 @@ void OpenAiImagesDialog::build_ui() {
     selection_preview_->setAccessibleName(tr("Current selection"));
     selection_preview_->setToolTip(tr("Current selection"));
     expansion_label->setText(tr("Selection expansion"));
-    const QStringList expansions{tr("No expansion"), tr("Small expansion"), tr("Large expansion")};
+    const QStringList expansions = docked_ ? QStringList{panel_text("None","无"),panel_text("Small","小"),panel_text("Large","大")}
+                                           : QStringList{tr("No expansion"),tr("Small expansion"),tr("Large expansion")};
     for (int index = 0; index < expansions.size(); ++index)
       expansion_group_->button(index)->setText(expansions[index]);
     expansion_hint_->setText(expansion_label_text(selection_preview_bounds_, selection_expansion()));
@@ -4646,6 +4713,8 @@ QList<OpenAiImagesDialog::GenerationAccount> OpenAiImagesDialog::generation_acco
                       : settings.value(i >= 3 ? path + "model" : QStringLiteral("imageServices/customModel")).toString();
     }
     model=openai::image_model(endpoint.toString(),model);
+    if (openai::image_base(endpoint.toString())==openai::kArkBaseUrl && openai::ark_plan_models().contains(model))
+      model=openai::kSeedreamModel;
     QString key = i == active_account_ ? key_edit_->text().trimmed() : cached_account_key(i, endpoint);
     if (key.isEmpty() && i == 0)
       key = stored_key_.isEmpty() ? openai::environment_api_key() : stored_key_;
@@ -6183,7 +6252,10 @@ void OpenAiImagesDialog::dispatch_models() {
     versions->setProperty("dealerLock",true);
     const auto versionKey="imageServices/dealerVersion/"+cardId;
     QStringList choices=settings.value(account_path(index)+"imageModelChoices").toStringList();
-    if (openai::image_base(endpoint(index).toString())==openai::kArkPlan) choices=openai::ark_plan_models();
+    const auto route = openai::image_base(url.toString());
+    if (route==openai::kArkPlan) choices=openai::ark_plan_models();
+    if (route==openai::kArkBaseUrl)
+      choices.removeIf([](const QString& id){return openai::ark_plan_models().contains(id);});
     if (index >= 0 && choices.isEmpty() && account_provider(index)==openai::Provider::OpenAI) choices=openai::image_model_choices();
     if (!choices.contains(model)) choices.prepend(model);
     if (index >= 0 && account_provider(index) == openai::Provider::Compatible) {
@@ -6191,7 +6263,7 @@ void OpenAiImagesDialog::dispatch_models() {
       const QString multi = QStringLiteral("grok-imagine/image-to-image");
       if ((host == "api.hiapi.sh" || host == "api.hiapi.ai") && !choices.contains(multi)) choices.append(multi);
     }
-    const auto saved=settings.value(versionKey,model).toString();
+    const auto saved=openai::image_model(route,settings.value(versionKey,model).toString());
     versions->setText(choices.contains(saved)?saved:model);
     check->setAccessibleName(versions->text());
     versions->setToolTip(versions->text());
@@ -6438,6 +6510,9 @@ void OpenAiImagesDialog::dispatch_models() {
     catalog->clear();
     const auto include = [&](int index, const QString& model) {
       if (model.trimmed().isEmpty()) return;
+      const auto route = openai::image_base(accounts[index].endpoint.toString());
+      if ((route==openai::kArkBaseUrl && openai::ark_plan_models().contains(model)) ||
+          (route==openai::kArkPlan && !openai::ark_plan_models().contains(model))) return;
       static const QRegularExpression textOnly("(deepseek|claude|kimi|glm|mimo)", QRegularExpression::CaseInsensitiveOption);
       if (textOnly.match(model).hasMatch()) return;
       const auto id = account_path(index) + model;
@@ -6573,10 +6648,21 @@ void OpenAiImagesDialog::dispatch_models() {
   const auto enroll = [seats](DealerModelCard* card) {
     if (seats->size() < maxModels && !seats->contains(card)) seats->append(card);
   };
+  // Restore a stale seat only through the current model of the same account.
+  const auto primaryCard = [=,this](const QString& id) -> DealerModelCard* {
+    for (const auto& account : generation_accounts()) {
+      if (!id.startsWith(account.id)) continue;
+      const auto canonical = account.id + account.model;
+      for (const auto& row : *rows)
+        if (row.card->property("dealerSeatId").toString()==canonical && catalog->contains(canonical)) return row.card;
+    }
+    return nullptr;
+  };
   const auto savedSeats = settings.value("imageServices/dealerSeatOrder").toStringList();
   for (const auto& id : savedSeats) {
     const auto it = std::ranges::find_if(*rows, [&](const Row& row) { return row.card->property("dealerSeatId").toString() == id; });
     if (it != rows->end()) enroll(it->card);
+    else if (auto* replacement = primaryCard(id)) enroll(replacement);
   }
   for (const auto* brandId : {"openai", "seed", "gemini", "grok", "qwen", "minimax", "hunyuan", "flux"}) {
     const auto it = std::ranges::find_if(*rows, [&](const Row& row) {
@@ -6692,27 +6778,29 @@ void OpenAiImagesDialog::dispatch_models() {
         seatCount->setCurrentIndex(seatCount->currentIndex() - 1);
       });
     }
-    QHash<QString, int> matchingNames;
-    for (const auto& row : *rows)
-      if (row.provider >= 0 && catalog->contains(row.card->property("dealerSeatId").toString()))
-        ++matchingNames[row.check->accessibleName()];
+    const int limit = seatCount->currentData().toInt();
     for (const auto& row : *rows) {
-      if (seats->contains(row.card) || !catalog->contains(row.card->property("dealerSeatId").toString())) continue;
+      if (row.card == previous || !catalog->contains(row.card->property("dealerSeatId").toString())) continue;
+      const int position = seats->indexOf(row.card);
+      if (!previous && position >= 0) continue;
       auto caption = row.check->accessibleName();
-      if (row.provider < 0)
-        caption += (row.model == "DeepSeek" || row.model == "Claude" || row.model == "Kimi")
-            ? panel_text(" (may not generate images)", "（可能没有生图能力）")
-            : panel_text(" (display only)", "（仅展示）");
-      else if (matchingNames.value(caption) > 1)
-        caption += QStringLiteral(" · ") + provider_combo_->itemText(row.provider);
+      if (row.provider >= 0)
+        caption = provider_combo_->itemText(row.provider) + QStringLiteral(" · ") + caption;
+      if (position >= 0 && position < limit)
+        caption += panel_text(" (swap seat %1)", "（交换第 %1 席）").arg(position + 1);
       auto* action = replacements->addAction(caption);
+      action->setData(row.card->property("dealerSeatId"));
       auto* card = row.card;
       connect(action, &QAction::triggered, board, [=,this] {
         if (previous) {
           const auto index = seats->indexOf(previous);
           if (index < 0) return;
-          previous->choice->setChecked(false);
-          (*seats)[index] = card;
+          // The saved order includes seats hidden by a smaller layout.
+          const auto other = seats->indexOf(card);
+          if (other < 0 || other >= seatCount->currentData().toInt())
+            previous->choice->setChecked(false);
+          if (other >= 0) seats->swapItemsAt(index, other);
+          else (*seats)[index] = card;
         } else {
           enroll(card);
         }
@@ -6854,7 +6942,7 @@ void OpenAiImagesDialog::dispatch_models() {
       lane->client.set_provider(account_provider(r.provider));
       lane->client.set_base_url(endpoint(r.provider)); lane->client.set_api_key(providerKey(r.provider));
       lane->expansion = expand->checkedId();
-      lane->model=r.check->accessibleName(); lane->count=r.count->checkedId(); lane->scope=scope->checkedId()-1;
+      lane->model=openai::image_model(endpoint(r.provider).toString(),r.check->accessibleName()); lane->count=r.count->checkedId(); lane->scope=scope->checkedId()-1;
       lane->previews=r.tiles; lane->progress=r.status; lane->cancel_button=r.cancel;
       lane->preview_cancel=r.card->findChild<QPushButton*>("dealerPreviewCancel");
       lane->status=tr("Preparing the request...");
@@ -6897,6 +6985,16 @@ void OpenAiImagesDialog::dispatch_models() {
     const auto oldCount = rows->size();
     refreshCatalog();
     for (auto i=oldCount; i<rows->size(); ++i) connectRow((*rows)[i]);
+    for (auto& seat : *seats) {
+      const auto id = seat->property("dealerSeatId").toString();
+      if (catalog->contains(id)) continue;
+      auto* replacement = primaryCard(id);
+      if (replacement && !seats->contains(replacement)) {
+        seat->choice->setChecked(false);
+        seat = replacement;
+      }
+    }
+    seats->removeIf([&](auto* seat){return !catalog->contains(seat->property("dealerSeatId").toString());});
     for (const auto& row : *rows) {
       const bool available = canSubmit(row.provider);
       const auto unavailable = row.provider < 0 ? panel_text("Display only","仅展示") : tr("Configure the service and API key first.");
@@ -7359,12 +7457,14 @@ void OpenAiImagesDialog::set_selection_preview(const QImage& image, QSize bounds
         snapshot.selection==g->snapshot.selection && snapshot.mask_bounds==g->snapshot.mask_bounds &&
         snapshot.mask_alpha==g->snapshot.mask_alpha && selection_expansion()==g->expansion && !image.isNull()) {
       selection_preview_->setPixmap(QPixmap::fromImage(g->original_preview));
+      static_cast<SelectionThumbnailLabel*>(selection_preview_)->fitPreview();
       selection_preview_->show(); selection_caption_->show();
       return;
     }
     recalled_group_=0;
   }
   selection_preview_->setPixmap(QPixmap::fromImage(image));
+  static_cast<SelectionThumbnailLabel*>(selection_preview_)->fitPreview();
   selection_preview_->setVisible(!image.isNull());
   selection_caption_->setVisible(!image.isNull());
 }

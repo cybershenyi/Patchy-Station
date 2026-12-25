@@ -1819,6 +1819,9 @@ void Client::generate_now(const GenerateRequest& request, std::function<void(Gen
   const bool ark=root==kArkPlan || root==kArkBaseUrl;
   const bool nativeQwen=root==kQwenPlan || root==kQwenNative ||
       (root=="https://dashscope.aliyuncs.com/compatible-mode/v1" && request.model.startsWith("qwen-image"));
+  if (root==kArkBaseUrl && ark_plan_models().contains(image_model(root,request.model))) {
+    failed(QStringLiteral("Doubao API · 请重新选择普通 API 模型，套餐模型需要 Agent Plan 接口。")); return;
+  }
   if (root==kArkPlan && !ark_plan_models().contains(image_model(root,request.model))) {
     failed(QStringLiteral("Agent Plan · 请选择 5.5、5.0 Pro 或 5.0 Flash")); return;
   }
@@ -1874,10 +1877,8 @@ void Client::generate_now(const GenerateRequest& request, std::function<void(Gen
         for(const auto& image:images) inputs.append(QJsonObject{{"type","image_url"},{"image_url",QJsonObject{{"url",image}}}});
         object.insert("input_references",inputs);
       } else if (!images.isEmpty()) object.insert("image", images.size()==1 ? images.at(0) : QJsonValue(images));
-      if (root==kArkPlan) {
-        object["model"]=image_model(root,request.model);
-        object["size"]="2K";
-      }
+      if (root==kArkPlan || root==kArkBaseUrl) object["model"]=image_model(root,request.model);
+      if (root==kArkPlan) object["size"]="2K";
       *bytes = QJsonDocument(object).toJson(QJsonDocument::Compact);
     });
     QObject::connect(worker, &QThread::finished, worker, &QObject::deleteLater);

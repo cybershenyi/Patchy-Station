@@ -82,6 +82,8 @@ inline QString ark_base(const QString& url) {
   return image_base(url)==kArkPlan ? kArkPlan : kArkBaseUrl;
 }
 inline QString image_model(const QString& url, const QString& model) {
+  if (image_base(url)==kArkBaseUrl && (model=="doubao-seedream-5.5" || model=="doubao-seedream-5-5"))
+    return QString::fromLatin1(kSeedreamModel);
   if (image_base(url)==kArkPlan && (model==kSeedreamModel || model=="doubao-seedream-5-5" || model.isEmpty()))
     return ark_plan_models().first();
   return model;

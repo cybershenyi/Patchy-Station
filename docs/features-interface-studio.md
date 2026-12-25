@@ -59,6 +59,7 @@ OneStep reserves space beside the document ruler. The color picker supports repe
 Studio offers six workspace presets in Preferences and the Window menu. Backup and Migration exports selected groups of settings to a portable backup and restores those groups at the next launch.
 
 - The image studio's API accounts workbench places account selection, credential editing, and official provider resources in three columns, with shared entry points from AI Image Tools and Poker Dealer.
+- Replace model lists each account and model together. Picking a model on another visible card swaps the two seats. A saved card follows its account when the account changes between Doubao API and Agent Plan. The selected endpoint determines the Seedream 5.5 model ID.
 - Clicking the status message opens the active document's History panel. Model switch arrows align with the account checkboxes.
 - Dealer cards use model-specific frames even for recognized models routed through a custom gateway. Qwen, Hunyuan and FLUX use dark illustrated backs. The five updated trims also include Grok and MiniMax.
 - Poker Dealer's Card themes menu previews local folders and ZIP packs or downloads a pack from an HTTPS link you supply. Replace card face offers the built-in Doubao · Purple & Doll artwork alongside junior cards and matching pack artwork. Changes apply only to the selected card after confirmation. Supplemental assets lists the official pack as a selectable link and keeps manual HTTPS entry; a download still asks for confirmation and validates the ZIP before importing.
