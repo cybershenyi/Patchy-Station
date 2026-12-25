@@ -2,6 +2,18 @@
 
 [Patchy Station releases](https://github.com/cybershenyi/Patchy-Station/releases)
 
+## 1.61.104 - December 25, 2026
+
+- Removed the pinned sidebar, fixed the recent file count menu and restored Chinese release notes.
+
+## 1.61.103 - December 25, 2026
+
+- Updated pinned icons and AI Image Tools layout.
+
+## 1.61.102 - December 25, 2026
+
+- Mac test build with AI Image Tools and workspace updates.
+
 ## 1.61.101 - December 25, 2026
 
 - Merged Patchy 1.61 and improved panel docking, reference previews and font weight selection.

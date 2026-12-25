@@ -1214,6 +1214,7 @@ void MainWindow::build_options_bar(ActionBuildContext& ctx) {
   one_step->setObjectName("studioOneStep");
   register_retranslation([one_step] {
     one_step->setText(QObject::tr("OneStep"));
+    one_step->setMinimumWidth(LocalizationManager::instance().current_language().startsWith("zh") ? 80 : 0);
     one_step->setToolTip(QObject::tr("Drag layers between PSDs"));
   });
   one_step->setIcon(QIcon(QStringLiteral(":/patchy/studio/onestep.png")));
@@ -1475,12 +1476,6 @@ void MainWindow::build_options_bar(ActionBuildContext& ctx) {
     medium->setText(QObject::tr("Ultimate Big Bang"));
     medium->setToolTip(medium->text()+" — "+QObject::tr("Recognize and edit text on the canvas"));
   });
-  toolbar->addAction(medium);
-  auto* panelButton=qobject_cast<QToolButton*>(toolbar->widgetForAction(medium));
-  align_feature_button(panelButton);
-  panelButton->setProperty("studioAlwaysIconOnly", true);
-  panelButton->setToolButtonStyle(Qt::ToolButtonIconOnly);
-  panelButton->setAccessibleName(medium->text());
   connect(medium,&QAction::triggered,this,[this,ultimate]{
     if(!has_active_document()||preview_dialog_edit_locked())return;
     finish_active_text_editor();
@@ -1519,14 +1514,15 @@ void MainWindow::build_options_bar(ActionBuildContext& ctx) {
           return edit(document().active_layer_id().value_or(0),editor);
         },true);
       };
-      addDockWidget(Qt::LeftDockWidgetArea,panel);
-      panel->setFloating(true);
-      panel->resize(460,720);
-      connect(panel,&QDockWidget::topLevelChanged,this,[this,panel](bool floating){
-        if(!floating) resizeDocks({panel},{420},Qt::Horizontal);
-      });
+      auto* modes=findChild<QTabWidget*>("stationBangModes");
+      if(!modes){panel->deleteLater();return;}
+      panel->setTitleBarWidget(new QWidget(panel));
+      auto* page=modes->widget(1);
+      auto* layout=new QVBoxLayout(page);
+      layout->setContentsMargins(0,0,0,0);
+      layout->addWidget(panel);
+      panel->show();
     }
-    panel->show();panel->raise();
     if(panel->reviewing())return;
     panel->refresh();
     if(!panel->hasText() || canvas_->has_selection()){
@@ -1548,7 +1544,7 @@ void MainWindow::build_options_bar(ActionBuildContext& ctx) {
                     QObject::tr("Recognize and copy text"));
   });
   toolbar->addWidget(ocr_button);
-  connect(ocr,&QAction::triggered,this,[this,ocr](bool open) {
+  connect(ocr,&QAction::triggered,this,[this,ocr,medium,bangLabel](bool open) {
     if (!open) {
       if (auto* dock = findChild<QDockWidget*>("studio.bigBangDock")) dock->hide();
       return;
@@ -1569,6 +1565,25 @@ void MainWindow::build_options_bar(ActionBuildContext& ctx) {
         retry_big_bang_document(this, owner, target->document, target->revision);
       }
     });
+    auto* dock=findChild<QDockWidget*>("studio.bigBangDock");
+    if(!dock)return;
+    auto* modes=dock->findChild<QTabWidget*>("stationBangModes");
+    if(!modes){
+      auto* copy=dock->widget();
+      copy->setParent(nullptr);
+      modes=new QTabWidget(dock);
+      modes->setObjectName("stationBangModes");
+      modes->addTab(copy,bangLabel("识字复制","Copy text"));
+      modes->addTab(new QWidget(modes),bangLabel("原位快改","Quick edit"));
+      dock->setWidget(modes);
+      modes->show();
+      modes->setCurrentIndex(app_settings().value("studio/bangMode",0).toInt()==1?1:0);
+      connect(modes,&QTabWidget::currentChanged,dock,[medium](int i){
+        app_settings().setValue("studio/bangMode",i);
+        if(i==1)medium->trigger();
+      });
+    }
+    if(modes->currentIndex()==1)medium->trigger();
   });
   auto& proofs = ProofWatermarks::instance();
   auto* eye = new QToolButton(toolbar);
@@ -3376,6 +3391,17 @@ void MainWindow::build_options_bar(ActionBuildContext& ctx) {
   crop_apply_button_->setIconSize(QSize(20, 20));
   crop_apply_button_->setProperty("optionsSessionButton", true);
   add_option_widget(crop_apply_button_, {CanvasTool::Crop});
+  auto* expandCrop=new QPushButton(LocalizationManager::instance().current_language().startsWith("zh")?"生成式扩图":"Generative Expand",toolbar);
+  expandCrop->setObjectName("stationCropExpand");
+  register_retranslation([button=QPointer<QPushButton>(expandCrop)]{
+    if(button)button->setText(LocalizationManager::instance().current_language().startsWith("zh")?"生成式扩图":"Generative Expand");
+  });
+  add_option_widget(expandCrop,{CanvasTool::Crop});
+  connect(expandCrop,&QPushButton::clicked,this,[this]{
+    if(!canvas_||!canvas_->crop_session_has_changes())return;
+    open_openai_images_dialog();
+    if(auto* tools=qobject_cast<OpenAiImagesDialog*>(openai_images_dialog_.data()))tools->show_operation(OpenAiImagesDialog::ExpandTab);
+  });
   crop_cancel_button_ = new QPushButton(toolbar);
   crop_cancel_button_->setObjectName(QStringLiteral("cropCancelButton"));
   crop_cancel_button_->setIcon(simple_icon(QStringLiteral("cancel")));

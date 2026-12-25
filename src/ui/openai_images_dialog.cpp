@@ -64,6 +64,7 @@
 #include <QListWidget>
 #include <QLocale>
 #include <QMenu>
+#include <QWidgetAction>
 #include <QMimeData>
 #include <QPixmap>
 #include <QPlainTextEdit>
@@ -1363,9 +1364,9 @@ class PromptEdit final : public QPlainTextEdit {
 
   void fit_lines() {
     if (!compact_) return;
-    const int lines = std::clamp(qCeil(document()->documentLayout()->documentSize().height()), 5, 10);
-    const int height = lines * fontMetrics().lineSpacing() + 2 * frameWidth() +
-                       qCeil(2 * document()->documentMargin()) + 3;
+    const int lines = qCeil(document()->documentLayout()->documentSize().height());
+    const int height = std::clamp(lines * fontMetrics().lineSpacing() + 2 * frameWidth() +
+                                  qCeil(2 * document()->documentMargin()) + 3, 76, 164);
     if (minimumHeight() != height) setFixedHeight(height);
   }
 
@@ -2098,8 +2099,40 @@ void OpenAiImagesDialog::build_ui() {
   for (int column=0; column<6; ++column) headerGrid->setColumnStretch(column,1);
   auto* serviceRow = new QHBoxLayout;
   serviceRow->setSpacing(4);
-  serviceRow->addWidget(service_strip, 1);
-  headerGrid->addLayout(serviceRow,0,0,1,6);
+  if (docked_) {
+    auto* picker = new QToolButton(this);
+    picker->setObjectName("imageProviderPicker");
+    bindText([picker]{ picker->setText(panel_text("Models","模型")); });
+    picker->setMinimumWidth(72);
+    picker->setPopupMode(QToolButton::InstantPopup);
+    auto* menu = new QMenu(picker);
+    picker->setMenu(menu);
+    connect(menu,&QMenu::aboutToShow,this,[this,menu] {
+      menu->clear();
+      for (int i=0;i<provider_combo_->count();++i) {
+        auto* check=account_checks_->button(i);
+        if (!check || !check->property("configured").toBool()) continue;
+        auto* action=new QWidgetAction(menu);
+        auto* choice=new QCheckBox(provider_combo_->itemText(i),menu);
+        choice->setChecked(check->isChecked());
+        choice->setEnabled(check->isEnabled());
+        choice->setContentsMargins(8,4,12,4);
+        connect(choice,&QCheckBox::clicked,check,&QAbstractButton::click);
+        connect(check,&QAbstractButton::toggled,choice,&QCheckBox::setChecked);
+        action->setDefaultWidget(choice);
+        menu->addAction(action);
+      }
+      if(menu->isEmpty()) menu->addAction(tr("Config"),this,[this]{
+        if(window_) window_->open_image_generation_accounts();
+      });
+    });
+    picker->setFixedHeight(25);serviceRow->addWidget(picker);
+    connect(account_checks_,&QButtonGroup::idToggled,this,[this](int,bool){
+      QTimer::singleShot(0,this,[this]{refresh_key_state();});
+    });
+  }
+  if (!docked_) serviceRow->addWidget(service_strip, 1);
+  if (!docked_) headerGrid->addLayout(serviceRow,0,0,1,6);
   content->addLayout(headerGrid);
   openai_url_ = client_->base_url();
   auto* config_page = new QWidget(this);
@@ -2927,13 +2960,18 @@ void OpenAiImagesDialog::build_ui() {
           "QToolButton:checked:enabled { color: @text_on_accent; }"));
       if (index == ConfigTab) {
         button->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
+        button->setFixedHeight(25);
+        button->setMinimumWidth(80);
+        button->setText(panel_text("API settings","API 配置"));
         serviceRow->addWidget(button);
+        serviceRow->addStretch(1);
       }
-      else headerGrid->addWidget(button,1+index/3,2*(index%3),1,2);
+      else headerGrid->addWidget(button,0,index);
       operations->addButton(button, index);
     }
     connect(operations,&QButtonGroup::idClicked,this,[this](int index) {
       if (index == ConfigTab && window_) window_->open_image_generation_accounts();
+      else if(index==ExpandTab)show_operation(ExpandTab);
       else mode_tabs_->setCurrentIndex(index);
     });
     connect(mode_tabs_, &QTabWidget::currentChanged, operations, [operations](int i) { operations->button(i)->setChecked(true); });
@@ -2984,10 +3022,42 @@ void OpenAiImagesDialog::build_ui() {
   });
   expansion_hint_ = new QLabel(selection_row_);
   expansion->addWidget(expansion_hint_);
-  preview_row->addLayout(expansion);
+  auto* growth=new QWidget(this);
+  auto* fold=new QToolButton(this);
+  if (docked_) {
+    selection_preview_->setFixedHeight(156);
+    expansion->setContentsMargins(0,0,0,0);
+    growth->setLayout(expansion);
+    expansion->setContentsMargins(0,0,0,0);
+    growth->hide();
+    fold->setText(tr("Selection expansion"));
+    fold->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+    fold->setArrowType(Qt::RightArrow);
+    fold->setCheckable(true);
+    connect(fold,&QToolButton::toggled,this,[fold,growth](bool expanded){
+      app_settings().setValue("studio/rangeOpen",expanded);
+      growth->setVisible(expanded);
+      fold->setArrowType(expanded ? Qt::DownArrow : Qt::RightArrow);
+    });
+  } else {
+    preview_row->addLayout(expansion);
+    growth->hide();
+    fold->hide();
+  }
   selection_row_->hide();
   content->addWidget(references_box_);
-  content->addWidget(selection_row_);
+  if (docked_) {
+    content->removeWidget(selection_caption_);
+    content->insertWidget(1,selection_caption_);
+    content->insertWidget(2,selection_row_);
+    content->insertLayout(3,serviceRow);
+    content->insertWidget(4,service_strip);
+    auto* summary=new QHBoxLayout;
+    summary->setSpacing(3);
+    summary->addWidget(fold);
+    content->addLayout(summary);
+    content->addWidget(growth);
+  } else content->addWidget(selection_row_);
 
   // Shared by every operation.
   auto* shared_options = new QFormLayout();
@@ -3330,13 +3400,73 @@ void OpenAiImagesDialog::build_ui() {
   auto* rangeHint=new QLabel(this);
   rangeHint->setWordWrap(true);
   shared_options->insertRow(1, rangeHint);
-  auto updateScope = [this, scope, shared_options, rangeHint,ranges] {
+  auto* quick=new QWidget(this);
+  auto* quickRow=new QHBoxLayout(quick);
+  quickRow->setContentsMargins(0,0,0,0);
+  quickRow->setSpacing(3);
+  // Use a separate menu so the checkmark and text don't share the compact button width.
+  auto makePick = [quick](const char* name, int size, std::function<void(int)> select) {
+    auto* button = new QToolButton(quick);
+    button->setObjectName(name);
+    auto* menu = new QMenu(button);
+    for (int i = 0; i < size; ++i) {
+      auto* option = menu->addAction(QString());
+      option->setCheckable(true);
+      connect(option, &QAction::triggered, button, [select,i]{ select(i); });
+    }
+    connect(button, &QToolButton::clicked, menu, [button,menu]{
+      menu->popup(button->mapToGlobal(QPoint(0,button->height())));
+    });
+    return button;
+  };
+  auto* growPick = makePick("quickExpansion",3,[this](int i){ expansion_group_->button(i)->click(); });
+  auto* scopePick = makePick("quickSurroundings",4,[this,ranges](int i){
+    if (i == 0) include_surroundings_->setChecked(false);
+    else ranges->button(i-1)->click();
+  });
+  auto* scopeLabel = new QLabel(quick);
+  quickRow->addWidget(growPick);
+  quickRow->addWidget(scopeLabel);
+  quickRow->addWidget(scopePick);
+  if (docked_) {
+    auto* line = qobject_cast<QHBoxLayout*>(content->itemAt(content->indexOf(growth)-1)->layout());
+    if (line) { line->addWidget(quick); line->addStretch(1); }
+    fold->setChecked(app_settings().value("studio/rangeOpen",true).toBool());
+  } else quick->hide();
+  auto syncPicks = [this,fold,growPick,scopePick,scopeLabel,ranges] {
+    const QStringList labels{panel_text("None","无"),panel_text("Small","小"),panel_text("Large","大"),tr("Full")};
+    fold->setText(tr("Selection expansion"));
+    scopeLabel->setText(panel_text("Surroundings","参考周围像素"));
+    for (auto* button : {growPick,scopePick}) {
+      auto* menu = button->findChild<QMenu*>();
+      const int current = button == growPick ? expansion_group_->checkedId() :
+                          include_surroundings_->isChecked() ? ranges->checkedId()+1 : 0;
+      button->setText(labels.value(current,labels.first()));
+      button->setAccessibleName((button == growPick ? fold->text() : scopeLabel->text()) + " " + button->text());
+      const auto actions = menu->actions();
+      int widest = 0;
+      for (int i=0; i<actions.size(); ++i) {
+        actions[i]->setText(labels[i]);
+        actions[i]->setChecked(i == current);
+        widest = std::max(widest,menu->fontMetrics().horizontalAdvance(labels[i]));
+      }
+      menu->setMinimumWidth(widest + 64);
+    }
+  };
+  bindText(syncPicks);
+  connect(expansion_group_,&QButtonGroup::idClicked,this,syncPicks);
+  auto updateScope = [this, scope, shared_options, rangeHint,ranges,fold,growth,quick,syncPicks] {
+    syncPicks();
     const int tab = mode_tabs_->currentIndex();
     const bool visible=tab==RemoveTab || tab==EditTab;
-    shared_options->setRowVisible(scope,visible);
+    quick->setVisible(docked_ && visible);
+    fold->setVisible(docked_ && visible);
+    growth->setVisible(docked_ && visible && fold->isChecked());
+    const bool showScope=visible && (!docked_ || fold->isChecked());
+    shared_options->setRowVisible(scope,showScope);
     const auto id=ranges->checkedId();
     rangeHint->setText(id==2 ? tr("Whole image") : tr("Adds about %1% of the selection bounds as surrounding area.").arg(id==0 ? 50 : 100));
-    shared_options->setRowVisible(rangeHint,visible && include_surroundings_->isChecked());
+    shared_options->setRowVisible(rangeHint,showScope && include_surroundings_->isChecked());
   };
   connect(ranges,&QButtonGroup::idClicked,this,[this](int index){
     app_settings().setValue("imageServices/removeScope",index);
@@ -3347,6 +3477,7 @@ void OpenAiImagesDialog::build_ui() {
     app_settings().setValue("imageServices/removeIncludeScope", enabled);
   });
   connect(ranges,&QButtonGroup::idClicked,this,updateScope);
+  connect(fold,&QToolButton::toggled,this,updateScope);
   connect(include_surroundings_,&QCheckBox::toggled,this,updateScope);
   connect(mode_tabs_, &QTabWidget::currentChanged, this, updateScope);
   updateScope();
@@ -3482,7 +3613,13 @@ void OpenAiImagesDialog::build_ui() {
   buttons->addWidget(generate_button_, 1);
   if (docked_) close_button->hide();
   else buttons->addWidget(close_button);
-  content->addLayout(buttons);
+  if (docked_ && window_) {
+    auto* footer=new QWidget(this);
+    footer->setObjectName("imageSubmitBar");
+    buttons->setContentsMargins(6,3,6,5);
+    footer->setLayout(buttons);
+    content->addWidget(footer);
+  } else content->addLayout(buttons);
   selection_history_ = new QPushButton(tr("Selection tasks"), this);
   selection_history_->setObjectName("selectionHistory");
   selection_history_->hide();
@@ -4140,7 +4277,7 @@ void OpenAiImagesDialog::build_ui() {
     for (int index = 0; index < tabs.size(); ++index) {
       mode_tabs_->setTabText(index, tabs[index]);
       if (auto* button = findChild<QToolButton*>(QStringLiteral("openAiOperation%1").arg(index))) {
-        button->setText(tabs[index]);
+        button->setText(index == ConfigTab ? panel_text("API settings","API 配置") : tabs[index]);
       }
     }
     stop_button_->setText(tr("Stop"));
@@ -4259,6 +4396,17 @@ void OpenAiImagesDialog::set_account_page_only(bool enabled) {
 void OpenAiImagesDialog::show_operation(Tab tab, bool focus_prompt) {
   if (busy() || (!focus_prompt && dispatch_results_ && dispatch_results_->property("dealerConfiguring").toBool())) return;
   mode_tabs_->setCurrentIndex(tab);
+  if(tab==ExpandTab && window_){
+    const auto box=window_->property("stationCropFrame").toRect();
+    if(!box.isEmpty()){
+      std::int64_t session=-1;QSize canvas;QImage visible;QString error;
+      if(window_->openai_expand_source(&session,&canvas,&visible,&error)){
+        expand_left_->setValue(-box.x());expand_top_->setValue(-box.y());
+        expand_right_->setValue(box.right()+1-canvas.width());expand_bottom_->setValue(box.bottom()+1-canvas.height());
+        update_expand_readout();
+      }
+    }
+  }
   if (tab == RemoveTab) count_group_->button(1)->setChecked(true);
   if (tab == EditTab && focus_prompt) edit_prompt_edit_->setFocus(Qt::OtherFocusReason);
 }
@@ -4602,8 +4750,10 @@ void OpenAiImagesDialog::refresh_key_state() {
           (index==1 && openai::ark_base(app_settings().value(account_path(1)+"url").toString())==openai::kArkBaseUrl && !qEnvironmentVariable("ARK_API_KEY").trimmed().isEmpty());
       check->setVisible(configured);
       auto* cell = check->parentWidget();
-      cell->setVisible(configured);
-      if (configured) {
+      check->setProperty("configured",configured);
+      const bool showCell=configured;
+      cell->setVisible(showCell);
+      if (showCell) {
         if (cell->property("stripSlot").toInt() != slot + 1) {
           grid->removeWidget(cell);
           grid->addWidget(cell, slot / 2, slot % 2);
@@ -4705,7 +4855,7 @@ void OpenAiImagesDialog::update_action_button() {
   stop_button_->setVisible(mode_tabs_->currentIndex() != ConfigTab);
   switch (mode_tabs_->currentIndex()) {
     case EditTab:
-      generate_button_->setText(tr("Edit"));
+      generate_button_->setText(docked_ ? panel_text("Submit edit","提交编辑") : tr("Edit"));
       break;
     case RemoveTab:
       generate_button_->setText(tr("Remove"));

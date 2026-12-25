@@ -30,6 +30,12 @@ if __name__ == "__main__":
     root = Path(__file__).resolve().parents[1]
     running, output = sys.argv[1:]
     entries = [entry for name in ("README.md", "RELEASE-HISTORY.md") for entry in releases(root / name)]
+    for entry in entries:
+        translation = root / "docs" / "releases" / f"studio-v{entry['version']}-zh-CN.md"
+        if translation.is_file():
+            chinese = translation.read_text(encoding="utf-8").strip()
+            if chinese:
+                entry["notes"]["zh"] = chinese
     versions = [entry["version"] for entry in entries]
     if running not in versions or len(set(versions)) != len(versions):
         raise ValueError(f"Release history must include {running} and have one entry per version")

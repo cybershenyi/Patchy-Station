@@ -5533,6 +5533,17 @@ void MainWindow::refresh_options_bar() {
     }
   }
   // The checkmark also finishes an untouched session. Reset still requires a changed box.
+  if(auto* expand=findChild<QPushButton*>("stationCropExpand")){
+    QRect growth;
+    if(canvas_ && has_active_document() && canvas_->crop_session_has_changes()){
+      const auto box=canvas_->crop_session_rect().value_or(QRect{});
+      const QRect canvas(0,0,document().width(),document().height());
+      if(box.contains(canvas)&&box!=canvas)growth=box;
+    }
+    setProperty("stationCropFrame",growth);
+    expand->setVisible(!growth.isEmpty());
+    expand->setEnabled(edit_allowed);
+  }
   if (crop_apply_button_ != nullptr) {
     crop_apply_button_->setEnabled(edit_allowed && canvas_ != nullptr && canvas_->crop_session_active());
   }

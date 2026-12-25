@@ -1,3 +1,4 @@
+#include <QRegularExpression>
 #include "ui/studio_layout.hpp"
 #include "ui/ocr_clipboard.hpp"
 // MainWindow's layer-panel implementation, split out of main_window.cpp:
@@ -2403,7 +2404,15 @@ QWidget* make_layer_row_widget(const Layer& layer, QListWidgetItem* item, QWidge
   text_column->setSpacing(0);
   layout->addLayout(text_column, 1);
 
-  const auto display_name = QString::fromStdString(layer.name());
+  auto display_name = QString::fromStdString(layer.name());
+  if(LocalizationManager::instance().current_language().startsWith("zh")){
+    static const QRegularExpression automatic("^(Background|Ellipse|Rectangle|Layer|Group|Polygon|Shape|Line|Artboard)( [0-9]+)?( copy)?( [0-9]+)?$");
+    const auto match=automatic.match(display_name);
+    if(match.hasMatch()){
+      static const QHash<QString,QString> labels{{"Background","背景"},{"Ellipse","椭圆"},{"Rectangle","矩形"},{"Layer","图层"},{"Group","组"},{"Polygon","多边形"},{"Shape","形状"},{"Line","直线"},{"Artboard","画板"}};
+      display_name=labels.value(match.captured(1))+match.captured(2)+(match.captured(3).isEmpty()?QString():QStringLiteral("拷贝"))+match.captured(4);
+    }
+  }
   auto* name = new LayerRowElidingLabel(display_name, row);
   name->setProperty("layerNameMiddle", true);
   name->setObjectName(QStringLiteral("layerRowName"));

@@ -1,10 +1,10 @@
 # Patchy Station
 
-Version 1.61.101 for Mac and Windows improves panel docking, reference previews and font selection. [Windows x64 download](https://github.com/cybershenyi/Patchy-Station/releases/tag/studio-v1.61.101)
+Version 1.61.104 for Mac and Windows updates AI Image Tools and combines the Big Bang tools. [Windows x64 download](https://github.com/cybershenyi/Patchy-Station/releases/tag/studio-v1.61.104)
 
 <img src="packaging/branding/patchy-pro.png" alt="Patchy Station" width="112" align="right">
 
-[中文](README.md) · [Downloads](https://github.com/cybershenyi/Patchy-Station/releases) · [1.61.101 release notes](docs/releases/studio-v1.61.101-en.md)
+[中文](README.md) · [Downloads](https://github.com/cybershenyi/Patchy-Station/releases) · [1.61.104 release notes](docs/releases/studio-v1.61.104-en.md)
 
 **Patchy Station is an open-source PSD editor for macOS and Windows. I maintain it independently as a fork of Seth A. Robinson’s Patchy.**
 

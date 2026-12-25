@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.26)
 
 project(
   PatchyStation
-  VERSION 1.61.101
+  VERSION 1.61.104
   DESCRIPTION "Patchy Station PSD image editor"
   LANGUAGES CXX
 )
@@ -1399,8 +1399,9 @@ ${PATCHY_LUPDATE_MANIFEST_SOURCES}
     endif()
     # The online manifest is announced after packaging. Embed the build version's README
     # entry and the complete release history, including in the Flatpak executable.
+    file(GLOB STATION_ZH_NOTES CONFIGURE_DEPENDS "${PROJECT_SOURCE_DIR}/docs/releases/studio-v*-zh-CN.md")
     set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
-      README.md RELEASE-HISTORY.md scripts/bundle-release-notes.py)
+      ${STATION_ZH_NOTES} README.md RELEASE-HISTORY.md scripts/bundle-release-notes.py)
     set(PATCHY_BUNDLED_RELEASE_NOTES "${CMAKE_CURRENT_BINARY_DIR}/bundled_update_info.json")
     execute_process(
       COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/scripts/bundle-release-notes.py"

@@ -960,7 +960,7 @@ QImage selection_thumbnail(const CanvasWidget& canvas, const QImage& composite, 
   const auto reference = openai::surrounding_region(bounds, composite.size(), scope);
   const QRect crop = reference.adjusted(-padding, -padding, padding, padding).intersected(composite.rect());
   if (crop.isEmpty()) return {};
-  auto size = crop.size().scaled(210, 118, Qt::KeepAspectRatio).expandedTo(QSize(1, 1));
+  auto size = crop.size().scaled(592, 312, Qt::KeepAspectRatio).expandedTo(QSize(1, 1));
   QImage preview(size, QImage::Format_RGB32);
   QPainter painter(&preview);
   for (int y = 0; y < size.height(); y += 8)
@@ -1080,7 +1080,13 @@ void MainWindow::install_openai_docks() {
     dialog->findChild<QVBoxLayout*>("embeddedAiResultsLayout")->addWidget(panel);
     panel->setVisible(panel->multiple);
     scroll->setWidget(dialog);
-    tools->setWidget(scroll);
+    auto* body=new QWidget(tools);
+    auto* layout=new QVBoxLayout(body);
+    layout->setContentsMargins(0,0,0,0);
+    layout->setSpacing(0);
+    layout->addWidget(scroll,1);
+    if(auto* footer=dialog->findChild<QWidget*>("imageSubmitBar")) layout->addWidget(footer);
+    tools->setWidget(body);
     auto* timer = new QTimer(dialog);
     connect(timer, &QTimer::timeout, dialog, [this, dialog, lastSession = std::int64_t{-1},
             lastLayer = LayerId{}, lastRegion = QRegion{}, lastMask = qint64{}, lastFrame = qint64{},

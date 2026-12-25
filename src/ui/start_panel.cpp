@@ -43,7 +43,6 @@
 #include <QStyleOption>
 
 #include <QDir>
-#include <QComboBox>
 #include <QClipboard>
 #include <QFile>
 #include <QHash>
@@ -1103,6 +1102,29 @@ StartPanel::StartPanel(QWidget* parent) : QWidget(parent) {
   recent_clear_button_->setFocusPolicy(Qt::TabFocus);
   connect(recent_clear_button_, &QToolButton::clicked, this, &StartPanel::clear_recent_files_requested);
   recent_header->addWidget(recent_clear_button_);
+  auto* countButton = new QToolButton(this);
+  countButton->setObjectName("recentCountButton");
+  countButton->setPopupMode(QToolButton::InstantPopup);
+  countButton->setMinimumWidth(countButton->fontMetrics().horizontalAdvance("200") + ui_text_length(36));
+  countButton->setFixedHeight(ui_text_length(24));
+  auto* counts = new QMenu(countButton);
+  counts->setMinimumWidth(countButton->fontMetrics().horizontalAdvance("200") + ui_text_length(72));
+  countButton->setMenu(counts);
+  auto* choices = new QActionGroup(counts);
+  const int limit = app_settings().value("studio/recentLimit", 50).toInt();
+  for (const int n : {50, 100, 200}) {
+    auto* action = counts->addAction(QString::number(n));
+    choices->addAction(action);
+    action->setCheckable(true);
+    action->setChecked(n == limit);
+    if (action->isChecked()) countButton->setText(action->text());
+    connect(action, &QAction::triggered, this, [this, countButton, n] {
+      countButton->setText(QString::number(n));
+      app_settings().setValue("studio/recentLimit", n);
+      rebuild_recent_rows();
+    });
+  }
+  recent_header->addWidget(countButton);
   recent_header->addStretch(1);
   recent_filter_edit_ = new QLineEdit(column);
   recent_filter_edit_->setObjectName(QStringLiteral("startPanelRecentFilterEdit"));
@@ -1318,7 +1340,12 @@ StartPanel::StartPanel(QWidget* parent) : QWidget(parent) {
       }
       delete entry;
     }
-    const auto paths = app_settings().value("studio/pinnedFolders").toStringList();
+    auto paths = app_settings().value("studio/pinnedFolders").toStringList();
+    // Earlier test builds stored pinned documents alongside folder paths.
+    paths.removeIf([](const QString& path) {
+      const QFileInfo info(path);
+      return !info.isDir() && info.suffix().compare("psd", Qt::CaseInsensitive) == 0;
+    });
     folder_card_date_ = QDate::currentDate().toString("yyyy-MM/yyyy.MM.dd");
     const auto today =
         studio_today_psd_directory();
@@ -2106,7 +2133,7 @@ void StartPanel::rebuild_recent_rows() {
   const auto keyboard_path = recent_list_->keyboard_path();
   const int keyboard_row = recent_list_->currentRow();
   recent_paths_in_order_ = sorted_recent_paths(recent_paths_, recent_sort_key_, recent_sort_reversed_, recent_file_sizes_);
-  fill_recent_file_list(*recent_list_, recent_paths_in_order_, recent_filter_edit_->text(),
+  fill_recent_file_list(*recent_list_, recent_paths_in_order_.mid(0,app_settings().value("studio/recentLimit",50).toInt()), recent_filter_edit_->text(),
                         tr("No matching recent files"));
   update_recent_badges();
   if (!keyboard_path.isEmpty()) {

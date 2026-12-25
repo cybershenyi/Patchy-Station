@@ -1,3 +1,4 @@
+#include "core/layer_tree.hpp"
 #include "ui/editable_type_effects.hpp"
 #include "ui/studio_layout.hpp"
 // CanvasWidget's free-transform and warp implementation, split out of
@@ -5644,6 +5645,31 @@ void CanvasWidget::draw_free_transform(QPainter& painter) const {
     // View > Extras (Ctrl+H) hides the box, handles and reference point; the session
     // stays open (local-037).
     return;
+  }
+  if(document_ && transform_layer_id_){
+    const auto location=find_layer_location(std::as_const(*document_).layers(),*transform_layer_id_);
+    if(location && location->siblings->at(location->index).clipped()){
+      const auto* base=effective_clip_base(*location->siblings,location->index);
+      if(base && base->vector_shape()){
+        QPainterPath outline;
+        for(const auto& part:base->vector_shape()->path.subpaths){
+          const auto& points=part.anchors;
+          if(points.empty())continue;
+          outline.moveTo(points.front().anchor_x,points.front().anchor_y);
+          for(std::size_t i=1;i<points.size()+(part.closed?1U:0U);++i){
+            const auto& a=points[i-1];
+            const auto& b=points[i%points.size()];
+            outline.cubicTo(a.out_x,a.out_y,b.in_x,b.in_y,b.anchor_x,b.anchor_y);
+          }
+        }
+        painter.save();
+        painter.setRenderHint(QPainter::Antialiasing);
+        painter.setBrush(Qt::NoBrush);
+        painter.setPen(QPen(QColor(20,155,255),1.5));
+        painter.drawPath(view_transform().to_widget().map(outline));
+        painter.restore();
+      }
+    }
   }
   if (transform_is_distorted()) {
     draw_distorted_transform_controls(painter);

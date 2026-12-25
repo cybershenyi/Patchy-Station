@@ -1,3 +1,4 @@
+#include <QLabel>
 #pragma once
 #include <QTextDocumentFragment>
 #include "ui/app_settings.hpp"
@@ -46,9 +47,21 @@ inline void manage_prompt_library(QWidget* parent) {
   dialog.resize(480, 336);
   auto* layout = new QVBoxLayout(&dialog);
   auto* list = new QListWidget(&dialog);
-  list->setWordWrap(true);
+  list->setWordWrap(false);
+  list->setDragDropMode(QAbstractItemView::InternalMove);
+  list->setDefaultDropAction(Qt::MoveAction);
+  list->setTextElideMode(Qt::ElideRight);
   list->setSpacing(3);
-  list->addItems(prompt_library());
+  const auto pinned=app_settings().value("studio/promptPin").toString();
+  for(const auto& text:prompt_library()){
+    auto* item=new QListWidgetItem(text.simplified().left(72),list);
+    item->setData(Qt::UserRole,text);
+    item->setCheckState(text==pinned?Qt::Checked:Qt::Unchecked);
+  }
+  layout->insertWidget(0,new QLabel("勾选置顶 · 拖动排序 · 双击编辑",&dialog));
+  QObject::connect(list,&QListWidget::itemChanged,list,[list](QListWidgetItem* chosen){
+    if(chosen->checkState()==Qt::Checked)for(int i=0;i<list->count();++i)if(list->item(i)!=chosen)list->item(i)->setCheckState(Qt::Unchecked);
+  });
   layout->addWidget(list);
   auto* bar = new QDialogButtonBox(QDialogButtonBox::Save | QDialogButtonBox::Cancel, &dialog);
   layout->addWidget(bar);
@@ -64,11 +77,11 @@ inline void manage_prompt_library(QWidget* parent) {
   update(list->currentRow());
   auto change = [=](QListWidgetItem* item) {
     const auto text = QInputDialog::getMultiLineText(list, "常用提示词", QObject::tr("Prompt"),
-                                                     item ? item->text() : QString()).trimmed();
+                                                     item ? item->data(Qt::UserRole).toString() : QString()).trimmed();
     if (text.isEmpty()) return;
-    if (item) item->setText(text);
+    if (item) {item->setText(text.simplified().left(72));item->setData(Qt::UserRole,text);}
     else {
-      list->insertItem(0, text);
+      list->insertItem(0,text.simplified().left(72));list->item(0)->setData(Qt::UserRole,text);list->item(0)->setCheckState(Qt::Unchecked);
       list->setCurrentRow(0);
     }
   };
@@ -80,7 +93,12 @@ inline void manage_prompt_library(QWidget* parent) {
   QObject::connect(bar, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
   if (dialog.exec() != QDialog::Accepted) return;
   QStringList items;
-  for (int i = 0; i < list->count(); ++i) items << list->item(i)->text();
+  QString pin;
+  for(int i=0;i<list->count();++i){
+    items << list->item(i)->data(Qt::UserRole).toString();
+    if(list->item(i)->checkState()==Qt::Checked)pin=items.last();
+  }
+  app_settings().setValue("studio/promptPin",pin);
   save_prompt_library(items);
 }
 
@@ -91,7 +109,11 @@ inline void install_prompt_menu(QPlainTextEdit* edit) {
     menu->setAttribute(Qt::WA_DeleteOnClose);
     menu->addSeparator();
     auto* phrases = menu->addMenu("常用提示词");
-    for (const auto& text : prompt_library()) {
+    auto entries=prompt_library();
+    const auto pin=app_settings().value("studio/promptPin").toString();
+    if(entries.removeOne(pin))entries.prepend(pin);
+    for (const auto& text : entries) {
+      if(!phrases->isEmpty())phrases->addSeparator();
       auto* action = phrases->addAction(text.simplified().left(48).replace("&", "&&"));
       QObject::connect(action, &QAction::triggered, edit, [=] { edit->insertPlainText(text); });
     }
