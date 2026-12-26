@@ -1,0 +1,4 @@
+- Track AI edits in Layers and collapse result history.
+- Draft removal prompts before selecting and preview results with provider avatars.
+- Paste text across layers and thicken strokes in channel cutouts.
+- View export details, reveal files in Finder and see clearer controls.

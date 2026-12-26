@@ -246,6 +246,7 @@ class OpenAiImagesDialog final : public QDialog {
   };
   SelectionAttempt* placing_attempt_{};
   struct SelectionGroup {
+    QString providerLabel;
     int id{};
     std::int64_t session{};
     QRect bounds;
@@ -265,6 +266,10 @@ class OpenAiImagesDialog final : public QDialog {
   std::vector<std::unique_ptr<SelectionGroup>> selections_;
   int next_selection_{1};
   QPushButton* selection_history_{};
+  QWidget* wait_bar_{};
+  QLabel* wait_label_{};
+  QPointer<QLabel> layer_progress_;
+  void stop_latest_selection();
   QPointer<QWidget> history_dialog_;
   std::int64_t history_session_{-1};
   // The reference/result zoom popup. Tracked so a preview close can never
@@ -398,6 +403,7 @@ class OpenAiImagesDialog final : public QDialog {
   QCheckBox* include_surroundings_{nullptr};
   QPushButton* check_button_{nullptr};
   QPlainTextEdit* prompt_edit_{nullptr};
+  QPlainTextEdit* remove_prompt_edit_{nullptr};
   QPlainTextEdit* edit_prompt_edit_{nullptr};
   QPlainTextEdit* expand_prompt_edit_{nullptr};
   QSpinBox* expand_left_{nullptr};

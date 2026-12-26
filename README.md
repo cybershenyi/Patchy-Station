@@ -6,7 +6,7 @@
 
 </div>
 
-**[1.61.104 更新日志](docs/releases/studio-v1.61.104-zh-CN.md)** · 优化 AI 图像工具，整合大爆炸入口。 [Windows x64 下载](https://github.com/cybershenyi/Patchy-Station/releases/tag/studio-v1.61.104)
+**[1.61.105 更新日志](docs/releases/studio-v1.61.105-zh-CN.md)** · 优化 AI 编辑进度、图层与交付预览。 [Windows x64 下载](https://github.com/cybershenyi/Patchy-Station/releases/tag/studio-v1.61.105)
 
 **Patchy Station 是基于 Seth A. Robinson 的 Patchy 深度改进的开源 PSD 图像编辑器，由我独立维护，适用于 macOS 和 Windows。**
 
@@ -14,7 +14,7 @@
 
 <div align="center">
 
-[![正式版](https://img.shields.io/badge/release-v1.61.104-208442)](https://github.com/cybershenyi/Patchy-Station/releases/tag/studio-v1.61.104) [![平台](https://img.shields.io/badge/platform-macOS%20%C2%B7%20Windows-626d78)](#兼容性) [![许可证](https://img.shields.io/badge/license-MIT-1976b9)](LICENSE)
+[![正式版](https://img.shields.io/badge/release-v1.61.105-208442)](https://github.com/cybershenyi/Patchy-Station/releases/tag/studio-v1.61.105) [![平台](https://img.shields.io/badge/platform-macOS%20%C2%B7%20Windows-626d78)](#兼容性) [![许可证](https://img.shields.io/badge/license-MIT-1976b9)](LICENSE)
 
 [兼容性](#兼容性) · [亮点](#亮点) · [25 项特色功能](#25-项特色功能) · [常见问题](#常见问题) · [项目来源](#项目来源) · [English](README.en.md)
 

@@ -964,6 +964,15 @@ void run_openai_dialog_steps(patchy::ui::MainWindow& window, FakeApi& api, const
   auto* dock = window.findChild<QDockWidget*>("studio.openAiToolsDock");
   CHECK(dock && dock->isVisible() && dock->findChild<QScrollArea*>());
   CHECK(tabs->currentIndex() == patchy::ui::OpenAiImagesDialog::RemoveTab);
+  auto* removal = dialog->findChild<QPlainTextEdit*>("openAiImagesRemovePromptEdit");
+  CHECK(removal && removal->isVisible());
+  if (removal) {
+    removal->setPlainText(QStringLiteral("keep the shadow"));
+    tabs->setCurrentIndex(patchy::ui::OpenAiImagesDialog::EditTab);
+    tabs->setCurrentIndex(patchy::ui::OpenAiImagesDialog::RemoveTab);
+    CHECK(removal->toPlainText() == QStringLiteral("keep the shadow"));
+    removal->clear();
+  }
   for (int i = 0; i < tabs->count(); ++i) {
     auto* operation = dialog->findChild<QToolButton*>(QStringLiteral("openAiOperation%1").arg(i));
     CHECK(operation && operation->isVisible());

@@ -2423,7 +2423,7 @@ void MainWindow::create_docks() {
     button->setToolButtonStyle(Qt::ToolButtonIconOnly);
     button->setProperty("lockIconKey", icon_key);
     button->setIcon(layer_lock_icon(icon_key, &ThemePalette::icon_ink));
-    button->setIconSize(QSize(16, 16));
+    button->setIconSize(QSize(18, 18));
     button->setToolTip(tooltip);
     button->setFixedSize(26, 26);
     connect(button, &QToolButton::toggled, this, [this, flag](bool checked) {
@@ -2448,7 +2448,7 @@ void MainWindow::create_docks() {
   lock_all_button_->setToolButtonStyle(Qt::ToolButtonIconOnly);
   lock_all_button_->setProperty("lockIconKey", QStringLiteral("all"));
   lock_all_button_->setIcon(layer_lock_icon(QStringLiteral("all"), &ThemePalette::icon_ink));
-  lock_all_button_->setIconSize(QSize(16, 16));
+  lock_all_button_->setIconSize(QSize(18, 18));
   bind_tooltip(lock_all_button_, QT_TR_NOOP("Lock all"));
   lock_all_button_->setFixedSize(26, 26);
   connect(lock_all_button_, &QToolButton::toggled, this, [this](bool checked) { set_active_layer_lock_all(checked); });
@@ -2529,7 +2529,7 @@ void MainWindow::create_docks() {
   layer_filter_button_->setObjectName(QStringLiteral("layerFilterButton"));
   layer_filter_button_->setToolButtonStyle(Qt::ToolButtonIconOnly);
   layer_filter_button_->setIcon(layer_filter_icon());
-  layer_filter_button_->setIconSize(QSize(16, 16));
+  layer_filter_button_->setIconSize(QSize(18, 18));
   layer_filter_button_->setFixedSize(24, 24);
   bind_tooltip(layer_filter_button_, QT_TR_NOOP("Filter layers by type, properties, row color or selection"));
   connect(layer_filter_button_, &QToolButton::clicked, this, [this] { show_layer_filter_menu(); });
@@ -2538,7 +2538,7 @@ void MainWindow::create_docks() {
   layer_filter_clear_button_->setObjectName(QStringLiteral("layerFilterClearButton"));
   layer_filter_clear_button_->setToolButtonStyle(Qt::ToolButtonIconOnly);
   layer_filter_clear_button_->setIcon(layer_filter_clear_icon());
-  layer_filter_clear_button_->setIconSize(QSize(16, 16));
+  layer_filter_clear_button_->setIconSize(QSize(18, 18));
   layer_filter_clear_button_->setFixedSize(24, 24);
   bind_tooltip(layer_filter_clear_button_, QT_TR_NOOP("Clear the layer filter and show every layer"));
   connect(layer_filter_clear_button_, &QToolButton::clicked, this, [this] { clear_layer_list_filter(); });
@@ -2556,6 +2556,13 @@ void MainWindow::create_docks() {
   lock_row->add_layout(filter_group);
   lock_row->set_stretch_layout(filter_group, layer_name_filter_edit_, kLayerNameFilterMinimumWidth);
   layers_layout->addLayout(lock_row);
+  auto* aiProgress = new QLabel(layers_panel);
+  aiProgress->setObjectName("stationLayerProgress");
+  aiProgress->setTextFormat(Qt::PlainText);
+  aiProgress->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Fixed);
+  aiProgress->setFixedHeight(28);
+  aiProgress->hide();
+  layers_layout->addWidget(aiProgress);
   layers_layout->addWidget(layer_list_, 1);
 
   // Give the icons their full hit height. On a narrow dock, reclaim the gaps

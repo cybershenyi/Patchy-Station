@@ -159,7 +159,7 @@ protected:
     menu->setAttribute(Qt::WA_DeleteOnClose);
     menu->setMinimumWidth(width());
     for (int i = 0; i < count(); ++i) {
-      auto* entry = menu->addAction(itemText(i));
+      auto* entry = menu->addAction(itemIcon(i),itemText(i));
       entry->setCheckable(true);
       entry->setChecked(itemData(i, Qt::CheckStateRole).toInt() == Qt::Checked);
       connect(entry, &QAction::triggered, this, [this, i](bool checked) {
@@ -1085,6 +1085,7 @@ void MainWindow::install_openai_docks() {
     layout->setContentsMargins(0,0,0,0);
     layout->setSpacing(0);
     layout->addWidget(scroll,1);
+    if(auto* bar=dialog->findChild<QWidget*>("imageWaitBar")) layout->addWidget(bar);
     if(auto* footer=dialog->findChild<QWidget*>("imageSubmitBar")) layout->addWidget(footer);
     tools->setWidget(body);
     auto* timer = new QTimer(dialog);
@@ -2203,50 +2204,17 @@ bool MainWindow::openai_write_into_layer(std::int64_t session_id, LayerId layer_
 
 namespace {
 
-class GenerationRecordDelegate final : public QStyledItemDelegate {
- public:
-  using QStyledItemDelegate::QStyledItemDelegate;
-  QSize sizeHint(const QStyleOptionViewItem& option, const QModelIndex&) const override {
-    return {126, std::max(68, option.widget ? static_cast<const QAbstractItemView*>(option.widget)->viewport()->height() : 82)};
-  }
-  void paint(QPainter* painter, const QStyleOptionViewItem& option, const QModelIndex& index) const override {
-    QStyleOptionViewItem item(option);
-    initStyleOption(&item, index);
-    const auto label = item.text;
-    const auto icon = item.icon;
-    item.text.clear();
-    item.icon = {};
-    item.features &= ~(QStyleOptionViewItem::HasDisplay | QStyleOptionViewItem::HasDecoration);
-    QApplication::style()->drawControl(QStyle::CE_ItemViewItem, &item, painter, option.widget);
-    painter->save();
-    const auto area = option.rect.adjusted(4, 3, -4, -3);
-    const int line = option.fontMetrics.height();
-    const int height = icon.isNull() ? 0 : std::min(49, std::max(1, area.height()-line-3));
-    const int top = area.center().y() - (line + height + (height ? 3 : 0))/2;
-    if (height) icon.paint(painter, QRect(area.left(),top,area.width(),height), Qt::AlignCenter);
-    painter->setPen(option.palette.color(option.state & QStyle::State_Selected ? QPalette::HighlightedText : QPalette::Text));
-    painter->drawText(QRect(area.left(),top+height+(height ? 3 : 0),area.width(),line), Qt::AlignCenter,
-                      option.fontMetrics.elidedText(label, Qt::ElideRight, area.width()));
-    painter->restore();
-    if (index.data(Qt::UserRole + 1).toBool()) {
-      painter->save();
-      painter->setPen(QPen(theme().status_error_mark, 2));
-      painter->setBrush(Qt::NoBrush);
-      painter->drawRect(option.rect.adjusted(1,1,-2,-2));
-      painter->restore();
-    }
-  }
-};
-
 class StudioBatchGallery final : public QListWidget {
  public:
   explicit StudioBatchGallery(QWidget* parent) : QListWidget(parent) {
     setViewMode(QListView::IconMode);
     setMovement(QListView::Static);
-    setWrapping(true);
+    setWrapping(false);
+    setFixedHeight(95);
     setResizeMode(QListView::Adjust);
-    setWordWrap(true);
-    setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    setWordWrap(false);
+    setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded);
+    setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
   }
   void syncMovies() {
@@ -2283,15 +2251,15 @@ class StudioBatchGallery final : public QListWidget {
   void resizeEvent(QResizeEvent* event) override {
     QListWidget::resizeEvent(event);
     const int width = std::max(1, viewport()->width() - 6);
-    const int columns = std::clamp(width / 165, 1, 3);
-    const int cell = std::min(360, width / columns);
-    setIconSize(QSize(std::max(1, cell - 14), std::min(cell, 260)));
-    setGridSize(QSize(cell, iconSize().height() + 3 * fontMetrics().height() + 10));
+    const int cell = std::clamp(width / 4, 96, 200);
+    setIconSize(QSize(cell-10, 50));
+    setGridSize(QSize(cell, 76));
   }
 };
 
 class ImageStudioPreview final : public QWidget {
 public:
+  QIcon portrait;
   explicit ImageStudioPreview(QWidget* parent) : QWidget(parent) {
     setFocusPolicy(Qt::StrongFocus);
     connect(&movie, &QMovie::frameChanged, this, [this]{ update(); });
@@ -2315,7 +2283,7 @@ public:
   QImage image;
 protected:
   void mouseReleaseEvent(QMouseEvent* e) override {
-    if (e->button() == Qt::LeftButton) show_studio_result(this, image);
+    if (e->button() == Qt::LeftButton) show_studio_result(this, image, portrait);
   }
   void mouseDoubleClickEvent(QMouseEvent* e) override {
     if (idle_ && image.isNull() && e->button() == Qt::LeftButton) {
@@ -2330,7 +2298,7 @@ protected:
     QWidget::mouseDoubleClickEvent(e);
   }
   void keyPressEvent(QKeyEvent* e) override {
-    if (e->key() == Qt::Key_Space && !image.isNull()) show_studio_result(this, image);
+    if (e->key() == Qt::Key_Space && !image.isNull()) show_studio_result(this, image, portrait);
     else QWidget::keyPressEvent(e);
   }
   void hideEvent(QHideEvent* e) override {
@@ -2538,7 +2506,11 @@ void MainWindow::open_image_generation_studio() {
   top->addWidget(title);
   top->addStretch();
   auto* split = new QSplitter(Qt::Horizontal,panel);
-  auto* composerScroll = new QScrollArea(split);
+  auto* formPane = new QWidget(split);
+  auto* formLayout = new QVBoxLayout(formPane);
+  formLayout->setContentsMargins(0,0,0,0);
+  auto* composerScroll = new QScrollArea(formPane);
+  formLayout->addWidget(composerScroll,1);
   composerScroll->setWidgetResizable(true);
   composerScroll->setFrameShape(QFrame::NoFrame);
   auto* composer = new QFrame;
@@ -2599,20 +2571,18 @@ void MainWindow::open_image_generation_studio() {
   left->addWidget(status);
   auto* list = new QListWidget(results);
   list->setObjectName("imageStudioTasks");
-  list->setItemDelegate(new GenerationRecordDelegate(list));
-  list->setIconSize({68, 49});
-  list->setViewMode(QListView::IconMode);
-  list->setFlow(QListView::LeftToRight);
-  list->setWrapping(false);
-  list->setMovement(QListView::Static);
-  list->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOn);
-  list->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+  list->setIconSize({22,22});
   list->setUniformItemSizes(true);
-  list->setFixedHeight(102);
+  list->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+  list->setTextElideMode(Qt::ElideRight);
+  list->setFixedHeight(80);
+  list->hide();
   auto* preview = new ImageStudioPreview(results);
   preview->setObjectName("imageStudioPreview");
   preview->setAttribute(Qt::WA_StyledBackground);
   auto* previewHeader = new QHBoxLayout;
+  auto* previewBadge = new QLabel(results);
+  previewHeader->addWidget(previewBadge);
   auto* previewLabel = new QLabel(l("预览", "Preview"),results);
   previewHeader->addWidget(previewLabel);
   previewHeader->addStretch();
@@ -2623,12 +2593,16 @@ void MainWindow::open_image_generation_studio() {
   taskStatus->setWordWrap(true);
   taskStatus->setTextFormat(Qt::PlainText);
   right->addLayout(previewHeader);
-  right->addWidget(taskStatus);
+  auto detailFont = taskStatus->font();
+  detailFont.setPixelSize(11);
+  taskStatus->setFont(detailFont);
+  previewSize->setFont(detailFont);
   auto* batchResults = new StudioBatchGallery(results);
   batchResults->setObjectName("imageStudioBatchResults");
   batchResults->hide();
-  right->addWidget(batchResults, 1);
   right->addWidget(preview,1);
+  right->addWidget(batchResults);
+  right->addWidget(taskStatus);
   preview->setMinimumSize(220, 180);
   preview->setProperty("emptyPreviewText", l("描述你想生成的图像，或添加参考图", "Describe an image or attach a reference"));
   auto* options = new QWidget(composer);
@@ -2820,12 +2794,14 @@ void MainWindow::open_image_generation_studio() {
   left->addWidget(referenceStrip);
   left->addWidget(references);
   left->addWidget(options);
+  auto* reuse = new QPushButton(l("复用提示词","Reuse prompt"),panel);
+  historyHeader->addWidget(reuse);
   historyHeader->addWidget(retry);
   generate->setMinimumHeight(38);
-  left->addWidget(generate);
+  formLayout->addWidget(generate);
   composerScroll->setMinimumWidth(std::max(370,composer->minimumSizeHint().width()+composerScroll->verticalScrollBar()->sizeHint().width()));
-  split->setStretchFactor(0, 4);
-  split->setStretchFactor(1, 6);
+  split->setStretchFactor(0, 1);
+  split->setStretchFactor(1, 2);
 
   struct Task {
     QString account;
@@ -2879,7 +2855,7 @@ void MainWindow::open_image_generation_studio() {
     QSignalBlocker guard(service);
     service->clear();
     for (const auto& account : state->accounts) {
-      service->addItem(account.name, account.id);
+      service->addItem(model_portrait(account.model), account.name, account.id);
       auto* item = static_cast<QStandardItemModel*>(service->model())->item(service->count()-1);
       item->setCheckable(true);
       item->setCheckState(checked.contains(account.id) ? Qt::Checked : Qt::Unchecked);
@@ -2963,6 +2939,7 @@ void MainWindow::open_image_generation_studio() {
       }
       auto* box = row->findChild<QCheckBox*>();
       box->setProperty("accountId",account.id);
+      box->setIcon(model_portrait(choice));
       box->setText(QString(account.name).replace("&","&&"));
       box->setToolTip(account.name);
       box->setChecked(true);
@@ -3187,13 +3164,12 @@ void MainWindow::open_image_generation_studio() {
   const auto updatePreview = [=](int row) {
     QSignalBlocker guard(batchResults);
     batchResults->clear();
-    QSet<QString> accounts;
     if (row >= 0 && row < state->tasks.size()) {
       const auto batch = state->tasks[row].batch;
       for (int i = 0; i < state->tasks.size(); ++i) {
         const auto& task = state->tasks[i];
         if (task.batch != batch) continue;
-        accounts.insert(task.account);
+
         auto icon = list->item(i)->data(Qt::UserRole + 2).value<QIcon>();
         if (icon.isNull()) icon = model_portrait(task.request.model);
         auto* item = new QListWidgetItem(icon, task.request.model + "\n" +
@@ -3207,17 +3183,21 @@ void MainWindow::open_image_generation_studio() {
         if (i == row) batchResults->setCurrentItem(item);
       }
     }
-    batchResults->setVisible(accounts.size() > 1);
+    batchResults->setVisible(batchResults->count() > 1);
     batchResults->syncMovies();
-    preview->setVisible(accounts.size() <= 1);
+    preview->show();
     preview->setIdle(state->tasks.isEmpty());
     preview->image = row >= 0 && row < state->tasks.size() ? state->tasks[row].result : QImage();
     preview->setPending(row >= 0 && row < state->tasks.size() && preview->image.isNull() && !state->tasks[row].failed ? state->tasks[row].waitingModel : QString{});
     preview->update();
     const auto* task = row >= 0 && row < state->tasks.size() ? &state->tasks.at(row) : nullptr;
+    preview->portrait = task ? list->item(row)->icon() : QIcon();
+    previewBadge->setPixmap(preview->portrait.pixmap(QSize(22,22),panel->devicePixelRatioF()));
+    previewBadge->setVisible(task != nullptr);
     taskStatus->setText(task ? task->status : QString{});
     previewSize->setText(preview->image.isNull() ? QString{} :
                          QStringLiteral("%1 × %2").arg(preview->image.width()).arg(preview->image.height()));
+    reuse->setEnabled(task != nullptr);
     retry->setEnabled(row >= 0 && row < state->tasks.size() && state->tasks[row].failed);
     for (auto* button : {exportImage, newDocument, addLayer, smartLayer}) button->setEnabled(!preview->image.isNull());
     exportBeside->setEnabled(task && !task->result.isNull() && !task->referenceDirectory.isEmpty());
@@ -3226,7 +3206,7 @@ void MainWindow::open_image_generation_studio() {
   connect(batchResults, &QListWidget::itemClicked, panel, [=](QListWidgetItem* item) {
     const int row = item->data(Qt::UserRole).toInt();
     const QImage image = state->tasks[row].result;
-    QTimer::singleShot(0, panel, [=]{ list->setCurrentRow(row); show_studio_result(panel, image); });
+    QTimer::singleShot(0, panel, [=]{ list->setCurrentRow(row); show_studio_result(panel, image,list->item(row)->icon()); });
   });
   for (QListWidget* view : {static_cast<QListWidget*>(batchResults), static_cast<QListWidget*>(list)}) {
     auto* look = new QShortcut(QKeySequence(Qt::Key_Space), view);
@@ -3234,9 +3214,13 @@ void MainWindow::open_image_generation_studio() {
     connect(look, &QShortcut::activated, panel, [=]{
       const int row = view == batchResults && view->currentItem()
           ? view->currentItem()->data(Qt::UserRole).toInt() : list->currentRow();
-      if (row >= 0 && row < state->tasks.size()) show_studio_result(panel, state->tasks[row].result);
+      if (row >= 0 && row < state->tasks.size()) show_studio_result(panel, state->tasks[row].result,list->item(row)->icon());
     });
   }
+  connect(reuse,&QPushButton::clicked,panel,[=]{
+    const int row = list->currentRow();
+    if (row >= 0 && row < state->tasks.size()) prompt->setPlainText(state->tasks[row].request.prompt);
+  });
   updatePreview(-1);
   connect(list, &QListWidget::currentRowChanged, panel, updatePreview);
   const auto submit = [=](openai::GenerateRequest request, QString accountId, int batch, QString referenceDirectory) {
@@ -3249,7 +3233,8 @@ void MainWindow::open_image_generation_studio() {
     const int row = static_cast<int>(state->tasks.size());
     state->tasks.append(Task{accountId, request, {}, false, l("生成中…","Generating…"), batch, waitingModel,
                             referenceDirectory});
-    list->addItem(request.model + " · " + l("生成中…", "Generating…"));
+    list->show();
+    list->addItem(new QListWidgetItem(model_portrait(request.model), request.model + " · " + l("生成中…", "Generating…")));
     list->setCurrentRow(row);
     const auto fail = [=](const QString& error) {
       auto& task = state->tasks[row];
@@ -3287,7 +3272,7 @@ void MainWindow::open_image_generation_studio() {
           task.result = result.images[i];
           list->item(index)->setText(request.model + QStringLiteral(" · %1×%2").arg(task.result.width()).arg(task.result.height()));
           const QIcon thumbnail(QPixmap::fromImage(task.result.scaled(360, 360, Qt::KeepAspectRatio, Qt::SmoothTransformation)));
-          list->item(index)->setIcon(thumbnail);
+          list->item(index)->setIcon(list->item(row)->icon());
           list->item(index)->setData(Qt::UserRole + 2, thumbnail);
         }
         updatePreview(list->currentRow());

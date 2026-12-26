@@ -1,6 +1,7 @@
 #include "ui/openai_images_dialog.hpp"
 #include "ui/main_window.hpp"
 #include <QGridLayout>
+#include "ui/localization.hpp"
 #include <QButtonGroup>
 #include <QToolButton>
 #include <QComboBox>
@@ -19,16 +20,13 @@ namespace patchy::ui {
 void OpenAiImagesDialog::send_selection(SelectionGroup& group, QString prompt) {
   auto request = group.request;
   const bool retry = !group.attempts.empty();
-  if (retry) {
-    if (group.whole && !group.remove && prompt.trimmed().isEmpty()) return;
-    if (group.remove) {
-      if (!prompt.isEmpty()) request.prompt += QStringLiteral("\n\n") + prompt;
-    } else {
-      request.prompt = group.whole ? prompt + QStringLiteral("\n\n") + QString::fromLatin1(openai::kEditWholeInstructions)
-          : prompt.isEmpty() ? QString::fromLatin1(openai::kEditPromptWhenEmpty)
-          : prompt + QStringLiteral("\n\n") + QString::fromLatin1(openai::kEditOutlineInstructions);
-      if (!request.references.empty()) request.prompt += QStringLiteral("\n\n") + QString::fromLatin1(openai::kEditReferencesNote);
-    }
+  if (group.remove && !prompt.isEmpty()) request.prompt += QStringLiteral("\n\n") + prompt;
+  if (retry && !group.remove) {
+    if (group.whole && prompt.trimmed().isEmpty()) return;
+    request.prompt = group.whole ? prompt + QStringLiteral("\n\n") + QString::fromLatin1(openai::kEditWholeInstructions)
+        : prompt.isEmpty() ? QString::fromLatin1(openai::kEditPromptWhenEmpty)
+        : prompt + QStringLiteral("\n\n") + QString::fromLatin1(openai::kEditOutlineInstructions);
+    if (!request.references.empty()) request.prompt += QStringLiteral("\n\n") + QString::fromLatin1(openai::kEditReferencesNote);
   }
   auto& attempt = *group.attempts.emplace_back(std::make_unique<SelectionAttempt>());
   attempt.prompt = prompt;
@@ -64,6 +62,23 @@ void OpenAiImagesDialog::send_selection(SelectionGroup& group, QString prompt) {
   emit selection_history_changed();
 }
 
+void OpenAiImagesDialog::stop_latest_selection() {
+  if (!window_) return;
+  for (auto g = selections_.rbegin(); g != selections_.rend(); ++g) {
+    if ((*g)->session != window_->openai_target_session_id()) continue;
+    auto& attempts = (*g)->attempts;
+    for (auto it = attempts.rbegin(); it != attempts.rend(); ++it) {
+      if (!(*it)->running) continue;
+      (*it)->client.cancel();
+      (*it)->running = false;
+      (*it)->status = tr("Stopped");
+      emit selection_history_changed();
+      refresh_selection_tasks();
+      return;
+    }
+  }
+}
+
 void OpenAiImagesDialog::refresh_selection_tasks() {
   if (!window_) return;
   const auto session = window_->openai_target_session_id();
@@ -71,7 +86,9 @@ void OpenAiImagesDialog::refresh_selection_tasks() {
   std::erase_if(selections_, [this](const auto& g) { return !window_->openai_session_exists(g->session); });
   auto* cards=selection_history_->parentWidget()->findChild<QListWidget*>("selectionTaskCards");
   int count = 0;
+  const bool zh = LocalizationManager::instance().current_language().startsWith("zh");
   int running = 0;
+  QString progress;
   for (const auto& group : selections_) {
     if (group->session != session) continue;
     auto* row = count<cards->count() ? cards->item(count) : new QListWidgetItem(cards);
@@ -88,7 +105,16 @@ void OpenAiImagesDialog::refresh_selection_tasks() {
       if (history_dialog_) emit selection_history_changed();
     }
     for (const auto& item : group->attempts) {
-      running += item->running;
+      if (item->running) {
+        ++running;
+        const auto ms = item->elapsed.elapsed();
+        const auto frames = QStringLiteral("◐◓◑◒");
+        const QString state = item->client.countdown_seconds() > 0 || ms < 800
+            ? (zh ? QStringLiteral("提交中") : QStringLiteral("Sending"))
+            : (zh ? QStringLiteral("等待返图") : QStringLiteral("Waiting"));
+        progress = QStringLiteral("%1  %2 · %3 s · %4").arg(frames.at((ms / 120) % frames.size()))
+            .arg(state).arg(ms / 1000).arg(group->providerLabel.left(24));
+      }
       if (!item->pending || busy() || !window_->openai_can_place_selection()) continue;
       auto result = std::move(*item->pending);
       item->pending.reset();
@@ -110,11 +136,21 @@ void OpenAiImagesDialog::refresh_selection_tasks() {
     }
   }
   while (cards->count()>count) delete cards->takeItem(cards->count()-1);
-  cards->setVisible(count>0);
-  if (count) cards->setFixedHeight(std::min(9,count)*std::max(39,cards->sizeHintForRow(0))+2*cards->frameWidth());
+  if (running > 1) progress.prepend(QStringLiteral("×%1 ").arg(running));
+  if (wait_label_->text() != progress) wait_label_->setText(progress);
+  wait_bar_->setVisible(running > 0);
+  if (!layer_progress_ && running) layer_progress_ = window_->findChild<QLabel*>("stationLayerProgress");
+  if (layer_progress_) {
+    if (layer_progress_->text() != progress) layer_progress_->setText(progress);
+    layer_progress_->setVisible(running > 0);
+  }
+  if (!count) selection_history_->setChecked(false);
+  const bool expanded = selection_history_->isChecked();
+  cards->setVisible(count && expanded);
+  if (count && expanded) cards->setFixedHeight(std::min(3,count)*std::max(39,cards->sizeHintForRow(0))+2*cards->frameWidth());
   selection_history_->setVisible(count > 0);
-  if (count) selection_history_->setText(tr("Selection tasks") + QStringLiteral("  %1").arg(count)
-      + (running ? QStringLiteral("  ·  %1 ⏳").arg(running) : QString()));
+  if (count) selection_history_->setText((expanded ? QStringLiteral("−  ") : QStringLiteral("+  "))
+      + (zh ? QStringLiteral("返图记录") : tr("Selection tasks")) + QStringLiteral("  %1").arg(count));
 }
 
 void OpenAiImagesDialog::remove_selection_group(int id) {

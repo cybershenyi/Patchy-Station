@@ -2,6 +2,13 @@
 
 [Patchy Station releases](https://github.com/cybershenyi/Patchy-Station/releases)
 
+## 1.61.105 - December 27, 2026
+
+- Track AI edits in Layers and collapse result history.
+- Draft removal prompts before selecting and preview results with provider avatars.
+- Paste text across layers and thicken strokes in channel cutouts.
+- View export details, reveal files in Finder and see clearer controls.
+
 ## 1.61.104 - December 25, 2026
 
 - Removed the pinned sidebar, fixed the recent file count menu and restored Chinese release notes.

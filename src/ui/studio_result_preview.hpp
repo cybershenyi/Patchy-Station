@@ -3,12 +3,14 @@
 #include "ui/theme_qss.hpp"
 #include <QCoreApplication>
 #include <QDialog>
+#include <QLabel>
+#include <QIcon>
 #include <QScreen>
 #include <QShortcut>
 #include <QToolButton>
 
 namespace patchy::ui {
-inline void show_studio_result(QWidget* owner, const QImage& image) {
+inline void show_studio_result(QWidget* owner, const QImage& image, const QIcon& portrait = {}) {
   if (image.isNull()) return;
   auto* viewer = new QDialog(owner, Qt::Dialog | Qt::FramelessWindowHint);
   viewer->setAttribute(Qt::WA_DeleteOnClose);
@@ -22,6 +24,12 @@ inline void show_studio_result(QWidget* owner, const QImage& image) {
   picture->setGeometry(viewer->rect());
   picture->set_image(image);
   picture->set_fine_zoom(true);
+  if (!portrait.isNull()) {
+    auto* badge = new QLabel(viewer);
+    badge->setGeometry(10,10,30,30);
+    badge->setPixmap(portrait.pixmap(QSize(30,30),viewer->devicePixelRatioF()));
+    badge->setAttribute(Qt::WA_TransparentForMouseEvents);
+  }
   auto* close = new QToolButton(viewer);
   close->setObjectName("studioResultClose");
   close->setText(QStringLiteral("×"));

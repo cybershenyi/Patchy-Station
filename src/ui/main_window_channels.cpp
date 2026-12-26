@@ -1495,6 +1495,16 @@ void MainWindow::one_click_channel_cutout() {
   auto* ink_slider = make_slider(inkTitle, 20);
   auto* bgTitle = new QLabel(tr("Remove paper background"), &dialog);
   auto* bg_slider = make_slider(bgTitle, 30);
+  auto* boldTitle = new QLabel(&dialog);
+  auto* bold = make_slider(boldTitle, 0);
+  bold->setRange(0, 2);
+  bold->setPageStep(1);
+  bold->setObjectName("channelCutoutBold");
+  const auto updateBold = [&] {
+    const bool zh = LocalizationManager::instance().current_language().startsWith("zh");
+    boldTitle->setText((zh ? QStringLiteral("加粗  %1 px") : QStringLiteral("Thicken  %1 px")).arg(bold->value()));
+  };
+  updateBold();
 
   auto* advanced = new QGroupBox(tr("Advanced"), &dialog);
   advanced->setObjectName("channelCutoutAdvanced");
@@ -1644,6 +1654,28 @@ void MainWindow::one_click_channel_cutout() {
     }
     return painted;
   };
+  // Spread the strongest neighbouring ink, never the white paper underneath it.
+  const auto spread = [&](PixelBuffer& painted, std::vector<std::uint8_t>& alpha) {
+    const int w = painted.width(), h = painted.height();
+    for (int pass = 0; pass < bold->value(); ++pass) {
+      const auto before = alpha;
+      const PixelBuffer ink = painted;
+      for (int y = 0; y < h; ++y) {
+        auto* out = painted.row(y).data();
+        for (int x = 0; x < w; ++x, out += 4) {
+          const auto i = std::size_t(y) * w + x;
+          if (before[i] >= coverage[i]) continue;
+          auto best = i;
+          for (auto j : {x ? i-1 : i, x+1<w ? i+1 : i, y ? i-w : i, y+1<h ? i+w : i}) {
+            if (before[j] > before[best]) best = j;
+          }
+          if (best == i) continue;
+          alpha[i] = std::min(coverage[i], before[best]);
+          std::copy_n(ink.row(static_cast<int>(best / w)).data() + 4 * (best % w), 3, out);
+        }
+      }
+    }
+  };
   // Panning only resamples the visible region. Cache the mask and the
   // composited repair pixels until a level, channel or stroke changes.
   QPoint offset;
@@ -1669,16 +1701,17 @@ void MainWindow::one_click_channel_cutout() {
     const auto lut = cutout_levels_lut(levels);
     previewAlpha = cutout_alpha(choices[static_cast<std::size_t>(channel)].gray, lut, coverage);
     repaired.reset();
-    if(!strokes.isNull() && static_cast<CutoutView>(views->checkedId())!=CutoutView::Source){
+    if((!strokes.isNull() || bold->value()) && static_cast<CutoutView>(views->checkedId())!=CutoutView::Source){
       repaired.emplace(compose(previewAlpha));
       auto& painted=*repaired;
       const std::optional<QColor> fill = fill_check->isChecked() ? std::optional<QColor>(fill_color) : std::nullopt;
       if(fill)for(int y=0;y<src.height();++y){
         auto* row=painted.row(y).data();
-        for(int x=0;x<src.width();++x,row+=4)if(!qAlpha(strokes.pixel(x,y))){
+        for(int x=0;x<src.width();++x,row+=4)if(strokes.isNull() || !qAlpha(strokes.pixel(x,y))){
           row[0]=fill->red();row[1]=fill->green();row[2]=fill->blue();
         }
       }
+      spread(painted, previewAlpha);
     }
     renderPreview();
     zoom_label->setText(QStringLiteral("%1%").arg(zoomPercent()));
@@ -1692,6 +1725,7 @@ void MainWindow::one_click_channel_cutout() {
   const auto on_channel = [&](int id) { Q_UNUSED(id); sync_advanced(); refresh(); };
   connect(channel_group, &QButtonGroup::idClicked, &dialog, on_channel);
   connect(polarity_combo, QOverload<int>::of(&QComboBox::currentIndexChanged), &dialog, [&] { refresh(); });
+  connect(bold, &QSlider::valueChanged, &dialog, [&] { updateBold(); refresh(); });
   connect(ink_slider, &QSlider::valueChanged, &dialog, [&] { sync_advanced(true,false); refresh(); });
   connect(bg_slider, &QSlider::valueChanged, &dialog, [&] { sync_advanced(false,true); refresh(); });
   connect(blackPoint, &QSpinBox::valueChanged, &dialog, [&](int value) {
@@ -1706,7 +1740,9 @@ void MainWindow::one_click_channel_cutout() {
   });
   connect(gammaPoint, &QSpinBox::valueChanged, &dialog, [&] { refresh(); });
   connect(auto_button, &QPushButton::clicked, &dialog, [&] {
-    QSignalBlocker b1(gammaPoint), b2(ink_slider), b3(bg_slider);
+    QSignalBlocker b1(gammaPoint), b2(ink_slider), b3(bg_slider), b4(bold);
+    bold->setValue(0);
+    updateBold();
     gammaPoint->setValue(100);
     ink_slider->setValue(20);
     bg_slider->setValue(30);
@@ -1794,6 +1830,7 @@ void MainWindow::one_click_channel_cutout() {
     for (int i=0;i<4;++i) channelLabels[i]->setText(labels[i]);
     levelsTitle->setText(tr("02  Adjust levels"));
     items(polarity_combo,{tr("Dark strokes"),tr("Light strokes")});
+    updateBold();
     inkTitle->setText(tr("Deepen strokes"));
     bgTitle->setText(tr("Remove paper background"));
     advanced->setTitle(tr("Advanced"));
@@ -1946,7 +1983,17 @@ void MainWindow::one_click_channel_cutout() {
   const auto levels = compute_levels();
   const auto lut = cutout_levels_lut(levels);
   auto alpha = cutout_alpha(choices[static_cast<std::size_t>(channel)].gray, lut, coverage);
-  const auto painted = compose(alpha);
+  auto painted = compose(alpha);
+  if (bold->value() && fill_check->isChecked()) {
+    for (int y = 0; y < src.height(); ++y) {
+      auto* row = painted.row(y).data();
+      for (int x = 0; x < src.width(); ++x, row+=4) {
+        if (!strokes.isNull() && qAlpha(strokes.pixel(x,y))) continue;
+        row[0]=fill_color.red(); row[1]=fill_color.green(); row[2]=fill_color.blue();
+      }
+    }
+  }
+  spread(painted, alpha);
   const int output = output_combo->currentData().toInt();
 
   if (output == 2) {
@@ -1974,7 +2021,7 @@ void MainWindow::one_click_channel_cutout() {
       const auto* sp = painted.row(y).data();
       auto* dp = layer_rgba.pixel(sample_rect.x(), sample_rect.y() + y);
       for (int x = 0; x < src.width(); ++x) {
-        if (use_fill && (strokes.isNull() || !qAlpha(strokes.pixel(x,y)))) {
+        if (use_fill && !bold->value() && (strokes.isNull() || !qAlpha(strokes.pixel(x,y)))) {
           dp[x * 4U] = static_cast<std::uint8_t>(fill_color.red());
           dp[x * 4U + 1U] = static_cast<std::uint8_t>(fill_color.green());
           dp[x * 4U + 2U] = static_cast<std::uint8_t>(fill_color.blue());

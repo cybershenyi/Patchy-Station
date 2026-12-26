@@ -1735,6 +1735,7 @@ OpenAiImagesDialog::OpenAiImagesDialog(MainWindow* window, QWidget* parent, bool
 }
 
 OpenAiImagesDialog::~OpenAiImagesDialog() {
+  if (layer_progress_) layer_progress_->hide();
   if (key_edit_->isModified()) save_remembered_key();
   finish_task(TaskOutcome::Stopped);
   client_->cancel();
@@ -2681,17 +2682,20 @@ void OpenAiImagesDialog::build_ui() {
       tr("Describe your edit. With a selection, leave this blank to remove its contents and fill in the background."));
   edit_prompt_edit_->setAccessibleName(tr("Prompt"));
   edit_prompt_edit_->setTabChangesFocus(true);
-  set_themed_style(*edit_prompt_edit_, QStringLiteral(R"(
-    QPlainTextEdit {
-      background: @field_bg_large;
-      color: @text_primary;
-      border: 1px solid @field_border;
-      selection-background-color: @accent;
-      selection-color: @text_on_accent;
-    }
-  )"));
-  if (docked_) static_cast<PromptEdit*>(edit_prompt_edit_)->fit_lines();
-  else size_prompt_edit(*edit_prompt_edit_);
+  auto style_masked_prompt = [this](PromptEdit* field) {
+    set_themed_style(*field, QStringLiteral(R"(
+      QPlainTextEdit {
+        background: @field_bg_large;
+        color: @text_primary;
+        border: 1px solid @field_border;
+        selection-background-color: @accent;
+        selection-color: @text_on_accent;
+      }
+    )"));
+    if (docked_) static_cast<PromptEdit*>(field)->fit_lines();
+    else size_prompt_edit(*field);
+  };
+  style_masked_prompt(static_cast<PromptEdit*>(edit_prompt_edit_));
   edit_layout->addWidget(edit_prompt_edit_);
   edit_layout->addStretch(1);
 
@@ -2703,6 +2707,14 @@ void OpenAiImagesDialog::build_ui() {
            [] {return tr("Select what to remove, with a little room around it. The area is filled from its surroundings "
               "on a new layer, masked to the selection, so the original stays underneath.");},
            "openAiImagesRemoveHint");
+  auto* removal = new PromptEdit(remove_page, docked_);
+  remove_prompt_edit_ = removal;
+  removal->setObjectName(QStringLiteral("openAiImagesRemovePromptEdit"));
+  removal->setAccessibleName(tr("Prompt"));
+  removal->setPlaceholderText(tr("Prompt"));
+  removal->setTabChangesFocus(true);
+  style_masked_prompt(removal);
+  remove_layout->addWidget(removal);
   remove_layout->addStretch(1);
   mode_tabs_->addTab(remove_page, tr("Remove"));
   mode_tabs_->addTab(edit_page, tr("Edit"));
@@ -3560,6 +3572,10 @@ void OpenAiImagesDialog::build_ui() {
     shared_options->setRowWrapPolicy(QFormLayout::WrapLongRows);
     shared_options->setVerticalSpacing(3);
     set_themed_style(*add_button, QStringLiteral("QPushButton { min-height: 18px; padding: 1px 5px; }"));
+    if (auto* hint = remove_page->findChild<QLabel*>("openAiImagesRemoveHint")) {
+      removal->setToolTip(hint->text());
+      hint->hide();
+    }
     if (auto* hint = edit_page->findChild<QLabel*>("openAiImagesEditHint")) {
       edit_prompt_edit_->setToolTip(hint->text());
       hint->hide();
@@ -3686,8 +3702,24 @@ void OpenAiImagesDialog::build_ui() {
     footer->setLayout(buttons);
     content->addWidget(footer);
   } else content->addLayout(buttons);
+  wait_bar_ = new QWidget(this);
+  wait_bar_->setObjectName("imageWaitBar");
+  auto* waitLayout = new QHBoxLayout(wait_bar_);
+  waitLayout->setContentsMargins(5, 2, 5, 2);
+  wait_label_ = new QLabel(wait_bar_);
+  wait_label_->setObjectName("stationWaitText");
+  wait_label_->setTextFormat(Qt::PlainText);
+  wait_label_->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Fixed);
+  wait_label_->setFixedHeight(28);
+  waitLayout->addWidget(wait_label_, 1);
+  auto* stopLatest = new QPushButton(panel_text("Stop", "停止"), wait_bar_);
+  waitLayout->addWidget(stopLatest);
+  connect(stopLatest, &QPushButton::clicked, this, &OpenAiImagesDialog::stop_latest_selection);
+  wait_bar_->hide();
+  content->addWidget(wait_bar_);
   selection_history_ = new QPushButton(tr("Selection tasks"), this);
   selection_history_->setObjectName("selectionHistory");
+  selection_history_->setCheckable(true);
   selection_history_->hide();
   content->addWidget(selection_history_);
   auto* cards = new QListWidget(this);
@@ -3723,10 +3755,14 @@ void OpenAiImagesDialog::build_ui() {
     auto* remove=menu.addAction(tr("Delete task and output layers"));
     if (menu.exec(cards->viewport()->mapToGlobal(pos))==remove) remove_selection_group(id);
   });
-  connect(selection_history_, &QPushButton::clicked, this, &OpenAiImagesDialog::open_selection_history);
+  connect(selection_history_, &QPushButton::toggled, this, [this](bool expanded) {
+    if (!expanded && history_dialog_) history_dialog_->hide();
+    refresh_selection_tasks();
+  });
+  connect(cards, &QListWidget::itemDoubleClicked, this, [this] { open_selection_history(); });
   auto* history_timer = new QTimer(this);
   connect(history_timer, &QTimer::timeout, this, &OpenAiImagesDialog::refresh_selection_tasks);
-  history_timer->setInterval(200);
+  history_timer->setInterval(120);
   connect(this,&OpenAiImagesDialog::selection_history_changed,history_timer,[history_timer]{history_timer->start();});
   connect(history_timer,&QTimer::timeout,this,[this,history_timer]{if(selections_.empty()) history_timer->stop();});
   if (docked_) {
@@ -4353,6 +4389,10 @@ void OpenAiImagesDialog::build_ui() {
          "from image 1 wearing the hat from image 2"));
     edit_prompt_edit_->setPlaceholderText(
         tr("Describe your edit. With a selection, leave this blank to remove its contents and fill in the background."));
+    remove_prompt_edit_->setPlaceholderText(tr("Prompt"));
+    remove_prompt_edit_->setAccessibleName(tr("Prompt"));
+    if (auto* hint = mode_tabs_->widget(RemoveTab)->findChild<QLabel*>("openAiImagesRemoveHint"))
+      remove_prompt_edit_->setToolTip(hint->text());
     expand_prompt_edit_->setPlaceholderText(tr("Optional: describe what the new area shows"));
     animate_prompt_edit_->setPlaceholderText(tr("Describe the motion, for example: the flag waves in the wind"));
     describe_text_edit_->setPlaceholderText(tr("The description appears here"));
@@ -4475,6 +4515,7 @@ void OpenAiImagesDialog::show_operation(Tab tab, bool focus_prompt) {
     }
   }
   if (tab == RemoveTab) count_group_->button(1)->setChecked(true);
+  if (tab == RemoveTab && focus_prompt) remove_prompt_edit_->setFocus(Qt::OtherFocusReason);
   if (tab == EditTab && focus_prompt) edit_prompt_edit_->setFocus(Qt::OtherFocusReason);
 }
 
@@ -4491,7 +4532,7 @@ bool OpenAiImagesDialog::stage_assistant_request(Tab tab, const QString& prompt,
       break;
     }
   }
-  auto* field = tab == CreateTab ? prompt_edit_ : edit_prompt_edit_;
+  auto* field = tab == CreateTab ? prompt_edit_ : tab == RemoveTab ? remove_prompt_edit_ : edit_prompt_edit_;
   field->setPlainText(prompt);
   while (reference_count()) remove_reference(reference_count()-1);
   const auto limit = openai::kMaxReferenceImages - (tab != CreateTab);
@@ -5239,7 +5280,8 @@ void OpenAiImagesDialog::generate_masked(bool remove, DispatchLane* lane) {
   auto* outgoing = lane ? &lane->client : client_.get();
   // A typed dealer request is an edit even when launched from Remove.
   // A full-crop removal mask would ask OpenAI to replace every input pixel.
-  const auto instruction = edit_prompt_edit_->toPlainText().trimmed();
+  auto* field = remove ? remove_prompt_edit_ : edit_prompt_edit_;
+  const auto instruction = field->toPlainText().trimmed();
   if (lane && !instruction.isEmpty() && outgoing->provider() == openai::Provider::OpenAI) remove = false;
   QString error;
   std::int64_t session_id = -1;
@@ -5258,7 +5300,7 @@ void OpenAiImagesDialog::generate_masked(bool remove, DispatchLane* lane) {
   const bool whole = !remove && region.size() == window_->openai_canvas_size() && openai::coverage_is_full(coverage);
   if (whole && instruction.isEmpty()) {
     show_status(tr("Describe the change first; with nothing selected, the whole picture is edited."), true);
-    edit_prompt_edit_->setFocus();
+    field->setFocus();
     return;
   }
   // Seams (docs/openai-images.md#seams): the model may change a band past the selection, the
@@ -5346,11 +5388,11 @@ void OpenAiImagesDialog::generate_masked(bool remove, DispatchLane* lane) {
   }
   if (reference_removal && outgoing->provider() == openai::Provider::OpenAI)
     request.prompt = QStringLiteral("Remove the content inside the red outline and reconstruct the background. Preserve everything outside the outline.");
-  if (remove && lane && !typed.isEmpty()) request.prompt += QStringLiteral("\n\n") + typed;
+  if (remove && (lane || !docked_) && !typed.isEmpty()) request.prompt += QStringLiteral("\n\n") + typed;
   if (!request.references.empty()) {
     request.prompt += QStringLiteral("\n\n") + QString::fromLatin1(openai::kEditReferencesNote);
   }
-  const auto words = remove && !lane ? QString() : typed.simplified();
+  const auto words = typed.simplified();
   const bool independent = docked_ && !lane;
   const auto model = request.model;
   const auto provider = outgoing->provider();
@@ -5442,6 +5484,7 @@ void OpenAiImagesDialog::generate_masked(bool remove, DispatchLane* lane) {
       group->original_preview=context.scaled(192,92,Qt::KeepAspectRatio,Qt::SmoothTransformation);
     group->thumbnail=QIcon(QPixmap::fromImage(group->original_preview));
     group->provider = provider;
+    group->providerLabel = provider_combo_->currentText();
     group->endpoint = outgoing->base_url();
     group->key = key_edit_->text().trimmed();
     group->remove = remove;
@@ -5449,7 +5492,7 @@ void OpenAiImagesDialog::generate_masked(bool remove, DispatchLane* lane) {
     group->request = std::move(request);
     group->apply = std::move(apply);
     selections_.push_back(std::move(group));
-    send_selection(*selections_.back(), remove ? QString() : typed);
+    send_selection(*selections_.back(), typed);
     return;
   }
   set_busy(true, remove ? tr("Removing...") : tr("Editing..."), remove ? tr("Removing...") : tr("Editing..."));
@@ -6032,8 +6075,8 @@ void OpenAiImagesDialog::dispatch_models() {
 
   sharedPrompt->setSizePolicy(QSizePolicy::Expanding,QSizePolicy::Expanding);
   set_themed_style(*sharedPrompt,QStringLiteral("QPlainTextEdit {font-size:15px;color:@text_primary; placeholder-text-color:@text_secondary; background:@field_bg_large; border:1px solid @field_border; border-radius:7px; padding:8px;} QPlainTextEdit:focus {border-color:@accent;}"));
-  auto* composer=operation==EditTab ? edit_prompt_edit_ : prompt_edit_;
-  sharedPrompt->setPlainText(operation==RemoveTab ? edit_prompt_edit_->toPlainText() : composer->toPlainText());
+  auto* composer=operation==RemoveTab ? remove_prompt_edit_ : operation==EditTab ? edit_prompt_edit_ : prompt_edit_;
+  sharedPrompt->setPlainText(composer->toPlainText());
   sharedPrompt->setPlaceholderText(tr("Prompt"));
   sharedPrompt->setAccessibleName(tr("Prompt"));
   sharedPrompt->setProperty("dealerLock",true);
@@ -6923,8 +6966,7 @@ void OpenAiImagesDialog::dispatch_models() {
       hint->setText(tr("OpenAI takes at most %1 reference images.").arg(openai::kMaxReferenceImages - 1));
       return;
     }
-    if (operation!=RemoveTab) composer->setPlainText(sharedPrompt->toPlainText());
-    else edit_prompt_edit_->setPlainText(sharedPrompt->toPlainText());
+    composer->setPlainText(sharedPrompt->toPlainText());
     QList<QWidget*> recipients;
     for (const auto& r : *rows) {
       if ((only && r.card!=only) || r.card->isHidden() || (!only && !r.check->isChecked()) || !canSubmit(r.provider)) continue;

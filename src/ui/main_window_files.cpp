@@ -20,6 +20,7 @@
 #include "core/document_file_info.hpp"
 #include "core/pixel_buffer.hpp"
 #include "formats/format_registry.hpp"
+#include "formats/image_density_probe.hpp"
 #include "filters/filter_registry.hpp"
 #include "ui/blend_mode_ui.hpp"
 #include "ui/command_search.hpp"
@@ -8035,6 +8036,9 @@ static void show_quick_export_preview(QWidget* owner, const QString& path) {
 class ExportPhotoLabel final : public QLabel {
 public:
   using QLabel::QLabel;
+  void setDragHint(bool on) {
+    if (drag_hint_ != on) { drag_hint_ = on; update(); }
+  }
 protected:
   void paintEvent(QPaintEvent*) override {
     QPainter painter(this);
@@ -8050,7 +8054,23 @@ protected:
         }
     }
     painter.drawPixmap(rect(), photo, photo.rect());
+    if (!drag_hint_) return;
+    const auto hint = LocalizationManager::instance().current_language().startsWith("zh")
+                          ? QStringLiteral("按住拖出") : QStringLiteral("Drag file");
+    const auto metrics = painter.fontMetrics();
+    const auto w = metrics.horizontalAdvance(hint) + 24;
+    const auto h = metrics.height() + 10;
+    if (width() < w + 4 || height() < h + 16) return;
+    const QRect pill((width()-w)/2, height()-h-8, w, h);
+    painter.setRenderHint(QPainter::Antialiasing);
+    painter.setPen(Qt::NoPen);
+    painter.setBrush(QColor(0,0,0,188));
+    painter.drawRoundedRect(pill,h/2.,h/2.);
+    painter.setPen(Qt::white);
+    painter.drawText(pill,Qt::AlignCenter,hint);
   }
+private:
+  bool drag_hint_{false};
 };
 
 class QuickExportCard final : public QFrame {
@@ -8115,6 +8135,10 @@ class QuickExportCard final : public QFrame {
     viewButton->setObjectName("quickExportView");
     auto* folder = new QPushButton(MainWindow::tr("Open export folder"), this);
     folder->setObjectName("quickExportFolder");
+#ifdef Q_OS_MACOS
+    folder->setText(LocalizationManager::instance().current_language().startsWith("zh")
+                        ? QStringLiteral("在访达中显示") : QStringLiteral("Show in Finder"));
+#endif
     auto* rename = new QPushButton(MainWindow::tr("Rename"), this);
     rename->setObjectName("quickExportRename");
     rename->setIcon(simple_icon(QStringLiteral("RN")));
@@ -8140,6 +8164,10 @@ class QuickExportCard final : public QFrame {
     folder->setToolTip(file.absoluteDir() == QDir(studio_export_folder())
         ? MainWindow::tr("Default export folder") + "\n" + file.absolutePath() : file.absolutePath());
     connect(folder, &QPushButton::clicked, this, [this] {
+#ifdef Q_OS_MACOS
+      if (QFileInfo::exists(path_) &&
+          QProcess::startDetached(QStringLiteral("/usr/bin/open"), {QStringLiteral("-R"), path_})) return;
+#endif
       QDesktopServices::openUrl(QUrl::fromLocalFile(QFileInfo(path_).absolutePath()));
     });
     connect(rename, &QPushButton::clicked, this, [this] { rename_outputs(); });
@@ -8228,9 +8256,33 @@ class QuickExportCard final : public QFrame {
     }
     const auto bytes = QFileInfo(path_).size();
     const auto sizeText = QLocale(zh ? QLocale::Chinese : QLocale::English).formattedDataSize(bytes, 2, QLocale::DataSizeTraditionalFormat);
-    details_->setText((zh ? QStringLiteral("文件大小  ") : QStringLiteral("File size  ")) +
+    // The preview may be downsampled. Read the encoded dimensions and density.
+    const QSize pixels = QImageReader(path_).size();
+    QString dimensions = zh ? QStringLiteral("未知") : QStringLiteral("Unknown");
+    if (!pixels.isEmpty())
+      dimensions = QStringLiteral("%1 × %2 px").arg(pixels.width()).arg(pixels.height());
+    QString density = zh ? QStringLiteral("未记录") : QStringLiteral("Not recorded");
+    QFile output(path_);
+    if (output.open(QIODevice::ReadOnly) && bytes > 0) {
+      if (auto* data = output.map(0, bytes)) {
+        const auto unmap = qScopeGuard([&] { output.unmap(data); });
+        const auto probe = formats::probe_image_density(std::span<const std::uint8_t>(
+            reinterpret_cast<const std::uint8_t*>(data), static_cast<std::size_t>(bytes)));
+        if (probe.density) {
+          const auto number = [](double ppi) {
+            return QString::number(std::abs(ppi - std::round(ppi)) < 0.013 ? std::round(ppi) : ppi, 'g', 6);
+          };
+          const auto x = number(probe.density->horizontal_ppi);
+          const auto y = number(probe.density->vertical_ppi);
+          density = (x == y ? x : x + QStringLiteral(" × ") + y) + QStringLiteral(" ppi");
+        }
+      }
+    }
+    details_->setText(dimensions + QLatin1Char('\n') +
+                      (zh ? QStringLiteral("分辨率  ") : QStringLiteral("Resolution  ")) + density + QLatin1Char('\n') +
+                      (zh ? QStringLiteral("文件大小  ") : QStringLiteral("File size  ")) +
                       sizeText + QLatin1Char('\n') + QStringLiteral("%1  %2\n%3  %4\n%5  %6")
-        .arg(zh ? "品质" : "Quality", qualityLabel,
+        .arg(zh ? "画质" : "Quality", qualityLabel,
              zh ? "元数据" : "Metadata", metadata.has_metadata() ? (zh ? "有" : "Yes") : (zh ? "无" : "No"),
              zh ? "导出色域" : "Color space", gamut));
 
@@ -8309,6 +8361,7 @@ class QuickExportCard final : public QFrame {
   void mousePressEvent(QMouseEvent* e) override {
     if (e->button() != Qt::LeftButton) return;
     pressed_ = true;
+    image_->setDragHint(false);
     origin_ = e->position().toPoint();
     expiry_.stop();
     setCursor(Qt::ClosedHandCursor);
@@ -8464,6 +8517,7 @@ class QuickExportCard final : public QFrame {
   void setHover(bool on) {
     if (!ready_ || dragging_ || pressed_ || retired_ || dissolving_ || renaming_) return;
     hovered_=on;
+    image_->setDragHint(on);
     arrangePhoto();
     controls_->setVisible(on);
     close_->setVisible(on);
@@ -8558,7 +8612,7 @@ class QuickExportCard final : public QFrame {
   }
   QPointer<ExportCardMotion> transition_;
   bool hovered_{};
-  QLabel* image_{};
+  ExportPhotoLabel* image_{};
   QLabel* name_{};
   QLabel* details_{};
   bool ready_{}, pressed_{}, dragging_{}, retired_{}, dissolving_{}, renaming_{};

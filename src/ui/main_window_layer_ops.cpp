@@ -43,6 +43,7 @@
 #include <QMenu>
 #include <QMessageBox>
 #include <QMimeData>
+#include "ui/text_find_replace.hpp"
 #include <QObject>
 #include <QPainter>
 #include <QPoint>
@@ -1485,21 +1486,25 @@ void MainWindow::paste_clipboard(bool in_place) {
       // layers (docs/clipboard.md, "File paths copied as text").
       const auto* mime = QApplication::clipboard()->mimeData();
       if (!in_place && selected_ids.size() > 1 && mime && mime->hasText() && !mime->hasUrls() &&
-          !mime->text().isEmpty() && std::ranges::all_of(selected_ids, [this](LayerId id) {
-            const auto* layer = std::as_const(document()).find_layer(id);
-            return layer && layer_is_text(*layer);
-          })) {
-        const auto text = mime->text();
-        apply_text_character_edit([&](QTextEdit& editor) {
-          if (editor.toPlainText() == text) return false;
-          QTextCursor cursor(editor.document());
-          cursor.movePosition(QTextCursor::Start);
-          const auto format = cursor.charFormat();
-          cursor.select(QTextCursor::Document);
-          cursor.insertText(text, format);
-          return true;
-        });
-        return;
+          !mime->text().isEmpty() && !preview_dialog_edit_locked() && !live_text_session_layer_id()) {
+        const auto& doc = std::as_const(document());
+        std::vector<LayerId> targets;
+        for (auto id : selected_ids) {
+          const auto* layer = doc.find_layer(id);
+          if (layer && layer_is_text(*layer) && !text_layer_refuses_text_edits(doc, id)) targets.push_back(id);
+        }
+        if (!targets.empty()) {
+          const auto text = mime->text();
+          commit_text_layers_in_hidden_sessions(targets, tr("Replace Text"), [&](QTextEdit& editor) {
+            if (editor.toPlainText() == text) return false;
+            QTextCursor cursor(editor.document());
+            const auto format = cursor.charFormat();
+            cursor.select(QTextCursor::Document);
+            cursor.insertText(text, format);
+            return true;
+          });
+          return;
+        }
       }
       if (paste_clipboard_text_paths(in_place)) {
         return;

@@ -1247,6 +1247,15 @@ QString photoshop_style_template() {
     QCheckBox::indicator:hover {
       border-color: @checkbox_accent_border;
     }
+    QCheckBox::indicator:checked:enabled:hover {
+      border-color: @text_primary;
+      background: @accent;
+    }
+    QLabel#stationLayerProgress, QLabel#stationWaitText {
+      background: @accent_checked_bg;
+      color: @text_primary;
+      padding-left: 5px;
+    }
     QCheckBox::indicator:checked {
       background: @accent;
       border-color: @checkbox_accent_border;
