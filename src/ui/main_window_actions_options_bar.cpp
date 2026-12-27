@@ -1373,7 +1373,7 @@ void MainWindow::build_options_bar(ActionBuildContext& ctx) {
         select_layers_in_layer_list({text},text);edit_text_layer(text);
       };
       const bool batch=hint["batch"].toBool();
-      LayerId collectionId=batch?*batchGroup:0;
+      LayerId collectionId=batch && !hint["first"].toBool()?*batchGroup:0;
       for(const auto& row:std::as_const(doc).layers()){
         const auto cfg=studio_layer_settings(row,"paut");
         if(cfg["asset"]=="text" && cfg["sourceKey"]==hint["sourceKey"]){if(batch)return false;focus(row);return true;}
@@ -1397,6 +1397,17 @@ void MainWindow::build_options_bar(ActionBuildContext& ctx) {
       options.style=match_bigbang_face(default_ocr_layer_style(),local.lines.front(),live->image,hint);
       options.style.fit_ink_bounds=true;
       const QColor ink(hint["color"].toString());if(ink.isValid())options.style.fixed_color=ink;
+      if (hint.contains("timeText")) {
+        local.lines.front().text=hint["timeText"].toString().toStdString();
+        local.lines.front().words.clear();
+        const auto family=hint["western"].toString();
+        if (!family.isEmpty()) {
+          options.style.family=family;
+          options.style.face=QFontDatabase::styleString(QFont(family));
+          options.style.westernFamily.clear();
+          options.style.missingFont.clear();
+        }
+      }
       const auto runs=bigbang_text_runs(local.lines.front(),options.style,live->image);
       if(runs.lines.empty())return false;
       auto group=make_recognized_text_group(doc,runs,*live,options,"BigBang",{});

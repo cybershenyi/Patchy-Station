@@ -2429,7 +2429,7 @@ void MainWindow::open_image_generation_studio() {
     const bool zh = LocalizationManager::instance().current_language().startsWith("zh");
     return QString::fromUtf8(zh ? chinese : english);
   };
-  panel->setWindowTitle(l("AI创作台", "AI Studio"));
+  panel->setAccessibleName(l("AI创作台", "AI Studio"));
   panel->resize(1100, std::min(900, panel->screen()->availableGeometry().height() - 40));
   studio_dialog_title(panel);
   set_themed_style(*panel, QStringLiteral(
@@ -2511,12 +2511,11 @@ void MainWindow::open_image_generation_studio() {
   studioIconLabel->setFixedSize(30, 30);
   bind_window_drag_area(*panel, *studioIconLabel);
   top->addWidget(studioIconLabel);
-  top->addSpacing(7);
   auto* title = new QLabel(l("AI创作台", "AI Studio"),panel);
   auto titleFont = title->font();
-  titleFont.setPixelSize(30);
-  title->setStyleSheet(QStringLiteral("font-size: 30px; font-weight: 900;"));
-  titleFont.setWeight(QFont::Black);
+  titleFont.setPixelSize(22);
+  title->setStyleSheet(QStringLiteral("font-size: 22px; font-weight: 600;"));
+  titleFont.setWeight(QFont::DemiBold);
   title->setFont(titleFont);
   bind_window_drag_area(*panel,*studioPage);
   bind_window_drag_area(*panel,*title);
@@ -3095,7 +3094,7 @@ void MainWindow::open_image_generation_studio() {
       panel->move(std::clamp(panel->x(), area.left(), std::max(area.left(), area.right() - panel->width() + 1)), area.center().y()-panel->height()/2);
       return;
     }
-    panel->setWindowTitle(l("AI创作台","AI Studio"));
+    panel->setWindowTitle(QString());
     restoreStudioSize();
     const auto draftModel = model->currentText();
     const auto account = service->currentData();
@@ -3593,7 +3592,7 @@ void MainWindow::open_image_generation_studio() {
     canvas_->document_changed();
   });
   panel->refreshLanguage = [=] {
-    panel->setWindowTitle(pages->currentIndex()==0 ? l("AI创作台","AI Studio") : l("API 控制台","API Console"));
+    panel->setWindowTitle(pages->currentIndex()==0 ? QString() : l("API 控制台","API Console"));
     back->setText(l("返回AI创作台", "Back to AI Studio"));
     title->setText(l("AI创作台", "AI Studio"));
     modelLabel->setText(l("模型", "Model"));

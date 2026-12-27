@@ -246,6 +246,7 @@ class OpenAiImagesDialog final : public QDialog {
   };
   SelectionAttempt* placing_attempt_{};
   struct SelectionGroup {
+    int number{1};  // Display only. Recall and cancellation use the global id.
     QString providerLabel;
     int id{};
     std::int64_t session{};

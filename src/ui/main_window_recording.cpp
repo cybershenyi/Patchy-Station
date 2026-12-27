@@ -1350,7 +1350,10 @@ void MainWindow::arrange_studio_workspace(const QString& preset) {
     for (auto* tab : {paragraph_dock_,color,properties}) tabifyDockWidget(character_dock_,tab);
     for (auto* tab : {channels,paths}) tabifyDockWidget(layers,tab);
     tabifyDockWidget(history,actions);
-    if (ai) tabifyDockWidget(history,ai);
+    if (ai) {
+      if (ai->isFloating()) ai->setFloating(false);
+      tabifyDockWidget(history,ai);
+    }
     for (auto* panel : panels)
       if (panel && panel!=palette && panel!=info && panel!=actions && panel!=ai) panel->show();
     for (auto* panel : {palette,info}) if (panel) addDockWidget(Qt::RightDockWidgetArea,panel);

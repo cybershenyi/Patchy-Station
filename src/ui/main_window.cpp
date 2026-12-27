@@ -11991,7 +11991,12 @@ void MainWindow::bind_canvas_font_preview(QComboBox* combo) {
       } else target.select(QTextCursor::Document);
       QTextCharFormat format;
       apply_text_family_to_format(format, family);
-      if (!style.isEmpty()) format.setFontStyleName(style);
+      if (!style.isEmpty()) {
+      const auto flags = text_style_flags_for_style(family, style);
+      format.setFontWeight(flags.bold ? QFont::Bold : QFont::Normal);
+      format.setFontItalic(flags.italic);
+      format.setFontStyleName(style);
+    }
       target.mergeCharFormat(format);
       copy->setGeometry(editor->viewport()->geometry());
       *editorCopy = copy;
@@ -12013,7 +12018,12 @@ void MainWindow::bind_canvas_font_preview(QComboBox* combo) {
     cursor.select(QTextCursor::Document);
     QTextCharFormat format;
     apply_text_family_to_format(format, family);
-    if (!style.isEmpty()) format.setFontStyleName(style);
+    if (!style.isEmpty()) {
+      const auto flags = text_style_flags_for_style(family, style);
+      format.setFontWeight(flags.bold ? QFont::Bold : QFont::Normal);
+      format.setFontItalic(flags.italic);
+      format.setFontStyleName(style);
+    }
     cursor.mergeCharFormat(format);
     inputs->settings.family = family;
     auto draft = *layer;
@@ -12051,18 +12061,25 @@ void MainWindow::bind_canvas_font_preview(QComboBox* combo) {
     connect(timer, &QTimer::timeout, combo, [preview, pending]{ preview(pending->first, pending->second); });
     const auto cancelPreview = [timer,clear]{ timer->stop(); clear(); };
     watcher->clear = cancelPreview;
-    const auto hover = [pending,timer](const QModelIndex& item) {
+    const auto hover = [this,combo,pending,timer](const QModelIndex& item) {
+      if (combo->property("stationFacePicker").toBool()) {
+        if (!text_font_combo_) return;
+        const auto style = item.data(Qt::UserRole).toString();
+        *pending = {text_font_combo_->currentFont().family(),style.isEmpty()?QStringLiteral("Regular"):style};
+      } else
       *pending = {item.data(Qt::UserRole).toString(), item.data(Qt::UserRole + 2).toString()};
       timer->start();
     };
-    for (auto* list : {combo->view(), combo->completer()->popup()}) {
+    QList<QAbstractItemView*> views{combo->view()};
+    if (combo->completer()) views.append(combo->completer()->popup());
+    for (auto* list : views) {
       list->installEventFilter(watcher);
       list->viewport()->installEventFilter(watcher);
       list->setMouseTracking(true);
       connect(list, &QAbstractItemView::entered, combo, hover);
     }
     connect(combo, &QComboBox::activated, combo, cancelPreview);
-    connect(combo->completer(), qOverload<const QModelIndex&>(&QCompleter::activated), combo, cancelPreview);
+    if (combo->completer()) connect(combo->completer(), qOverload<const QModelIndex&>(&QCompleter::activated), combo, cancelPreview);
   }
   connect(combo, &QObject::destroyed, this, clear);
 }
@@ -13539,6 +13556,9 @@ QComboBox* MainWindow::make_text_face_picker(QWidget* parent) {
     }
   };
   auto* picker = new FacePicker(parent);
+  picker->setProperty("stationFacePicker",true);
+  picker->setMaxVisibleItems(64);
+  bind_canvas_font_preview(picker);
   picker->prepare = [this, picker] {
     if (!text_style_combo_ || !text_font_combo_) return;
     const auto family = text_font_combo_->currentFont().family();
@@ -13547,6 +13567,7 @@ QComboBox* MainWindow::make_text_face_picker(QWidget* parent) {
     // can therefore still point at row zero after the toolbar chose another face.
     const auto preferred = current_text_style_name();
     refresh_text_style_combo(family, preferred);
+    picker->view()->setMinimumWidth(std::max(170,picker->view()->sizeHintForColumn(0)+30));
     if (picker != text_style_combo_) {
       const QSignalBlocker guard(picker);
       picker->setCurrentIndex(text_style_combo_->currentIndex());

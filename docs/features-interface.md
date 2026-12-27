@@ -2,6 +2,8 @@
 
 In the Station build, Author Recommended provides two inspector columns. Drag an icon out of a collapsed column to move just that panel. The outer right edge creates a separate column. The AI tools flyout has a bottom resize handle.
 
+The default workspace keeps AI Image Tools beside History and Actions. Drag its icon or flyout header onto the canvas to float it. The Layers panel shows each running selection edit with a document-local number. Hover over a font style to preview it. In Big Bang, click a recognized time on the canvas or double-click its suggestion to change the time and font. Creating layers keeps the suggestions open.
+
 AI Studio stores successful output PNGs, model names, prompts and thumbnails in the local StudioHistory directory. Removing a result hides its entry and preserves the PNG. The grid and large view use the same history. Reference comparison uses the first input image while the request is still in memory.
 
 Drag a panel out of the icon rail or a tab group to see its contents follow the pointer. Drop it onto a floating panel to combine them. Click a Dealer reference thumbnail for a larger view. Escape or Space closes the preview.

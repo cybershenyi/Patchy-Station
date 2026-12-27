@@ -152,7 +152,29 @@ public:
   void restoreWorkspaceRails(const QString& preset) {
     const auto saved=app_settings().value("studio/workspaces/rails/"+preset);
     if (!saved.isValid()) return restoreCollapsed();
-    const auto rails=saved.toMap();
+    auto rails=saved.toMap();
+    if (preset=="default") {
+      const QString history="studio.historyDock", ai="studio.openAiToolsDock";
+      auto list=rails.value(history).toStringList();
+      if (list.contains(history)) {
+        auto* owner=window_->findChild<QDockWidget*>(history);
+        auto* tools=window_->findChild<QDockWidget*>(ai);
+        if (owner && tools && tools->isFloating()) {
+          tools->hide();
+          tools->setFloating(false);
+          window_->tabifyDockWidget(owner,tools);
+          owner->raise();
+        }
+      }
+      if (list.contains(history) && !list.contains(ai)) {
+        for (auto it=rails.begin();it!=rails.end();++it) {
+          auto entries=it.value().toStringList();
+          if (entries.removeAll(ai)) it.value()=entries;
+        }
+        list.append(ai);
+        rails.insert(history,list);
+      }
+    }
     for (auto* d : panels_) {
       const auto members=rails.value(d->objectName()).toStringList();
       if (!d->isHidden() && !members.isEmpty()) installRail(d,members);
@@ -474,6 +496,18 @@ private:
       if (!rest.removeAll(panel->objectName())) continue;
       auto active=app_settings().value(key(owner)+"/active").toStringList();
       active.removeAll(panel->objectName());
+      if (owner!=panel) {
+        // The rail stays mounted. Reopening all its tabs here can hide the new floating window.
+        owner->setProperty("foldMembers",rest);
+        app_settings().setValue(key(owner),rest);
+        app_settings().setValue(key(owner)+"/active",active);
+        for (auto* icon:owner->widget()->findChildren<QToolButton*>("studioPanelIcon"))
+          if (icon->property("panelId").toString()==panel->objectName()) {
+            icon->hide();
+            icon->deleteLater();
+          }
+        break;
+      }
       const auto width=owner->property("expandedWidth");
       const int stripWidth=owner->width();
       toggle(owner);
@@ -494,8 +528,14 @@ private:
     }
     window_->layout()->activate();
     placePanel(panel,point,offset,false,&place);
-    if (panel->isFloating()) panel->resize(size);
     window_->setUpdatesEnabled(enabled);
+    if (panel->isFloating()) {
+      panel->setGeometry(QRect(point-offset,size));
+      panel->setUpdatesEnabled(true);
+      if (panel->widget()) panel->widget()->show();
+      panel->show();
+      panel->raise();
+    }
     clearPreview();
   }
   QPointer<QToolButton> heldIcon_;
@@ -1043,7 +1083,10 @@ private:
           card_->cancelDrag=[this]{clearPreview();};
           card_->dragPanel=[this](QDockWidget* panel,QPoint point,QPoint offset,bool drop){
             if (!drop) {follow(card_,point,offset);preview(panel,point);return;}
-            extractPanel(panel,point,offset,card_->size());
+            const auto size=card_->size();
+            card_->dismiss();
+            clearPreview();
+            QTimer::singleShot(0,panel,[this,panel,point,offset,size]{ extractPanel(panel,point,offset,size); });
           };
         }
         card_->activate(d,p,icon,collapsedBodies_.value(d));

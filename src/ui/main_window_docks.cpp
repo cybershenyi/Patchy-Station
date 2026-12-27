@@ -4038,7 +4038,7 @@ void MainWindow::create_docks() {
     auto* metrics = new QGridLayout;
     metrics->setHorizontalSpacing(4);
     metrics->setColumnStretch(1,1);
-    metrics->setColumnStretch(3,1);
+    metrics->setColumnStretch(0,1);
     stack->addLayout(metrics);
     const char* labels[]{"First line indent:", "Left indent:", "Right indent:", "Space before:", "Space after:"};
     for (int i = 0; i < 5; ++i) {
@@ -4055,13 +4055,15 @@ void MainWindow::create_docks() {
                                   ? SpinUnit::Points : SpinUnit::Pixels);
       auto* label = new QLabel;
       bind_widget_text(label,labels[i]);
-      const int column = i == 0 ? 0 : (i-1)%2*2;
+      const int column = i == 0 ? 0 : (i-1)%2;
       field->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Fixed);
       field->setMinimumWidth(54);
-      label->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);
-      label->setMinimumWidth(54);
-      metrics->addWidget(label,(i+1)/2,column);
-      metrics->addWidget(field,(i+1)/2,column+1,1,i==0 ? 3 : 1);
+      auto* cell = new QVBoxLayout;
+      cell->setSpacing(2);
+      label->setWordWrap(true);
+      cell->addWidget(label);
+      cell->addWidget(field);
+      metrics->addLayout(cell,(i+1)/2,column,1,i==0 ? 2 : 1);
       connect(field, &QDoubleSpinBox::valueChanged, this, [this,i](double value) {
         UnitSpinBox* sources[]{text_paragraph_first_line_indent_spin_,text_paragraph_start_indent_spin_,
                               text_paragraph_end_indent_spin_,text_paragraph_space_before_spin_,

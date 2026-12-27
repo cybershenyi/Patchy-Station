@@ -296,7 +296,7 @@ static void fillPortraitLibrary(QMenu* menu) {
   for (const auto& value:uploads)
     menu->addAction(model_portrait(value),panel_text("Uploaded %1","已上传 %1").arg(++n))->setData(value);
   for (auto* action : menu->actions()) action->setIconVisibleInMenu(true);
-  menu->setStyleSheet("QMenu::icon {width:26px;height:26px;} QMenu::item {min-height:30px;}");
+  menu->setStyleSheet("QMenu::icon {left:9px;width:26px;height:26px;} QMenu::item {min-height:30px;}");
 }
 
 class PortraitCropPreview final : public QWidget {
@@ -4389,7 +4389,7 @@ void OpenAiImagesDialog::build_ui() {
   connect(library,&QMenu::aboutToShow,library,[library]{fillPortraitLibrary(library);});
   auto* uploadPortrait=portraits->addAction(QString());
   bindText([uploadPortrait]{uploadPortrait->setText(panel_text("Upload portrait…","上传头像…"));});
-  portraits->setStyleSheet("QMenu::icon {width:26px;height:26px;} QMenu::item {min-height:30px;}");
+  portraits->setStyleSheet("QMenu::icon {left:9px;width:26px;height:26px;} QMenu::item {min-height:30px;}");
   auto* resetPortrait=portraits->addAction(QString());
   bindText([resetPortrait]{resetPortrait->setText(panel_text("Restore default portrait","恢复默认头像"));resetPortrait->setToolTip(resetPortrait->text());});
   for (const auto* id:{"openai","seed","grok","relay","qwen","deepseek","claude","kimi","glm","gemini","hunyuan","baidu","mimo","minimax","flux"}) {
@@ -5664,6 +5664,8 @@ void OpenAiImagesDialog::generate_masked(bool remove, DispatchLane* lane) {
 
     group->id = next_selection_++;
     group->session = session_id;
+    for (const auto& previous : selections_)
+      if (previous->session == session_id) group->number = std::max(group->number, previous->number + 1);
     group->bounds = openai::coverage_bounds(coverage).translated(region.topLeft());
     if (group->original_preview.isNull())
       group->original_preview=context.scaled(192,92,Qt::KeepAspectRatio,Qt::SmoothTransformation);

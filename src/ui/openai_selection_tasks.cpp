@@ -89,12 +89,13 @@ void OpenAiImagesDialog::refresh_selection_tasks() {
   const bool zh = LocalizationManager::instance().current_language().startsWith("zh");
   int running = 0;
   QString progress;
+  QStringList rows;
   for (const auto& group : selections_) {
     if (group->session != session) continue;
     auto* row = count<cards->count() ? cards->item(count) : new QListWidgetItem(cards);
     ++count;
     const auto& latest = *group->attempts.back();
-    const auto caption = QStringLiteral("#%1   %2\n%3").arg(group->id)
+    const auto caption = QStringLiteral("#%1   %2\n%3").arg(group->number)
         .arg(latest.prompt.isEmpty() ? (group->remove ? tr("Remove") : tr("Edit")) : latest.prompt.simplified(),
              submission_status(latest.client,latest.status.section(QLatin1Char('\n'),0,0)));
     if (row->text()!=caption || row->data(Qt::UserRole)!=group->id) {
@@ -113,7 +114,9 @@ void OpenAiImagesDialog::refresh_selection_tasks() {
             ? (zh ? QStringLiteral("提交中") : QStringLiteral("Sending"))
             : (zh ? QStringLiteral("等待返图") : QStringLiteral("Waiting"));
         progress = QStringLiteral("%1  %2 · %3 s · %4").arg(frames.at((ms / 120) % frames.size()))
-            .arg(state).arg(ms / 1000).arg(group->providerLabel.left(24));
+            .arg(state).arg(ms / 1000).arg(group->providerLabel.simplified().left(24));
+        progress.prepend(QStringLiteral("#%1  ").arg(group->number));
+        rows.append(progress);
       }
       if (!item->pending || busy() || !window_->openai_can_place_selection()) continue;
       auto result = std::move(*item->pending);
@@ -141,7 +144,11 @@ void OpenAiImagesDialog::refresh_selection_tasks() {
   wait_bar_->setVisible(running > 0);
   if (!layer_progress_ && running) layer_progress_ = window_->findChild<QLabel*>("stationLayerProgress");
   if (layer_progress_) {
-    if (layer_progress_->text() != progress) layer_progress_->setText(progress);
+    const QString lines = rows.join(QLatin1Char('\n'));
+    if (layer_progress_->text() != lines) {
+      layer_progress_->setText(lines);
+      layer_progress_->setFixedHeight(28 + std::max(0,running-1)*layer_progress_->fontMetrics().lineSpacing());
+    }
     layer_progress_->setVisible(running > 0);
   }
   if (!count) selection_history_->setChecked(false);

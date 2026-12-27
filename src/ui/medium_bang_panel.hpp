@@ -20,6 +20,10 @@
 #include <QBuffer>
 #include <QCheckBox>
 #include <QComboBox>
+#include <QTimeEdit>
+#include <QFontComboBox>
+#include <QDialogButtonBox>
+#include <QDialog>
 #include <QCoreApplication>
 #include <QDockWidget>
 #include <QDoubleSpinBox>
@@ -139,7 +143,56 @@ public:
     generate->setText("生成文字图层 / Create layers");
   }
   void toggleSuggestion(int i){
-    if(auto* row=suggestions->item(i))row->setCheckState(row->checkState()==Qt::Checked?Qt::Unchecked:Qt::Checked);
+    if(auto* row=suggestions->item(i)){
+      if(editTime(i))return;
+      row->setCheckState(row->checkState()==Qt::Checked?Qt::Unchecked:Qt::Checked);
+    }
+  }
+  bool editTime(int index){
+    if(!review.apply || current()!=data.session || index<0 || index>=review.labels.size())return false;
+    const auto original=review.labels.at(index);
+    static const QRegularExpression clock(QStringLiteral(R"((?<![0-9])([01]?[0-9]|2[0-3])([:：])([0-5][0-9])(?:[:：]([0-5][0-9]))?(?![0-9]))"));
+    const auto m=clock.match(original);
+    if(!m.hasMatch())return false;
+    suggestions->setCurrentRow(index);
+    const auto owner=data.session;
+    QDialog popup(this,Qt::Popup);
+    popup.setObjectName("bangTimeEditor");
+    auto* box=new QVBoxLayout(&popup);
+    auto* time=new QTimeEdit(QTime(m.captured(1).toInt(),m.captured(3).toInt(),m.captured(4).toInt()),&popup);
+    const auto format=QString(m.captured(1).size()==1?"H:mm":"HH:mm")+(m.captured(4).isEmpty()?"":":ss");
+    time->setDisplayFormat(format);
+    box->addWidget(time);
+    auto* useFont=new QCheckBox("指定字体 / Font",&popup);
+    auto* font=new QFontComboBox(&popup);
+    font->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Fixed);
+    connect(font,&QFontComboBox::currentFontChanged,&popup,[useFont]{useFont->setChecked(true);});
+    box->addWidget(useFont);
+    box->addWidget(font);
+    auto* actions=new QDialogButtonBox(QDialogButtonBox::Cancel,&popup);
+    auto* write=actions->addButton("写入图层 / Apply",QDialogButtonBox::AcceptRole);
+    write->setDefault(true);
+    connect(actions,&QDialogButtonBox::accepted,&popup,&QDialog::accept);
+    connect(actions,&QDialogButtonBox::rejected,&popup,&QDialog::reject);
+    box->addWidget(actions);
+    popup.setMinimumWidth(300);
+    popup.adjustSize();
+    const auto area=screen()->availableGeometry();
+    const auto pos=QCursor::pos()+QPoint(0,14);
+    popup.move(std::clamp(pos.x()-popup.width()/2,area.left(),std::max(area.left(),area.right()-popup.width())),
+               std::clamp(pos.y(),area.top(),std::max(area.top(),area.bottom()-popup.height())));
+    if(popup.exec()!=QDialog::Accepted || current()!=owner || !review.apply || review.labels.value(index)!=original)return true;
+    auto text=original;
+    text.replace(m.capturedStart(),m.capturedLength(),time->time().toString(format).replace(":",m.captured(2)));
+    const auto family=useFont->isChecked()?font->currentFont().family():QString();
+    const QJsonObject options{{"batch",true},{"first",true},{"limited",review.limited},
+      {"overlay",overlay->isChecked()},{"tint",tint.name()},{"western",family},{"timeText",text}};
+    const auto apply=review.apply;
+    if(apply(index,options)){
+      suggestions->item(index)->setCheckState(Qt::Unchecked);
+      status->setText("已写入图层 / Layer created");
+    }else status->setText("请检查已有文字图层或重新识别 / Check existing layers or rescan");
+    return true;
   }
   explicit MediumBangPanel(QWidget *owner, QAction *scan)
       : QDockWidget(tr("Ultimate Big Bang") + QStringLiteral(" · Beta"), owner) {
@@ -188,6 +241,9 @@ public:
     box->addLayout(bulk);
     suggestions->setObjectName("bangSuggestions");
     box->addWidget(suggestions,1);
+    connect(suggestions,&QListWidget::itemDoubleClicked,this,[this](QListWidgetItem* item){
+      editTime(suggestions->row(item));
+    });
     auto *colors=new QHBoxLayout;
     overlay->setObjectName("bangOverlay");
     colors->addWidget(overlay,1);
@@ -212,9 +268,8 @@ public:
         QJsonObject options{{"batch",true},{"first",made==0},{"limited",review.limited},
           {"overlay",overlay->isChecked()},{"tint",tint.name()},
           {"western",western->currentIndex()?western->currentText():QString()}};
-        if(apply(i,options))++made;
+        if(apply(i,options)){++made;suggestions->item(i)->setCheckState(Qt::Unchecked);}
       }
-      leaveReview();refresh();
       status->setText(QString("已生成 %1 / %2 个图层").arg(made).arg(requested));
     });
     generate->setObjectName("bangGenerate");

@@ -197,7 +197,7 @@ class StudioPanelCard final : public QFrame {
     const QRect rail = owner_->geometry();
     const bool left = rail.left()-area.left() >= area.right()-rail.right();
     const int room = left ? rail.left()-area.left() : area.right()-rail.right();
-    const int width = std::min(std::max(1,room-4), std::max(310,owner_->property("expandedWidth").toInt()+12));
+    const int width = std::min(std::max(1,room-4), std::max(panel_->objectName()=="studio.openAiToolsDock" ? 386 : 310,owner_->property("expandedWidth").toInt()+12));
     const int top = std::max(area.top(),rail.top());
     auto* body=scroll_->widget();
     const auto margins=layout()->contentsMargins();
@@ -214,11 +214,15 @@ class StudioPanelCard final : public QFrame {
       needed=std::max(needed,body->minimumSizeHint().height()+body->fontMetrics().height()+6);
     if (panel_->objectName()=="studio.layersDock") needed=std::max(needed,470);
     if (panel_->objectName()=="studio.openAiToolsDock") {
-      needed=std::max(needed,610);
-      for (auto* nested:body->findChildren<QScrollArea*>()) {
-        if (!nested->widget() || !nested->isVisibleTo(body)) continue;
-        const int extra=std::max(0,nested->widget()->sizeHint().height()-nested->viewport()->height());
-        if (body->isVisible()) needed=std::max(needed,body->height()+extra);
+      // Measure the embedded form and its fixed footer independently of the last popup size.
+      if (auto* form=body->findChild<QScrollArea*>(QString(),Qt::FindDirectChildrenOnly); form && form->widget()) {
+        auto* content=form->widget();
+        const int contentHeight=content->hasHeightForWidth()?content->heightForWidth(inner):content->sizeHint().height();
+        needed=std::max(body->minimumSizeHint().height(),contentHeight+2*form->frameWidth());
+        for (int i=0;i<body->layout()->count();++i) {
+          auto* item=body->layout()->itemAt(i);
+          if (item->widget()!=form && !item->isEmpty()) needed+=item->sizeHint().height();
+        }
       }
     }
     const int desired=needed+grip_->height()+layout()->spacing()+layout()->itemAt(0)->sizeHint().height()+layout()->spacing()
