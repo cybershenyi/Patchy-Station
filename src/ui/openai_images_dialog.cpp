@@ -245,6 +245,39 @@ void fit_dealer_board(QDialog* board) {
 
 QString panel_text(const char* en, const char* zh);
 static constexpr auto uploadedPortraitsKey = "imageServices/uploadedPortraits";
+static bool deleteUploadedPortrait(QWidget* owner, const QString& value) {
+    if (!value.startsWith("portrait-png:")) return false;
+    QMessageBox confirm(QMessageBox::Question, panel_text("Delete avatar", "删除头像"),
+                        panel_text("Delete this avatar? Accounts using it will revert to their defaults. The original file is kept.",
+                                   "删除这个头像？使用它的账户将恢复默认头像，原图会保留。"),
+                        QMessageBox::Cancel,owner);
+    confirm.setIconPixmap(model_portrait(value).pixmap(56,56));
+    auto* remove = confirm.addButton(panel_text("Delete avatar", "删除头像"), QMessageBox::DestructiveRole);
+    confirm.setDefaultButton(QMessageBox::Cancel);
+    confirm.exec();
+    if (confirm.clickedButton()!=remove) return false;
+    auto settings = app_settings();
+    auto uploads = settings.value(uploadedPortraitsKey).toStringList();
+    uploads.removeAll(value);
+    settings.setValue(uploadedPortraitsKey, uploads);
+    for (const auto& key : settings.allKeys()) {
+      if (key.startsWith("imageAccounts/") && key.endsWith("/portraitOverride") &&
+          settings.value(key).toString() == value) settings.remove(key);
+    }
+    settings.sync();
+    if (settings.status()==QSettings::NoError) return true;
+    QMessageBox::warning(owner, panel_text("Delete avatar","删除头像"),
+                         panel_text("Could not save avatar settings.","头像设置保存失败。"));
+    return false;
+}
+
+static void addPortraitDeletion(QMenu* menu, const QString& key) {
+  const auto value=app_settings().value(key).toString();
+  if (!value.startsWith("portrait-png:")) return;
+  auto* action=menu->addAction(model_portrait(value),panel_text("Delete current avatar…","删除当前头像…"));
+  action->setProperty("deletePortrait",value);
+}
+
 class PortraitLibraryMenu final : public QMenu {
  public:
   explicit PortraitLibraryMenu(QMenu* parent, std::function<void()> changed)
@@ -261,19 +294,7 @@ class PortraitLibraryMenu final : public QMenu {
     if (!item) return;
     const auto value = item->data().toString();
     if (!value.startsWith("portrait-png:")) return;
-    QMenu options(this);
-    auto* remove = options.addAction(panel_text("Delete avatar", "删除头像"));
-    remove->setToolTip(panel_text("Accounts using it will revert to their defaults.", "使用此头像的账户将恢复默认头像"));
-    options.setToolTipsVisible(true);
-    if (options.exec(event->globalPosition().toPoint()) != remove) return;
-    auto settings = app_settings();
-    auto uploads = settings.value(uploadedPortraitsKey).toStringList();
-    if (!uploads.removeAll(value)) return;
-    settings.setValue(uploadedPortraitsKey, uploads);
-    for (const auto& key : settings.allKeys()) {
-      if (key.startsWith("imageAccounts/") && key.endsWith("/portraitOverride") &&
-          settings.value(key).toString() == value) settings.remove(key);
-    }
+    if (!deleteUploadedPortrait(this,value)) return;
     auto changed = changed_;
     auto* parent = parentWidget();
     close();
@@ -295,6 +316,12 @@ static void fillPortraitLibrary(QMenu* menu) {
   int n=0;
   for (const auto& value:uploads)
     menu->addAction(model_portrait(value),panel_text("Uploaded %1","已上传 %1").arg(++n))->setData(value);
+  if (n) {
+    auto* erase = menu->addMenu(panel_text("Delete uploaded avatar…","删除已上传头像…"));
+    int i=0;
+    for (const auto& value:uploads)
+      erase->addAction(model_portrait(value),panel_text("Uploaded %1","已上传 %1").arg(++i))->setProperty("deletePortrait",value);
+  }
   for (auto* action : menu->actions()) action->setIconVisibleInMenu(true);
   menu->setStyleSheet("QMenu::icon {left:9px;width:26px;height:26px;} QMenu::item {min-height:30px;}");
 }
@@ -4175,7 +4202,7 @@ void OpenAiImagesDialog::build_ui() {
         const auto featuredId=QUuid::createUuidV5(dealerAccountNamespace,
             QByteArray(item.preset==7 ? "hunyuan" : "qwen")).toString(QUuid::WithoutBraces);
         if (app_settings().value("imageAccounts/suppressed/"+featuredId).toBool()) continue;
-        auto* row = new QListWidgetItem(model_portrait(item.preset==7 ? QStringLiteral("hunyuan") : item.marker),item.caption+'\n'+panel_text("Not configured","未配置"),list);
+        auto* row = new QListWidgetItem(model_portrait(item.preset==7 ? QStringLiteral("appicon-hunyuan") : QStringLiteral("appicon-qwen")),item.caption+'\n'+panel_text("Not configured","未配置"),list);
         row->setData(Qt::UserRole,-1);
         row->setData(Qt::UserRole+1,item.preset);
       }
@@ -4208,6 +4235,7 @@ void OpenAiImagesDialog::build_ui() {
     library->setTitle(panel_text("App icons and uploads","应用图标与已上传头像"));
     fillPortraitLibrary(library);
     auto* upload = menu.addAction(panel_text("Upload portrait…","上传头像…"));
+    addPortraitDeletion(&menu,key);
     auto* reset = menu.addAction(panel_text("Restore default portrait","恢复默认头像"));
     for (const auto* id : {"openai","seed","grok","relay","qwen","deepseek","claude","kimi","glm","gemini","hunyuan","baidu","mimo","minimax","flux"}) {
       auto* choice = menu.addAction(model_portrait(id),QString::fromLatin1(id));
@@ -4258,6 +4286,13 @@ void OpenAiImagesDialog::build_ui() {
         settings.sync();
         emit account_catalog_changed();
         profilesRemoved->trigger();
+        return;
+      }
+      if (choice->property("deletePortrait").isValid()) {
+        if (deleteUploadedPortrait(this,choice->property("deletePortrait").toString())) {
+          refresh_accounts();
+          emit account_catalog_changed();
+        }
         return;
       }
       if (choice == upload) {
@@ -4390,6 +4425,13 @@ void OpenAiImagesDialog::build_ui() {
   auto* uploadPortrait=portraits->addAction(QString());
   bindText([uploadPortrait]{uploadPortrait->setText(panel_text("Upload portrait…","上传头像…"));});
   portraits->setStyleSheet("QMenu::icon {left:9px;width:26px;height:26px;} QMenu::item {min-height:30px;}");
+  auto* deleteCurrent=portraits->addAction(QString());
+  connect(portraits,&QMenu::aboutToShow,this,[=,this] {
+    const auto value=app_settings().value(account_path(active_account_)+"portraitOverride").toString();
+    deleteCurrent->setVisible(value.startsWith("portrait-png:"));
+    deleteCurrent->setText(panel_text("Delete current avatar…","删除当前头像…"));
+    deleteCurrent->setProperty("deletePortrait",value);
+  });
   auto* resetPortrait=portraits->addAction(QString());
   bindText([resetPortrait]{resetPortrait->setText(panel_text("Restore default portrait","恢复默认头像"));resetPortrait->setToolTip(resetPortrait->text());});
   for (const auto* id:{"openai","seed","grok","relay","qwen","deepseek","claude","kimi","glm","gemini","hunyuan","baidu","mimo","minimax","flux"}) {
@@ -4401,7 +4443,9 @@ void OpenAiImagesDialog::build_ui() {
   }
   connect(portraits,&QMenu::triggered,this,[=,this](QAction* action) {
     const auto key=account_path(active_account_)+"portraitOverride";
-    if (action==uploadPortrait) {
+    if (action->property("deletePortrait").isValid()) {
+      if (!deleteUploadedPortrait(this,action->property("deletePortrait").toString())) return;
+    } else if (action==uploadPortrait) {
       const auto portrait=chooseAccountPortrait(this);
       if (portrait.isEmpty()) return;
       app_settings().setValue(key,portrait);
@@ -4911,7 +4955,14 @@ bool OpenAiImagesDialog::GenerationAccount::custom_gateway() const {
 }
 
 QString OpenAiImagesDialog::GenerationAccount::artwork_identity() const {
-  return app_settings().value(id+"portraitOverride",custom_gateway() ? QStringLiteral("relay") : model+' '+name).toString();
+  const auto selected = app_settings().value(id+"portraitOverride").toString();
+  if (!selected.isEmpty()) return selected;
+  const auto host = endpoint.host().toLower();
+  if (host == "ark.cn-beijing.volces.com") return QStringLiteral("appicon-seed");
+  if (host == "dashscope.aliyuncs.com" || host == "token-plan.cn-beijing.maas.aliyuncs.com")
+    return QStringLiteral("appicon-qwen");
+  const auto brand = model_brand(model + ' ' + name);
+  return brand.id ? QStringLiteral("appicon-") + QString::fromLatin1(brand.id) : QStringLiteral("relay");
 }
 
 QList<OpenAiImagesDialog::GenerationAccount> OpenAiImagesDialog::generation_accounts() const {

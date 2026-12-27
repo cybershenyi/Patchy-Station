@@ -4,6 +4,8 @@
 
 ## 1.62.108 - December 27, 2026
 
+- Default image accounts to app icons and add explicit commands to delete uploaded portraits.
+- Show the beta number on the welcome screen and in the window title for beta builds.
 - Keep AI tools visible when undocked and fit the flyout to its content.
 - Show each active edit separately and number tasks per document.
 - Preview font styles and edit recognized times before writing layers.

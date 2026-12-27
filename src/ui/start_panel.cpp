@@ -823,7 +823,7 @@ StartPanel::StartPanel(QWidget* parent) : QWidget(parent) {
   auto* title = new OneLineFirstLabel(tr("Patchy Image Editor"), column);
   bind_translated_text(title, QT_TR_NOOP("Patchy Image Editor"), "patchy::ui::StartPanel");
   retranslation_callbacks_.push_back([title] {
-    title->setText(project_ledger::label("Patchy Station 图像编辑器","Patchy Station Image Editor"));
+    title->setText(project_ledger::label("Patchy Station 图像编辑器","Patchy Station Image Editor") + QStringLiteral(STATION_BETA_SUFFIX));
   });
   title->setObjectName(QStringLiteral("startPanelTitle"));
   title->installEventFilter(this);

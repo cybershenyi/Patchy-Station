@@ -348,7 +348,7 @@ public:
     header->addLayout(identity, 1);
     identity->addStretch();
 
-    auto* title = new QLabel(project_ledger::label("Patchy Station 图像编辑器", "Patchy Station Image Editor"), this);
+    auto* title = new QLabel(project_ledger::label("Patchy Station 图像编辑器", "Patchy Station Image Editor") + QStringLiteral(STATION_BETA_SUFFIX), this);
     title->setObjectName(QStringLiteral("splashTitle"));
     title->setTextFormat(Qt::PlainText);
     title->setWordWrap(true);

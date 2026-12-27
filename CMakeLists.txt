@@ -1445,6 +1445,13 @@ ${PATCHY_LUPDATE_MANIFEST_SOURCES}
     if(NOT studio_classified_count EQUAL studio_feature_count)
       message(FATAL_ERROR "Each studio inventory feature needs a pain or delight tag")
     endif()
+    option(PATCHY_STATION_BETA "Show the beta number in the title and welcome screen" OFF)
+    set(station_beta_suffix "")
+    if(PATCHY_STATION_BETA)
+      set(station_beta_suffix "  Beta ${PROJECT_VERSION_PATCH}")
+    endif()
+    set_property(SOURCE src/ui/start_panel.cpp src/ui/splash_dialog.cpp src/ui/main_window_sessions.cpp
+                 APPEND PROPERTY COMPILE_DEFINITIONS "STATION_BETA_SUFFIX=\"${station_beta_suffix}\"")
     set_property(SOURCE src/ui/start_panel.cpp APPEND PROPERTY COMPILE_DEFINITIONS
                  PATCHY_STUDIO_FEATURE_COUNT=${studio_feature_count}
                  PATCHY_STUDIO_PAIN_COUNT=${studio_pain_count}
