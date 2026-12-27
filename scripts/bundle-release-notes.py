@@ -39,6 +39,9 @@ if __name__ == "__main__":
     versions = [entry["version"] for entry in entries]
     if running not in versions or len(set(versions)) != len(versions):
         raise ValueError(f"Release history must include {running} and have one entry per version")
+    current = next(item for item in entries if item["version"] == running)
+    if not re.search(r"[一-鿿]", current["notes"].get("zh", "")):
+        raise ValueError(f"Missing Chinese release notes in docs/releases/studio-v{running}-zh-CN.md")
     data = json.dumps({"format": 1, "releases": entries}, ensure_ascii=False).encode("utf-8")
     target = Path(output)
     if not target.exists() or target.read_bytes() != data:

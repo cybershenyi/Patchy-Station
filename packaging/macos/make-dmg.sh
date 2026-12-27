@@ -189,6 +189,14 @@ for arch in $APP_ARCHS; do
   esac
 done
 
+# Strip staged executables only, after deployment and before signing.
+for binary in Patchy patchy-mcp patchy-gegl-host; do
+  executable="$STAGE/Patchy.app/Contents/MacOS/$binary"
+  if [ -f "$executable" ]; then
+    xcrun strip -u "$executable"
+  fi
+done
+
 if [ -n "${PATCHY_MAC_SIGN_IDENTITY:-}" ]; then
   if [ -n "${PATCHY_KEYCHAIN_PASSWORD:-}" ]; then
     # Disable Security.framework interaction before touching the keychain. A
