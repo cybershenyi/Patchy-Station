@@ -9858,6 +9858,13 @@ void MainWindow::begin_startup_update_check() {
     }
     if (result.update.has_value() &&
         update_prompt_wanted(result.update->version, stored_update_skipped_version())) {
+      auto settings = app_settings();
+      const auto key = QStringLiteral("updates/lastAnnouncedVersion");
+      if (!update_prompt_wanted(result.update->version, settings.value(key).toString())) {
+        return;
+      }
+      settings.setValue(key, result.update->version);
+      settings.sync();
       show_update_available(*result.update);
     }
   });
