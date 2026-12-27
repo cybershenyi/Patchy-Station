@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.26)
 
 project(
   PatchyStation
-  VERSION 1.62.108
+  VERSION 1.62.106
   DESCRIPTION "Patchy Station PSD image editor"
   LANGUAGES CXX
 )
@@ -1448,9 +1448,15 @@ ${PATCHY_LUPDATE_MANIFEST_SOURCES}
     option(PATCHY_STATION_BETA "Show the beta number in the title and welcome screen" OFF)
     set(station_beta_suffix "")
     if(PATCHY_STATION_BETA)
-      set(station_beta_suffix "  Beta ${PROJECT_VERSION_PATCH}")
+      set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS STATION_BETA_NUMBER)
+      file(READ "${PROJECT_SOURCE_DIR}/STATION_BETA_NUMBER" station_beta_number)
+      string(STRIP "${station_beta_number}" station_beta_number)
+      if(NOT station_beta_number MATCHES "^[1-9][0-9]*$")
+        message(FATAL_ERROR "Invalid STATION_BETA_NUMBER")
+      endif()
+      set(station_beta_suffix "  Beta ${station_beta_number}")
     endif()
-    set_property(SOURCE src/ui/start_panel.cpp src/ui/splash_dialog.cpp src/ui/main_window_sessions.cpp
+    set_property(SOURCE src/ui/start_panel.cpp src/ui/splash_dialog.cpp src/ui/main_window_sessions.cpp src/ui/update_available_dialog.cpp
                  APPEND PROPERTY COMPILE_DEFINITIONS "STATION_BETA_SUFFIX=\"${station_beta_suffix}\"")
     set_property(SOURCE src/ui/start_panel.cpp APPEND PROPERTY COMPILE_DEFINITIONS
                  PATCHY_STUDIO_FEATURE_COUNT=${studio_feature_count}

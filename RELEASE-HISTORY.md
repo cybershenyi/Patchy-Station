@@ -2,19 +2,11 @@
 
 [Patchy Station releases](https://github.com/cybershenyi/Patchy-Station/releases)
 
-## 1.62.108 - December 27, 2026
+## 1.62.106 - December 27, 2026
 
-- Default image accounts to app icons and add explicit commands to delete uploaded portraits.
-- Show the beta number on the welcome screen and in the window title for beta builds.
-- Keep AI tools visible when undocked and fit the flyout to its content.
-- Show each active edit separately and number tasks per document.
-- Preview font styles and edit recognized times before writing layers.
-
-## 1.62.107 - December 27, 2026
-
-- Merge Patchy 1.62 and add a two-column workspace.
-- Keep AI Studio results and switch between grid and large previews.
-- Preview account avatars and open watermark settings beside the toolbar.
+- Track beta builds separately from the release version.
+- Show Chinese release notes once per beta when enabled.
+- Strip staged Mac executables before signing.
 
 ## 1.61.106 - December 27, 2026
 

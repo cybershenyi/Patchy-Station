@@ -337,18 +337,24 @@ void set_release_notes_after_update_enabled(QSettings& settings, bool enabled) {
 
 void show_upgrade_notes_if_due(QWidget& parent, QSettings& settings, const QString& running_version,
                                bool profile_existed) {
-  const auto previous = settings.value(last_run_version_key()).toString();
+  const auto suffix = QStringLiteral(STATION_BETA_SUFFIX).trimmed();
+  const bool beta = !suffix.isEmpty();
+  const auto key = beta ? QStringLiteral("updates/beta/") + running_version + "/" + suffix
+                        : last_run_version_key();
+  auto previous = settings.value(key).toString();
+  // These two builds used the patch component as a beta counter.
+  if (previous == "1.62.107" || previous == "1.62.108") previous = QStringLiteral("1.61.105");
   if (previous == running_version || update_version_is_newer(previous, running_version)) {
     return;
   }
   // Remember the highest observed version before entering the dialog's event loop.
-  settings.setValue(last_run_version_key(), running_version);
+  settings.setValue(key, running_version);
   settings.sync();
-  const bool upgraded = update_version_is_newer(running_version, previous);
+  const bool upgraded = !beta && update_version_is_newer(running_version, previous);
   // Patchy 1.51 and earlier kept no version record. A profile that held settings before this
   // run and has no record was left by such a copy: show this version's notes once. A new
   // profile has nothing to compare and starts silently.
-  const bool from_unrecorded_copy = previous.isEmpty() && profile_existed;
+  const bool from_unrecorded_copy = previous.isEmpty() && (beta || profile_existed);
   if ((!upgraded && !from_unrecorded_copy) || !release_notes_after_update_enabled(settings)) {
     return;
   }
