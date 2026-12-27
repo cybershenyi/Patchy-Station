@@ -15,6 +15,7 @@
 #include <QButtonGroup>
 #include <QStackedWidget>
 #include "ui/studio_controls.hpp"
+#include <QAbstractTextDocumentLayout>
 #include <QPlainTextEdit>
 #include <QListWidget>
 #include <QLineEdit>
@@ -2396,6 +2397,12 @@ void MainWindow::open_image_generation_studio() {
     using QDialog::QDialog;
     std::function<void()> refreshLanguage;
   protected:
+    void hideEvent(QHideEvent* event) override {
+      auto* pages = findChild<QStackedWidget*>("imageStudioPages");
+      if (pages && pages->currentIndex() == 0 && !isMinimized() && !isFullScreen())
+        app_settings().setValue("studio/creatorSize", size());
+      QDialog::hideEvent(event);
+    }
     void changeEvent(QEvent* event) override {
       QDialog::changeEvent(event);
       if (event->type()==QEvent::LanguageChange && refreshLanguage)
@@ -2588,6 +2595,9 @@ void MainWindow::open_image_generation_studio() {
   previewHeader->addStretch();
   auto* previewSize = new QLabel(results);
   previewHeader->addWidget(previewSize);
+  auto* removeResult = new QPushButton(results);
+  removeResult->setObjectName("imageStudioRemoveResult");
+  previewHeader->addWidget(removeResult);
   auto* taskStatus = new QLabel(results);
   taskStatus->setObjectName("imageStudioTaskStatus");
   taskStatus->setWordWrap(true);
@@ -2672,7 +2682,18 @@ void MainWindow::open_image_generation_studio() {
   class StudioPrompt final : public QPlainTextEdit {
    public:
     using QPlainTextEdit::QPlainTextEdit;
+    void followHeight(QWidget* host) {
+      host_ = host;
+      host->installEventFilter(this);
+      connect(document()->documentLayout(), &QAbstractTextDocumentLayout::documentSizeChanged,
+              this, [this] { fitPrompt(); });
+      fitPrompt();
+    }
    protected:
+    bool eventFilter(QObject* watched, QEvent* event) override {
+      if (watched == host_ && event->type() == QEvent::Resize) fitPrompt();
+      return QPlainTextEdit::eventFilter(watched, event);
+    }
     void insertFromMimeData(const QMimeData* source) override {
       if (source->hasText()) insertPlainText(prompt_from_layer_name(source->text()));
       else QPlainTextEdit::insertFromMimeData(source);
@@ -2683,13 +2704,19 @@ void MainWindow::open_image_generation_studio() {
       QPlainTextEdit::inputMethodEvent(event);
     }
    private:
+    QWidget* host_{};
+    void fitPrompt() {
+      const int limit = std::clamp(host_->height() * 45 / 100, 110, 420);
+      const int rows = std::clamp(document()->lineCount(), 1, 50);
+      setMinimumHeight(std::clamp(rows * fontMetrics().lineSpacing() + 28, 110, limit));
+    }
     QString hint;
   };
   auto* prompt = new StudioPrompt(panel);
   install_prompt_menu(prompt);
   prompt->setObjectName("imageStudioPrompt");
   prompt->setPlaceholderText(l("输入提示词", "Enter a prompt"));
-  prompt->setMinimumHeight(110);
+  prompt->followHeight(composerScroll->viewport());
   auto* promptLabel = new QLabel(l("提示词", "Prompt"),composer);
   left->addWidget(promptLabel);
   left->addWidget(prompt,1);
@@ -2776,8 +2803,8 @@ void MainWindow::open_image_generation_studio() {
   referenceStrip->setFlow(QListView::LeftToRight);
   referenceStrip->setWrapping(false);
   referenceStrip->setMovement(QListView::Static);
-  referenceStrip->setIconSize({98,78});
-  referenceStrip->setGridSize({112,94});
+  referenceStrip->setIconSize({126,100});
+  referenceStrip->setGridSize({138,110});
   referenceStrip->setMinimumHeight(132);
   referenceStrip->setMaximumHeight(164);
   referenceStrip->setSelectionMode(QAbstractItemView::SingleSelection);
@@ -2812,6 +2839,7 @@ void MainWindow::open_image_generation_studio() {
     int batch{};
     QString waitingModel;
     QString referenceDirectory;
+    bool removed{};
   };
   struct Reference {
     QImage image;
@@ -3009,8 +3037,15 @@ void MainWindow::open_image_generation_studio() {
     const int needed = studioPage->layout()->totalMinimumSize().height() + 2;
     return std::min(available - 40, std::max(floor, needed));
   };
+  const auto restoreStudioSize = [=] {
+    const QSize saved = app_settings().value("studio/creatorSize").toSize();
+    const QSize limit = panel->screen()->availableGeometry().size() - QSize(16,40);
+    panel->resize((saved.isEmpty() ? QSize(1100, studioHeight()) : saved).boundedTo(limit));
+  };
   connect(pages, &QStackedWidget::currentChanged, panel, [=](int index) {
     if (index == 1) {
+      if (panel->isVisible() && !panel->isMinimized() && !panel->isFullScreen())
+        app_settings().setValue("studio/creatorSize", panel->size());
       const auto area = panel->screen()->availableGeometry().adjusted(8, 24, -8, -8);
       panel->setWindowTitle(l("API 控制台","API Console"));
       auto* accountWidget = accountHost->widget();
@@ -3026,7 +3061,7 @@ void MainWindow::open_image_generation_studio() {
       return;
     }
     panel->setWindowTitle(l("AI创作台","AI Studio"));
-    panel->resize(panel->width(), studioHeight());
+    restoreStudioSize();
     const auto draftModel = model->currentText();
     const auto account = service->currentData();
     loadAccounts();
@@ -3071,7 +3106,7 @@ void MainWindow::open_image_generation_studio() {
     references->setText(l("参考图 %1", "%1 reference images").arg(referenceCount()));
     referenceStrip->clear();
     const auto addThumbnail = [=](const QImage& image, const QString& title) {
-      const auto thumbnail = QPixmap::fromImage(image.scaled({98,78}, Qt::KeepAspectRatio, Qt::SmoothTransformation));
+      const auto thumbnail = QPixmap::fromImage(image.scaled(referenceStrip->iconSize(), Qt::KeepAspectRatio, Qt::SmoothTransformation));
       auto* item = new QListWidgetItem(QIcon(thumbnail), QString{}, referenceStrip);
       item->setToolTip(title + QStringLiteral("%1 × %2").arg(image.width()).arg(image.height()));
     };
@@ -3168,7 +3203,7 @@ void MainWindow::open_image_generation_studio() {
       const auto batch = state->tasks[row].batch;
       for (int i = 0; i < state->tasks.size(); ++i) {
         const auto& task = state->tasks[i];
-        if (task.batch != batch) continue;
+        if (task.batch != batch || task.removed) continue;
 
         auto icon = list->item(i)->data(Qt::UserRole + 2).value<QIcon>();
         if (icon.isNull()) icon = model_portrait(task.request.model);
@@ -3183,12 +3218,15 @@ void MainWindow::open_image_generation_studio() {
         if (i == row) batchResults->setCurrentItem(item);
       }
     }
-    batchResults->setVisible(batchResults->count() > 1);
+    const bool removed = row >= 0 && row < state->tasks.size() && state->tasks[row].removed;
+    batchResults->setVisible(batchResults->count() > (removed ? 0 : 1));
     batchResults->syncMovies();
     preview->show();
     preview->setIdle(state->tasks.isEmpty());
-    preview->image = row >= 0 && row < state->tasks.size() ? state->tasks[row].result : QImage();
-    preview->setPending(row >= 0 && row < state->tasks.size() && preview->image.isNull() && !state->tasks[row].failed ? state->tasks[row].waitingModel : QString{});
+    removeResult->setText(removed ? l("恢复图片", "Restore image") : l("移除当前图", "Remove image"));
+    removeResult->setEnabled(row >= 0 && row < state->tasks.size() && !state->tasks[row].result.isNull());
+    preview->image = row >= 0 && row < state->tasks.size() && !removed ? state->tasks[row].result : QImage();
+    preview->setPending(row >= 0 && row < state->tasks.size() && !removed && preview->image.isNull() && !state->tasks[row].failed ? state->tasks[row].waitingModel : QString{});
     preview->update();
     const auto* task = row >= 0 && row < state->tasks.size() ? &state->tasks.at(row) : nullptr;
     preview->portrait = task ? list->item(row)->icon() : QIcon();
@@ -3200,9 +3238,41 @@ void MainWindow::open_image_generation_studio() {
     reuse->setEnabled(task != nullptr);
     retry->setEnabled(row >= 0 && row < state->tasks.size() && state->tasks[row].failed);
     for (auto* button : {exportImage, newDocument, addLayer, smartLayer}) button->setEnabled(!preview->image.isNull());
-    exportBeside->setEnabled(task && !task->result.isNull() && !task->referenceDirectory.isEmpty());
+    exportBeside->setEnabled(task && !removed && !task->result.isNull() && !task->referenceDirectory.isEmpty());
     exportBeside->setToolTip(task ? QDir::toNativeSeparators(task->referenceDirectory) : QString{});
   };
+  connect(removeResult, &QPushButton::clicked, panel, [=] {
+    const int row = list->currentRow();
+    if (row < 0 || row >= state->tasks.size() || state->tasks[row].result.isNull()) return;
+    auto& current = state->tasks[row];
+    current.removed = !current.removed;
+    if (current.removed) {
+      for (int distance = 1; distance < state->tasks.size(); ++distance) {
+        for (int next : {row + distance, row - distance}) {
+          if (next < 0 || next >= state->tasks.size()) continue;
+          const auto& other = state->tasks.at(next);
+          if (!other.removed && !other.result.isNull()) {
+            list->setCurrentRow(next);
+            return;
+          }
+        }
+      }
+    }
+    updatePreview(row);
+  });
+  preview->setContextMenuPolicy(Qt::CustomContextMenu);
+  connect(preview, &QWidget::customContextMenuRequested, panel, [=](const QPoint& pos) {
+    if (preview->image.isNull()) return;
+    const int row = list->currentRow();
+    auto* menu = new QMenu(preview);
+    menu->setAttribute(Qt::WA_DeleteOnClose);
+    for (auto* button : {exportImage, newDocument, removeResult}) {
+      menu->addAction(button->text(), button, [=] {
+        if (list->currentRow() == row && !preview->image.isNull()) button->click();
+      });
+    }
+    menu->popup(preview->mapToGlobal(pos));
+  });
   connect(batchResults, &QListWidget::itemClicked, panel, [=](QListWidgetItem* item) {
     const int row = item->data(Qt::UserRole).toInt();
     const QImage image = state->tasks[row].result;
@@ -3350,14 +3420,34 @@ void MainWindow::open_image_generation_studio() {
     }
     taskStatus->setText(tr("Exported %1").arg(QDir::toNativeSeparators(reservation.fileName())));
   });
-  connect(exportImage, &QPushButton::clicked, panel, [=] {
-    const int row = list->currentRow();
+  const auto exportStudioRow = [=](int row) {
     if (row < 0 || row >= state->tasks.size()) return;
     const auto& task = state->tasks[row];
     const auto image = task.result;
     const auto name = studio_result_file_stem(task.request.model, task.request.prompt) + ".png";
     const auto path = QFileDialog::getSaveFileName(panel, exportImage->text(), name, "PNG (*.png)");
     if (!path.isEmpty() && !image.save(path, "PNG")) status->setText(l("无法保存图像", "Could not save image"));
+  };
+  connect(exportImage, &QPushButton::clicked, panel, [=] { exportStudioRow(list->currentRow()); });
+  batchResults->setContextMenuPolicy(Qt::CustomContextMenu);
+  connect(batchResults, &QWidget::customContextMenuRequested, panel, [=](QPoint pos) {
+    const auto* item = batchResults->itemAt(pos);
+    if (!item) return;
+    const int row = item->data(Qt::UserRole).toInt();
+    if (row < 0 || row >= state->tasks.size() || state->tasks[row].result.isNull()) return;
+    auto* menu = new QMenu(batchResults);
+    menu->setAttribute(Qt::WA_DeleteOnClose);
+    menu->addAction(exportImage->text(), panel, [=] { exportStudioRow(row); });
+    menu->addAction(l("移除此图","Remove image"), panel, [=] {
+      if (state->tasks[row].removed) return;
+      if (row == list->currentRow()) {
+        removeResult->click();
+      } else {
+        state->tasks[row].removed = true;
+        updatePreview(list->currentRow());
+      }
+    });
+    menu->popup(batchResults->viewport()->mapToGlobal(pos));
   });
   const auto insertPreview = [=,this](std::int64_t session, LayerId* id = nullptr) {
     const int row = list->currentRow();
@@ -3452,7 +3542,7 @@ void MainWindow::open_image_generation_studio() {
   };
   // Closing hides the studio. In-flight jobs belong to this application session.
   connect(panel, &QObject::destroyed, [state] { state->client.cancel(); for (auto& client : state->active) client->cancel(); });
-  panel->resize(panel->width(), studioHeight());
+  restoreStudioSize();
   panel->show();
 }
 

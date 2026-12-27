@@ -25,3 +25,15 @@ Grok, GLM, Hunyuan and the custom relay have no icon in that set. Grok, GLM and 
 | `appicon-hunyuan.png` | 元宝 (`com.tencent.hunyuan.app.chat`) | Tencent Technology (Shenzhen) Company Limited | App Store artwork, 512x512 |
 
 These marks belong to their owners. They appear only to identify the service a seat is configured for and imply no endorsement. No other program's mark is used in Patchy's own name, icons or branding.
+
+## Account picker artwork from the Apple App Store
+
+- appicon-baidu.png — https://apps.apple.com/app/id6446882473
+- appicon-claude.png — https://apps.apple.com/app/id6473753684
+- appicon-deepseek.png — https://apps.apple.com/app/id6737597349
+- appicon-gemini.png — https://apps.apple.com/app/id6477489729
+- appicon-kimi.png — https://apps.apple.com/app/id6474233312
+- appicon-minimax.png — https://apps.apple.com/app/id6446482834
+- appicon-openai.png — https://apps.apple.com/app/id6448311069
+- appicon-qwen.png — https://apps.apple.com/app/id6466733523
+- appicon-seed.png — https://apps.apple.com/app/id6459478672

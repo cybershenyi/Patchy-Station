@@ -410,7 +410,7 @@ QString LocalizationManager::language_for_locale(const QLocale& locale) const {
 }
 
 void LocalizationManager::load_saved_language() {
-  load_saved_language(QLocale(QStringLiteral("zh_CN")));
+  load_saved_language(QLocale::system());
 }
 
 void LocalizationManager::load_saved_language(const QLocale& system_locale) {

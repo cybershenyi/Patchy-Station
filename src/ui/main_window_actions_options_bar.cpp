@@ -1041,6 +1041,7 @@ void MainWindow::build_options_bar(ActionBuildContext& ctx) {
     bind_action_text(action, label);
     addAction(action);
     register_document_action(action);
+    if (shortcut == QKeySequence(Qt::Key_F10)) action->setAutoRepeat(false);
     if (command) register_hotkey(action, command, shortcut);
     auto* row = new QHBoxLayout(button);
     // Keep the padding in one place so Qt does not subtract it twice.

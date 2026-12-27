@@ -2,6 +2,13 @@
 
 [Patchy Station releases](https://github.com/cybershenyi/Patchy-Station/releases)
 
+## 1.61.106 - December 27, 2026
+
+- Keep using F10 while the last export card is visible.
+- Crop custom avatars and reuse them across accounts.
+- Identify API plans by provider and see setup instructions.
+- Remember the studio window size and export or remove individual thumbnails.
+
 ## 1.61.105 - December 27, 2026
 
 - Track AI edits in Layers and collapse result history.

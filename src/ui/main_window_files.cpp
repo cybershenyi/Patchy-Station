@@ -8718,7 +8718,13 @@ void MainWindow::export_selection_external_ai() {
 
 void MainWindow::studio_quick_export(bool save_psd_and_close) {
   if (!has_active_document() || preview_dialog_edit_locked() || property("studioExportSaving").toBool() ||
-      property("studioArchiveAnimating").toBool()) return;
+      QApplication::activeModalWidget()) return;
+  // A receipt belongs to one session. Never block another tab on its animation.
+  const auto archiveKey = QByteArray("studioArchiveAnimating-") + QByteArray::number(session().session_id);
+  if (property(archiveKey.constData()).toBool()) {
+    if (save_psd_and_close) setProperty((archiveKey+"-next").constData(), true);
+    return;
+  }
   QPointer<CanvasWidget> target(canvas_);
   finish_active_text_editor();
   const QFileInfo source(session().path);
@@ -8905,15 +8911,25 @@ void MainWindow::studio_quick_export(bool save_psd_and_close) {
   auto flightPreview = QPixmap::fromImage(archivePreview.isNull() ? thumbnail : archivePreview);
   if (flightPreview.isNull() && exportSaved)
     flightPreview = QFileIconProvider().icon(QFileInfo(path)).pixmap(64, 64);
-  setProperty("studioArchiveAnimating", true);
+  setProperty(archiveKey.constData(), true);
   const auto pending = std::make_shared<int>(exportSaved ? 2 : 1);
-  const auto finishArchive = [this, sessionId, savedRevision, exportSaved] {
-    setProperty("studioArchiveAnimating", false);
+  const auto finishArchive = [this, sessionId, savedRevision, exportSaved, archiveKey] {
+    const bool again = property((archiveKey+"-next").constData()).toBool() &&
+                       has_active_document() && session().session_id == sessionId;
+    setProperty((archiveKey+"-next").constData(), QVariant{});
+    setProperty(archiveKey.constData(), QVariant{});
     auto* current = session_with_id(sessionId);
     if (exportSaved && current && current->revision == savedRevision) {
       setProperty("closingArchivedSession", QVariant::fromValue(sessionId));
       close_document_session(*current);
       setProperty("closingArchivedSession", QVariant{});
+      if (again && !session_with_id(sessionId) && has_active_document()) {
+        const auto next = session().session_id;
+        QTimer::singleShot(0, this, [this, next] {
+          if (has_active_document() && session().session_id == next && isActiveWindow())
+            studio_quick_export(true);
+        });
+      }
     }
   };
   const auto landed = [this, pending, target, archiveVisible, finishArchive, sessionId, savedRevision, exportSaved] {

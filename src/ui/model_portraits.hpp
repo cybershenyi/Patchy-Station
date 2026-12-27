@@ -105,7 +105,14 @@ inline QIcon model_portrait(const QString& identity) {
   const auto brand = model_brand(identity);
   QPixmap source;
   QPixmap icon;
-  if (brand.id) {
+  if (identity.startsWith("portrait-png:") && identity.size() < 300000) {
+    source.loadFromData(QByteArray::fromBase64(identity.mid(13).toLatin1()),"PNG");
+  } else if (identity=="avatar-seed" || identity=="seed-C" || identity=="original-seed-C-revised") {
+    source = load_model_artwork("appicon-seed.png");
+  } else if (identity.startsWith("appicon-") && brand.id) {
+    source = load_model_artwork(model_app_icon_filename(identity));
+    if (source.isNull()) icon = load_model_artwork(model_icon_filename(identity));
+  } else if (brand.id) {
     if (QLatin1String(brand.id) == QLatin1String("relay")) {
       source = load_model_artwork(model_app_icon_filename(identity));
       if (source.isNull()) icon = load_model_artwork(model_icon_filename(identity));

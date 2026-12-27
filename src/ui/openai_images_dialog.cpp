@@ -50,6 +50,7 @@
 #include <QHBoxLayout>
 #include <QIcon>
 #include <QImageReader>
+#include <QBuffer>
 #include <QFileDialog>
 #include <QMessageBox>
 #include <QNetworkAccessManager>
@@ -243,6 +244,144 @@ void fit_dealer_board(QDialog* board) {
 }
 
 QString panel_text(const char* en, const char* zh);
+static constexpr auto uploadedPortraitsKey = "imageServices/uploadedPortraits";
+class PortraitLibraryMenu final : public QMenu {
+ public:
+  explicit PortraitLibraryMenu(QMenu* parent, std::function<void()> changed)
+      : QMenu(parent), changed_(std::move(changed)) { parent->addMenu(this); }
+ protected:
+  void mousePressEvent(QMouseEvent* event) override {
+    if (event->button() == Qt::RightButton) { event->accept(); return; }
+    QMenu::mousePressEvent(event);
+  }
+  void mouseReleaseEvent(QMouseEvent* event) override {
+    if (event->button() != Qt::RightButton) { QMenu::mouseReleaseEvent(event); return; }
+    event->accept();
+    const auto* item = actionAt(event->pos());
+    if (!item) return;
+    const auto value = item->data().toString();
+    if (!value.startsWith("portrait-png:")) return;
+    QMenu options(this);
+    auto* remove = options.addAction(panel_text("Delete avatar", "删除头像"));
+    remove->setToolTip(panel_text("Accounts using it will revert to their defaults.", "使用此头像的账户将恢复默认头像"));
+    options.setToolTipsVisible(true);
+    if (options.exec(event->globalPosition().toPoint()) != remove) return;
+    auto settings = app_settings();
+    auto uploads = settings.value(uploadedPortraitsKey).toStringList();
+    if (!uploads.removeAll(value)) return;
+    settings.setValue(uploadedPortraitsKey, uploads);
+    for (const auto& key : settings.allKeys()) {
+      if (key.startsWith("imageAccounts/") && key.endsWith("/portraitOverride") &&
+          settings.value(key).toString() == value) settings.remove(key);
+    }
+    auto changed = changed_;
+    auto* parent = parentWidget();
+    close();
+    parent->close();
+    changed();
+  }
+ private:
+  std::function<void()> changed_;
+};
+
+static void fillPortraitLibrary(QMenu* menu) {
+  menu->clear();
+  for (const auto* id : {"seed","openai","qwen","grok","gemini","hunyuan","claude","kimi","glm","minimax","baidu","deepseek","mimo","flux"}) {
+    const QString value = QStringLiteral("appicon-")+QString::fromLatin1(id);
+    menu->addAction(model_portrait(value),value=="appicon-seed" ? panel_text("Doubao","豆包") : QString::fromLatin1(id))->setData(value);
+  }
+  const auto uploads = app_settings().value(uploadedPortraitsKey).toStringList();
+  if (!uploads.isEmpty()) menu->addSeparator();
+  int n=0;
+  for (const auto& value:uploads)
+    menu->addAction(model_portrait(value),panel_text("Uploaded %1","已上传 %1").arg(++n))->setData(value);
+}
+
+class PortraitCropPreview final : public QWidget {
+ public:
+  QImage image;
+  QPointF center;
+  QPointF last;
+  int side=1;
+  QRect crop() const {
+    return {qBound(0,qRound(center.x()-side*0.5),image.width()-side),
+            qBound(0,qRound(center.y()-side*0.5),image.height()-side),side,side};
+  }
+  void refresh() {
+    center=QRectF(crop()).center();
+    update();
+  }
+  void paintEvent(QPaintEvent*) override {
+    QPainter painter(this);
+    painter.setRenderHints(QPainter::Antialiasing|QPainter::SmoothPixmapTransform);
+    QPainterPath clip;
+    clip.addEllipse(QRectF(rect()));
+    painter.setClipPath(clip);
+    painter.drawImage(rect(),image,crop());
+  }
+  void mousePressEvent(QMouseEvent* event) override { last=event->position(); }
+  void mouseMoveEvent(QMouseEvent* event) override {
+    center-=(event->position()-last)*(double(side)/width());
+    last=event->position();
+    refresh();
+  }
+};
+
+static QString chooseAccountPortrait(QWidget* parent) {
+  const auto path = QFileDialog::getOpenFileName(parent,panel_text("Upload portrait","上传头像"),{}, "Images (*.png *.jpg *.jpeg *.webp)");
+  if (path.isEmpty()) return {};
+  QImageReader reader(path);
+  reader.setAutoTransform(true);
+  const auto size = reader.size();
+  if (!size.isEmpty() && qint64(size.width()) * size.height() <= 64000000) {
+    const auto img = reader.read();
+    const auto side = qMin(img.width(),img.height());
+    if (side>0) {
+      QDialog dialog(parent);
+      dialog.setWindowTitle(panel_text("Crop portrait","裁切头像"));
+      QVBoxLayout layout(&dialog);
+      layout.addWidget(new QLabel(panel_text("Drag to reposition · Slide to zoom","拖动调整位置，滑动缩放"),&dialog));
+      PortraitCropPreview preview;
+      preview.setFixedSize(224,224);
+      preview.setCursor(Qt::OpenHandCursor);
+      preview.image=img;
+      preview.side=side;
+      preview.center=QRectF(img.rect()).center();
+      layout.addWidget(&preview,0,Qt::AlignCenter);
+      QSlider zoom(Qt::Horizontal);
+      zoom.setRange(100,500);
+      layout.addWidget(&zoom);
+      QObject::connect(&zoom,&QSlider::valueChanged,&dialog,[&](int v){
+        preview.side=qMax(1,qRound(side*100.0/v));
+        preview.refresh();
+      });
+      QDialogButtonBox buttons(QDialogButtonBox::Ok|QDialogButtonBox::Cancel|QDialogButtonBox::Reset);
+      layout.addWidget(&buttons);
+      QObject::connect(buttons.button(QDialogButtonBox::Reset),&QPushButton::clicked,&dialog,[&]{
+        zoom.setValue(100);
+        preview.center=QRectF(img.rect()).center();
+        preview.refresh();
+      });
+      QObject::connect(&buttons,&QDialogButtonBox::accepted,&dialog,&QDialog::accept);
+      QObject::connect(&buttons,&QDialogButtonBox::rejected,&dialog,&QDialog::reject);
+      if (dialog.exec()!=QDialog::Accepted) return {};
+      QByteArray bytes;
+      QBuffer out(&bytes);
+      out.open(QIODevice::WriteOnly);
+      if (img.copy(preview.crop()).scaled(192,192,Qt::KeepAspectRatio,Qt::SmoothTransformation).save(&out,"PNG")) {
+        const auto portrait="portrait-png:"+QString::fromLatin1(bytes.toBase64());
+        auto uploads=app_settings().value(uploadedPortraitsKey).toStringList();
+        uploads.removeAll(portrait);
+        uploads.prepend(portrait);
+        app_settings().setValue(uploadedPortraitsKey,uploads);
+        return portrait;
+      }
+    }
+  }
+  QMessageBox::warning(parent,panel_text("Portrait","头像"),panel_text("Image too large or unreadable.","图片过大或无法读取。"));
+  return {};
+}
+
 QString expansion_label_text(QSize bounds, int mode) {
   const QSize grow = openai::selection_expansion_pixels(bounds, mode);
   return panel_text("Each side: %1 px horizontally, %2 px vertically", "左右各 %1 px，上下各 %2 px").arg(grow.width()).arg(grow.height());
@@ -4062,6 +4201,10 @@ void OpenAiImagesDialog::build_ui() {
       remove->setEnabled(!busy());
       menu.addSeparator();
     }
+    auto* library = new PortraitLibraryMenu(&menu, [this, refresh_accounts]{ refresh_accounts(); emit account_catalog_changed(); });
+    library->setTitle(panel_text("App icons and uploads","应用图标与已上传头像"));
+    fillPortraitLibrary(library);
+    auto* upload = menu.addAction(panel_text("Upload portrait…","上传头像…"));
     auto* reset = menu.addAction(panel_text("Restore default portrait","恢复默认头像"));
     for (const auto* id : {"openai","seed","grok","relay","qwen","deepseek","claude","kimi","glm","gemini","hunyuan","baidu","mimo","minimax","flux"}) {
       auto* choice = menu.addAction(model_portrait(id),QString::fromLatin1(id));
@@ -4113,7 +4256,11 @@ void OpenAiImagesDialog::build_ui() {
         profilesRemoved->trigger();
         return;
       }
-      if (choice == reset) app_settings().remove(key);
+      if (choice == upload) {
+        const auto portrait=chooseAccountPortrait(list);
+        if (portrait.isEmpty()) return;
+        app_settings().setValue(key,portrait);
+      } else if (choice == reset) app_settings().remove(key);
       else app_settings().setValue(key,choice->data());
       refresh_accounts();
     }
@@ -4125,11 +4272,11 @@ void OpenAiImagesDialog::build_ui() {
     QString keys, docs, price;
     const auto base=openai::image_base(client_->base_url().toString());
     if (base==openai::kArkPlan) {
-      keys="https://console.volcengine.com/ark";
+      keys="https://ark.volcengine.com/region:cn-beijing/subscription/agent-plan";
       docs="https://docs.volcengine.com/docs/ark/agent-plan-personal-visual-models?lang=zh";
       price="https://docs.volcengine.com/docs/ark/agent-plan-personal-plan-overview?lang=zh";
     } else if (base==openai::kQwenPlan) {
-      keys="https://bailian.console.aliyun.com/";
+      keys="https://bailian.console.aliyun.com/cn-beijing/subscription/token-plan/personal";
       docs="https://help.aliyun.com/zh/model-studio/token-plan-image-generation";
       price="https://help.aliyun.com/zh/model-studio/token-plan-faq";
     } else if (provider==openai::Provider::OpenAI) {
@@ -4137,14 +4284,22 @@ void OpenAiImagesDialog::build_ui() {
       docs = "https://developers.openai.com/api/docs/";
       price = "https://openai.com/api/pricing/";
     } else if (provider==openai::Provider::Seedream) {
-      keys = "https://console.volcengine.com/ark/region:ark+cn-beijing/apiKey";
+      keys = "https://ark.volcengine.com/region:cn-beijing/apiKey";
       docs = "https://docs.volcengine.com/docs/ark/seedream-5-5?lang=zh";
       price = "https://docs.volcengine.com/docs/ark/model-pricing?lang=zh";
     } else if (host=="generativelanguage.googleapis.com") {
       keys="https://aistudio.google.com/api-keys";
       docs="https://ai.google.dev/gemini-api/docs/image-generation";
       price="https://ai.google.dev/gemini-api/docs/pricing";
-    } else if (host=="api.x.ai") {
+    } else if (host=="api.bfl.ai") {
+      keys="https://dashboard.bfl.ai/";
+      docs="https://docs.bfl.ai/quick_start/get_started";
+      price="https://docs.bfl.ai/quick_start/pricing";
+    } else if (host=="tokenhub.tencentmaas.com") {
+      keys="https://console.cloud.tencent.com/tokenhub/apikey?regionId=1";
+      docs="https://cloud.tencent.com/document/product/1823/130090";
+      price="https://cloud.tencent.com/product/hunyuan";
+    } else if (host=="api.x.ai" || host=="api.grok.com") {
       keys = "https://console.x.ai/";
       docs = "https://docs.grok.com/developers/model-capabilities/images/generation";
       price = "https://docs.grok.com/developers/models";
@@ -4204,6 +4359,20 @@ void OpenAiImagesDialog::build_ui() {
     if (base==openai::kArkPlan || base==openai::kQwenPlan)
       details=panel_text("Use a dedicated Plan key and a supported model. No automatic fallback to metered API.","请使用套餐专属密钥和套餐模型。不会自动切换到按量接口。");
     details += QStringLiteral("<hr><p><b>%1</b></p>").arg(panel_text("Setup guide","填写指引"));
+    if (key_edit_->text().trimmed().isEmpty()) {
+      QString guide;
+      if (base==openai::kArkPlan) guide=panel_text("① Activate Agent Plan in Volcengine Ark and copy its dedicated key.\n② Select Agent Plan and a supported Seedream model. Avoid pay-as-you-go keys.","① 在火山方舟开通 Agent Plan，从套餐页面复制专属密钥。\n② 选择火山引擎 Agent Plan 和套餐支持的 Seedream 模型，勿混用按量密钥。");
+      else if (base==openai::kQwenPlan) guide=panel_text("① Activate Token Plan in Alibaba Cloud Model Studio and create a dedicated plan key.\n② Select Token Plan and a supported image model. Avoid pay-as-you-go keys.","① 在阿里云百炼开通 Token Plan，在套餐页创建并复制专属密钥。\n② 选择阿里云百炼 Token Plan，核对套餐支持的图像模型，勿混用按量密钥。");
+      else if (host=="api.openai.com") guide=panel_text("① Select a project in OpenAI Platform and create a secret key under API Keys.\n② Check API billing and image access. Keep the preset URL.","① 登录 OpenAI Platform，选择项目，在 API Keys 创建并复制密钥。\n② 确认项目已开通 API 计费及图像模型权限，保留默认地址。");
+      else if (host=="ark.cn-beijing.volces.com") guide=panel_text("① Create an API key in your Beijing project in Volcengine Ark.\n② Enable Seedream, select pay-as-you-go and use the model or endpoint ID.","① 登录火山方舟，选择北京地域和项目，在 API Key 管理创建密钥。\n② 确认已开通 Seedream，选按量付费，使用模型 ID 或接入点 ID。");
+      else if (host=="dashscope.aliyuncs.com") guide=panel_text("① Create a Model Studio API key in the Beijing region and workspace.\n② Check Qwen Image access and keep the Beijing pay-as-you-go URL.","① 登录阿里云百炼，选择华北 2（北京）及业务空间，在 API Key 页面创建密钥。\n② 确认有千问图像权限，选按量付费，保持北京接口地址。");
+      else if (host=="api.x.ai" || host=="api.grok.com") guide=panel_text("① Select a team in xAI Console and create a key under API Keys.\n② Check team credits and permissions, then choose a Grok image model.","① 登录 xAI Console，选择团队，在 API Keys 创建并复制密钥。\n② 确认团队有可用额度和图像权限，选择 Grok 图像模型。");
+      else if (host=="generativelanguage.googleapis.com") guide=panel_text("① In Google AI Studio, select a project under API Keys and copy or create a key.\n② Create or import a project if needed. Check billing for the chosen image model.","① 登录 Google AI Studio，在 API Keys 选择项目并复制或创建密钥。\n② 没有项目时先创建或导入，再确认项目已启用所选图像模型所需的计费。");
+      else if (host=="api.bfl.ai") guide=panel_text("① Verify your email and create a key in the Black Forest Labs dashboard.\n② Check credits and select an available FLUX model. Keep the preset URL.","① 注册 Black Forest Labs，验证邮箱后登录 Dashboard，在 API Keys 创建密钥。\n② 确认账户有可用点数，选择可用的 FLUX 模型并保留默认地址。");
+      else if (host=="tokenhub.tencentmaas.com") guide=panel_text("① Create a key under API Key Management in Tencent Cloud TokenHub.\n② Grant access to the Hunyuan image model. Use the TokenHub key, not a cloud SecretId.","① 登录腾讯云 TokenHub，在 API Key 管理中新建密钥。\n② 允许访问所选混元图像模型，使用 TokenHub 密钥，勿填云账号 SecretId。");
+      else guide=panel_text("① Get a key, base URL and model ID from your provider.\n② Match the protocol and enter the URL. Only send keys to trusted hosts.","① 在服务商控制台创建密钥，复制其提供的接口地址和模型 ID。\n② 选择匹配的协议并填写地址。只向可信地址提交对应密钥。");
+      details += "<p>"+guide.toHtmlEscaped().replace("\n","<br>")+"</p>";
+    }
     details += panel_text("1. Base URL — copy the HTTPS API base including its version.","1. 接口地址　从服务商示例复制 HTTPS 基础地址，保留版本路径。");
     if (!client_->base_url().isEmpty()) details += "<br>" + client_->base_url().toDisplayString(QUrl::RemoveUserInfo | QUrl::RemoveQuery | QUrl::RemoveFragment).toHtmlEscaped();
     details += "<p>"+panel_text("2. API key — copy the complete key from the provider console.","2. API 密钥　在服务商控制台点复制，粘贴完整密钥。401 时优先重新复制。")+"</p>";
@@ -4211,6 +4380,11 @@ void OpenAiImagesDialog::build_ui() {
     if (!model.isEmpty()) details += "<br>"+model.toHtmlEscaped();
     reference_price->setText(QStringLiteral("<hr><p><b>%1</b></p>%2").arg(model.toHtmlEscaped(),details));
   };
+  auto* library = new PortraitLibraryMenu(portraits, [this, refresh_accounts]{ refresh_accounts(); emit account_catalog_changed(); });
+  bindText([library]{library->setTitle(panel_text("App icons and uploads","应用图标与已上传头像"));});
+  connect(library,&QMenu::aboutToShow,library,[library]{fillPortraitLibrary(library);});
+  auto* uploadPortrait=portraits->addAction(QString());
+  bindText([uploadPortrait]{uploadPortrait->setText(panel_text("Upload portrait…","上传头像…"));});
   auto* resetPortrait=portraits->addAction(QString());
   bindText([resetPortrait]{resetPortrait->setText(panel_text("Restore default portrait","恢复默认头像"));resetPortrait->setToolTip(resetPortrait->text());});
   for (const auto* id:{"openai","seed","grok","relay","qwen","deepseek","claude","kimi","glm","gemini","hunyuan","baidu","mimo","minimax","flux"}) {
@@ -4221,7 +4395,11 @@ void OpenAiImagesDialog::build_ui() {
   }
   connect(portraits,&QMenu::triggered,this,[=,this](QAction* action) {
     const auto key=account_path(active_account_)+"portraitOverride";
-    if (action->data().isValid()) app_settings().setValue(key,action->data());
+    if (action==uploadPortrait) {
+      const auto portrait=chooseAccountPortrait(this);
+      if (portrait.isEmpty()) return;
+      app_settings().setValue(key,portrait);
+    } else if (action->data().isValid()) app_settings().setValue(key,action->data());
     else app_settings().remove(key);
     refresh_accounts();
     emit account_catalog_changed();
@@ -4235,12 +4413,12 @@ void OpenAiImagesDialog::build_ui() {
       item->setData(QStringList{base,model});
     };
     add(panel_text("Doubao API","豆包 API"),openai::kArkBaseUrl,openai::kSeedreamModel);
-    for (const auto& id:openai::ark_plan_models()) add("Agent Plan",openai::kArkPlan,id);
+    for (const auto& id:openai::ark_plan_models()) add(panel_text("Volcengine Agent Plan","火山引擎 Agent Plan"),openai::kArkPlan,id);
     if (client_->provider()!=openai::Provider::Compatible) return;
     presetMenu->addSeparator();
     for (const auto* id:{"qwen-image-2.1-turbo","qwen-image-3.0-pro"}) add(panel_text("Qwen API","千问 API"),openai::kQwenNative,id);
-    add("Token Plan",openai::kQwenPlan,"qwen-image-3.0-pro");
-    for (const auto* id:{"qwen-image-2.0-pro","qwen-image-2.0"}) add(panel_text("Token Plan Team","Token Plan 团队版"),openai::kQwenPlan,id);
+    add(panel_text("Alibaba Cloud Token Plan","阿里云百炼 Token Plan"),openai::kQwenPlan,"qwen-image-3.0-pro");
+    for (const auto* id:{"qwen-image-2.0-pro","qwen-image-2.0"}) add(panel_text("Alibaba Cloud Token Plan Team","阿里云百炼 Token Plan 团队版"),openai::kQwenPlan,id);
     presetMenu->addSeparator();
     add(panel_text("MiniMax China API","MiniMax 国内 API"),"https://api.minimax.cn/v1","image-01");
     add(panel_text("MiniMax International API","MiniMax 国际 API"),"https://api.minimax.io/v1","image-01");
@@ -4294,6 +4472,7 @@ void OpenAiImagesDialog::build_ui() {
   });
   connect(provider_combo_->model(),&QAbstractItemModel::dataChanged,list,refresh_accounts);
   connect(this,&OpenAiImagesDialog::account_catalog_changed,list,refresh_accounts);
+  connect(key_edit_,&QLineEdit::textChanged,resources,refresh_resources);
   connect(quality_combo_,&QComboBox::currentIndexChanged,resources,refresh_resources);
   connect(model_combo_,&QComboBox::currentIndexChanged,resources,refresh_resources);
   connect(service_model_,&QLineEdit::textChanged,resources,refresh_resources);
