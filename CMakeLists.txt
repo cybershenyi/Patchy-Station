@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.26)
 
 project(
   PatchyStation
-  VERSION 1.61.106
+  VERSION 1.62.107
   DESCRIPTION "Patchy Station PSD image editor"
   LANGUAGES CXX
 )
@@ -2002,6 +2002,8 @@ ${PATCHY_LUPDATE_MANIFEST_SOURCES}
       src/ui/recent_file_list.cpp
       src/ui/recent_file_sort.hpp
       src/ui/recent_file_sort.cpp
+      src/ui/recent_history.hpp
+      src/ui/recent_history.cpp
       src/ui/recent_thumbnails.hpp
       src/ui/recent_thumbnails.cpp
       src/ui/recent_thumbnail_sources.hpp
@@ -3212,6 +3214,7 @@ if(PATCHY_BUILD_TESTS)
       tests/ui/move_selected_pixels_tests.cpp
       tests/ui/move_box_after_open_tests.cpp
       tests/ui/alignment_tests.cpp
+      tests/ui/free_transform_snap_tests.cpp
       tests/ui/selection_marquee_lasso_tests.cpp
       tests/ui/selection_marquee_lasso_tests_marquee_geometry.cpp
       tests/ui/selection_marquee_lasso_tests_regions_lasso.cpp
@@ -3255,6 +3258,7 @@ if(PATCHY_BUILD_TESTS)
       tests/ui/text_path_tests.cpp
       tests/ui/text_canvas_session_tests.cpp
       tests/ui/text_color_targets_tests.cpp
+      tests/ui/color_window_tests.cpp
       tests/ui/text_character_styles_tests.cpp
       tests/ui/text_run_language_tests.cpp
       tests/ui/text_options_bar_toggles_tests.cpp
@@ -3336,6 +3340,7 @@ if(PATCHY_BUILD_TESTS)
       tests/ui/type_mask_tests.cpp
       tests/ui/no_layer_warning_tests.cpp
       tests/ui/recent_open_marker_tests.cpp
+      tests/ui/recent_history_option_tests.cpp
       tests/ui/scripting_tests.cpp
       tests/ui/scripting_test_support.cpp
       tests/ui/scripting_tests_mutations_text.cpp

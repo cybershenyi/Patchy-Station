@@ -1551,7 +1551,7 @@ void MainWindow::show_layer_footer_menu(const QPoint& global_position) {
     customization.hidden_layer_buttons.clear();
     apply_tool_palette_customization(customization);
   });
-  auto* customize = menu->addAction(tr("Customize Tool Palette..."));
+  auto* customize = menu->addAction(tr("Customize Layers Panel..."));
   customize->setObjectName(QStringLiteral("layerFooterCustomizeAction"));
   // After the menu closes: the dialog runs its own loop.
   connect(customize, &QAction::triggered, this, [this] {
@@ -1919,6 +1919,9 @@ void MainWindow::reset_panels() {
   update_right_dock_minimum_width();
   fit_right_dock_floors_to_screen();
   panel_column_->settle_preferred_heights();
+  if (color_dock_panel_ != nullptr) {
+    color_dock_panel_->forget_dragged_heights();
+  }
   sort_window_panel_entries();
   if (home_chrome) {
     set_home_screen_chrome_hidden(true);
@@ -4032,7 +4035,10 @@ void MainWindow::create_docks() {
     row->addStretch();
     stack->addLayout(row);
     stack->addSpacing(8);
-    auto* metrics = new QFormLayout;
+    auto* metrics = new QGridLayout;
+    metrics->setHorizontalSpacing(4);
+    metrics->setColumnStretch(1,1);
+    metrics->setColumnStretch(3,1);
     stack->addLayout(metrics);
     const char* labels[]{"First line indent:", "Left indent:", "Right indent:", "Space before:", "Space after:"};
     for (int i = 0; i < 5; ++i) {
@@ -4049,7 +4055,13 @@ void MainWindow::create_docks() {
                                   ? SpinUnit::Points : SpinUnit::Pixels);
       auto* label = new QLabel;
       bind_widget_text(label,labels[i]);
-      metrics->addRow(label,field);
+      const int column = i == 0 ? 0 : (i-1)%2*2;
+      field->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Fixed);
+      field->setMinimumWidth(54);
+      label->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);
+      label->setMinimumWidth(54);
+      metrics->addWidget(label,(i+1)/2,column);
+      metrics->addWidget(field,(i+1)/2,column+1,1,i==0 ? 3 : 1);
       connect(field, &QDoubleSpinBox::valueChanged, this, [this,i](double value) {
         UnitSpinBox* sources[]{text_paragraph_first_line_indent_spin_,text_paragraph_start_indent_spin_,
                               text_paragraph_end_indent_spin_,text_paragraph_space_before_spin_,

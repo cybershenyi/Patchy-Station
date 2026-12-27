@@ -1164,9 +1164,10 @@ private:
   // document is not the active one (a float holds it), so the current tab
   // paints unselected; repolishes only on a change.
   void refresh_document_tab_active_state();
-  // Window menu: one checkable entry per open session (checked = active),
-  // rebuilt on aboutToShow; triggering one activates that session by id.
-  void rebuild_window_document_entries(QMenu* window_menu);
+  // Window > Documents: one checkable entry per open session (checked = active),
+  // rebuilt when the Window menu opens; triggering one activates that session by id.
+  // With no document open the submenu and the separator above it are hidden.
+  void rebuild_window_document_entries();
   void set_session_saved(DocumentSession& target_session);
   void mark_session_modified(DocumentSession& target_session);
   [[nodiscard]] bool session_is_modified(const DocumentSession& target_session) const noexcept;
@@ -4185,6 +4186,10 @@ private:
   void prepare_preview_selection_sampling();
   bool show_preview_dialog_edit_lock_message();
   void sync_brush_controls_from_canvas();
+  // Whether Patchy remembers recent files and folders (Preferences > Application, GitHub issue
+  // 877; recent_history.hpp). Reads the store; a change found there is applied to this window
+  // at once, wherever it was made. Every place that would record something asks it first.
+  bool refresh_remember_recent_files();
   void load_recent_files();
   void set_recent_files_from_stored(QStringList stored);
   bool reload_recent_history();
@@ -5283,7 +5288,8 @@ private:
   QAction* assets_add_selected_action_{nullptr};
   QStringList default_panel_order_;
   QList<QStringList> default_tab_groups_;
-  std::vector<QAction*> window_document_actions_;
+  QMenu* window_documents_menu_{nullptr};
+  std::vector<QAction*> window_document_actions_;  // its entries, in session order
   QAction* duplicate_layer_to_document_action_{nullptr};
   QAction* layer_quick_export_png_action_{nullptr};
   QAction* layer_export_as_action_{nullptr};
@@ -5523,6 +5529,7 @@ private:
   QStringList recent_folders_;
   QStringList recent_files_stored_;
   QStringList recent_folders_stored_;
+  bool remember_recent_files_{true};  // as this window last read it (refresh_remember_recent_files)
   QSet<QString> recent_missing_files_;
   QSet<QString> recent_missing_folders_;
   QSet<QString> recent_confirmed_paths_;  // opened or saved since the running check started

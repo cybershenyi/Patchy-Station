@@ -597,6 +597,13 @@ bool edit_proof_watermark(QWidget *parent, ProofWatermark &mark) {
   });
   const auto room=parent && parent->screen()?parent->screen()->availableGeometry().size():QSize(800,700);
   dialog.resize(std::min(730,room.width()-24),std::min(875,room.height()-55));
+  if (parent && !parent->isWindow() && parent->screen()) {
+    const auto bounds = parent->screen()->availableGeometry().adjusted(6,6,-6,-6);
+    const auto edge = parent->mapToGlobal(QPoint(parent->width()/2,parent->height()+6));
+    dialog.resize(dialog.width(), std::min(dialog.height(), std::max(320, bounds.bottom()-edge.y())));
+    dialog.move(std::clamp(edge.x()-dialog.width()/2,bounds.left(),std::max(bounds.left(),bounds.right()-dialog.width())),
+                std::clamp(edge.y(),bounds.top(),std::max(bounds.top(),bounds.bottom()-dialog.height())));
+  }
   if (dialog.exec() != QDialog::Accepted)
     return false;
   app_settings().setValue("exportProof/selectedPreset", templates->currentIndex() < static_cast<int>(std::size(designs))

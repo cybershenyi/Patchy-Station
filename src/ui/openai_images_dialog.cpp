@@ -295,6 +295,8 @@ static void fillPortraitLibrary(QMenu* menu) {
   int n=0;
   for (const auto& value:uploads)
     menu->addAction(model_portrait(value),panel_text("Uploaded %1","已上传 %1").arg(++n))->setData(value);
+  for (auto* action : menu->actions()) action->setIconVisibleInMenu(true);
+  menu->setStyleSheet("QMenu::icon {width:26px;height:26px;} QMenu::item {min-height:30px;}");
 }
 
 class PortraitCropPreview final : public QWidget {
@@ -1692,6 +1694,7 @@ class SelectionZoomDialog final : public QDialog {
 OpenAiExpandFrameView::OpenAiExpandFrameView(QWidget* parent) : QWidget(parent) {
   setObjectName(QStringLiteral("openAiImagesExpandView"));
   setMouseTracking(true);
+  coalesce_widget_drag_moves(*this);
   setMinimumHeight(180);
   setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
 }
@@ -4208,6 +4211,7 @@ void OpenAiImagesDialog::build_ui() {
     auto* reset = menu.addAction(panel_text("Restore default portrait","恢复默认头像"));
     for (const auto* id : {"openai","seed","grok","relay","qwen","deepseek","claude","kimi","glm","gemini","hunyuan","baidu","mimo","minimax","flux"}) {
       auto* choice = menu.addAction(model_portrait(id),QString::fromLatin1(id));
+      choice->setIconVisibleInMenu(true);
       choice->setData(QString::fromLatin1(id));
     }
     if (const auto* choice = menu.exec(list->viewport()->mapToGlobal(pos))) {
@@ -4385,11 +4389,13 @@ void OpenAiImagesDialog::build_ui() {
   connect(library,&QMenu::aboutToShow,library,[library]{fillPortraitLibrary(library);});
   auto* uploadPortrait=portraits->addAction(QString());
   bindText([uploadPortrait]{uploadPortrait->setText(panel_text("Upload portrait…","上传头像…"));});
+  portraits->setStyleSheet("QMenu::icon {width:26px;height:26px;} QMenu::item {min-height:30px;}");
   auto* resetPortrait=portraits->addAction(QString());
   bindText([resetPortrait]{resetPortrait->setText(panel_text("Restore default portrait","恢复默认头像"));resetPortrait->setToolTip(resetPortrait->text());});
   for (const auto* id:{"openai","seed","grok","relay","qwen","deepseek","claude","kimi","glm","gemini","hunyuan","baidu","mimo","minimax","flux"}) {
     const auto label=QString::fromLatin1(id);
     auto* option=portraits->addAction(model_portrait(label),label);
+    option->setIconVisibleInMenu(true);
     option->setData(label);
     bindText([option,label]{option->setText(label=="seed"?panel_text("Doubao","豆包"):label=="relay"?panel_text("Custom","自定义"):label);option->setToolTip(option->text());});
   }

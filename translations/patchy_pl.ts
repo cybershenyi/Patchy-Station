@@ -41381,11 +41381,18 @@ Ta kopia została zainstalowana przez Homebrew. Aby zaktualizować, skopiuj to p
         <source>Tool Palette Layout</source>
         <translation>Układ palety narzędzi</translation>
     </message>
-    
-    
-    
-    
-    
+    <message>
+        <source>Remember recent files and folders</source>
+        <translation>Pamiętaj ostatnie pliki i foldery</translation>
+    </message>
+    <message>
+        <source>When disabled, Patchy keeps no list of the files and folders you use: the Home Screen and the File menu show none. Turning it off deletes the current lists and the Home Screen thumbnails. The files themselves are not touched.</source>
+        <translation>Po wyłączeniu Patchy nie przechowuje listy używanych plików i folderów: ekran startowy i menu Plik ich nie pokazują. Wyłączenie usuwa bieżące listy i miniatury ekranu startowego. Same pliki pozostają nienaruszone.</translation>
+    </message>
+    <message>
+        <source>&amp;Documents</source>
+        <translation>&amp;Dokumenty</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

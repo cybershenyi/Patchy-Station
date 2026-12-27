@@ -39,6 +39,7 @@
 #include <QDir>
 #include <QFileInfo>
 #include <QMessageBox>
+#include <QLocale>
 #include <QLockFile>
 #include <QMessageBox>
 #include <QMetaObject>
@@ -56,6 +57,7 @@
 #include <iostream>
 #include <iterator>
 #include <string>
+#include <thread>
 #include <vector>
 #ifdef Q_OS_WIN
 #ifndef NOMINMAX
@@ -63,6 +65,7 @@
 #endif
 #include <windows.h>
 #include <dbghelp.h>
+#include <objbase.h>
 #include "stack_walk_frame.hpp"
 #pragma comment(lib, "dbghelp.lib")
 #else
@@ -158,6 +161,54 @@ LONG WINAPI report_access_violation(EXCEPTION_POINTERS* info) {
   }
   fflush(stderr);
   return EXCEPTION_CONTINUE_SEARCH;
+}
+
+// Keeps COM open from here to the end of the process; deliberately never released. The app
+// has COM open for its whole life (Qt's windows platform plugin), but nothing holds it on the
+// offscreen platform: there it opens when some thread happens to need it, and when the last
+// such thread leaves, Windows unloads every COM library. Qt caches a pointer into one of them
+// (QLocale::uiLanguages, which its file dialog calls for each file), so the next file dialog
+// crashed in unloaded code, minutes after a test had touched a printer
+// (docs/testing-offscreen.md, "COM is held open on Windows"). This call joins no thread to an
+// apartment, so a run on the windows plugin still sets up its GUI thread itself.
+void hold_com_open() {
+  CO_MTA_USAGE_COOKIE cookie = nullptr;
+  if (const HRESULT result = CoIncrementMTAUsage(&cookie); FAILED(result)) {
+    fprintf(stderr, "COM could not be held open (0x%08lx); a late file dialog may crash\n",
+            static_cast<unsigned long>(result));
+  }
+}
+
+// The crash hold_com_open prevents, in one test: another thread has COM open while Qt asks
+// Windows for the languages, then leaves. Without the hold that unloads the library Qt's
+// cached pointer leads into, and asking again is an access violation.
+void ui_test_harness_holds_com_open_for_qt() {
+  std::promise<HRESULT> opened;
+  std::promise<void> leave;
+  std::thread worker([&opened, leaving = leave.get_future()] {
+    const HRESULT result = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
+    opened.set_value(result);
+    leaving.wait();
+    if (SUCCEEDED(result)) {
+      CoUninitialize();
+    }
+  });
+  const HRESULT worker_result = opened.get_future().get();
+  const auto languages = QLocale::system().uiLanguages();
+  leave.set_value();
+  worker.join();
+  CHECK(SUCCEEDED(worker_result));
+  CHECK(!languages.isEmpty());
+  // A thread that never opened COM reports an apartment only while the process still has one.
+  // Checked before Qt is asked again, so a lost hold is a [FAIL] line and not a crash.
+  HRESULT still_open = E_FAIL;
+  std::thread([&still_open] {
+    APTTYPE type = APTTYPE_CURRENT;
+    APTTYPEQUALIFIER qualifier = APTTYPEQUALIFIER_NONE;
+    still_open = CoGetApartmentType(&type, &qualifier);
+  }).join();
+  CHECK(SUCCEEDED(still_open));
+  CHECK(QLocale::system().uiLanguages() == languages);
 }
 #endif
 
@@ -261,6 +312,9 @@ int main(int argc, char* argv[]) {
   // (GitHub issue 29). Screens and fonts then differ, so run a filter, not the whole suite.
   const QByteArray native_platform = qgetenv("PATCHY_UI_TEST_PLATFORM");
   qputenv("QT_QPA_PLATFORM", native_platform.isEmpty() ? QByteArray("offscreen") : native_platform);
+#ifdef Q_OS_WIN
+  hold_com_open();
+#endif
   QApplication app(argc, argv);
   // Child mode for ui_bundled_web_fonts_register_and_create_engines: register and
   // validate the bundled web-font inventory without polluting the parent suite's
@@ -440,6 +494,10 @@ int main(int argc, char* argv[]) {
                                                       /*persist=*/false);
 
   std::vector<TestCase> tests;
+#ifdef Q_OS_WIN
+  // First, so that no other test has left COM open or closed before it.
+  tests.push_back({"ui_test_harness_holds_com_open_for_qt", ui_test_harness_holds_com_open_for_qt});
+#endif
   for (const auto& registration : {
            app_shell_tests,
            post_upgrade_notes_tests,
@@ -475,6 +533,7 @@ int main(int argc, char* argv[]) {
            move_selected_pixels_tests,
            move_box_after_open_tests,
            alignment_tests,
+           free_transform_snap_tests,
            selection_marquee_lasso_tests,
            crop_tool_tests,
            ruler_tool_tests,
@@ -511,6 +570,7 @@ int main(int argc, char* argv[]) {
            text_path_tests,
            text_canvas_session_tests,
            text_color_targets_tests,
+           color_window_tests,
            text_character_styles_tests,
            text_run_language_tests,
            text_options_bar_toggles_tests,
@@ -570,6 +630,7 @@ int main(int argc, char* argv[]) {
            selection_mask_ops_ui_tests,
            no_layer_warning_tests,
            recent_open_marker_tests,
+           recent_history_option_tests,
            scripting_tests,
            script_move_tests,
            document_recovery_tests,

@@ -152,6 +152,12 @@ class StudioPanelCard final : public QFrame {
     scroll_->setFrameShape(QFrame::NoFrame);
     scroll_->setWidgetResizable(true);
     layout->addWidget(scroll_,1);
+    grip_=new QFrame(this);
+    grip_->setObjectName("studioCardResize");
+    grip_->setFixedHeight(7);
+    grip_->setCursor(Qt::SizeVerCursor);
+    grip_->setFrameShape(QFrame::HLine);
+    layout->addWidget(grip_);
     hide();
   }
 
@@ -207,9 +213,17 @@ class StudioPanelCard final : public QFrame {
     if (panel_->objectName()=="studioParagraphDock")
       needed=std::max(needed,body->minimumSizeHint().height()+body->fontMetrics().height()+6);
     if (panel_->objectName()=="studio.layersDock") needed=std::max(needed,470);
-    const int desired=needed+layout()->itemAt(0)->sizeHint().height()+layout()->spacing()
+    if (panel_->objectName()=="studio.openAiToolsDock") {
+      needed=std::max(needed,610);
+      for (auto* nested:body->findChildren<QScrollArea*>()) {
+        if (!nested->widget() || !nested->isVisibleTo(body)) continue;
+        const int extra=std::max(0,nested->widget()->sizeHint().height()-nested->viewport()->height());
+        if (body->isVisible()) needed=std::max(needed,body->height()+extra);
+      }
+    }
+    const int desired=needed+grip_->height()+layout()->spacing()+layout()->itemAt(0)->sizeHint().height()+layout()->spacing()
                       +margins.top()+margins.bottom()+2*scroll_->frameWidth()+8;
-    const int height=std::min(std::max(1,area.bottom()-top),std::max(100,desired));
+    const int height=std::min(std::max(1,area.bottom()-top),std::max(140,panel_->property("railHeight").isValid()?panel_->property("railHeight").toInt():desired));
     const int y = std::clamp(button_->mapTo(parentWidget(),QPoint()).y(),top,std::max(top,area.bottom()-height));
     setGeometry(left ? rail.left()-width-3 : rail.right()+4,y,width,height);
   }
@@ -217,6 +231,7 @@ class StudioPanelCard final : public QFrame {
   void dismiss() {
     if (!panel_ && !button_ && !scroll_->widget()) return;
     if (moving_ && cancelDrag) cancelDrag();
+    resizing_=false;
     held_=moving_=false;
     qApp->removeEventFilter(this);
     hide();
@@ -239,6 +254,21 @@ class StudioPanelCard final : public QFrame {
 
  protected:
   bool eventFilter(QObject* object, QEvent* event) override {
+    if (object==grip_ && panel_) {
+      if (event->type()==QEvent::MouseButtonPress && static_cast<QMouseEvent*>(event)->button()==Qt::LeftButton) {
+        resizing_=true;
+        resizeOrigin_=static_cast<QMouseEvent*>(event)->globalPosition().toPoint().y()-height();
+        return true;
+      }
+      if (event->type()==QEvent::MouseMove && resizing_) {
+        const int h=static_cast<QMouseEvent*>(event)->globalPosition().toPoint().y()-resizeOrigin_;
+        panel_->setProperty("railHeight",std::clamp(h,140,std::max(140,parentWidget()->height()-y()-4)));
+        position();
+        return true;
+      }
+      if (event->type()==QEvent::MouseButtonDblClick) {panel_->setProperty("railHeight",QVariant());position();}
+      if (event->type()==QEvent::MouseButtonRelease || event->type()==QEvent::UngrabMouse) resizing_=false;
+    }
     if (object->parent()==this && object->objectName()=="studioCardHeader") {
       if (event->type()==QEvent::MouseButtonPress || event->type()==QEvent::MouseMove ||
           event->type()==QEvent::MouseButtonRelease) {
@@ -284,6 +314,9 @@ class StudioPanelCard final : public QFrame {
   }
 
  private:
+  QFrame* grip_{};
+  bool resizing_{};
+  int resizeOrigin_{};
   QPoint press_,offset_;
   bool held_=false,moving_=false;
   QLabel* title_;

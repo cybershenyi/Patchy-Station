@@ -82,7 +82,8 @@ QString photoshop_style_template() {
     QTreeWidget#studioActionList::item:selected { background:@layer_row_selected_bg; color:@text_bright; }
     QDockWidget QWidget { font-size: 11px; font-weight: normal; }
     QWidget#studioPanelTitle QToolButton { padding: 0px 3px; }
-    QMainWindow::separator { width: 2px; height: 2px; background: @dock_separator_bg; }
+    QMainWindow::separator { width: 6px; height: 7px; background: @dock_separator_bg; }
+    QMainWindow::separator:hover { background: @text_primary; }
     /* Qt raises these masked input widgets over the docks to widen the resize
        target. Only QMainWindow::separator should paint the dividing line. */
     QWidget#qt_qmainwindow_extended_splitter { background: transparent; border: none; }

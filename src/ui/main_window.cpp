@@ -246,6 +246,7 @@
 #include "filters/smart_filter_renderer.hpp"
 #include "ui/scanner_import.hpp"
 #include "ui/script_folders.hpp"
+#include "ui/recent_history.hpp"
 #include "ui/recent_thumbnails.hpp"
 #include "ui/start_panel.hpp"
 #include "ui/one_step_panel.hpp"
@@ -6141,6 +6142,9 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
   startup_trace::Scope recent_phase("mw.view_recent");
   load_view_settings();
   configure_window_chrome();
+  // Read here, not through refresh_remember_recent_files: with recent files off there is
+  // nothing to let go of yet, and leftover pictures wait for the sweep below.
+  remember_recent_files_ = stored_remember_recent_files();
   load_recent_files();
   rebuild_recent_files_menu();
   load_recent_folders();
@@ -6153,9 +6157,16 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
   // the list chosen it deletes the pictures a quit should have (a crash, a killed process),
   // unless the grid was shown since this start: those pictures stay until quit. When
   // Preferences keeps the pictures in list view, the list gets the grid's sweep instead, so
-  // a picture no stored entry owns still goes.
+  // a picture no stored entry owns still goes. With recent files turned off every picture
+  // goes, in either view.
   QTimer::singleShot(kRecentThumbnailSweepDelayMs, this, [this] {
     if (start_panel_ == nullptr) {
+      return;
+    }
+    if (!refresh_remember_recent_files()) {
+      if (!unattended_automation()) {
+        start_panel_->recent_thumbnails().clear();
+      }
       return;
     }
     if (start_panel_->recent_grid_view()) {
@@ -7018,6 +7029,10 @@ bool MainWindow::handle_spacebar_canvas_pan_event(QObject* watched, QEvent* even
       if (target_is_canvas) {
         return false;
       }
+      if (defer_widget_drag_move(*widget, *mouse_event)) {
+        mouse_event->accept();
+        return true;
+      }
       if (!canvas_->pan_to_global_position(mouse_event->globalPosition().toPoint())) {
         return false;
       }
@@ -7029,6 +7044,7 @@ bool MainWindow::handle_spacebar_canvas_pan_event(QObject* watched, QEvent* even
       if (!spacebar_canvas_pan_dragging_ || mouse_event->button() != Qt::LeftButton) {
         return false;
       }
+      flush_widget_drag_move();  // a pan over a panel or a dialog ends where the pointer is
       spacebar_canvas_pan_dragging_ = false;
       spacebar_canvas_pan_drag_on_canvas_ = false;
       spacebar_canvas_pan_pointer_on_canvas_ = target_is_canvas;
@@ -7188,6 +7204,16 @@ void MainWindow::set_canvas_pen_cursor_override(bool active) {
     }
     const QCursor cursor = canvas_->cursor();
     if (canvas_pen_cursor_active_) {
+      // This runs for every report of the pen. On X11 and Wayland each call sets the cursor on
+      // every window again, on Wayland as a new image, so an unchanged cursor stays (discussion
+      // #883); Windows and macOS set it with one cheap call and keep getting it.
+      static const bool set_on_every_window =
+          QGuiApplication::platformName().startsWith(QLatin1String("wayland")) ||
+          QGuiApplication::platformName() == QLatin1String("xcb");
+      const auto* shown = QApplication::overrideCursor();
+      if (set_on_every_window && shown != nullptr && *shown == cursor) {
+        return;
+      }
       QApplication::changeOverrideCursor(cursor);
     } else {
       QApplication::setOverrideCursor(cursor);
@@ -8307,7 +8333,9 @@ void MainWindow::closeEvent(QCloseEvent* event) {
   // The quit is settled. Queued on the thumbnail worker, which still runs its deletions while
   // quit waits for the tracked workers; a quit that never gets here is made up for after the
   // next start (the sweep in the constructor). Nothing is deleted while Preferences keeps the
-  // pictures in list view.
+  // pictures in list view. Recent files turned off in another Patchy since this one last looked
+  // are let go here first, with any picture this one still wrote.
+  refresh_remember_recent_files();
   delete_recent_thumbnails_for_list_view();
   event->accept();
 }
@@ -12983,11 +13011,20 @@ void MainWindow::apply_text_character_glyph_scales_to_active_editor() {
 
 QWidget* MainWindow::make_cjk_paragraph_controls(QWidget* parent) {
   auto* panel = new QWidget(parent);
-  auto* form = new QFormLayout(panel);
-  form->setContentsMargins(0, 0, 0, 0);
-  form->setVerticalSpacing(2);
-  form->setLabelAlignment(Qt::AlignLeft | Qt::AlignVCenter);
-  form->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
+  auto* form = new QGridLayout(panel);
+  form->setContentsMargins(0,0,0,0);
+  form->setSpacing(4);
+  form->setColumnStretch(0,1);
+  form->setColumnStretch(1,1);
+  QHash<QWidget*,QLabel*> labels;
+  const auto addField = [&](QWidget* input) {
+    int i = labels.size();
+    auto* label = new QLabel;
+    label->setBuddy(input);
+    labels.insert(input,label);
+    form->addWidget(label,2*(i/2),i%2);
+    form->addWidget(input,2*(i/2)+1,i%2);
+  };
   using Run = psd::PsdTextParagraphRun;
   const auto apply = [this](int Run::*field, int value) {
     apply_text_character_edit([this,field,value](QTextEdit& editor) {
@@ -13011,7 +13048,7 @@ QWidget* MainWindow::make_cjk_paragraph_controls(QWidget* parent) {
     auto* input = new QComboBox;
     input->setObjectName(id);
     input->addItems({QString(),QString(),QString()});
-    form->addRow(new QLabel,input);
+    addField(input);
     connect(input,&QComboBox::activated,this,[apply,field](int i) { apply(field,i); });
     return input;
   };
@@ -13024,7 +13061,7 @@ QWidget* MainWindow::make_cjk_paragraph_controls(QWidget* parent) {
   gap->setSingleStep(5);
   gap->setKeyboardTracking(false);
   gap->setObjectName("studioMixedGap");
-  form->addRow(new QLabel,gap);
+  addField(gap);
   gap->setButtonSymbols(QAbstractSpinBox::NoButtons);
   for (auto* field : {static_cast<QWidget*>(rules), static_cast<QWidget*>(compression),
                       static_cast<QWidget*>(hanging), static_cast<QWidget*>(gap)}) {
@@ -13042,7 +13079,7 @@ QWidget* MainWindow::make_cjk_paragraph_controls(QWidget* parent) {
     if (!guard) return;
     const bool zh = LocalizationManager::instance().current_language().startsWith("zh");
     const auto label = [&](QWidget* field, const QString& title) {
-      static_cast<QLabel*>(form->labelForField(field))->setText(title);
+      labels.value(field)->setText(title);
     };
     label(rules,zh ? "避头尾法则" : "Line break rules");
     label(compression,zh ? "标点挤压" : "Punctuation spacing");

@@ -2377,41 +2377,29 @@ protected:
   void mousePressEvent(QMouseEvent* event) override;
   void mouseMoveEvent(QMouseEvent* event) override;
   void mouseReleaseEvent(QMouseEvent* event) override;
-  // Move-tool and Free Transform drag moves: the first move of an event-loop pass is
-  // applied at once; later ones in the same pass only record their position, and one
-  // queued apply at the end of the pass takes the latest (GitHub #207, #443, #444).
+  // Pointer moves over the canvas (docs/interactive-previews-drag-coalescing.md, "Rule for new
+  // drags"): the first move of an event-loop pass is applied at once; later ones in the same
+  // pass only record their position, and one queued apply at the end of the pass takes the
+  // latest. Wayland and pens deliver every motion, so a queue of them would otherwise be worked
+  // through one by one. EVERY move does this, whatever the tool: hovers and drags, a mouse's and
+  // a pen's (dispatch_tablet_as_mouse makes a pen's mouse moves under handling_tablet_event_;
+  // each recorded one keeps its own pen sample). There is no list to join (discussion #883).
   // Returns true when `event` was recorded instead of handled.
   bool defer_coalesced_drag_move(const QMouseEvent& event);
   void begin_drag_move_pass();
   void end_drag_move_pass();
-  // Applies a recorded drag move now (presses, releases and keys call it first).
+  // Applies a recorded move now (presses, releases, keys, the wheel, focus loss and the pointer
+  // leaving call it first).
   void flush_pending_drag_move();
-  // The drags whose moves coalesce (the Wayland drag rule: a drag whose move does more
-  // than move an overlay joins this list; docs/interactive-previews-drag-coalescing.md,
-  // "Rule for new drags", and ui_canvas_drag_branches_follow_the_wayland_drag_rule, which
-  // fails on a mouseMoveEvent branch nobody classified): Move tool, Free Transform, a held
-  // pick (the Pick tool or a paint tool's Alt eyedropper, GitHub #478), shape box and point
-  // handles, a Path Select or Direct Select drag of points or whole shapes (a shape tool's
-  // Ctrl drag included, GitHub #678), a path transform box handle (it re-rasterizes the
-  // shape per move), a Gradient Fill handle (GitHub #705), a marquee drag (it rebuilds the
-  // selection), the Magnetic Lasso's hover trace (an edge search per move), panning,
-  // view rotation, the scrubby zoom and the Hand's drag in every mode (GitHub #865: its pan,
-  // live zoom and turn re-lay out the view), and every paint
-  // stroke, which keeps every recorded position (pending_stroke_positions_; GitHub #597,
-  // #660, #677). Every move of the Type tool coalesces too (GitHub #778): its hover asks
-  // what a press would work on, a walk over every text layer and every shape's outline for
-  // the cursor, and the drag that follows the press that opened a line selects text, which
-  // lays the caret and highlight out again and syncs the options bar. On a page of 375 layers
-  // each took milliseconds, and the moves of a fast mouse held the repaint back for seconds.
-  // Every move of Path Select and Direct Select coalesces as well (GitHub #818): their hover
-  // asks which shape of the document a press would pick, a walk over every shape layer.
-  [[nodiscard]] bool coalescing_drag_active() const noexcept {
-    return moving_layer_ || dragging_transform_ || color_picking_ || shape_handle_drag_active() ||
-           path_edit_drag_moves_points() || path_transform_drag_handle_ != TransformHandle::None ||
-           gradient_handle_drag_.has_value() || selecting_ || magnetic_lassoing_ || panning_ || rotating_view_ ||
-           (zooming_ && zoom_scrubbing_) || hand_drag_mode_ != HandDragMode::None || coalescing_retouch_stroke() ||
-           tool_ == CanvasTool::Text ||
-           tool_ == CanvasTool::PathSelect || tool_ == CanvasTool::DirectSelect;
+  // The drags that build a path from their points: they must lose none, so every recorded
+  // position reaches the replayed move (pending_stroke_positions_). Such a drag joins this list
+  // and its mouseMoveEvent branch walks replayed_drag_positions (a paint stroke:
+  // coalesced_stroke_positions, which adds the samples the platform folded into the event).
+  // Every other drag is positional: its newest point is all it needs.
+  // ui_every_canvas_tool_coalesces_queued_moves holds each tool to it.
+  [[nodiscard]] bool drag_keeps_every_point() const noexcept {
+    return coalescing_retouch_stroke() || lassoing_ || (polygon_lassoing_ && polygon_lasso_button_down_) ||
+           quick_selecting_ || spot_healing_stroke_active_;
   }
   // The canvas drags that scroll the view from its edges (GitHub issue 809): a Move drag (the
   // Type tool's and the painting tools' Ctrl drags included), a Free Transform move (a pasted
@@ -2433,11 +2421,11 @@ protected:
     return path_drag_mode_ == PathEditDrag::Anchors || path_drag_mode_ == PathEditDrag::HandleIn ||
            path_drag_mode_ == PathEditDrag::HandleOut;
   }
-  // Every paint stroke: Clone and Healing (GitHub #597), Smudge and the toning brushes (Dodge,
-  // Burn, Sponge, Blur, Sharpen; GitHub #660), Brush and Eraser, whose queued moves then paint their spaced dabs in one
-  // batch (GitHub #677 follow-up), and Mixer Brush and Pattern Stamp (the November 2026 drag
-  // audit). Each keeps every recorded position as a folded sample.
-  // A Selection Brush stroke keeps every position the same way (GitHub issue 801).
+  // Every paint stroke, each taking every recorded position as a folded sample: Clone and
+  // Healing (GitHub #597), Smudge and the toning brushes (Dodge, Burn, Sponge, Blur, Sharpen;
+  // GitHub #660), Brush and Eraser, whose queued moves then paint their spaced dabs in one batch
+  // (GitHub #677 follow-up), and Mixer Brush and Pattern Stamp (the November 2026 drag audit).
+  // A Selection Brush stroke takes them the same way (GitHub issue 801).
   [[nodiscard]] bool coalescing_retouch_stroke() const noexcept { return painting_ || selection_brushing_; }
   [[nodiscard]] bool toning_stroke_tool_active() const noexcept {
     return tool_ == CanvasTool::Smudge || tool_ == CanvasTool::Dodge || tool_ == CanvasTool::Burn ||
@@ -3091,7 +3079,17 @@ private:
   // one and returns the document rect it wrote.
   QRect advance_paint_stroke(QPoint document_point, QPointF document_point_f, Qt::KeyboardModifiers modifiers,
                              CanvasTool effective_tool);
-  [[nodiscard]] std::vector<QPointF> coalesced_stroke_positions(const QMouseEvent& event);
+  // One position of a paint or Selection Brush stroke that reached the canvas folded into, or
+  // recorded before, the move being applied. A pen's brings the sample it was made with, so
+  // each dab keeps its own pressure, tilt and rotation; a mouse's has none.
+  struct StrokeInputPoint {
+    QPointF position;
+    std::optional<PenInputSample> pen{};
+  };
+  [[nodiscard]] std::vector<StrokeInputPoint> coalesced_stroke_positions(const QMouseEvent& event);
+  // The positions recorded before the move being replayed (drag_keeps_every_point), taken once;
+  // none for a move applied as it came.
+  [[nodiscard]] std::vector<StrokeInputPoint> replayed_drag_positions();
   // Keeps queued X11 motion uncompressed exactly while painting_ is set.
   void sync_stroke_input_compression();
   void begin_brush_smoothing(QPointF document_point) noexcept;
@@ -3515,13 +3513,15 @@ private:
   // layers that own them.
   void collect_shape_drag_snap_sources(const VectorPath& path);
   // The snap step of every drag that moves whole shapes (Path Select, Ctrl in a shape
-  // tool, a live polygon's center point): the Move tool's scan of `sources` (the moved
-  // shapes' bounds at a zero delta) for the travel `total`, a pinned axis keeping its
-  // value, with the matches stored for the alignment-guide overlay. Returns the total
-  // to apply; `exact_only` returns `total` and stores only exact line-ups.
+  // tool, a live polygon's center point) and of a drag inside the Free Transform box: the
+  // Move tool's scan of `sources` (the moved shapes' bounds at a zero delta) for the travel
+  // `total`, a pinned axis keeping its value, with the matches stored for the
+  // alignment-guide overlay. Returns the total to apply; `exact_only` returns `total` and
+  // stores only exact line-ups; `whole_pixel_total` rounds the landing as for layers.
   [[nodiscard]] QPointF snap_whole_shape_drag(const std::vector<QRectF>& sources,
                                               const std::vector<LayerId>& exclude_ids, QPointF total, bool pinned_x,
-                                              bool pinned_y, bool exact_only = false);
+                                              bool pinned_y, bool exact_only = false,
+                                              bool whole_pixel_total = false);
   // The tight bounds of one shape group's curves, the source rect of that scan.
   [[nodiscard]] static std::optional<QRectF> shape_group_snap_bounds(const VectorPath& path, int shape_group);
   // Applies the drag at the latest pointer position if mouse moves arrived since the
@@ -4373,6 +4373,15 @@ private:
   [[nodiscard]] QPointF transform_handle_position(TransformHandle handle, QRectF document_rect,
                                                   double angle_degrees) const;
   void update_free_transform_preview(QPointF document_point, Qt::KeyboardModifiers modifiers);
+  // The drag inside the box: its bounding rect snaps, every edge and the center.
+  void update_free_transform_move(QPointF document_point, Qt::KeyboardModifiers modifiers);
+  // The bounding rect of the session box as it is drawn (turned or distorted included).
+  [[nodiscard]] QRectF free_transform_box_bounds() const;
+  // The selection moves with a session on the selected pixels or on the outline alone, so
+  // its position in the document is no snap target for that session's move and resize.
+  [[nodiscard]] bool transform_drag_carries_selection() const noexcept {
+    return free_transform_drag_shows_guides() && (transform_floating_.has_value() || transform_selection_only_);
+  }
   void commit_free_transform();
   void commit_free_transform_with_pending_warp();
   // Committed-transform hold frame: the commit paths compose the session's
@@ -4591,6 +4600,9 @@ private:
   void draw_sample_loupe(QPainter& painter) const;
   bool perform_pen_button_action(PenButtonAction action, const PenInputSample& sample);
   bool dispatch_tablet_as_mouse(QTabletEvent* event, const PenInputSample& sample);
+  // defer_coalesced_drag_move for a pen gesture that takes no synthesized mouse move (the pen
+  // button's zoom drag).
+  bool defer_pen_gesture_move(const PenInputSample& sample);
 
   Document* document_{nullptr};
   double zoom_{1.0};
@@ -5168,14 +5180,19 @@ private:
     QPointF global_position;
     Qt::MouseButtons buttons;
     Qt::KeyboardModifiers modifiers;
+    // The pen sample of a move made from a tablet event, which is replayed as one; none for a
+    // mouse move. A pen's recorded moves and a mouse's are never mixed.
+    std::optional<PenInputSample> pen{};
   };
   std::optional<PendingDragMove> pending_drag_move_;
-  // A coalesced Clone or Healing stroke drops no position: the positions recorded before
-  // pending_drag_move_'s own (earlier moves and the samples the platform folded into
-  // them), applied as that move's folded samples when it is replayed
-  // (replay_stroke_positions_, read by coalesced_stroke_positions).
-  std::vector<QPointF> pending_stroke_positions_;
-  std::optional<std::vector<QPointF>> replay_stroke_positions_;
+  // Applies a recorded move, as the mouse or tablet event it was made from.
+  void replay_drag_move(const PendingDragMove& move);
+  // A drag that keeps every point (drag_keeps_every_point) drops no position: the positions
+  // recorded before pending_drag_move_'s own (earlier moves and, for a stroke, the samples the
+  // platform folded into them), applied before that move's own when it is replayed
+  // (replay_stroke_positions_, read by replayed_drag_positions and coalesced_stroke_positions).
+  std::vector<StrokeInputPoint> pending_stroke_positions_;
+  std::optional<std::vector<StrokeInputPoint>> replay_stroke_positions_;
   bool drag_move_pass_active_{false};
   bool replaying_drag_move_{false};
   // Edge scrolling during drags (canvas_widget_edge_scroll.cpp). Canvas: one of the canvas's
@@ -5566,11 +5583,18 @@ private:
   [[nodiscard]] bool shape_box_drag_shows_guides() const noexcept {
     return shape_resize_drag_.has_value() && shape_resize_drag_->handle != TransformHandle::Rotate;
   }
+  // A Free Transform session's move or resize drag (GitHub issue 878); the rotate and the
+  // skew, distort and perspective drags show none.
+  [[nodiscard]] bool free_transform_drag_shows_guides() const noexcept {
+    return transforming_layer_ && dragging_transform_ && transform_drag_kind_ == TransformDragKind::Scale &&
+           transform_drag_handle_ != TransformHandle::None && transform_drag_handle_ != TransformHandle::Rotate;
+  }
   // A Move drag, a whole-shape path drag, a polygon's center drag, a line's end drag, a
-  // shape box drag or a shape drawing drag owns the alignment guides.
+  // shape box drag, a shape drawing drag or a Free Transform drag owns the alignment guides.
   [[nodiscard]] bool move_snap_guides_owned() const noexcept {
     return moving_layer_ || path_drag_mode_ == PathEditDrag::Anchors || shape_center_drag_active() ||
-           shape_line_end_drag_active() || shape_box_drag_shows_guides() || shape_draw_snap_guides_active();
+           shape_line_end_drag_active() || shape_box_drag_shows_guides() || shape_draw_snap_guides_active() ||
+           free_transform_drag_shows_guides();
   }
   ShapePoint shape_point_hover_{ShapePoint::None};
   // Where draw_shape_points last painted the two points, in widget coordinates.
@@ -6112,6 +6136,12 @@ private:
   qint64 last_tablet_event_ms_{-1};
   Qt::MouseButton mouse_pen_action_button_{Qt::NoButton};
   bool handling_tablet_event_{false};
+  // While a tablet move is handled: whether the window system sent it (its synthesized mouse
+  // move never is spontaneous), and the pen sample of the last applied event. A move that is
+  // only recorded puts that sample back, so the Airbrush, Smoothing and toning timers go on
+  // painting with the pressure of the point they paint.
+  bool tablet_move_spontaneous_{false};
+  std::optional<PenInputSample> pen_sample_before_move_{};
   bool pen_button_suppressing_paint_{false};
   bool pen_zoom_dragging_{false};
   // Shared by the pen ZoomCanvas drag and Scrubby Zoom (canvas_widget_events.cpp).
@@ -6268,6 +6298,13 @@ private:
   // the raster box. Offsets are edits to those starting corners (or to the box
   // corners in other sessions), in document units before the box affine.
   std::optional<std::array<QPointF, 4>> transform_original_placement_quad_;
+  // A drag inside the box snaps only once the pointer has left the press by the system
+  // drag distance (path_drag_snap_armed_'s rule), latched for the drag.
+  bool transform_move_snap_armed_{false};
+  // Skew/Distort/Perspective state: per-corner offsets in the ORIGINAL box's frame
+  // and units (layer top left, top right, bottom right, bottom left), mapped through
+  // the box's affine (rect, angle, flips). All zero is exactly the plain affine
+  // session, which keeps every pinned commit byte unchanged.
   std::array<QPointF, 4> transform_corner_offsets_{};
   std::array<QPointF, 4> transform_drag_start_corner_offsets_{};
   TransformDistortMode transform_distort_mode_{TransformDistortMode::None};

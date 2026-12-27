@@ -8,6 +8,10 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QSaveFile>
+#include <QStandardPaths>
+#include <QUuid>
+#include <QDateTime>
+#include <QBuffer>
 #include <QDialogButtonBox>
 #include <QKeyEvent>
 #include <QStyledItemDelegate>
@@ -2252,6 +2256,12 @@ class StudioBatchGallery final : public QListWidget {
   void resizeEvent(QResizeEvent* event) override {
     QListWidget::resizeEvent(event);
     const int width = std::max(1, viewport()->width() - 6);
+    if (isWrapping()) {
+      const int cell = width / std::max(1,width/158);
+      setIconSize({cell-12,120});
+      setGridSize({cell,164});
+      return;
+    }
     const int cell = std::clamp(width / 4, 96, 200);
     setIconSize(QSize(cell-10, 50));
     setGridSize(QSize(cell, 76));
@@ -2282,9 +2292,10 @@ public:
   }
   QMovie movie;
   QImage image;
+  std::function<void()> openResult;
 protected:
   void mouseReleaseEvent(QMouseEvent* e) override {
-    if (e->button() == Qt::LeftButton) show_studio_result(this, image, portrait);
+    if (e->button() == Qt::LeftButton) { if (openResult) openResult(); }
   }
   void mouseDoubleClickEvent(QMouseEvent* e) override {
     if (idle_ && image.isNull() && e->button() == Qt::LeftButton) {
@@ -2299,7 +2310,7 @@ protected:
     QWidget::mouseDoubleClickEvent(e);
   }
   void keyPressEvent(QKeyEvent* e) override {
-    if (e->key() == Qt::Key_Space && !image.isNull()) show_studio_result(this, image, portrait);
+    if (e->key() == Qt::Key_Space && !image.isNull()) { if (openResult) openResult(); }
     else QWidget::keyPressEvent(e);
   }
   void hideEvent(QHideEvent* e) override {
@@ -2462,8 +2473,8 @@ void MainWindow::open_image_generation_studio() {
   auto* assistantAccounts = new QToolButton(accountPage);
   assistantAccounts->setObjectName("apiAccountsAssistantTab");
   auto* accountCategories = new QButtonGroup(accountPage);
-  accountHeader->insertWidget(0, imageAccounts);
-  accountHeader->insertWidget(1, assistantAccounts);
+  imageAccounts->hide();
+  assistantAccounts->hide();
   accountCategories->addButton(imageAccounts, 0);
   accountCategories->addButton(assistantAccounts, 1);
   imageAccounts->setCheckable(true);
@@ -2504,8 +2515,8 @@ void MainWindow::open_image_generation_studio() {
   auto* title = new QLabel(l("AI创作台", "AI Studio"),panel);
   auto titleFont = title->font();
   titleFont.setPixelSize(30);
-  title->setStyleSheet(QStringLiteral("font-size: 30px; font-weight: bold;"));
-  titleFont.setBold(true);
+  title->setStyleSheet(QStringLiteral("font-size: 30px; font-weight: 900;"));
+  titleFont.setWeight(QFont::Black);
   title->setFont(titleFont);
   bind_window_drag_area(*panel,*studioPage);
   bind_window_drag_area(*panel,*title);
@@ -2593,6 +2604,15 @@ void MainWindow::open_image_generation_studio() {
   auto* previewLabel = new QLabel(l("预览", "Preview"),results);
   previewHeader->addWidget(previewLabel);
   previewHeader->addStretch();
+  auto* grid = new QPushButton(l("网格","Grid"),results);
+  auto* large = new QPushButton(l("大图","Large"),results);
+  auto* viewGroup = new QButtonGroup(results);
+  for (auto* b : {grid,large}) {
+    b->setCheckable(true);
+    viewGroup->addButton(b);
+    previewHeader->addWidget(b);
+  }
+  (app_settings().value("studio/grid",false).toBool()?grid:large)->setChecked(true);
   auto* previewSize = new QLabel(results);
   previewHeader->addWidget(previewSize);
   auto* removeResult = new QPushButton(results);
@@ -2718,7 +2738,12 @@ void MainWindow::open_image_generation_studio() {
   prompt->setPlaceholderText(l("输入提示词", "Enter a prompt"));
   prompt->followHeight(composerScroll->viewport());
   auto* promptLabel = new QLabel(l("提示词", "Prompt"),composer);
-  left->addWidget(promptLabel);
+  auto* promptRow=new QHBoxLayout;
+  promptRow->addWidget(promptLabel);
+  auto* resetPrompt=new QPushButton(l("清空","Clear"),composer);
+  promptRow->addWidget(resetPrompt);
+  connect(resetPrompt,&QPushButton::clicked,prompt,&QPlainTextEdit::clear);
+  left->addLayout(promptRow);
   left->addWidget(prompt,1);
   auto* library = new QPushButton(l("提示词库", "Prompt library"), composer);
   library->setObjectName("imageStudioPromptLibrary");
@@ -2726,7 +2751,8 @@ void MainWindow::open_image_generation_studio() {
   auto* libraryMenu = new QMenu(library);
   library->setMenu(libraryMenu);
   set_themed_style(*library, "QPushButton {padding:4px 23px 4px 8px;} QPushButton::menu-indicator {subcontrol-origin:padding;subcontrol-position:center right;right:6px;}");
-  left->addWidget(library, 0, Qt::AlignLeft);
+  promptRow->addWidget(library);
+  promptRow->addStretch();
   const auto addPhrase = [prompt](QMenu* category, const QString& label, const QString& phrase) {
     auto* phrases = category->addMenu(label);
     auto* action = phrases->addAction(phrase);
@@ -2840,6 +2866,15 @@ void MainWindow::open_image_generation_studio() {
     QString waitingModel;
     QString referenceDirectory;
     bool removed{};
+    QString history{};
+    bool ready() const {return !history.isEmpty() || !result.isNull();}
+    QImage image() const {return result.isNull() && !history.isEmpty()?QImage(history+".png"):result;}
+    bool setRemoved(bool value) {
+      if (!history.isEmpty() && value!=removed &&
+          !QFile::rename(history+(removed?".hidden":".json"),history+(value?".hidden":".json"))) return false;
+      removed=value;
+      return true;
+    }
   };
   struct Reference {
     QImage image;
@@ -3196,21 +3231,47 @@ void MainWindow::open_image_generation_studio() {
   });
   updateReferences();
   refreshSelection();
+  const QDir historyDir(QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation)+"/StudioHistory");
+  const auto persist = [=](Task& task, const QIcon& icon) {
+    if (!historyDir.mkpath(".")) return false;
+    const QString path=historyDir.filePath(QDateTime::currentDateTimeUtc().toString("yyyyMMddhhmmsszzz")+"-"+QUuid::createUuid().toString(QUuid::WithoutBraces));
+    QSaveFile png(path+".png"),meta(path+".json");
+    if (!png.open(QIODevice::WriteOnly) || !task.result.save(&png,"PNG") || !png.commit()) return false;
+    QBuffer buf;
+    buf.open(QIODevice::WriteOnly);
+    icon.pixmap(256,192).save(&buf,"PNG");
+    const auto data=QJsonDocument(QJsonObject{{"model",task.request.model},{"prompt",task.request.prompt},
+        {"thumbnail",QString::fromLatin1(buf.data().toBase64())}}).toJson(QJsonDocument::Compact);
+    if (!meta.open(QIODevice::WriteOnly) || meta.write(data)!=data.size() || !meta.commit()) {
+      QFile::remove(path+".png");
+      return false;
+    }
+    task.history=path;
+    return true;
+  };
   const auto updatePreview = [=](int row) {
     QSignalBlocker guard(batchResults);
     batchResults->clear();
     if (row >= 0 && row < state->tasks.size()) {
-      const auto batch = state->tasks[row].batch;
+      for (int i=0;i<state->tasks.size();++i) {
+        auto& t=state->tasks[i];
+        if (t.history.isEmpty()) continue;
+        if (i!=row) t.result=QImage();
+        else if (t.result.isNull()) {
+          t.result=t.image();
+          if (t.result.isNull()) t.status=l("无法读取历史图片","History image unavailable");
+        }
+      }
       for (int i = 0; i < state->tasks.size(); ++i) {
         const auto& task = state->tasks[i];
-        if (task.batch != batch || task.removed) continue;
+        if (task.removed) continue;
 
         auto icon = list->item(i)->data(Qt::UserRole + 2).value<QIcon>();
         if (icon.isNull()) icon = model_portrait(task.request.model);
         auto* item = new QListWidgetItem(icon, task.request.model + "\n" +
             (task.failed ? l("生成失败", "Failed") : task.status), batchResults);
         item->setData(Qt::UserRole, i);
-        if (task.result.isNull() && !task.failed) {
+        if (!task.ready() && !task.failed) {
           const auto brand = QString::fromLatin1(model_brand(task.waitingModel).id);
           if (brand == "openai" || brand == "seed" || brand == "grok") item->setData(Qt::UserRole + 3, brand);
         }
@@ -3219,14 +3280,22 @@ void MainWindow::open_image_generation_studio() {
       }
     }
     const bool removed = row >= 0 && row < state->tasks.size() && state->tasks[row].removed;
-    batchResults->setVisible(batchResults->count() > (removed ? 0 : 1));
+    const bool tiled=grid->isChecked() && batchResults->count()>0;
+    batchResults->setWrapping(tiled);
+    batchResults->setMinimumHeight(tiled?180:95);
+    batchResults->setMaximumHeight(tiled?QWIDGETSIZE_MAX:95);
+    batchResults->setVerticalScrollBarPolicy(tiled?Qt::ScrollBarAsNeeded:Qt::ScrollBarAlwaysOff);
+    batchResults->setHorizontalScrollBarPolicy(tiled?Qt::ScrollBarAlwaysOff:Qt::ScrollBarAsNeeded);
+    right->setStretchFactor(batchResults,tiled?1:0);
+    batchResults->setVisible(tiled || batchResults->count() > (removed ? 0 : 1));
+    if (batchResults->currentItem()) batchResults->scrollToItem(batchResults->currentItem());
     batchResults->syncMovies();
-    preview->show();
+    preview->setVisible(!tiled);
     preview->setIdle(state->tasks.isEmpty());
     removeResult->setText(removed ? l("恢复图片", "Restore image") : l("移除当前图", "Remove image"));
     removeResult->setEnabled(row >= 0 && row < state->tasks.size() && !state->tasks[row].result.isNull());
     preview->image = row >= 0 && row < state->tasks.size() && !removed ? state->tasks[row].result : QImage();
-    preview->setPending(row >= 0 && row < state->tasks.size() && !removed && preview->image.isNull() && !state->tasks[row].failed ? state->tasks[row].waitingModel : QString{});
+    preview->setPending(row >= 0 && row < state->tasks.size() && !removed && !state->tasks[row].ready() && !state->tasks[row].failed ? state->tasks[row].waitingModel : QString{});
     preview->update();
     const auto* task = row >= 0 && row < state->tasks.size() ? &state->tasks.at(row) : nullptr;
     preview->portrait = task ? list->item(row)->icon() : QIcon();
@@ -3245,13 +3314,13 @@ void MainWindow::open_image_generation_studio() {
     const int row = list->currentRow();
     if (row < 0 || row >= state->tasks.size() || state->tasks[row].result.isNull()) return;
     auto& current = state->tasks[row];
-    current.removed = !current.removed;
+    if (!current.setRemoved(!current.removed)) {status->setText(l("历史记录更新失败","Could not update history"));return;}
     if (current.removed) {
       for (int distance = 1; distance < state->tasks.size(); ++distance) {
         for (int next : {row + distance, row - distance}) {
           if (next < 0 || next >= state->tasks.size()) continue;
           const auto& other = state->tasks.at(next);
-          if (!other.removed && !other.result.isNull()) {
+          if (!other.removed && other.ready()) {
             list->setCurrentRow(next);
             return;
           }
@@ -3275,23 +3344,58 @@ void MainWindow::open_image_generation_studio() {
   });
   connect(batchResults, &QListWidget::itemClicked, panel, [=](QListWidgetItem* item) {
     const int row = item->data(Qt::UserRole).toInt();
-    const QImage image = state->tasks[row].result;
-    QTimer::singleShot(0, panel, [=]{ list->setCurrentRow(row); show_studio_result(panel, image,list->item(row)->icon()); });
+    QTimer::singleShot(0, panel, [=]{
+      list->setCurrentRow(row);
+      if (grid->isChecked()) large->click();
+      batchResults->setFocus();
+    });
   });
+  const auto openRow = [=](int row){
+    if (row<0 || row>=state->tasks.size()) return;
+    const auto& task=state->tasks.at(row);
+    if (task.removed) return;
+    const auto ref=task.request.references.empty()?QImage{}:task.request.references.front();
+    show_studio_result(panel, task.image(),list->item(row)->icon(),ref,l("单图","Single"),l("对比参考图","Compare reference"),
+      list->item(row)->text(),{newDocument,exportBeside,exportImage,removeResult},[=]{list->setCurrentRow(row);});
+  };
+  preview->openResult=[=]{openRow(list->currentRow());};
   for (QListWidget* view : {static_cast<QListWidget*>(batchResults), static_cast<QListWidget*>(list)}) {
     auto* look = new QShortcut(QKeySequence(Qt::Key_Space), view);
+    look->setAutoRepeat(false);
     look->setContext(Qt::WidgetWithChildrenShortcut);
     connect(look, &QShortcut::activated, panel, [=]{
       const int row = view == batchResults && view->currentItem()
           ? view->currentItem()->data(Qt::UserRole).toInt() : list->currentRow();
-      if (row >= 0 && row < state->tasks.size()) show_studio_result(panel, state->tasks[row].result,list->item(row)->icon());
+      openRow(row);
     });
   }
   connect(reuse,&QPushButton::clicked,panel,[=]{
     const int row = list->currentRow();
     if (row >= 0 && row < state->tasks.size()) prompt->setPlainText(state->tasks[row].request.prompt);
   });
-  updatePreview(-1);
+  connect(viewGroup,&QButtonGroup::buttonClicked,panel,[=]{
+    app_settings().setValue("studio/grid",grid->isChecked());
+    updatePreview(list->currentRow());
+  });
+  for (const auto& file : historyDir.entryInfoList({"*.json"},QDir::Files,QDir::Name)) {
+    QFile meta(file.absoluteFilePath());
+    if (!meta.open(QIODevice::ReadOnly)) continue;
+    const auto obj=QJsonDocument::fromJson(meta.readAll()).object();
+    Task task{};
+    task.history=historyDir.filePath(file.completeBaseName());
+    if (obj.isEmpty() || !QFileInfo::exists(task.history+".png")) continue;
+    task.request.model=obj.value("model").toString();
+    task.request.prompt=obj.value("prompt").toString();
+    task.status=l("生成完成","Generation complete");
+    auto* item=new QListWidgetItem(model_portrait(task.request.model),task.request.model+" · "+file.lastModified().toString("yyyy-MM-dd hh:mm"),list);
+    QPixmap thumb;
+    thumb.loadFromData(QByteArray::fromBase64(obj.value("thumbnail").toString().toLatin1()));
+    item->setData(Qt::UserRole+2,QIcon(thumb));
+    state->tasks.append(task);
+  }
+  list->setVisible(list->count()>0);
+  list->setCurrentRow(list->count()-1);
+  updatePreview(list->currentRow());
   connect(list, &QListWidget::currentRowChanged, panel, updatePreview);
   const auto submit = [=](openai::GenerateRequest request, QString accountId, int batch, QString referenceDirectory) {
 
@@ -3344,6 +3448,7 @@ void MainWindow::open_image_generation_studio() {
           const QIcon thumbnail(QPixmap::fromImage(task.result.scaled(360, 360, Qt::KeepAspectRatio, Qt::SmoothTransformation)));
           list->item(index)->setIcon(list->item(row)->icon());
           list->item(index)->setData(Qt::UserRole + 2, thumbnail);
+          if (!persist(task,thumbnail)) task.status=l("生成完成，历史记录保存失败","Generated, could not save history");
         }
         updatePreview(list->currentRow());
       }
@@ -3423,7 +3528,7 @@ void MainWindow::open_image_generation_studio() {
   const auto exportStudioRow = [=](int row) {
     if (row < 0 || row >= state->tasks.size()) return;
     const auto& task = state->tasks[row];
-    const auto image = task.result;
+    const auto image = task.image();
     const auto name = studio_result_file_stem(task.request.model, task.request.prompt) + ".png";
     const auto path = QFileDialog::getSaveFileName(panel, exportImage->text(), name, "PNG (*.png)");
     if (!path.isEmpty() && !image.save(path, "PNG")) status->setText(l("无法保存图像", "Could not save image"));
@@ -3434,16 +3539,17 @@ void MainWindow::open_image_generation_studio() {
     const auto* item = batchResults->itemAt(pos);
     if (!item) return;
     const int row = item->data(Qt::UserRole).toInt();
-    if (row < 0 || row >= state->tasks.size() || state->tasks[row].result.isNull()) return;
+    if (row < 0 || row >= state->tasks.size() || !state->tasks[row].ready()) return;
     auto* menu = new QMenu(batchResults);
     menu->setAttribute(Qt::WA_DeleteOnClose);
     menu->addAction(exportImage->text(), panel, [=] { exportStudioRow(row); });
+    menu->addAction(newDocument->text(), panel, [=] { list->setCurrentRow(row);newDocument->click(); });
     menu->addAction(l("移除此图","Remove image"), panel, [=] {
       if (state->tasks[row].removed) return;
       if (row == list->currentRow()) {
         removeResult->click();
       } else {
-        state->tasks[row].removed = true;
+        if (!state->tasks[row].setRemoved(true)) status->setText(l("历史记录更新失败","Could not update history"));
         updatePreview(list->currentRow());
       }
     });
@@ -3500,6 +3606,9 @@ void MainWindow::open_image_generation_studio() {
     addLayer->setText(l("放入当前文档", "Insert into current document"));
     smartLayer->setText(l("作为智能对象置入", "Insert as Smart Object"));
     historyLabel->setText(l("生成记录", "Generation history"));
+    resetPrompt->setText(l("清空","Clear"));
+    grid->setText(l("网格","Grid"));
+    large->setText(l("大图","Large"));
     promptLabel->setText(l("提示词", "Prompt"));
     library->setText(l("提示词库", "Prompt library"));
     referenceLabel->setText(l("参考图", "Reference images"));
@@ -3534,9 +3643,9 @@ void MainWindow::open_image_generation_studio() {
         task.status=localized(task.status,"HiAPI 上传响应缺少有效的图片地址。可在参考图区粘贴 HTTPS 图片直链后重新生成。","HiAPI returned no usable image URL. Paste an HTTPS image URL in References and generate again.");
         list->item(i)->setToolTip(task.status);
       } else {
-        task.status=task.result.isNull() ? l("生成中…","Generating…") : l("生成完成","Generation complete");
+        task.status=!task.ready() ? l("生成中…","Generating…") : l("生成完成","Generation complete");
       }
-      if (task.result.isNull()) list->item(i)->setText(task.request.model+" · "+(task.failed ? l("生成失败","Failed") : task.status));
+      if (!task.ready()) list->item(i)->setText(task.request.model+" · "+(task.failed ? l("生成失败","Failed") : task.status));
     }
     updatePreview(list->currentRow());
   };

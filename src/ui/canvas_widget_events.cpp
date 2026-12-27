@@ -203,11 +203,15 @@ constexpr int kAirbrushTimerIntervalMs = 50;
 // The rects one move event's stroke samples wrote, as a few bounding boxes: a
 // sample joins the running box while the box stays at most twice the area of
 // what it covers, so a fast arc composites along its path instead of its whole
-// bounding square (which can pass the full-refresh threshold).
+// bounding square (which can pass the full-refresh threshold). A sample covers
+// only what it adds to the one before: counted whole, the overlapping dabs of a
+// long coalesced stroke let the box grow to its whole diagonal (discussion #883).
 QRegion stroke_samples_dirty_region(const std::vector<QRect>& rects) {
   constexpr int kMaxGroups = 16;
+  constexpr int kMaxRegionRects = 48;  // below the count that means a full refresh (kMaxDirtyRegionRects)
   std::vector<QRect> groups;
   QRect group;
+  QRect previous;
   std::int64_t group_member_area = 0;
   const auto area = [](QRect rect) {
     return static_cast<std::int64_t>(rect.width()) * static_cast<std::int64_t>(rect.height());
@@ -218,13 +222,16 @@ QRegion stroke_samples_dirty_region(const std::vector<QRect>& rects) {
     }
     if (group.isEmpty()) {
       group = rect;
+      previous = rect;
       group_member_area = area(rect);
       continue;
     }
     const auto merged = group.united(rect);
-    if (area(merged) <= 2 * (group_member_area + area(rect))) {
+    const auto added = area(rect) - area(rect.intersected(previous));
+    previous = rect;
+    if (area(merged) <= 2 * (group_member_area + added)) {
       group = merged;
-      group_member_area += area(rect);
+      group_member_area += added;
     } else {
       groups.push_back(group);
       group = rect;
@@ -234,18 +241,24 @@ QRegion stroke_samples_dirty_region(const std::vector<QRect>& rects) {
   if (!group.isEmpty()) {
     groups.push_back(group);
   }
-  QRegion region;
-  if (static_cast<int>(groups.size()) > kMaxGroups) {
-    QRect bounds;
-    for (const auto& rect : groups) {
-      bounds = bounds.united(rect);
+  for (;;) {
+    if (static_cast<int>(groups.size()) <= kMaxGroups) {
+      QRegion region;
+      for (const auto& rect : groups) {
+        region += rect;
+      }
+      if (region.rectCount() <= kMaxRegionRects || groups.size() <= 1) {
+        return region;
+      }
     }
-    return QRegion(bounds);
+    // Too many boxes: neighbours along the path join, two by two, never all of them at once.
+    std::vector<QRect> joined;
+    joined.reserve((groups.size() + 1) / 2);
+    for (std::size_t index = 0; index < groups.size(); index += 2) {
+      joined.push_back(index + 1 < groups.size() ? groups[index].united(groups[index + 1]) : groups[index]);
+    }
+    groups = std::move(joined);
   }
-  for (const auto& rect : groups) {
-    region += rect;
-  }
-  return region;
 }
 
 // True when the screen point is over the visible widget or one of its children, with no other
@@ -261,12 +274,21 @@ QRegion stroke_samples_dirty_region(const std::vector<QRect>& rects) {
 }  // namespace
 
 bool CanvasWidget::eventFilter(QObject* watched, QEvent* event) {
+  if (event->type() == QEvent::TabletLeaveProximity && !processing_render_wait_active_ &&
+      pending_drag_move_.has_value() && pending_drag_move_->pen.has_value()) {
+    // The pen is gone (the application hears it, no widget does): its last recorded move lands
+    // now, not behind whatever comes next.
+    flush_pending_drag_move();
+  }
   if (event->type() == QEvent::ApplicationDeactivate) {
     // Another application took over mid-drag, and the release may never arrive here: stop
     // scrolling for the drag (GitHub issue 809). Its next move tracks it again.
     end_drag_edge_scroll();
     // Nor does a pan go on once the button is no longer this application's (GitHub issue 847),
-    // or the Hand's drag in any other mode.
+    // or the Hand's drag in any other mode. It ends where the pointer last was.
+    if ((panning_ || hand_drag_mode_ != HandDragMode::None) && !processing_render_wait_active_) {
+      flush_pending_drag_move();
+    }
     end_hand_drag();
     (void)end_pan();
   }
@@ -562,6 +584,10 @@ bool CanvasWidget::event(QEvent* event) {
     event->ignore();
     return false;
   }
+  if (event->type() == QEvent::ShortcutOverride && !processing_render_wait_active_) {
+    // A shortcut never reaches keyPressEvent: what it does also starts where the pointer is.
+    flush_pending_drag_move();
+  }
   if (event->type() == QEvent::Show) {
     // Windows: the window this canvas is shown in takes touchpad contacts from now on.
     ensure_touchpad_direct_manipulation(this);
@@ -711,6 +737,9 @@ void CanvasWidget::wheelEvent(QWheelEvent* event) {
     event->accept();
     return;
   }
+
+  // The wheel acts where the pointer is, and a recorded move belongs to the view before it.
+  flush_pending_drag_move();
 
   // In the GIMP-style tool modifiers Ctrl+wheel zooms and Alt+wheel pans as Ctrl does here
   // (GitHub issue 302): the two keys trade places for every test below.
@@ -2413,23 +2442,30 @@ QRect CanvasWidget::advance_paint_stroke(QPoint document_point, QPointF document
   return dirty;
 }
 
-std::vector<QPointF> CanvasWidget::coalesced_stroke_positions(const QMouseEvent& event) {
+std::vector<CanvasWidget::StrokeInputPoint> CanvasWidget::replayed_drag_positions() {
+  return std::exchange(replay_stroke_positions_, std::nullopt).value_or(std::vector<StrokeInputPoint>{});
+}
+
+std::vector<CanvasWidget::StrokeInputPoint> CanvasWidget::coalesced_stroke_positions(const QMouseEvent& event) {
   if (replay_stroke_positions_.has_value()) {
     // A replayed coalesced stroke move (flush_pending_drag_move): the positions recorded
-    // before it, each still its own sample.
-    auto positions = std::move(*replay_stroke_positions_);
-    replay_stroke_positions_.reset();
-    return positions;
+    // before it, each still its own sample, a pen's with its own pressure, tilt and rotation.
+    return replayed_drag_positions();
   }
   if (handling_tablet_event_) {
     // Qt already delivers every pen sample (the Windows pointer history, X11
     // tablet motion is never compressed); the synthesized move carries one.
     return {};
   }
-  if (coalesced_mouse_positions_provider_) {
-    return coalesced_mouse_positions_provider_(event);
+  const auto positions = coalesced_mouse_positions_provider_
+                             ? coalesced_mouse_positions_provider_(event)
+                             : coalesced_mouse_positions(*this, event, coalesced_mouse_state_);
+  std::vector<StrokeInputPoint> points;
+  points.reserve(positions.size());
+  for (const auto& position : positions) {
+    points.push_back(StrokeInputPoint{position, std::nullopt});
   }
-  return coalesced_mouse_positions(*this, event, coalesced_mouse_state_);
+  return points;
 }
 
 void CanvasWidget::set_coalesced_mouse_positions_provider(CoalescedMousePositionsProvider provider) {
@@ -2950,7 +2986,7 @@ void CanvasWidget::mouseMoveEvent(QMouseEvent* event) {
         double previous = 0.;
         bool straight = length2 > 0.;
         for (const auto& pos : samples) {
-          const auto delta = pos - start;
+          const auto delta = pos.position - start;
           const auto along = QPointF::dotProduct(delta,line);
           const auto cross = delta.x()*line.y() - delta.y()*line.x();
           if (along < previous || along > length2 || cross*cross > tolerance*tolerance*length2) {
@@ -2962,10 +2998,17 @@ void CanvasWidget::mouseMoveEvent(QMouseEvent* event) {
         if (straight) samples.clear();
       }
 #endif
-      for (const auto& position : samples) {
-        dirty.push_back(advance_paint_stroke(document_position(position.toPoint()), stroke_position_f(position),
-                                             event->modifiers(), effective_tool));
+      // A pen's earlier points each paint with the sample they were made with (discussion
+      // #883); the move's own sample is back for its own point and for whatever paints next.
+      const auto own_pen_sample = active_pen_input_sample_;
+      for (const auto& point : samples) {
+        if (point.pen.has_value()) {
+          active_pen_input_sample_ = point.pen;
+        }
+        dirty.push_back(advance_paint_stroke(document_position(point.position.toPoint()),
+                                             stroke_position_f(point.position), event->modifiers(), effective_tool));
       }
+      active_pen_input_sample_ = own_pen_sample;
       dirty.push_back(advance_paint_stroke(document_point, document_point_f, event->modifiers(), effective_tool));
       const auto batched = flush_brush_dab_batch();
       dirty.insert(dirty.end(), batched.begin(), batched.end());
@@ -3341,10 +3384,16 @@ void CanvasWidget::mouseMoveEvent(QMouseEvent* event) {
       finish_polygon_lasso();
     } else if (polygon_lasso_button_down_ &&
                (polygon_lasso_from_lasso_ || event->modifiers().testFlag(Qt::AltModifier))) {
-      if (polygon_lasso_points_.last() != document_point) {
-        polygon_lasso_points_ << document_point;
-        polygon_lasso_freehand_run_ = true;
+      const auto extend_run = [this](QPoint point) {
+        if (polygon_lasso_points_.last() != point) {
+          polygon_lasso_points_ << point;
+          polygon_lasso_freehand_run_ = true;
+        }
+      };
+      for (const auto& point : replayed_drag_positions()) {
+        extend_run(document_position(point.position.toPoint()));
       }
+      extend_run(document_point);
       polygon_lasso_cursor_ = document_point;
       update();
     } else {
@@ -3356,11 +3405,18 @@ void CanvasWidget::mouseMoveEvent(QMouseEvent* event) {
     if (!event->modifiers().testFlag(Qt::AltModifier)) {
       lasso_alt_released_since_press_ = true;
     }
-    const auto point = clamped_document_point(*document_, document_point);
-    if (lasso_points_.isEmpty() || (point - lasso_points_.last()).manhattanLength() >= 1) {
-      lasso_points_ << point;
-      update();
+    // Every recorded position stays a point of the outline (the Wayland drag rule).
+    const auto extend_lasso = [this](QPoint position) {
+      const auto point = clamped_document_point(*document_, position);
+      if (lasso_points_.isEmpty() || (point - lasso_points_.last()).manhattanLength() >= 1) {
+        lasso_points_ << point;
+        update();
+      }
+    };
+    for (const auto& point : replayed_drag_positions()) {
+      extend_lasso(document_position(point.position.toPoint()));
     }
+    extend_lasso(document_point);
     emit_info_for_widget_position(event->pos());  // the status-bar selection readout follows
   } else if (magnetic_lassoing_ && document_ != nullptr) {
     // The trace runs button-up (mouseTracking delivers hover moves): keep the live
@@ -3372,6 +3428,9 @@ void CanvasWidget::mouseMoveEvent(QMouseEvent* event) {
     emit_info_for_widget_position(event->pos());
   } else if (quick_selecting_) {
     clear_move_hover_outline();
+    for (const auto& point : replayed_drag_positions()) {
+      extend_quick_select_stroke(document_position(point.position.toPoint()));
+    }
     extend_quick_select_stroke(document_point);
     emit_info_for_widget_position(event->pos());
   } else if (selection_brushing_) {
@@ -3379,7 +3438,7 @@ void CanvasWidget::mouseMoveEvent(QMouseEvent* event) {
     // Every position the platform folded into this event, and every one a coalesced replay
     // recorded, is its own stroke point (the Wayland drag rule: a stroke keeps its path).
     for (const auto& position : coalesced_stroke_positions(*event)) {
-      extend_selection_brush_stroke(axis_constrained_stroke_point(document_position(position.toPoint()), event->modifiers()));
+      extend_selection_brush_stroke(axis_constrained_stroke_point(document_position(position.position.toPoint()), event->modifiers()));
     }
     extend_selection_brush_stroke(axis_constrained_stroke_point(document_point, event->modifiers()));
     emit_info_for_widget_position(event->pos());
@@ -3389,8 +3448,11 @@ void CanvasWidget::mouseMoveEvent(QMouseEvent* event) {
     emit_info_for_widget_position(event->pos());
   } else if (spot_healing_stroke_active_) {
     clear_move_hover_outline();
-    const auto constrained_point = axis_constrained_stroke_point(document_point, event->modifiers());
-    extend_spot_heal_stroke(constrained_point);
+    for (const auto& point : replayed_drag_positions()) {
+      extend_spot_heal_stroke(
+          axis_constrained_stroke_point(document_position(point.position.toPoint()), event->modifiers()));
+    }
+    extend_spot_heal_stroke(axis_constrained_stroke_point(document_point, event->modifiers()));
     emit_info_for_widget_position(event->pos());
   } else if (patch_tool_dragging_) {
     clear_move_hover_outline();
@@ -3493,6 +3555,11 @@ void CanvasWidget::hideEvent(QHideEvent* event) {
 #ifdef Q_OS_MACOS
   discard_pan_surface(*this);
 #endif
+  if (pending_drag_move_.has_value() && pending_drag_move_->buttons == Qt::NoButton) {
+    // A recorded hover shows nothing on a hidden view.
+    pending_drag_move_.reset();
+    pending_stroke_positions_.clear();
+  }
   // A hidden tab misses Shift's release; it shows no stale line when it comes back.
   hide_stroke_connect_preview();
   // Never leave the pointer locked on a surface that is going away (GitHub issue 637).
@@ -3508,6 +3575,11 @@ void CanvasWidget::hideEvent(QHideEvent* event) {
 }
 
 void CanvasWidget::leaveEvent(QEvent* event) {
+  if (!processing_render_wait_active_) {
+    // The pointer's last recorded move came before it left: applied later, it would bring the
+    // hover outline and the brush back under a pointer that is gone.
+    flush_pending_drag_move();
+  }
   ruler_hover_ = false;
   pointer_inside_ = false;
   clear_move_hover_outline();
@@ -3745,6 +3817,7 @@ void CanvasWidget::mouseReleaseEvent(QMouseEvent* event) {
   if (dragging_transform_) {
     last_mouse_position_ = event->pos();
     update_free_transform_preview(document_position_f(event->position()), event->modifiers());
+    clear_move_snap_guides();  // the drag's alignment guides end with it (GitHub issue 878)
     dragging_transform_ = false;
     transform_drag_handle_ = TransformHandle::None;
     transform_drag_kind_ = TransformDragKind::Scale;
@@ -4778,6 +4851,7 @@ void CanvasWidget::mouseDoubleClickEvent(QMouseEvent* event) {
     event->accept();
     return;
   }
+  flush_pending_drag_move();
   // A double-click opens editors that read the layer: a gradient commit still being baked
   // (GitHub #714 follow-up) lands first.
   flush_gradient_fill_pending_commit();
@@ -6004,19 +6078,36 @@ bool CanvasWidget::step_tool_opacity(int delta) {
 }
 
 bool CanvasWidget::defer_coalesced_drag_move(const QMouseEvent& event) {
-  if (replaying_drag_move_ || handling_tablet_event_ || !coalescing_drag_active() ||
-      drag_move_coalescing_mode_ == DragMoveCoalescing::Off) {
+  if (replaying_drag_move_) {
+    return false;
+  }
+  if (!handling_tablet_event_ && pending_drag_move_.has_value() &&
+      (pending_drag_move_->pen.has_value() || pending_drag_move_->buttons != event.buttons() ||
+       pending_drag_move_->modifiers != event.modifiers())) {
+    // A mouse move behind a pen's recorded ones, or one with other buttons or keys held (their
+    // release or press went to another window): the recorded ones land first, as what they
+    // were. tabletEvent does the same for a pen.
+    flush_pending_drag_move();
+  }
+  if (drag_move_coalescing_mode_ == DragMoveCoalescing::Off) {
     return false;
   }
   // Only window-system moves queue up behind a slow frame; moves a test sends one by
-  // one are applied one by one, as before.
-  if (!event.spontaneous() && drag_move_coalescing_mode_ != DragMoveCoalescing::AllMoves) {
+  // one are applied one by one, as before. A pen's comes as a mouse move made from the
+  // tablet event, which knows where it came from.
+  if (!event.spontaneous() && !tablet_move_spontaneous_ &&
+      drag_move_coalescing_mode_ != DragMoveCoalescing::AllMoves) {
     return false;
   }
+  const PendingDragMove move{event.position(), event.globalPosition(), event.buttons(), event.modifiers(),
+                             handling_tablet_event_ ? active_pen_input_sample_ : std::nullopt};
   if (panning_ && zoom_animation_driver() == ZoomAnimationDriver::WindowUpdates && request_navigation_frame()) {
     // A Qt event-loop pass can paint several times before the browser presents once.
     // Keep the newest point for that frame. Keep turns too: a move back from a pan
     // limit starts at the constrained position. Releases and modifiers flush the tail.
+    if (move.pen.has_value()) {
+      active_pen_input_sample_ = pen_sample_before_move_;
+    }
     if (pending_drag_move_.has_value()) {
       const QPoint pending = pending_drag_move_->position.toPoint();
       const QPoint previous_delta = pending - last_mouse_position_;
@@ -6027,7 +6118,7 @@ bool CanvasWidget::defer_coalesced_drag_move(const QMouseEvent& event) {
         ++render_cache_diagnostics_.drag_moves_coalesced;
       }
     }
-    pending_drag_move_ = PendingDragMove{event.position(), event.globalPosition(), event.buttons(), event.modifiers()};
+    pending_drag_move_ = move;
     return true;
   }
   if (!drag_move_pass_active_) {
@@ -6035,16 +6126,21 @@ bool CanvasWidget::defer_coalesced_drag_move(const QMouseEvent& event) {
     begin_drag_move_pass();
     return false;
   }
-  if (coalescing_retouch_stroke()) {
-    // A stroke keeps every position, in order: the move recorded before this one, then
-    // the samples the platform folded into this event (Windows' pointer history).
+  if (drag_keeps_every_point()) {
+    // A path keeps every position, in order: the move recorded before this one, then, for a
+    // stroke, the samples the platform folded into this event (Windows' pointer history).
     if (pending_drag_move_.has_value()) {
-      pending_stroke_positions_.push_back(pending_drag_move_->position);
+      pending_stroke_positions_.push_back(StrokeInputPoint{pending_drag_move_->position, pending_drag_move_->pen});
     }
-    auto folded = coalesced_stroke_positions(event);
-    pending_stroke_positions_.insert(pending_stroke_positions_.end(), folded.begin(), folded.end());
+    if (coalescing_retouch_stroke()) {
+      auto folded = coalesced_stroke_positions(event);
+      pending_stroke_positions_.insert(pending_stroke_positions_.end(), folded.begin(), folded.end());
+    }
   }
-  pending_drag_move_ = PendingDragMove{event.position(), event.globalPosition(), event.buttons(), event.modifiers()};
+  if (move.pen.has_value()) {
+    active_pen_input_sample_ = pen_sample_before_move_;  // nothing of this move is applied yet
+  }
+  pending_drag_move_ = move;
   ++render_cache_diagnostics_.drag_moves_coalesced;
   return true;
 }
@@ -6060,10 +6156,8 @@ void CanvasWidget::end_drag_move_pass() {
   if (!pending_drag_move_.has_value()) {
     return;
   }
-  if (coalescing_drag_active()) {
-    // Moves that queue up behind this apply coalesce into the next pass.
-    begin_drag_move_pass();
-  }
+  // Moves that queue up behind this apply coalesce into the next pass.
+  begin_drag_move_pass();
   flush_pending_drag_move();
 }
 
@@ -6074,18 +6168,36 @@ void CanvasWidget::flush_pending_drag_move() {
   const auto pending = *pending_drag_move_;
   pending_drag_move_.reset();
   auto stroke_positions = std::exchange(pending_stroke_positions_, {});
-  if (!coalescing_drag_active()) {
-    return;  // the drag ended or was cancelled before the apply ran
-  }
-  QMouseEvent replay(QEvent::MouseMove, pending.position, pending.global_position, Qt::NoButton, pending.buttons,
-                     pending.modifiers);
-  const QScopedValueRollback replaying(replaying_drag_move_, true);
-  if (coalescing_retouch_stroke()) {
+  // A drag that ended meanwhile (cancel_pointer_gestures drops the record; other ends do not)
+  // sees this move as it would the next one of the window system: as a hover.
+  if (drag_keeps_every_point()) {
     replay_stroke_positions_ = std::move(stroke_positions);
   }
   ++render_cache_diagnostics_.drag_moves_replayed;
-  mouseMoveEvent(&replay);
+  replay_drag_move(pending);
   replay_stroke_positions_.reset();
+}
+
+void CanvasWidget::replay_drag_move(const PendingDragMove& move) {
+  const QScopedValueRollback replaying(replaying_drag_move_, true);
+  // A pen's move is a tablet event again: it paints with its own sample, which stays the
+  // current one as after any pen move, and the checks for a lost mouse button leave it alone.
+  const QScopedValueRollback handling(handling_tablet_event_, move.pen.has_value());
+  if (move.pen.has_value()) {
+    active_pen_input_sample_ = move.pen;
+    // The two pen button drags that take no mouse move (dispatch_tablet_as_mouse).
+    if (brush_adjust_dragging_ && brush_adjust_from_tablet_) {
+      update_brush_adjust_drag(move.position.toPoint());
+      return;
+    }
+    if (pen_zoom_dragging_ && mouse_pen_action_button_ == Qt::NoButton) {
+      update_zoom_drag(move.position);
+      return;
+    }
+  }
+  QMouseEvent replay(QEvent::MouseMove, move.position, move.global_position, Qt::NoButton, move.buttons,
+                     move.modifiers);
+  mouseMoveEvent(&replay);
 }
 
 void CanvasWidget::cancel_pointer_gestures() {
@@ -6170,10 +6282,10 @@ void CanvasWidget::focusOutEvent(QFocusEvent* event) {
     QWidget::focusOutEvent(event);
     return;
   }
-  if (coalescing_retouch_stroke()) {
-    // The stroke ends below: its recorded positions land first (GitHub #597).
-    flush_pending_drag_move();
-  }
+  // The gestures that end below end where the pointer is, a stroke with all its recorded
+  // positions (GitHub #597). A pan, a turn or a pen button's zoom goes on without the keyboard,
+  // but cancel_pointer_gestures drops the record.
+  flush_pending_drag_move();
   const auto was_painting = painting_;
   const auto was_drawing_smart_filter_mask_shape =
       drawing_shape_ && layer_edit_target_ == LayerEditTarget::SmartFilterMask;

@@ -41079,11 +41079,18 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
         <source>Tool Palette Layout</source>
         <translation>工具面板布局</translation>
     </message>
-    
-    
-    
-    
-    
+    <message>
+        <source>Remember recent files and folders</source>
+        <translation>记住最近使用的文件和文件夹</translation>
+    </message>
+    <message>
+        <source>When disabled, Patchy keeps no list of the files and folders you use: the Home Screen and the File menu show none. Turning it off deletes the current lists and the Home Screen thumbnails. The files themselves are not touched.</source>
+        <translation>关闭后，Patchy 不会保留您使用过的文件和文件夹的列表，主屏幕和“文件”菜单中都不会显示。关闭时会删除当前列表和主屏幕缩略图。文件本身不受影响。</translation>
+    </message>
+    <message>
+        <source>&amp;Documents</source>
+        <translation>文档(&amp;D)</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

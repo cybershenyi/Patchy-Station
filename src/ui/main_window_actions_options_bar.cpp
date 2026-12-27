@@ -1644,8 +1644,8 @@ void MainWindow::build_options_bar(ActionBuildContext& ctx) {
   };
   register_retranslation(refresh_proof);
   connect(eye,&QToolButton::clicked,this,[&proofs](bool on){auto p=proofs.current();p.enabled=on;proofs.apply(p);});
-  connect(settings,&QToolButton::clicked,this,[this,&proofs] {
-    auto p=proofs.current(); if(edit_proof_watermark(this,p)) proofs.apply(p);
+  connect(settings,&QToolButton::clicked,this,[settings,&proofs] {
+    auto p=proofs.current(); if(edit_proof_watermark(settings,p)) proofs.apply(p);
   });
   connect(&proofs,&ProofWatermarks::changed,this,[this,refresh_proof] {
     refresh_proof(); for(const auto& s:sessions_) if(s->canvas) s->canvas->update();

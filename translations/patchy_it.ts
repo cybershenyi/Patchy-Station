@@ -41230,11 +41230,18 @@ Questa copia è stata installata con Homebrew. Per aggiornare, copia questo coma
         <source>Tool Palette Layout</source>
         <translation>Disposizione della palette strumenti</translation>
     </message>
-    
-    
-    
-    
-    
+    <message>
+        <source>Remember recent files and folders</source>
+        <translation>Ricorda file e cartelle recenti</translation>
+    </message>
+    <message>
+        <source>When disabled, Patchy keeps no list of the files and folders you use: the Home Screen and the File menu show none. Turning it off deletes the current lists and the Home Screen thumbnails. The files themselves are not touched.</source>
+        <translation>Se disattivato, Patchy non conserva alcun elenco dei file e delle cartelle che usi: la schermata iniziale e il menu File non ne mostrano. Disattivandolo si eliminano gli elenchi attuali e le miniature della schermata iniziale. I file non vengono toccati.</translation>
+    </message>
+    <message>
+        <source>&amp;Documents</source>
+        <translation>&amp;Documenti</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

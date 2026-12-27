@@ -1,5 +1,9 @@
 # Platforms, privacy, and interface
 
+In the Station build, Author Recommended provides two inspector columns. Drag an icon out of a collapsed column to move just that panel. The outer right edge creates a separate column. The AI tools flyout has a bottom resize handle.
+
+AI Studio stores successful output PNGs, model names, prompts and thumbnails in the local StudioHistory directory. Removing a result hides its entry and preserves the PNG. The grid and large view use the same history. Reference comparison uses the first input image while the request is still in memory.
+
 Drag a panel out of the icon rail or a tab group to see its contents follow the pointer. Drop it onto a floating panel to combine them. Click a Dealer reference thumbnail for a larger view. Escape or Space closes the preview.
 
 Drag a panel title to the left edge of a right dock to create a column. Drop inside a dock to group tabs. Collapse the column to icons, drag the icons to reorder them and click an icon to toggle its panel.
@@ -52,7 +56,7 @@ In Window > Arrange, drag a OneStep thumbnail to a highlighted pane to swap or r
 - **Panels**: group panels into tabs (drag, reorder) and collapse them; Window > Show Panel Titles hides the title rows of open panels to give them more room (tab groups keep their tabs, collapsed panels keep their row)
 - **Document arrangement**: tile documents side by side or stacked with the 2-up and 3-up presets. Each pane has a compact title row above its canvas.
 - **Assets panel** (Window > Assets): keep layers for reuse in any document. Add the selected layers (pixel, text, shape, groups, Smart Objects, with their masks and styles) or drag them in from the Layers panel, sort them into categories and search by name; drag an asset onto a canvas or a document tab, or double-click it, to place an independent, still editable copy. Assets are stored on your computer only
-- **Color panel**: pick its parts from the gear: RGB, HSV and CMYK sliders in any mix, horizontal or vertical, a hue cube or a hue wheel above, below or beside them, the hex and RGB fields, and the foreground/background swatches, always at the top left; Quick Layouts holds five ready ones. A taller panel gives a larger wheel; right-click the cube or wheel to set the background (also in the Foreground Color window)
+- **Color panel**: pick its parts from the gear: RGB, HSV and CMYK sliders in any mix, horizontal or vertical, a hue cube or a hue wheel above, below or beside them, the hex and RGB fields, and the foreground/background swatches, always at the top left; Quick Layouts holds five ready ones. A taller panel gives a larger wheel, and the cube and the wheel each keep the height you drag; right-click the cube or wheel to set the background (also in the Foreground Color window)
 - **Layers panel**
   - Previews blend modes while browsing (Shift+Plus/Minus steps them or a painting tool's Mode, Shift+Alt+letter sets one), with four thumbnail sizes aligned by nesting
   - Digits (00: 0%) set layer opacity off painting tools and "/" locks transparency; drag along eyes to toggle layers (or along a layer's effect eyes to hide or show several effects in one undo step), or right-click a layer eye for more. An eye inside a hidden folder is dimmed, and its tooltip and the status bar name the folder to show

@@ -60,7 +60,7 @@ Window > Show Panel Titles (`window.show_panel_titles`, `windowShowPanelTitlesAc
 
 ## Window menu entries
 
-The Window menu lists every panel and both toolbars as checkable entries (`install_window_panel_entries`, GitHub issue 163). `sorted_window_panel_actions` sorts the panel entries by their current text with `QCollator` each time the menu opens. The document-window commands sit under Window > Arrange.
+The Window menu lists every panel and both toolbars as checkable entries (`install_window_panel_entries`, GitHub issue 163). `sorted_window_panel_actions` sorts the panel entries by their current text with `QCollator` each time the menu opens. The document-window commands sit under Window > Arrange, the open documents under Window > Documents ([float-windows.md](float-windows.md)).
 - **Panel entries.** `toggle_window_panel`: a panel that is open and in front closes, collapsed or not (GitHub issue 234; Photoshop expands it); any other opens, comes to the front and expands (`show_panel`), so a tab behind another of its group comes forward. The check mark is `panel_visible`, re-read on every open (`ui_window_menu_hides_collapsed_panel`).
 - **Hotkeys** (GitHub issue 469). Each panel entry is a registered command `window.panel_<name>`: F6 Color, F7 Layers and F8 Info by default, Photoshop's panel keys; the rest unbound. F5 stays View > Force Refresh, so **Brush Dynamics and Effects** (`window.brush_settings`) and **Brush Tips** (`window.brush_tips`) ship unbound: floating windows their entries show and hide, checked while open ([brushes-ui.md](brushes-ui.md)). `ui_window_panel_hotkeys_show_and_hide_panels`.
 - **Toolbars.** `toggleViewAction`s, Tool Palette then Tool Options (object `Options`), follow the panels between separators, in the right-click menus too (GitHub issue 513).
@@ -93,7 +93,7 @@ Window > Reset Panels (`reset_panels`) does the following:
 - applies the collapse states captured right after `create_docks` (`default_collapsed_panels_`),
 - brings Layers to the front,
 - re-adds a moved toolbar to its first-launch area,
-- re-runs `apply_preferred_heights`,
+- re-runs `apply_preferred_heights` and forgets the Color panel's dragged heights ([right-docks-color-panel.md](right-docks-color-panel.md#layout)),
 - returns the column to the content-fit width.
 
 The window keeps its size and place. Floors a short screen lowered stay lowered: restoring them would ask for more height than the window has (`ui_reset_panels_restores_first_launch_layout`, `ui_reset_panels_keeps_the_window_geometry`).

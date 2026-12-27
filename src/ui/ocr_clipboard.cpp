@@ -25,6 +25,7 @@
 #include <QMimeData>
 #include <QPointer>
 #include <QScreen>
+#include <QTabWidget>
 #include <QResizeEvent>
 #include <QToolButton>
 #include <QTimer>
@@ -738,12 +739,14 @@ public:
   void fit_for_open() {
     if (!isFloating()) return;
     ensurePolished();
+    if (auto* modes=findChild<QTabWidget*>("stationBangModes"); modes && modes->currentIndex()==1) return;
     panel->layout()->activate();
     const auto area = screen()->availableGeometry().adjusted(4, 4, -4, -4);
-    const int chrome = titleBarWidget() ? titleBarWidget()->sizeHint().height() : 26;
+    const int chrome = (titleBarWidget() ? titleBarWidget()->sizeHint().height() : 26)
+        + (findChild<QTabWidget*>("stationBangModes") ? 40 : 0);
     const int available = std::max(1, area.height() - std::max(0, frameGeometry().height() - height()));
     const auto measure = [&](int width) {
-      return std::max(panel->layout()->totalHeightForWidth(width), panel->layout()->totalMinimumSize().height())
+      return std::max({panel->layout()->totalHeightForWidth(width), panel->layout()->totalMinimumSize().height(),panel->minimumSizeHint().height()})
           + chrome + 12;
     };
     int width = std::min(area.width(), std::max(this->width(), 400));

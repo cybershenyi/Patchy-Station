@@ -187,9 +187,7 @@ QVBoxLayout* install_picker_chrome(QDialog& dialog, const QString& title) {
   new PickerWindowDrag(dialog);
   return layout;
 }
-constexpr int kColorWheelSize = 188;
-constexpr int kColorWheelMinSize = 150;
-constexpr int kColorWheelRing = 20;
+constexpr int kColorDialogButtonRowHeight = 32;
 constexpr int kChannelSliderHeight = 20;
 constexpr int kChannelSliderWidth = 184;
 constexpr int kSwatchSize = 24;
@@ -490,7 +488,6 @@ public:
   void set_color(QColor color, ColorChangeNotification notification);
   void apply_hsv_color(ColorChangeNotification notification);
   void set_saturation_value_from_point(QPoint point, QSize size) override;
-  void set_hue_from_point(QPoint point, QSize size) override;
   void set_hue_degrees(int hue) override { set_hue(hue); }
   void set_hue(int hue);
   void set_channel(ColorChannel channel, int value);
@@ -1002,6 +999,7 @@ public:
     setMinimumSize(120, kChannelSliderHeight);
     setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
     setFocusPolicy(Qt::ClickFocus);
+    coalesce_widget_drag_moves(*this);
   }
 
   [[nodiscard]] QSize sizeHint() const override { return QSize(kChannelSliderWidth, kChannelSliderHeight); }
@@ -1823,11 +1821,6 @@ void PatchyColorPickerPrivate::set_saturation_value_from_point(QPoint point, QSi
   saturation_ = saturation;
   value_ = value;
   apply_hsv_color(ColorChangeNotification::Yes);
-}
-
-void PatchyColorPickerPrivate::set_hue_from_point(QPoint point, QSize size) {
-  const int last=std::max(1,size.width()-13);
-  set_hue(rounded_scaled_channel(std::clamp(point.x()-6,0,last),last,359));
 }
 
 void PatchyColorPickerPrivate::set_hue(int hue) {
@@ -2862,16 +2855,50 @@ void place_picker_near_pointer(QDialog& dialog, QWidget* anchor, QWidget* dock_e
   place();
   QTimer::singleShot(0, &dialog, place);
 }
+namespace {
+
+// A color window with no button to answer it. Enter in a field commits the field, which has
+// handled the key before it gets here, and does nothing else: QDialog would press its default
+// button, for which it takes the first push button in the window (Pick Screen Color).
+class ButtonlessColorDialog final : public QDialog {
+public:
+  using QDialog::QDialog;
+
+  // Call once the picker is in: no button may become the default, or wear its outline.
+  void drop_default_buttons() {
+    for (auto* button : findChildren<QPushButton*>()) {
+      button->setAutoDefault(false);
+    }
+  }
+
+protected:
+  void keyPressEvent(QKeyEvent* event) override {
+    if (event->key() != Qt::Key_Return && event->key() != Qt::Key_Enter) {
+      QDialog::keyPressEvent(event);
+      return;
+    }
+    // A button reached with Tab still answers Enter, as an auto-default one does.
+    if (auto* button = qobject_cast<QPushButton*>(focusWidget()); button != nullptr && !event->isAutoRepeat()) {
+      button->click();
+    }
+    event->accept();
+  }
+};
+
+}  // namespace
+
 QDialog* create_patchy_color_panel(QWidget* parent, QColor initial, const QString& title,
                                       std::function<void(QColor)> color_changed,
                                       QDialogButtonBox::StandardButton button, QWidget* anchor) {
-  auto* dialog = new QDialog(parent);
+  const bool has_button = button != QDialogButtonBox::NoButton;
+  auto* buttonless = has_button ? nullptr : new ButtonlessColorDialog(parent);
+  auto* dialog = has_button ? new QDialog(parent) : buttonless;
   dialog->setObjectName(QStringLiteral("patchyColorDialog"));
   dialog->setModal(false);
   dialog->setWindowModality(Qt::NonModal);
   keep_dialog_above_parent_window(*dialog);
   dialog->setAttribute(Qt::WA_DeleteOnClose, true);
-  dialog->resize(kColorDialogSize);
+  dialog->resize(has_button ? kColorDialogSize : kColorDialogSize - QSize(0, kColorDialogButtonRowHeight));
 
   auto* layout = install_picker_chrome(*dialog, title);
   auto* picker = new PatchyColorPicker(normalized_rgb_color(initial), dialog);
@@ -2884,10 +2911,14 @@ QDialog* create_patchy_color_panel(QWidget* parent, QColor initial, const QStrin
     }
   });
 
-  auto* buttons = new QDialogButtonBox(button, dialog);
-  layout->addWidget(buttons);
-  QObject::connect(buttons, &QDialogButtonBox::rejected, dialog, &QDialog::close);
-  QObject::connect(buttons, &QDialogButtonBox::accepted, dialog, &QDialog::close);
+  if (has_button) {
+    auto* buttons = new QDialogButtonBox(button, dialog);
+    layout->addWidget(buttons);
+    QObject::connect(buttons, &QDialogButtonBox::rejected, dialog, &QDialog::close);
+    QObject::connect(buttons, &QDialogButtonBox::accepted, dialog, &QDialog::close);
+  } else {
+    buttonless->drop_default_buttons();
+  }
   place_picker_near_pointer(*dialog, anchor);
   return dialog;
 }

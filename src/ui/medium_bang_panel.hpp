@@ -37,6 +37,8 @@
 #include <QSaveFile>
 #include <QScrollArea>
 #include <QTabWidget>
+#include <QTabBar>
+#include <QScreen>
 #include <QTableWidget>
 #include <QTextBlock>
 #include <QTextEdit>
@@ -114,11 +116,13 @@ public:
     suggestions->clear();generate->setEnabled(false);status->clear();
     scope->setText("正在分析整图… / Analyzing…");
     summary->setText("识别文字 / Recognize text");
+    fitPage();
   }
   void showSuggestions(FieldReview incoming){
     if(!reviewing() || current()!=data.session)return;
     searching=false;
     review=std::move(incoming);
+    fitPage();
     device->setText(review.device);pageType->setText(review.page);
     if(review.labels.isEmpty()){
       scope->setText(review.limited?"选区内未发现文字，请调整选区后重试。":"未发现文字 / No text found");
@@ -148,8 +152,12 @@ public:
     scroll->setFrameShape(QFrame::NoFrame);
     scroll->setWidget(root);
     setWidget(scroll);
-    root->setMinimumSize(362, 574);
+    root->setMinimumWidth(362);
     auto *layout = new QVBoxLayout(root);
+    layout->setContentsMargins(8,6,8,6);
+    layout->setSpacing(6);
+    layout->setAlignment(Qt::AlignTop);
+    layout->setSizeConstraint(QLayout::SetMinimumSize);
     auto *head = new QHBoxLayout;
     layout->addLayout(head);
     head->addWidget(summary, 1);
@@ -219,10 +227,10 @@ public:
       generate->setText(QString("生成 %1 个文字图层 / Create layers").arg(n));
     });
     reviewBox->hide();
-    layers->setMinimumHeight(104);
+    layers->setFixedHeight(40);
     layers->setObjectName("mediumLayers");
-    layout->addWidget(layers, 1);
-    layout->addWidget(tabs, 3);
+    layout->addWidget(layers);
+    layout->addWidget(tabs);
     auto page = [this](QString title) {
       auto *w = new QWidget;
       tabs->addTab(w, title);
@@ -232,7 +240,7 @@ public:
     detail->setWordWrap(true);
     detail->setTextFormat(Qt::PlainText);
     analysis->addWidget(detail);
-    analysis->addStretch();
+    analysis->setAlignment(Qt::AlignTop);
     button(analysis, tr("Locate layer"), [this] {
       if (valid())
         locate(item().id);
@@ -319,7 +327,7 @@ public:
     button(train,"打开待审核目录 / Open folder",[]{
       QDir dir(libraryPath());if(dir.mkpath("."))QDesktopServices::openUrl(QUrl::fromLocalFile(dir.absolutePath()));
     });
-    train->addStretch();
+    train->setAlignment(Qt::AlignTop);
     button(train, tr("Clear selection"), [this] {
       for (int i = 0; i < layers->count(); ++i)
         layers->item(i)->setCheckState(Qt::Unchecked);
@@ -347,7 +355,8 @@ public:
             [this] { select(); });
     connect(layers, &QListWidget::itemChanged, this, [this] { updateCount(); });
     connect(mode, &QComboBox::currentIndexChanged, this, [this] { render(); });
-    connect(tabs, &QTabWidget::currentChanged, this, [this] { render(); });
+    connect(tabs, &QTabWidget::currentChanged, this, [this] { render(); fitPage(); });
+    connect(layers,&QListWidget::currentRowChanged,this,[this]{fitPage();});
     connect(table, &QTableWidget::currentCellChanged, this,
             [this] { loadRun(); });
     connect(value, &QLineEdit::textChanged, this, [this] { updateLinks(); });
@@ -421,9 +430,37 @@ public:
     if (!layers->count())
       select();
     updateCount();
+    fitPage();
   }
 
 private:
+  void fitPage() {
+    QTimer::singleShot(0,this,[this]{
+      if (!isVisible()) return;
+      if (reviewing()) {
+        suggestions->setFixedHeight(std::clamp(suggestions->count(),1,7)*std::max(26,suggestions->sizeHintForRow(0))+6);
+      } else {
+      layers->setFixedHeight(std::clamp(layers->count(),1,5)*std::max(28,layers->sizeHintForRow(0))+6);
+      auto* page=tabs->currentWidget();
+      if (!page) return;
+      for (int i=0;i<tabs->count();++i)
+        tabs->widget(i)->setSizePolicy(QSizePolicy::Preferred,i==tabs->currentIndex()?QSizePolicy::Preferred:QSizePolicy::Ignored);
+      const int content=std::max(page->sizeHint().height(),page->heightForWidth(std::max(360,tabs->width()-6)));
+      tabs->setFixedHeight(content+tabs->tabBar()->sizeHint().height()+10);
+      }
+      auto* root=static_cast<QScrollArea*>(widget())->widget();
+      root->layout()->activate();
+      auto* dock=qobject_cast<QDockWidget*>(window());
+      if (!dock || !dock->isFloating() || dock->objectName()!="studio.bigBangDock") return;
+      const auto area=dock->screen()->availableGeometry().adjusted(6,6,-6,-6);
+      const int chrome=std::max(70,dock->height()-height());
+      const int w=std::min(area.width(),std::max({440,dock->width(),root->minimumSizeHint().width()+18}));
+      dock->resize(w,std::min(area.height()-32,root->layout()->totalMinimumSize().height()+chrome+20));
+      auto f=dock->frameGeometry();
+      dock->move(std::clamp(f.x(),area.left(),std::max(area.left(),area.right()-f.width()+1)),
+                 std::clamp(f.y(),area.top(),std::max(area.top(),area.bottom()-f.height()+1)));
+    });
+  }
   QPushButton *submit=nullptr;
   Input data;
   bool busy = false;

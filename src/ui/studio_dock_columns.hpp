@@ -83,7 +83,7 @@ protected:
     if (pressed_ && (event->globalPosition().toPoint()-press_).manhattanLength()>=QApplication::startDragDistance())
       moved_=true;
     if (pressed_ && moved_ && previewDrop) previewDrop(draggedPanel_,event->globalPosition().toPoint());
-    QTabBar::mouseMoveEvent(event);
+    if (!pressed_ || rect().contains(event->position().toPoint())) QTabBar::mouseMoveEvent(event);
   }
   void mouseReleaseEvent(QMouseEvent* event) override {
     const bool completed=pressed_ && event->button()==Qt::LeftButton;
@@ -227,6 +227,8 @@ private:
       ghost_->setAttribute(Qt::WA_ShowWithoutActivating);
       ghost_->setPixmap(source->grab());
       ghost_->resize(source->size());
+      ghost_->setMaximumSize(340,420);
+      ghost_->setAlignment(Qt::AlignTop|Qt::AlignLeft);
       ghost_->setWindowOpacity(0.72);
     }
     ghost_->move(point-offset);
@@ -234,6 +236,16 @@ private:
   }
   Landing landing(QDockWidget *moving, QPoint global) const {
     if (!moving) return {};
+    const QPoint local=window_->mapFromGlobal(global);
+    if (local.x()>=window_->width()-36 && local.x()<=window_->width()+16 &&
+        local.y()>=0 && local.y()<window_->height()) {
+      QDockWidget* outer=nullptr;
+      for (auto* d:panels_) {
+        if (d==moving || !onScreen(d) || window_->dockWidgetArea(d)!=Qt::RightDockWidgetArea) continue;
+        if (!outer || d->geometry().right()>outer->geometry().right()) outer=d;
+      }
+      if (outer) return {outer,true,false,true};
+    }
     // Floating targets may lie outside the main window. Ignore inactive tabs,
     // which Qt parks at negative coordinates behind the visible dock.
     for (bool floating:{true,false}) for (auto *d : panels_) {
@@ -246,7 +258,7 @@ private:
       const int edge=std::clamp(r.width()/7,12,42);
       if (x<edge) return {d,true,false,false};
       if (x>=r.width()-edge) return {d,true,false,true};
-      if (y<6) return {d,false,true,true};
+      if (y<12) return {d,false,true,true};
       if (y>=r.height()-std::clamp(r.height()/5,12,48)) return {d,false,true,false};
       return {d};
     }
@@ -254,6 +266,7 @@ private:
   }
   void preview(QDockWidget *moving, QPoint global) {
     const auto place=landing(moving,global);
+    if (ghost_) ghost_->setVisible(!place.target);
     if (!place.target) { if (guide_) guide_->hide(); return; }
     if (!guide_) {
       guide_=new QRubberBand(QRubberBand::Rectangle,window_);
@@ -264,7 +277,13 @@ private:
     if (place.below) {
       if (place.reverse) r.setBottom(r.center().y()); else r.setTop(r.center().y());
     } else if (place.column) {
-      if (place.reverse) r.setLeft(r.center().x()); else r.setRight(r.center().x());
+      if (onScreen(place.target)) {
+        for (auto* d:panels_) if (onScreen(d) && sameColumn(place.target,d))
+          r=r.united(QRect(d->mapToGlobal(QPoint()),d->size()));
+        const int edge=place.reverse?r.right():r.left();
+        r.setLeft(place.reverse?edge-preferredWidth+1:edge-preferredWidth/2);
+        r.setWidth(preferredWidth);
+      } else if (place.reverse) r.setLeft(r.center().x()); else r.setRight(r.center().x());
     } else r.setHeight(std::max(26,place.target->titleBarWidget()->height()));
     guide_->setGeometry(r);
     guide_->show();
@@ -279,7 +298,7 @@ private:
       if (d==moving || !onScreen(d) || window_->dockWidgetArea(d)!=Qt::RightDockWidgetArea) continue;
       auto tabs=window_->tabifiedDockWidgets(d);
       tabs.removeAll(moving);
-      tabs.removeIf([](auto* t){return t->isFloating();});
+      tabs.removeIf([](auto* t){return t->isFloating() || t->isHidden();});
       columns[d->x()].insert(d->y(),{d,tabs,d->height()});
     }
     const int left=anchor->x();
@@ -441,9 +460,51 @@ private:
     window_->setUpdatesEnabled(updates);
     refresh_.start(0);
   }
+  void extractPanel(QDockWidget* panel,QPoint point,QPoint offset,QSize size) {
+    if (!panel->widget()) {
+      if (auto* prepare=panel->findChild<QAction*>("prepareRailContent")) prepare->trigger();
+      if (!panel->widget()) {clearPreview();return;}
+    }
+    auto place=landing(panel,point);
+    if (card_) card_->dismiss();
+    const bool enabled=window_->updatesEnabled();
+    window_->setUpdatesEnabled(false);
+    for (auto* owner:panels_) {
+      auto rest=owner->property("foldMembers").toStringList();
+      if (!rest.removeAll(panel->objectName())) continue;
+      auto active=app_settings().value(key(owner)+"/active").toStringList();
+      active.removeAll(panel->objectName());
+      const auto width=owner->property("expandedWidth");
+      const int stripWidth=owner->width();
+      toggle(owner);
+      if (!rest.isEmpty()) {
+        auto* next=owner==panel?window_->findChild<QDockWidget*>(rest.first()):owner;
+        if (next) {
+          app_settings().setValue(key(next)+"/active",active);
+          app_settings().setValue(key(next)+"/width",width);
+          app_settings().setValue(key(next)+"-railWidth",stripWidth);
+          next->show();
+          next->raise();
+          installRail(next,rest);
+          if (owner==panel && window_->mapFromGlobal(point).x()>=window_->width()-36)
+            place={next,true,false,true};
+        }
+      }
+      break;
+    }
+    window_->layout()->activate();
+    placePanel(panel,point,offset,false,&place);
+    if (panel->isFloating()) panel->resize(size);
+    window_->setUpdatesEnabled(enabled);
+    clearPreview();
+  }
   QPointer<QToolButton> heldIcon_;
   QPoint iconOrigin_;
   bool movedIcon_ = false;
+  bool outsideRail(QPoint pos) const {
+    const int diff=std::abs(pos.x()-iconOrigin_.x());
+    return diff>22 || (diff>=QApplication::startDragDistance() && window_->mapFromGlobal(pos).x()>=window_->width()-8);
+  }
   bool reorderIcon(QToolButton* icon,QEvent* event) {
     if (event->type()==QEvent::MouseButtonPress) {
       auto* mouse=static_cast<QMouseEvent*>(event);
@@ -457,7 +518,20 @@ private:
     if (event->type()==QEvent::MouseButtonRelease || event->type()==QEvent::UngrabMouse ||
         event->type()==QEvent::Hide) {
       heldIcon_.clear();
-      if (movedIcon_) icon->setDown(false);
+      if (movedIcon_) {
+        icon->setDown(false);
+        clearPreview();
+        if (event->type()==QEvent::MouseButtonRelease) {
+          const auto pos=static_cast<QMouseEvent*>(event)->globalPosition().toPoint();
+          if (outsideRail(pos)) {
+            const auto id=icon->property("panelId").toString();
+            QTimer::singleShot(0,this,[this,id,pos]{
+              if (auto* dock=window_->findChild<QDockWidget*>(id))
+                extractPanel(dock,pos,{20,14},{preferredWidth,id=="studio.openAiToolsDock"?660:420});
+            });
+          }
+        }
+      }
       return movedIcon_ && event->type()==QEvent::MouseButtonRelease;
     }
     if (event->type()!=QEvent::MouseMove) return false;
@@ -466,6 +540,12 @@ private:
     if (!mouse->buttons().testFlag(Qt::LeftButton) ||
         (!movedIcon_ && (pos-iconOrigin_).manhattanLength()<QApplication::startDragDistance())) return false;
     movedIcon_=true;
+    if (outsideRail(pos)) {
+      follow(icon,pos,{14,14});
+      preview(window_->findChild<QDockWidget*>(icon->property("panelId").toString()),pos);
+      return true;
+    }
+    clearPreview();
     auto* body=icon->parentWidget();
     auto* layout=static_cast<QVBoxLayout*>(body->layout());
     auto* dock=body->parentWidget();
@@ -696,57 +776,8 @@ private:
     auto* scroll = qobject_cast<QScrollArea*>(dock->widget());
     if (!scroll && dock->widget()) scroll = dock->widget()->findChild<QScrollArea*>();
     if (!scroll || !scroll->widget()) return;
-    bool stacked = onScreen(dock) && !collapsed(dock);
-    if (stacked && window_->tabifiedDockWidgets(dock).contains(character_)) stacked = false;
-    if (stacked) {
-      stacked = std::ranges::any_of(panels_, [this,dock](auto* other) {
-        return other != dock && onScreen(other) && sameColumn(dock,other) &&
-            other->y() >= dock->y() + dock->height() - 3;
-      });
-    }
-    auto* motion = dock->findChild<QVariantAnimation*>(QStringLiteral("studioInspectorHeightMotion"),
-                                                       Qt::FindDirectChildrenOnly);
-    if (stacked) {
-      auto* content = scroll->widget();
-      const int width = scroll->viewport()->width();
-      const int desired = content->hasHeightForWidth() ? content->heightForWidth(width)
-                                                       : content->sizeHint().height();
-      const int title = dock->titleBarWidget()->sizeHint().height();
-      // A fixed minimum here feeds back into the main window height on every
-      // layout pass. Ask the dock layout for space and let the viewport scroll.
-      const int available = window_->height() - dock->y() - 130;
-      const int fullHeight = title + std::max({desired,content->minimumSizeHint().height(),120}) +
-          2 * scroll->frameWidth() + 6;
-      const int limit = std::min(fullHeight,std::max(available,180));
-      const auto applyHeight = [this, dock](int height) {
-        dock->setMaximumHeight(height);
-        window_->resizeDocks({dock}, {height}, Qt::Vertical);
-      };
-      if (scroll->verticalScrollBarPolicy() != Qt::ScrollBarAsNeeded)
-        scroll->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
-      if (!motion) {
-        motion = new QVariantAnimation(dock);
-        motion->setObjectName(QStringLiteral("studioInspectorHeightMotion"));
-        motion->setEndValue(limit);
-        motion->setDuration(180);
-        motion->setEasingCurve(QEasingCurve::OutCubic);
-        connect(motion,&QVariantAnimation::valueChanged,dock,[applyHeight](const QVariant& value) {
-          if (value.isValid()) applyHeight(value.toInt());
-        });
-        applyHeight(limit);
-      } else if (motion->endValue().toInt() != limit) {
-        motion->stop();
-        {
-          const QSignalBlocker blocker(motion);
-          motion->setStartValue(dock->height());
-          motion->setEndValue(limit);
-        }
-        motion->start();
-      }
-      return;
-    }
-
-    delete motion;
+    // A saved or user-resized split owns the height. Never feed content
+    // size back into the splitter while the user moves it.
     if (scroll->verticalScrollBarPolicy() != Qt::ScrollBarAsNeeded)
       scroll->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
     if (dock->minimumHeight() != 0) dock->setMinimumHeight(0);
@@ -962,6 +993,10 @@ private:
     if (card_ && card_->isVisible()) card_->position();
   }
   void setCollapsed(QDockWidget *d, const QStringList &members) {
+    if (!d->widget()) {
+      if (auto* prepare=d->findChild<QAction*>("prepareRailContent")) prepare->trigger();
+      if (!d->widget()) return;
+    }
     d->setProperty("foldMembers", members);
     for (auto *p : panels_)
       if (p != d && members.contains(p->objectName()))
@@ -1008,15 +1043,7 @@ private:
           card_->cancelDrag=[this]{clearPreview();};
           card_->dragPanel=[this](QDockWidget* panel,QPoint point,QPoint offset,bool drop){
             if (!drop) {follow(card_,point,offset);preview(panel,point);return;}
-            const auto size=card_->size();
-            const auto place=landing(panel,point);
-            QPointer<QDockWidget> rail;
-            for (auto* dock:panels_) if (dock->property("foldMembers").toStringList().contains(panel->objectName())) {rail=dock;break;}
-            card_->dismiss();
-            if (rail) toggle(rail);
-            // Expanding a rail redistributes the widths. Retain the indicated target.
-            placePanel(panel,point,offset,false,&place);
-            if (panel->isFloating()) panel->resize(size);
+            extractPanel(panel,point,offset,card_->size());
           };
         }
         card_->activate(d,p,icon,collapsedBodies_.value(d));

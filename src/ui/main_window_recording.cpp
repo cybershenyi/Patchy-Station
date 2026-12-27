@@ -1193,12 +1193,20 @@ void MainWindow::create_action_panel() {
   setProperty("studioDefaultDockLayout", saveState());
   auto settings = app_settings();
   const QString preset = active_workspace();
+  // Retain the old preset for recovery, without letting it obscure the new factory layout.
+  if (panel_layout_persists() && !settings.contains("studio/authorLayout107")) {
+    for (const auto& prefix : {"studio/workspaces/layouts/", "studio/workspaces/rails/"}) {
+      const QString key = QString::fromLatin1(prefix)+"author";
+      if (settings.contains(key)) { settings.setValue(key+"106", settings.value(key)); settings.remove(key); }
+    }
+    settings.setValue("studio/authorLayout107",true);
+  }
   // The legacy two-column layout belongs to Author Recommended.
-  if (!settings.contains("studio/workspaces/active") && settings.contains("studio/dockLayout5") &&
+  if (!settings.contains("studio/authorLayout107") && !settings.contains("studio/workspaces/active") && settings.contains("studio/dockLayout5") &&
       !settings.contains("studio/workspaces/layouts/author") && panel_layout_persists())
     settings.setValue("studio/workspaces/layouts/author",settings.value("studio/dockLayout5"));
   const auto state = settings.value("studio/workspaces/layouts/"+preset,
-                                    preset=="default" ? QVariant{} : settings.value("studio/dockLayout5")).toByteArray();
+                                    (preset=="default" || preset=="author") ? QVariant{} : settings.value("studio/dockLayout5")).toByteArray();
   if (auto* menuBarWindow=menuBar()->findChild<QMenu*>("windowMenu")) {
     auto* workspaces=new QMenu(menuBarWindow);
     workspaces->setObjectName("studioWorkspaceMenu");
@@ -1229,6 +1237,7 @@ void MainWindow::create_action_panel() {
   if (restored) {
     columns->restoreWorkspaceRails(preset);
   } else if (preset == "author") {
+    arrange_studio_workspace(preset);
     setProperty("studioSizeOnDocumentOpen", true);
     setProperty("studioFirstTabsPending", true);
   } else {
@@ -1295,10 +1304,7 @@ void MainWindow::arrange_studio_workspace(const QString& preset) {
   restoreState(property("studioDefaultDockLayout").toByteArray());
   auto* properties=findChild<QDockWidget*>("studio.propertiesDock");
   properties->raise();
-  if (preset=="author") {
-    size_default_studio_workspace();
-    return;
-  }
+
 
   const auto dock=[this](const char* name) {return findChild<QDockWidget*>(QString::fromLatin1(name));};
   auto* layers=dock("studio.layersDock");
@@ -1315,6 +1321,26 @@ void MainWindow::arrange_studio_workspace(const QString& preset) {
     if (!panel) continue;
     panel->hide();
     removeDockWidget(panel);
+  }
+  if (preset=="author") {
+    auto* ai=dock("studio.openAiToolsDock");
+    addDockWidget(Qt::RightDockWidgetArea,character_dock_);
+    splitDockWidget(character_dock_,ai,Qt::Horizontal);
+    splitDockWidget(character_dock_,layers,Qt::Vertical);
+    splitDockWidget(ai,properties,Qt::Vertical);
+    for (auto* tab : {paragraph_dock_,color}) tabifyDockWidget(character_dock_,tab);
+    for (auto* tab : {channels,paths}) tabifyDockWidget(layers,tab);
+    tabifyDockWidget(properties,actions);
+    for (auto* panel : panels) {
+      if (!panel) continue;
+      if (panel==history || panel==palette || panel==info) addDockWidget(Qt::RightDockWidgetArea,panel);
+      else panel->show();
+    }
+    character_dock_->raise();
+    layers->raise();
+    properties->raise();
+    size_default_studio_workspace();
+    return;
   }
   if (preset=="default") {
     auto* ai=dock("studio.openAiToolsDock");
@@ -1372,7 +1398,7 @@ void MainWindow::size_default_studio_workspace() {
   character_dock_->raise();
   layers->raise();
   const int available = std::max(400, height() - 80);
-  const int typeHeight = std::min(available / 3, character_dock_->widget()->sizeHint().height() + 24);
+  const int typeHeight = available * 31 / 100;
   // Size the whole tab stacks together. Qt otherwise gives hidden tab pages
   // their old widths when they are raised or restored from the welcome screen.
   const QList<QDockWidget*> panels{character_dock_, paragraph_dock_, layers,
@@ -1383,7 +1409,7 @@ void MainWindow::size_default_studio_workspace() {
   resizeDocks({character_dock_, properties}, {280, 280}, Qt::Horizontal);
   resizeDocks({character_dock_, layers}, {typeHeight, available - typeHeight}, Qt::Vertical);
   if (auto* ai=findChild<QDockWidget*>("studio.openAiToolsDock"))
-    resizeDocks({ai, properties}, {available*2/5, available*3/5}, Qt::Vertical);
+    resizeDocks({ai, properties}, {available*41/100, available*59/100}, Qt::Vertical);
   layout()->activate();
   for (auto* panel : panels) {
     panel->setMaximumWidth(QWIDGETSIZE_MAX);
