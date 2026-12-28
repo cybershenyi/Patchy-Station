@@ -6,7 +6,7 @@ Read `agents_local.md` at the repository root too (checkout- and developer-speci
 
 ## Documentation
 
-For Patchy Super studio tasks, check and update the [shared worklist](docs/studio-worklist.md) when claiming, handing off, merging or shipping work.
+For Patchy Station studio tasks, check and update the [shared worklist](docs/studio-worklist.md) when claiming, handing off, merging or shipping work.
 
 - This file and every `docs/*.md` stay at or below 30,000 bytes. Run `python scripts/check-docs.py` after doc edits (sizes, links, cited labels; `--audit` lists cleanup candidates).
 - Past 27,000 bytes (check-docs warns there), split a doc by subtopic into `<stem>-<subtopic>.md` children that the parent lists under "Related documents", one line each; never squeeze prose to fit the cap. This file moves detail into the doc that owns it instead.

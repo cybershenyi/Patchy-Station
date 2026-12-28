@@ -131,8 +131,11 @@ void SplashArtwork::paintEvent(QPaintEvent*) {
     return;
   }
   QPainter painter(this);
-  const int side = std::min(width(), height()) * 824 / 1024;
-  const QRect area((width() - side) / 2, (height() - side) / 2, side, side);
+  // Align the visible logo with the title ink and bottom of the update buttons.
+  const bool welcome = objectName() == "startPanelArtwork";
+  const int extent = std::min(width(), height());
+  const int side = welcome ? std::max(0, extent - 6) : extent * 824 / 1024;
+  const QRect area((width() - side) / 2, welcome ? height() - side : (height() - side) / 2, side, side);
   if (state_ == IntroState::Playing && side > 0) {
     intro_->paint(painter, area, logo_);
   } else {

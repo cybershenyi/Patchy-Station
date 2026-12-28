@@ -4293,7 +4293,7 @@ void OpenAiImagesDialog::build_ui() {
     if (const auto* choice = menu.exec(list->viewport()->mapToGlobal(pos))) {
       if (choice == remove) {
         QMessageBox confirm(QMessageBox::Warning,panel_text("Delete account","删除账户"),
-            panel_text("Delete “%1” from Patchy Super?","从 Patchy Super 删除账户「%1」？").arg(name),
+            panel_text("Delete “%1” from Patchy Station?","从 Patchy Station 删除账户「%1」？").arg(name),
             QMessageBox::Cancel,list);
         confirm.setTextFormat(Qt::PlainText);
         confirm.setInformativeText(panel_text(

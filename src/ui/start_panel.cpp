@@ -286,7 +286,7 @@ bool paste_folder_file(const QString& source, const QDir& folder) {
 #endif
 
 
-constexpr int kArtworkSize = 102;
+constexpr int kArtworkSize = 112;
 constexpr int kHeaderSpacing = 12;
 // The cap of the compact block at the top: the header and the three buttons. Its real width
 // is what its widest row asks for, which is the header: the logo, the gap and the widest of
@@ -779,7 +779,7 @@ StartPanel::StartPanel(QWidget* parent) : QWidget(parent) {
   auto* title = new OneLineFirstLabel(tr("Patchy Image Editor"), column);
   bind_translated_text(title, QT_TR_NOOP("Patchy Image Editor"), "patchy::ui::StartPanel");
   retranslation_callbacks_.push_back([title] {
-    title->setText(project_ledger::label("Patchy Super 图像编辑器","Patchy Super Image Editor"));
+    title->setText(project_ledger::label("Patchy Station 图像编辑器","Patchy Station Image Editor"));
   });
   title->setObjectName(QStringLiteral("startPanelTitle"));
   title->installEventFilter(this);
@@ -790,7 +790,7 @@ StartPanel::StartPanel(QWidget* parent) : QWidget(parent) {
   tagline->setWordWrap(true);
 #ifndef Q_OS_WASM
   retranslation_callbacks_.push_back([tagline] {
-    tagline->setText(project_ledger::label("开源桌面修图工具", "Open source desktop image editor"));
+    tagline->setText(project_ledger::label("开源照片编辑。永久免费，无需订阅。", "Open source photo editing. Free forever, no subscriptions."));
   });
 #endif
 
@@ -802,7 +802,7 @@ StartPanel::StartPanel(QWidget* parent) : QWidget(parent) {
     if (!LocalizationManager::instance().current_language().startsWith("zh")) {
       version->setText(tr("Version %1 (built %2)").arg(QStringLiteral(PATCHY_VERSION), build_timestamp_text()));
     } else {
-      version->setText(QStringLiteral("Patchy Super %1   ·   %2 %3").arg(QStringLiteral(PATCHY_VERSION),
+      version->setText(QStringLiteral("Patchy Station %1   ·   %2 %3").arg(QStringLiteral(PATCHY_VERSION),
         project_ledger::label("构建时间", "Built"), build_timestamp_text()));
     }
     version->updateGeometry();
@@ -860,7 +860,7 @@ StartPanel::StartPanel(QWidget* parent) : QWidget(parent) {
   header_text->addSpacing(4);
   header_text->addWidget(home_row);
   const auto fork_link = QStringLiteral("<a style=\"color:@link_text; text-decoration:none;\" "
-                                        "href=\"https://github.com/cybershenyi/Patchy-Super\">Patchy Super</a>");
+                                        "href=\"https://github.com/cybershenyi/Patchy-Station\">Patchy Station</a>");
   const auto fork_credit = make_credit_label("startPanelFork", QT_TR_NOOP("Studio fork: %1"),
                                               fork_link);
   retranslation_callbacks_.push_back([fork_credit, fork_link] {
@@ -1348,6 +1348,9 @@ StartPanel::StartPanel(QWidget* parent) : QWidget(parent) {
   auto* recent = compact("最近项目", "Recent projects", "homeRecent");
   recent->setCheckable(true);
   rail->addWidget(recent, 0, Qt::AlignLeft);
+  auto* exports = compact("交付目录", "Delivery folder", "homeExports");
+  exports->setCheckable(true);
+  rail->addWidget(exports, 0, Qt::AlignLeft);
   auto* pinned = new QLabel(sidebar);
   retranslation_callbacks_.push_back([pinned] { pinned->setText(project_ledger::label("固定项目", "Pinned projects")); });
   rail->addWidget(pinned);
@@ -1375,6 +1378,7 @@ StartPanel::StartPanel(QWidget* parent) : QWidget(parent) {
     rebuild_folder_cards_();
   };
   connect(recent, &QPushButton::clicked, this, [openFolder] { openFolder({}); });
+  connect(exports, &QPushButton::clicked, this, [openFolder] { openFolder(QStringLiteral(":exports")); });
   connect(todayButton, &QPushButton::clicked, this, [openFolder] { openFolder(QStringLiteral(":today")); });
   connect(pins, &QListWidget::itemClicked, this, [this,openFolder](QListWidgetItem* item) {
     const auto path = item->data(Qt::UserRole).toString();
@@ -1388,7 +1392,7 @@ StartPanel::StartPanel(QWidget* parent) : QWidget(parent) {
     auto* item = pins->itemAt(point);
     if (!item) return;
     const QString path = item->data(Qt::UserRole).toString();
-    if (path == ":today" || path == studio_archive_root()) return;
+    if (path == ":today") return;
     QMenu menu(pins);
     auto* remove = menu.addAction(QCoreApplication::translate("PatchyStudio", "Unpin"));
     if (menu.exec(pins->viewport()->mapToGlobal(point)) != remove) return;
@@ -1417,7 +1421,7 @@ StartPanel::StartPanel(QWidget* parent) : QWidget(parent) {
       }
     }
   });
-  rebuild_folder_cards_ = [this, cards, library, folder_locations, pins, recent, todayButton] {
+  rebuild_folder_cards_ = [this, cards, library, folder_locations, pins, recent, todayButton, exports] {
     while (auto* entry = cards->takeAt(0)) {
       if (auto* widget = entry->widget()) {
         widget->hide();
@@ -1425,16 +1429,19 @@ StartPanel::StartPanel(QWidget* parent) : QWidget(parent) {
       }
       delete entry;
     }
-    const auto root = QDir::cleanPath(studio_archive_root());
+    const auto output = QDir::cleanPath(studio_export_folder());
+    exports->setToolTip(QDir::toNativeSeparators(output));
     const auto today = studio_today_psd_directory();
-    QStringList paths{QStringLiteral(":today"), root};
+    QStringList paths{QStringLiteral(":today")};
     for (const auto& stored : app_settings().value("studio/pinnedFolders").toStringList()) {
       const auto path = QDir::cleanPath(stored);
-      if (!stored.isEmpty() && path != today && !paths.contains(path)) paths.append(path);
+      if (!stored.isEmpty() && path != today && path != output && !paths.contains(path)) paths.append(path);
     }
     auto selected = property("homeLocation").toString();
     const bool daily = selected == QStringLiteral(":today");
-    if (!daily && !paths.contains(selected)) selected.clear();
+    const bool deliveryView = selected == QStringLiteral(":exports");
+    exports->setChecked(deliveryView);
+    if (!deliveryView && !daily && !paths.contains(selected)) selected.clear();
     setProperty("homeLocation", selected);
     setProperty("homeFolderSelected", !selected.isEmpty());
     folder_card_date_ = QDate::currentDate().toString("yyyy-MM/yyyy.MM.dd");
@@ -1459,7 +1466,7 @@ StartPanel::StartPanel(QWidget* parent) : QWidget(parent) {
     pins->setVisible(pins->count() > 0);
     if (selected.isEmpty()) return;
 
-    const auto path = daily ? today : selected;
+    const auto path = daily ? today : deliveryView ? output : selected;
     {
       auto* card = new QWidget(library);
       card->setMinimumWidth(0);
@@ -1528,7 +1535,7 @@ StartPanel::StartPanel(QWidget* parent) : QWidget(parent) {
       viewButton(QCoreApplication::translate("PatchyStudio", "List"), 0);
       viewButton(QCoreApplication::translate("PatchyStudio", "Grid"), 1);
       pair->button(app_settings().value(key, true).toBool() ? 1 : 0)->setChecked(true);
-      if (!daily && path != root) {
+      if (!daily && !deliveryView) {
         auto* remove = new QToolButton;
         remove->setText("×");
         remove->setToolTip(QCoreApplication::translate("PatchyStudio", "Unpin"));
@@ -1542,6 +1549,8 @@ StartPanel::StartPanel(QWidget* parent) : QWidget(parent) {
         });
       }
       list->setObjectName("studioPinnedFiles");
+      list->setDragDropMode(QAbstractItemView::DragOnly);
+      list->setDefaultDropAction(Qt::CopyAction);
       list->setProperty("folderPath", path);
       list->setMinimumWidth(0);
       list->setMinimumHeight(ui_text_length(220));
@@ -1593,9 +1602,9 @@ StartPanel::StartPanel(QWidget* parent) : QWidget(parent) {
               daily ? QStringList{"*.psd", "*.psb"}
                     : QStringList{"*.psd", "*.psb", "*.png", "*.jpg", "*.jpeg", "*.webp", "*.tif", "*.tiff",
                                   "*.gif", "*.bmp", "*.svg", "*.ora", "*.avif", "*.heic", "*.jxl"};
-          for (const auto& name : dir.entryList(filters, QDir::Files, QDir::Time))
+          for (const auto& name : dir.entryList(deliveryView ? QStringList{} : filters, QDir::Files | QDir::NoSymLinks, QDir::Time))
             *files << dir.filePath(name);
-        } else if (daily) {
+        } else if (daily || deliveryView) {
           QDir parent(QFileInfo(path).absolutePath());
           if (!parent.exists()) parent = QDir(QFileInfo(parent.path()).absolutePath());
           if (parent.exists() && !watcher->directories().contains(parent.path()))

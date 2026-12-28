@@ -256,7 +256,7 @@ public:
       "QDialog#canvasAssistantPanel QPushButton#assistantApiSettings {background:transparent;border:1px solid transparent;padding:3px;}"
       "QDialog#canvasAssistantPanel QPushButton#assistantApiSettings:hover {background:@button_hover_bg;border-color:transparent;}"
       "QDialog#canvasAssistantPanel QPushButton#assistantApiSettings:focus {border-color:@icon_accent;}"));
-    setWindowTitle(QStringLiteral("Patchy Super   |   AI"));
+    setWindowTitle(QStringLiteral("Patchy Station   |   AI"));
     studio_dialog_title(this);
     setAcceptDrops(true);
     auto* root=new QVBoxLayout(this);root->setContentsMargins(0,0,0,0);pages=new QStackedWidget;root->addWidget(pages);auto* main=new QWidget;pages->addWidget(main);
@@ -516,7 +516,7 @@ public:
     });
     updateMode(mode->currentIndex());
     retranslate_panel_ = [=, this] {
-      setWindowTitle(QStringLiteral("Patchy Super   |   AI"));
+      setWindowTitle(QStringLiteral("Patchy Station   |   AI"));
       mode->setItemText(0, assistant_text("指令编辑", "Edit by instruction"));
       mode->setItemText(1, assistant_text("夸夸这张照片", "Praise this photo"));
       mode->setItemText(2, assistant_text("锐评当前照片", "Critique this photo"));

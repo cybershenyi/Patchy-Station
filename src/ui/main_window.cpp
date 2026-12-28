@@ -859,14 +859,14 @@ void trace_text_alignment(QTextEdit& editor, const char* stage, const QRect& ink
     int rows = 0;
     Trace() {
       clock.start();
-      const auto dir = QDir::homePath() + QStringLiteral("/Library/Logs/Patchy-Super-Text-Diagnostics");
+      const auto dir = QDir::homePath() + QStringLiteral("/Library/Logs/Patchy-Station-Text-Diagnostics");
       if (!QDir().mkpath(dir)) return;
       file.setFileName(dir + QStringLiteral("/alignment-%1-%2.log")
           .arg(QDateTime::currentDateTimeUtc().toString(QStringLiteral("yyyyMMdd-HHmmss-zzz")))
           .arg(QCoreApplication::applicationPid()));
       if (file.open(QIODevice::WriteOnly | QIODevice::NewOnly | QIODevice::Unbuffered)) {
         file.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner);
-        file.write("Patchy Super text alignment diagnostic v1; geometry only. Qt alignment flags; "
+        file.write("Patchy Station text alignment diagnostic v1; geometry only. Qt alignment flags; "
                    "ui_alignment: 0=left, 1=center, 2=right, 3=justify, -1=not sampled.\n");
       }
     }

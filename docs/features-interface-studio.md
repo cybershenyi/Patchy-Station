@@ -1,6 +1,6 @@
 # Local Studio edition
 
-The desktop home screen includes update controls beside the build number, delivery settings, today's archive, and a pinned file and folder rail beside recent projects.
+The desktop home screen includes update controls beside the build number, delivery settings, today's archive, and a row-aligned grid. Open Delivery folder below Recent projects and drag files into another app to share a copy.
 
 The Actions dock records new pixel layers, text layers and their edits, grouping,
 solid color fills, layer styles, stack moves, Convert to Smart Object, selected editing commands, saves and exports.

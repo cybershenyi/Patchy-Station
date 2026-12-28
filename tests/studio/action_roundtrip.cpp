@@ -875,13 +875,13 @@ public:
   }
   static void check_studio_release() {
     require(update_manifest_url().host() == "api.github.com" &&
-            update_manifest_url().path() == "/repos/cybershenyi/Patchy-Super/releases/latest", "Super update feed");
+            update_manifest_url().path() == "/repos/cybershenyi/Patchy-Station/releases/latest", "Station update feed");
     const QByteArray data = R"({"tag_name":"studio-v1.54.90","draft":false,"prerelease":false,
-      "html_url":"https://github.com/cybershenyi/Patchy-Super/releases/tag/studio-v1.54.90","body":"notes"})";
+      "html_url":"https://github.com/cybershenyi/Patchy-Station/releases/tag/studio-v1.54.90","body":"notes"})";
     for (const QString& platform : {QStringLiteral("macos"), QStringLiteral("windows")}) {
       const auto result = inspect_update_manifest(data, platform, "1.54.89.001");
       require(result.update && result.update->studio_notes == "notes" && !update_has_installer(*result.update) &&
-              result.update->download_url.path() == "/cybershenyi/Patchy-Super/releases/tag/studio-v1.54.90",
+              result.update->download_url.path() == "/cybershenyi/Patchy-Station/releases/tag/studio-v1.54.90",
               "GitHub release opens the matching version");
       require(!inspect_update_manifest(data, platform, "1.54.90").update &&
               !inspect_update_manifest(QByteArray(data).replace("false","true"), platform, "1.54.89").update &&
@@ -2071,7 +2071,7 @@ public:
       require(artwork && title && !window.findChild<QLabel*>("startPanelFeatureCounts") &&
               std::abs(artwork->geometry().center().y() - (title->y() + fork->geometry().bottom()) / 2) <= 2,
               "artwork centers on title through credits");
-      require(fork->openExternalLinks() && fork->text().contains("https://github.com/cybershenyi/Patchy-Super"),
+      require(fork->openExternalLinks() && fork->text().contains("https://github.com/cybershenyi/Patchy-Station"),
               "project link stays in the credit line");
       if (!capture.isEmpty()) {
         const auto suffix = theme == ColorSchemePreference::Light ? "/welcome-profiles-light.png" : "/welcome-profiles-dark.png";
@@ -2151,7 +2151,7 @@ public:
             && disk->rect().contains(usage->geometry()) && capacity->geometry().bottom()<usage->y(),
             "capacity and usage bar fit inside scratch card");
     auto* github = w.findChild<QLabel*>("welcomeReleaseGitHub");
-    require(github && github->openExternalLinks() && github->text().contains("github.com/cybershenyi/Patchy-Super/releases"),
+    require(github && github->openExternalLinks() && github->text().contains("github.com/cybershenyi/Patchy-Station/releases"),
             "more releases links to fork");
     const auto capture = qEnvironmentVariable("PATCHY_HOME_CAPTURE");
     const auto thumbs = w.findChildren<QPushButton*>("releaseFigureTab");
@@ -11118,7 +11118,7 @@ public:
         QApplication::sendEvent(fileList->viewport(), &zoom);
         require(slider->value() == oldZoom + slider->singleStep(), "wheel updates this card's slider");
         const auto* fork = restored.findChild<QLabel*>("startPanelFork");
-        require(fork && fork->text().contains("https://github.com/cybershenyi/Patchy-Super") && fork->text().contains("83 additional features"), "fork credit and feature count");
+        require(fork && fork->text().contains("https://github.com/cybershenyi/Patchy-Station") && fork->text().contains("83 additional features"), "fork credit and feature count");
         slider->setValue(256);
         const int largeCell = fileList->grid_cell_size().width();
         slider->setValue(68);

@@ -388,7 +388,7 @@ void WelcomeReleaseNotes::build_content() {
     summary->setText(note.abstracts.value(zh ? 0 : 1,highlights(note.body)));
     details->setText(zh ? QStringLiteral("本版详情") : QStringLiteral("Release details"));
     history->setText((zh ? QStringLiteral("近期版本（%1）") : QStringLiteral("Recent releases (%1)")).arg(recent.size()));
-    set_themed_label_text(*github,QStringLiteral("<a style='color:@link_text;text-decoration:none' href=\"https://github.com/cybershenyi/Patchy-Super/releases\">%1 ↗</a>")
+    set_themed_label_text(*github,QStringLiteral("<a style='color:@link_text;text-decoration:none' href=\"https://github.com/cybershenyi/Patchy-Station/releases\">%1 ↗</a>")
       .arg(zh ? QStringLiteral("在 GitHub 查看更多更新") : QStringLiteral("More releases on GitHub")));
     refresh_gallery();
   };
