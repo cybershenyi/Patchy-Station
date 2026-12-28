@@ -111,6 +111,8 @@
 #include <QSize>
 #include <QSizePolicy>
 #include <QSpinBox>
+#include <QWheelEvent>
+#include <QFontDatabase>
 #include <QSplitter>
 #include <QString>
 #include <QStringList>
@@ -3566,7 +3568,19 @@ void MainWindow::create_docks() {
     };
     const auto numeric = [&](QHBoxLayout *row, const char *key, QString title,
                              int fallback, int minimum = 0) {
-      auto *s = new QSpinBox;
+      struct LayoutSpin final : QSpinBox {
+        int remainder = 0;
+        void wheelEvent(QWheelEvent* e) override {
+          const auto d = e->angleDelta();
+          const bool shift = e->modifiers().testFlag(Qt::ShiftModifier);
+          remainder += d.y() ? d.y() : (shift ? d.x() : 0);
+          const int ticks = remainder / 120;
+          remainder %= 120;
+          e->accept();
+          if (ticks) stepBy(ticks * (shift ? 10 : 1));
+        }
+      };
+      auto *s = new LayoutSpin;
       s->setRange(minimum, 16384);
       s->setKeyboardTracking(false);
       s->setPrefix(title + " ");
@@ -4483,6 +4497,45 @@ void MainWindow::create_palette_dock(std::vector<PanelSpec>& specs) {
                             .title = tr("Palette"),
                             .content = palette_panel_,
                             .preferred_height = kPaletteDockPreferredHeight});
+}
+
+
+QJsonObject MainWindow::stationDesignControl(const QJsonObject& args) {
+  if (!has_active_document() || !document().active_layer_id()) return {{"error","no active layer"}};
+  const auto action = args["action"].toString();
+  if (action == "state") {
+    const auto* layer = document().find_layer(*document().active_layer_id());
+    return {{"component", layer ? studio_layer_settings(*layer,"pcmp") : QJsonObject{}}};
+  }
+  if (!args["confirm"].toBool()) return {{"error","confirmation required"}};
+  if (action == "family") {
+    const auto family = args["font"].toString().trimmed();
+    if (family.isEmpty() || !QFontDatabase::hasFamily(family) || text_character_target_layer_ids().empty())
+      return {{"error","select type layers and an installed family"}};
+    select_character_font_face(family, {});
+    return {{"family", family}};
+  }
+  if (action == "layout") {
+    const auto field = args["field"].toString();
+    for (auto* spin : findChildren<QSpinBox*>()) {
+      if (field.isEmpty() || spin->property("layoutKey").toString()!=field || !spin->isVisible() || !spin->isEnabled()) continue;
+      const int value = args["value"].toInt(spin->minimum()-1);
+      if (value < spin->minimum() || value > spin->maximum()) return {{"error","invalid value"}};
+      spin->setValue(value);
+      return {{"value",value}};
+    }
+    return {{"error","layout field unavailable"}};
+  }
+  const QMap<QString, QString> buttons{{"create","createStudioComponent"},{"instance","createStudioInstance"},
+    {"locate","locateStudioMaster"},{"restore","resetStudioInstance"},{"push","pushStudioInstance"},{"detach","detachStudioInstance"}};
+  if (buttons.contains(action)) {
+    for (auto* button : findChildren<QPushButton*>(buttons.value(action))) {
+      if (!button->isEnabled() || button->isHidden()) continue;
+      button->click();
+      return stationDesignControl({{"action","state"}});
+    }
+  }
+  return {{"error","unavailable component operation"}};
 }
 
 }  // namespace patchy::ui

@@ -2310,7 +2310,7 @@ void ui_studio_picker_preview() {
     QImage image(900,600,QImage::Format_RGB32);
     image.fill(Qt::blue);
     for (int i=0;i<3;++i) {
-      show_studio_result(picker,image);
+      show_studio_result(picker, image, {}, {}, {}, {}, {}, {}, {});
       QApplication::processEvents();
       auto* popup = qobject_cast<QDialog*>(QApplication::activeWindow());
       CHECK(popup && popup->objectName()=="imageStudioQuickLook");
@@ -2540,6 +2540,27 @@ void ui_ai_expansion_and_remembered_key() {
       ++visibleSeats;
     }
     CHECK(visibleSeats > 0 && visibleSeats <= 4);
+    auto* references = board->findChild<QListView*>("dealerReferences");
+    CHECK(references && references->model()->rowCount() == 0);
+    const int emptyHeight = board->height();
+    QImage reference(32, 32, QImage::Format_RGB32);
+    reference.fill(Qt::blue);
+    dock.add_reference_for_testing(reference, QStringLiteral("Reference"));
+    settle();
+    CHECK(references->isVisible());
+    CHECK(referenceFrame->height() == prompt->height());
+    CHECK(deckScroll->geometry().bottom() < referenceFrame->geometry().top());
+    CHECK(board->height() >= emptyHeight);
+    if (board->height() < board->screen()->availableGeometry().height() - 46) {
+      CHECK(deckScroll->viewport()->height() >= sample->height());
+      for (auto* card : board->findChildren<QFrame*>("dealerModel")) {
+        if (!card->isVisible()) continue;
+        CHECK(card->mapTo(board, card->rect().bottomLeft()).y() < referenceFrame->y());
+      }
+    }
+    CHECK(references->model()->removeRow(0));
+    settle();
+    CHECK(board->height() == emptyHeight);
     const int baseline = board->height();
     const int deckHeight = deckScroll->height();
     const auto savedPrompt = prompt->toPlainText();

@@ -1,5 +1,6 @@
 #include "ui/studio_text_segments.hpp"
 #include "ui/ultimate_big_bang.hpp"
+#include "ui/quick_training.hpp"
 #include "ui/big_bang_burst.hpp"
 #include "ui/canvas_widget.hpp"
 #include "ui/ocr_recognition.hpp"
@@ -218,7 +219,8 @@ void merge_bigbang_paper(Document& doc,const QImage& patch,QPoint origin) {
   pos->set_pixels(std::move(merged));pos->set_bounds(area);
 }
 OcrLayerStyle match_bigbang_face(OcrLayerStyle style,const ocr::Line& line,const QImage& source,const QJsonObject& hint) {
-  if(amount_pattern().match(QString::fromStdString(line.text)).hasMatch()){
+  if(hint.contains("defaultAlign")){
+    if(hint["defaultAlign"]=="left")style.alignment=ocr::Alignment::Start;
     if(hint["defaultAlign"]=="right")style.alignment=ocr::Alignment::End;
     if(hint["defaultAlign"]=="center")style.alignment=ocr::Alignment::Center;
   }
@@ -640,7 +642,7 @@ public:
       if(!profile["layout"].toString().isEmpty())r.page=profile["layout"].toString();
     }
     if(r.device.isEmpty())r.device=r.system=="iOS"?"iPhone":r.system;
-    for(const auto& line:fields.lines)r.labels<<QString::fromStdString(line.text);
+    for(const auto& line:fields.lines){r.labels<<QString::fromStdString(line.text);r.alignments<<fieldHint(line)["defaultAlign"].toString("left");}
     QPointer<FieldGuides> safe(this);
     r.highlight=[safe](int index,bool on){
       if(!safe)return;
@@ -791,15 +793,19 @@ void scan_editable_fields(CanvasWidget* canvas,QImage image,const QString& path,
       scan->result=recognize_on_worker(choice.engine,choice.language,image,cancel,[]{});
       if(!crop.isNull())scan->subset=recognition_in_document(recognize_on_worker(choice.engine,choice.language,crop,cancel,[]{}),region.topLeft());
 #endif
-#ifdef PATCHY_HAS_BIGBANG_TRAINING
       QFile profiles(":/patchy/training/fields.json");
       QFile original(path);
-      if (profiles.open(QIODevice::ReadOnly) && !path.isEmpty() && original.open(QIODevice::ReadOnly) && original.size()<64*1024*1024) {
+      if (!path.isEmpty() && original.open(QIODevice::ReadOnly) && original.size()<64*1024*1024) {
         QCryptographicHash hash(QCryptographicHash::Sha256);
-        if (hash.addData(&original))
-          scan->hints=QJsonDocument::fromJson(profiles.readAll()).object().value(QString::fromLatin1(hash.result().toHex())).toArray();
+        if (hash.addData(&original)) {
+          const auto key=QString::fromLatin1(hash.result().toHex());
+          QFile imported(quickTrainingFile());
+          for(auto *source:{&imported,&profiles}) if(source->open(QIODevice::ReadOnly)){
+            const auto rows=QJsonDocument::fromJson(source->readAll()).object().value(key).toArray();
+            for(const auto& row:rows)scan->hints.append(row);
+          }
+        }
       }
-#endif
 
     } catch (const std::exception& ex) { scan->error=QString::fromUtf8(ex.what()); }
   });

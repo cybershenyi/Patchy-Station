@@ -24,6 +24,7 @@ bool pick_assistant_field(CanvasWidget*, const QString& key);
 bool press_bigbang_field(CanvasWidget* canvas, QPointF position, bool edit = true);
 struct FieldReview {
   QStringList labels;
+  QStringList alignments;
   QString device, page, system;
   bool limited{};
   std::function<void(int,bool)> highlight;

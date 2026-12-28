@@ -292,6 +292,7 @@ class MainWindow final : public QMainWindow {
   using DocumentSession = patchy::ui::DocumentSession;
 
 public:
+  QJsonObject stationDesignControl(const QJsonObject& args);
   // What a layer export writes (#462): the layer as composited, or its layer mask or vector
   // mask as a canvas-size grayscale image (the mask thumbnails' Export submenus).
   enum class LayerExportSource { Layer, LayerMask, VectorMask };

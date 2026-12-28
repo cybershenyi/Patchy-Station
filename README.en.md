@@ -1,18 +1,18 @@
-# Patchy Station
+# Patchy Super
 
-Version 1.62.106 for Mac and Windows adds a two-column workspace and improves AI Studio and exports. [Windows x64 download](https://github.com/cybershenyi/Patchy-Station/releases/tag/studio-v1.62.106)
+Version 1.62.107 for Mac and Windows introduces a borderless recent project gallery and a more compact AI dealer. [Windows x64 download](https://github.com/cybershenyi/Patchy-Super/releases/tag/studio-v1.62.107)
 
-<img src="packaging/branding/patchy-pro.png" alt="Patchy Station" width="112" align="right">
+<img src="packaging/branding/patchy-pro.png" alt="Patchy Super" width="112" align="right">
 
-[中文](README.md) · [Downloads](https://github.com/cybershenyi/Patchy-Station/releases) · [1.62.106 release notes](docs/releases/studio-v1.62.106-en.md)
+[中文](README.md) · [Downloads](https://github.com/cybershenyi/Patchy-Super/releases) · [1.62.107 release notes](docs/releases/studio-v1.62.107-en.md)
 
-**Patchy Station is an open-source PSD editor for macOS and Windows. I maintain it independently as a fork of Seth A. Robinson’s Patchy.**
+**Patchy Super is an open-source PSD editor for macOS and Windows. I maintain it independently as a fork of Seth A. Robinson’s Patchy.**
 
 The Mac build requires Apple silicon and macOS 12 or later. Local AI segmentation requires macOS 14 or later.
 
-**Smart Filters on groups** apply to the group as you edit its layers in an 8-bit RGB document. Hold Option or Alt and drag a filter or an entire stack to copy it to a group. Reopen the PSD in Patchy Station to keep editing the filters.
+**Smart Filters on groups** apply to the group as you edit its layers in an 8-bit RGB document. Hold Option or Alt and drag a filter or an entire stack to copy it to a group. Reopen the PSD in Patchy Super to keep editing the filters.
 
-**Smart Filters on pixel layers** let you paint directly on an 8-bit RGB layer while the effects update. Toggle individual filters, edit their settings and reopen the PSD in Patchy Station to continue editing.
+**Smart Filters on pixel layers** let you paint directly on an 8-bit RGB layer while the effects update. Toggle individual filters, edit their settings and reopen the PSD in Patchy Super to continue editing.
 
 I've made **dozens of improvements** to the original. Some fix things that used to drive me up the wall. Others are there for the sheer pleasure of using them. Many changes are small details. OneStep, Big Bang, Poker Dealer, and Pin draw inspiration from Smartisan Technology’s SmartisanOS.
 
@@ -31,7 +31,7 @@ Thanks to the open-source community. And to Luo Yonghao's underpants.
 
 Fit a title to a tilted sign. Select a single type layer, press `⌘T`, hold `⌘` and drag the corners. Press Return. The layer keeps its **T** icon, so you can rewrite the title or press `⌘T` again to refine the same corners.
 
-In 8-bit RGB documents, stack Ripple and Gaussian Blur directly on the text. Change the wording and the effects follow. Save the PSD and reopen it in Patchy Station to edit the text, perspective and filter settings again.
+In 8-bit RGB documents, stack Ripple and Gaussian Blur directly on the text. Change the wording and the effects follow. Save the PSD and reopen it in Patchy Super to edit the text, perspective and filter settings again.
 
 Right-click a type layer and choose Edit Type Transform Frame to position the orange frame without moving the text. Press Enter to use it for perspective edits. Select type layers with matching corners to adjust their perspective together. Choose Strong Plus for heavier type edges. Convert a single-type Smart Object back to layers to keep supported filters editable. You can also resize the image or extend the canvas while keeping supported Smart Filters and masks editable.
 
@@ -55,7 +55,7 @@ The Properties panel brings together fills, strokes, corner radii and typography
 
 ## AI image tools and Poker Dealer
 
-![Patchy Station 1.49.72: Image Studio’s blank preview and the new Poker Dealer cards side by side](docs/images/studio-overview/image-studio-and-dealer-14972.webp)
+![Patchy Super 1.49.72: Image Studio’s blank preview and the new Poker Dealer cards side by side](docs/images/studio-overview/image-studio-and-dealer-14972.webp)
 
 Make a canvas selection, open Poker Dealer and configure your image accounts. Add references and a prompt, flip the cards you want to use, then deal. Each selected model returns its results to separate layers. API charges are handled by your chosen provider.
 
@@ -86,7 +86,7 @@ Open the purple icon in the top toolbar. Select just the region you want to edit
 
 **Soft Round brush** dabs are calibrated against an 800 px Photoshop reference, with less work per continuous stroke. Hardness is 0–100%. Very large brushes can still stutter during long strokes. This release does not close the remaining performance gap with Photoshop.
 
-- **🏷️ Automatic file naming (macOS).** Drag an image with a random-looking filename into the editor as a new document. Patchy Station reads the title and keywords on your Mac and suggests a name beside the document tab. Choose **Rename** to update both the tab and the file on disk, keeping its folder and extension. Choose **Ignore** or let the suggestion fade to keep the original name.
+- **🏷️ Automatic file naming (macOS).** Drag an image with a random-looking filename into the editor as a new document. Patchy Super reads the title and keywords on your Mac and suggests a name beside the document tab. Choose **Rename** to update both the tab and the file on disk, keeping its folder and extension. Choose **Ignore** or let the suggestion fade to keep the original name.
 
 - **Batch document naming (macOS).** With several images open, right-click a document tab to generate names from the contents of each canvas. Edit the suggestions row by row and apply just the ones you select.
 - **🗂️ Organize layers with AI.** Open the tool beside the layer locks to preview suggested names and groups of adjacent layers. Apply the changes together, or undo the whole operation in one step.

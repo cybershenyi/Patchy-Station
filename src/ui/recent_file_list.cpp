@@ -238,13 +238,22 @@ QRect RecentFileList::grid_picture_rect(const QRect& cell_rect) {
 void RecentFileList::apply_view_layout() {
   // The same list view either way: rows top to bottom, or cells that wrap at the viewport's
   // right edge. Qt lays the cells out again on every resize (Adjust).
+  const bool masonry = cells_ && (objectName() == "startPanelRecentList" || objectName() == "studioPinnedFiles");
+  if (masonry_ != masonry) {
+    masonry_ = masonry;
+    setViewMode(masonry ? QListView::IconMode : QListView::ListMode);
+    setMovement(masonry ? QListView::Free : QListView::Static);
+    setDragDropMode(QAbstractItemView::NoDragDrop);
+    setSelectionRectVisible(false);
+    setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
+  }
   setFlow(cells_ ? QListView::LeftToRight : QListView::TopToBottom);
   setWrapping(cells_);
   setResizeMode(cells_ ? QListView::Adjust : QListView::Fixed);
   // Rows share one cached size hint (their width follows the viewport by itself). A cell's
   // size is the hint, which changes with the viewport's width, so cells are asked each time.
   setUniformItemSizes(!cells_);
-  setGridSize(cells_ ? grid_cell_size() : QSize());
+  setGridSize(cells_ && !masonry_ ? grid_cell_size() : QSize());
   if (cells_ && thumbnails_ != nullptr) {
     thumbnails_->set_display_box(grid_picture_rect(QRect(QPoint(0, 0), grid_cell_size())).size() *
                                  devicePixelRatioF());
@@ -254,7 +263,24 @@ void RecentFileList::apply_view_layout() {
   viewport()->update();
 }
 
+void RecentFileList::doItemsLayout() {
+  QListWidget::doItemsLayout();
+  if (!masonry_ || !count()) return;
+  // Keep native hit-testing, keyboard focus, selection and scrolling in sync with each tile.
+  const int columns = grid_columns();
+  const int width = grid_cell_size().width();
+  QVector<int> bottom(columns, 0);
+  for (int row = 0; row < count(); ++row) {
+    const auto idx = model()->index(row, 0);
+    auto shortest = std::min_element(bottom.begin(), bottom.end());
+    setPositionForIndex(QPoint(int(shortest - bottom.begin()) * width, *shortest), idx);
+    *shortest += sizeHintForIndex(idx).height();
+  }
+  updateGeometries();
+}
+
 bool RecentFileList::update_path(const QString& path) {
+  if (masonry_) scheduleDelayedItemsLayout();
   // One cell, not the viewport: pictures arrive one at a time, forty or more after the first
   // paint of a large window.
   const auto visible = viewport()->rect();
@@ -293,6 +319,7 @@ void RecentFileList::resizeEvent(QResizeEvent* event) {
   if (!cells_) {
     return;
   }
+  if (masonry_) { scheduleDelayedItemsLayout(); return; }
   // The cells share the new width.
   if (const auto cell = grid_cell_size(); gridSize() != cell) {
     setGridSize(cell);
@@ -533,7 +560,9 @@ void paint_grid_cell(QPainter* painter, const QStyleOptionViewItem& option, cons
     paint_item_plate(painter, option.rect.adjusted(2, 2, -2, -2), selected, selected && list.keyboard_rows());
   }
 
-  const QRect picture = RecentFileList::grid_picture_rect(option.rect);
+  const bool home = list.objectName() == "startPanelRecentList" || list.objectName() == "studioPinnedFiles";
+  const QRect picture = home ? option.rect.adjusted(6, 5, -6, -ui_text_length(kGridNameLine)-kGridNameGap-9)
+                             : RecentFileList::grid_picture_rect(option.rect);
   const bool directory = index.data(kRecentDirectoryRole).toBool();
 
   auto* thumbnails = list.thumbnails();
@@ -545,7 +574,7 @@ void paint_grid_cell(QPainter* painter, const QStyleOptionViewItem& option, cons
     image = thumbnails->image(path);
     state = thumbnails->state(path);
   }
-  const QRect inner = picture.adjusted(1, 1, -1, -1);
+  const QRect inner = home ? picture : picture.adjusted(1,1,-1,-1);
   if (directory) {
     const int side = std::max(1, std::min(inner.width(), inner.height()) * 2 / 3);
     const QRect icon(inner.center() - QPoint(side / 2, side / 2), QSize(side, side));
@@ -553,7 +582,7 @@ void paint_grid_cell(QPainter* painter, const QStyleOptionViewItem& option, cons
   } else if (image != nullptr) {
     const qreal ratio = option.widget != nullptr ? option.widget->devicePixelRatioF() : 1.0;
     QSizeF size = QSizeF(image->size()) / ratio;
-    if (size.width() > inner.width() || size.height() > inner.height()) {
+    if (home || size.width() > inner.width() || size.height() > inner.height()) {
       size.scale(QSizeF(inner.size()), Qt::KeepAspectRatio);
     }
     const QRectF target(inner.center().x() + 0.5 - size.width() / 2.0, inner.center().y() + 0.5 - size.height() / 2.0,
@@ -616,6 +645,11 @@ void paint_grid_cell(QPainter* painter, const QStyleOptionViewItem& option, cons
   if (name.isEmpty()) {
     name = QDir::toNativeSeparators(path);
   }
+  if (home) {
+    painter->drawText(name_rect, Qt::AlignLeft | Qt::AlignVCenter,
+                      option.fontMetrics.elidedText(name, Qt::ElideMiddle, name_rect.width()));
+    return;
+  }
   QTextLayout caption(name, option.font);
   QTextOption wrap;
   wrap.setWrapMode(QTextOption::WrapAtWordBoundaryOrAnywhere);
@@ -648,10 +682,20 @@ int RecentFileList::grid_cell_height(int cell_width) {
          2 * std::max(ui_text_length(kGridNameLine), QFontMetrics(QApplication::font()).height()) + kGridBottom;
 }
 
-QSize RecentFileDelegate::sizeHint(const QStyleOptionViewItem& option, const QModelIndex&) const {
+QSize RecentFileDelegate::sizeHint(const QStyleOptionViewItem& option, const QModelIndex& index) const {
   if (const auto* list = dynamic_cast<const RecentFileList*>(option.widget); list != nullptr && list->shows_cells()) {
     // The size the list set for its grid: asked once per cell on every layout, so it must be a
     // stored value, not a fresh measurement of the viewport and the style.
+    if (list->viewMode() == QListView::IconMode) {
+      const int width = list->grid_cell_size().width();
+      const int imageWidth = std::max(1, width - 12);
+      int height = imageWidth * 3 / 4;
+      if (auto* cache = list->thumbnails()) {
+        if (auto* im = cache->image(index.data(kRecentPathRole).toString()); im && im->width())
+          height = std::clamp(qRound(double(imageWidth) * im->height() / im->width()), 28, imageWidth * 3);
+      }
+      return {width, height + 14 + ui_text_length(kGridNameLine) + kGridNameGap};
+    }
     return list->gridSize();
   }
   // A row is as wide as the viewport whatever this says (QListView widens it), so say as

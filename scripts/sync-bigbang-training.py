@@ -33,7 +33,7 @@ def main():
     extra = args.library.read_bytes() if args.library else None
     library_hash = hashlib.sha256(raw + b"\0" + extra if extra else raw).hexdigest()
     previous = json.loads(stamp.read_text()) if stamp.exists() else {}
-    if not args.force and args.output.exists() and previous.get("schema") == 2 and previous.get("date") == today and previous.get("local") == local_hash and previous.get("library") == library_hash:
+    if not args.force and args.output.exists() and previous.get("schema") == 3 and previous.get("date") == today and previous.get("local") == local_hash and previous.get("library") == library_hash:
         return
     raw = raw.decode("utf-8")
     profiles, _ = json.JSONDecoder().raw_decode(raw[raw.index("{"):])
@@ -44,10 +44,17 @@ def main():
         profiles.update(data["profiles"])
     # Coordinates, type hints and sampled colours are all the native renderer needs.
     index = {}
+    def packed_field(field):
+        out = {k: field[k] for k in ("key", "x", "y", "w", "h", "font", "color", "bg") if k in field}
+        alignment = field.get("defaultAlign") or field.get("textAlign")
+        if alignment in ("left", "center", "right"):
+            out["defaultAlign"] = alignment
+        return out
+
     for fingerprint, profile in profiles.items():
         if len(fingerprint) != 64 or not all(c in "0123456789abcdef" for c in fingerprint):
             raise ValueError("Unexpected sample fingerprint")
-        fields = [{k: field[k] for k in ("key","x","y","w","h","font","color","bg","defaultAlign") if k in field}
+        fields = [packed_field(field)
                   for field in profile["fields"] if all(k in field for k in ("x","y","w","h"))]
         for field in fields:
             field["device"] = profile.get("device", "")
@@ -61,7 +68,7 @@ def main():
         index[fingerprint] = fields + [field for field in existing if field["key"] not in keys]
     encoded = json.dumps(index, ensure_ascii=False, separators=(",", ":")).encode()
     replace(args.output, encoded)
-    replace(stamp, json.dumps({"schema": 2, "date": today, "local": local_hash, "library": library_hash, "profiles":len(index),
+    replace(stamp, json.dumps({"schema": 3, "date": today, "local": local_hash, "library": library_hash, "profiles":len(index),
                                 "sha256":hashlib.sha256(encoded).hexdigest()}).encode())
     print("Big Bang OCR training profiles:", len(index))
 

@@ -32,6 +32,7 @@
 #endif
 
 namespace patchy::ui {
+QJsonObject stationQuickControl(MainWindow&,const QJsonObject&);
 void configure_owned_mcp_workspace(MainWindow& window, bool visible) {
   window.set_cli_automation_mode(!visible);
   qApp->setQuitOnLastWindowClosed(visible);
@@ -59,6 +60,10 @@ QJsonArray mcp_tool_catalog() {
     tool("get_info", QStringLiteral("Discover Patchy versions, capabilities, and the installed control skill."), schema(), true),
     tool("get_help", QStringLiteral("Read the scripting API, workflow, or a runnable example. Use before writing scripts."),
          schema({{"topic", QJsonObject{{"type", "string"}, {"enum", QJsonArray{"workflow", "api", "guide", "pixel-art", "painting", "edit-document", "reference-art", "vector-art", "edit-shape", "paths-masks", "painting-guide", "brush-swatches", "fur-strokes", "wet-paint", "brush-library", "timed-brush"}}}}}), true),
+    tool("design_edit",QStringLiteral("Use get_state expectedState. Inspect selected component with state. Confirm create, instance, locate, restore, push, detach, family (font, keep weights) or layout (visible field and integer value)."),
+         schema({{"action",str},{"expectedState",str},{"font",str},{"field",str},{"value",QJsonObject{{"type","integer"}}},{"confirm",QJsonObject{{"type","boolean"}}}},{"action","expectedState"}),false),
+    tool("quick_edit",QStringLiteral("Quick edit action start, state, select, window, import, preview (inspect settings) or commit. Use expectedState from get_state. Import needs library and confirm, commit needs original and confirm."),
+         schema({{"action",str},{"expectedState",str},{"original",str},{"text",str},{"font",str},{"align",str},{"iosVariant",str},{"iosMixed",QJsonObject{{"type","boolean"}}},{"hsb",QJsonObject{{"type","array"}}},{"index",QJsonObject{{"type","integer"}}},{"x",QJsonObject{{"type","integer"}}},{"y",QJsonObject{{"type","integer"}}},{"height",QJsonObject{{"type","integer"}}},{"confirm",QJsonObject{{"type","boolean"}}},{"library",QJsonObject{{"type","object"}}}},{"action"}),false),
     tool("get_state", QStringLiteral("Inspect open documents, stable IDs, layers, selections, and undo availability."), schema(), true),
     tool("execute_script", QStringLiteral("Run JavaScript in the persistent workspace. Use patchy.setResult(value) for a JSON result. Globals reset each run; documents persist. Normally edits form one undo step per document; Slow mode separates strokes and edits. Errors can leave partial edits. Scripts are trusted and can access files."),
          schema({{"code", str}, {"expectedState", str}, {"name", str}, {"args", QJsonObject{{"type", "object"}, {"additionalProperties", str}}}}, {"code"}), false),
@@ -313,7 +318,7 @@ struct McpSession::Impl final : public QObject {
       for (const auto& required : input["required"].toArray()) {
         if (!args.contains(required.toString())) { throw std::runtime_error(QStringLiteral("Missing tool argument: %1").arg(required.toString()).toStdString()); }
       }
-      const bool editing = name == "execute_script" || name == "draw_strokes" || name == "undo" || name == "redo";
+      const bool editing = name == "design_edit" || name == "quick_edit" || name == "execute_script" || name == "draw_strokes" || name == "undo" || name == "redo";
       if (name != "get_info" && name != "get_help" && !host_.automation_ready()) {
         complete_tool(id, {{"error", "busy"}, {"message", QStringLiteral("Finish the current gesture, text edit, transform, dialog, or script before using AI control.")}}, true);
         return;
@@ -336,6 +341,8 @@ struct McpSession::Impl final : public QObject {
       const QMap<QString, QString> operations{
         {"get_info", QCoreApplication::translate("patchy::ui::McpActivity", "Connection details")},
         {"get_help", QCoreApplication::translate("patchy::ui::McpActivity", "Instructions")},
+        {"design_edit", QStringLiteral("Design edit")},
+        {"quick_edit", QStringLiteral("Quick edit")},
         {"get_state", QCoreApplication::translate("patchy::ui::McpActivity", "Document state")},
         {"get_preview", QCoreApplication::translate("patchy::ui::McpActivity", "Preview")},
         {"draw_strokes", QCoreApplication::translate("patchy::ui::McpActivity", "Painting")},
@@ -369,6 +376,12 @@ struct McpSession::Impl final : public QObject {
         complete_tool(id, std::move(info));
       } else if (name == "get_help") {
         complete_tool(id, mcp_help_result(args));
+      } else if (name == "design_edit") {
+        auto result=window_.stationDesignControl(args);
+        complete_tool(id,result,result.contains("error"));
+      } else if (name == "quick_edit") {
+        auto result=stationQuickControl(window_,args);
+        complete_tool(id,result,result.contains("error"));
       } else if (name == "get_state") {
         complete_tool(id, state());
       } else if (name == "get_preview") {

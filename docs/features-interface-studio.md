@@ -1,5 +1,7 @@
 # Local Studio edition
 
+The desktop home screen includes update controls beside the build number, delivery settings, today's archive, and a pinned file and folder rail beside recent projects.
+
 The Actions dock records new pixel layers, text layers and their edits, grouping,
 solid color fills, layer styles, stack moves, Convert to Smart Object, selected editing commands, saves and exports.
 New layer style steps add or edit individual effects with their settings, show or hide the whole style

@@ -348,7 +348,7 @@ public:
     header->addLayout(identity, 1);
     identity->addStretch();
 
-    auto* title = new QLabel(project_ledger::label("Patchy Station 图像编辑器", "Patchy Station Image Editor") + QStringLiteral(STATION_BETA_SUFFIX), this);
+    auto* title = new QLabel(project_ledger::label("Patchy Super 图像编辑器", "Patchy Super Image Editor") + QStringLiteral(STATION_BETA_SUFFIX), this);
     title->setObjectName(QStringLiteral("splashTitle"));
     title->setTextFormat(Qt::PlainText);
     title->setWordWrap(true);
@@ -382,7 +382,7 @@ public:
     project->setTextInteractionFlags(Qt::TextBrowserInteraction);
     project->setOpenExternalLinks(true);
     set_themed_label_text(*project, QObject::tr("GitHub: %1").arg(
-        link(QStringLiteral("https://github.com/cybershenyi/Patchy-Station"), QStringLiteral("Patchy Station"))));
+        link(QStringLiteral("https://github.com/cybershenyi/Patchy-Super"), QStringLiteral("Patchy Super"))));
     identity->addWidget(project);
     identity->addStretch();
 

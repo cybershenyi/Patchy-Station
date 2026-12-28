@@ -368,6 +368,8 @@ void initialize_studio_layout(Document &doc, Layer &group) {
   };
   // Use the actual vector outline, not the raster's antialias bleed.
   QRect box;
+  const bool labelPair = items.size()==2 && std::ranges::count_if(items, [](const Layer& l){ return layer_is_text(l); })==1;
+  bool button = false;
   auto background =
       std::find_if(items.begin(), items.end(), [&](const Layer &candidate) {
         if (!candidate.vector_shape())
@@ -377,6 +379,12 @@ void initialize_studio_layout(Document &doc, Layer &group) {
           return false;
         box = QRectF(b->left, b->top, b->right - b->left, b->bottom - b->top)
                   .toRect();
+        const auto& shapes = candidate.vector_shape()->origination;
+        if (labelPair && !layer_is_text(candidate) && shapes.size()==1 &&
+            (shapes.front().kind==LiveShapeKind::Rectangle || shapes.front().kind==LiveShapeKind::RoundedRectangle)) {
+          button = true;
+          return true;
+        }
         return std::ranges::all_of(items, [&](const Layer &l) {
           return l.id() == candidate.id() || box.contains(rect(l));
         });
@@ -405,6 +413,11 @@ void initialize_studio_layout(Document &doc, Layer &group) {
   auto margins =
       QMargins(content.left() - box.left(), content.top() - box.top(),
                box.right() - content.right(), box.bottom() - content.bottom());
+  if (button) {
+    const int dx = std::max(0, box.width()-content.width());
+    const int dy = std::max(0, box.height()-content.height());
+    margins = QMargins(dx/2,dy/2,dx-dx/2,dy-dy/2);
+  }
   int gap = 0;
   if (items.end() - start > 1) {
     int sum = 0;
@@ -431,7 +444,7 @@ void initialize_studio_layout(Document &doc, Layer &group) {
                              {"height", box.height()},
                              {"flow", int(column)},
                              {"panelOrder", column},
-                             {"alignX", align.value_or(1)},
+                             {"alignX", button ? 1 : align.value_or(1)},
                              {"gap", gap},
                              {"left", margins.left()},
                              {"right", margins.right()},

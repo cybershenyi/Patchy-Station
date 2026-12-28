@@ -135,6 +135,7 @@ class RecentFileList final : public QListWidget {
   // Whichever of the two this list is showing now.
   [[nodiscard]] QRect remove_button_rect_in(const QRect& item_rect) const;
 
+  void doItemsLayout() override;
  protected:
   void wheelEvent(QWheelEvent* event) override;
   void mousePressEvent(QMouseEvent* event) override;
@@ -156,6 +157,7 @@ class RecentFileList final : public QListWidget {
   // Rows of cells the box is as tall as (1 to the visible cap).
   [[nodiscard]] int grid_rows_shown() const;
   void apply_view_layout();
+  bool masonry_{false};
 
   std::function<void(int)> zoom_handler_;
   int zoom_remainder_{};

@@ -627,6 +627,20 @@ bool text_style_is_flag_expressible(const QString& style) {
 // would; nullopt hands the name to the suffix heuristic exactly as before.
 std::optional<psd::ResolvedPhotoshopFont> font_database_resolved_photoshop_font(
     std::string_view font_name) {
+  // macOS synthesizes Family_Name_Style identifiers for variable font instances.
+  const auto raw = QString::fromStdString(std::string(font_name));
+  const auto sep = raw.lastIndexOf('_');
+  if (sep > 0) {
+    const auto family = available_text_family_match(raw.left(sep).replace('_', ' '));
+    if (family) {
+      const auto face = raw.mid(sep + 1);
+      for (const auto& style : QFontDatabase::styles(*family)) {
+        if (compact_text_family_key(style) == compact_text_family_key(face))
+          return psd::ResolvedPhotoshopFont{family->toStdString(), style.toStdString(),
+              QFontDatabase::bold(*family, style), QFontDatabase::italic(*family, style)};
+      }
+    }
+  }
   const auto humanized =
       QString::fromStdString(psd::humanized_postscript_font_name(font_name)).trimmed();
   if (humanized.isEmpty()) {

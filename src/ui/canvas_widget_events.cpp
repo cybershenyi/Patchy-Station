@@ -722,6 +722,10 @@ bool CanvasWidget::view_gesture_blocked_by_pointer() const noexcept {
 }
 
 void CanvasWidget::wheelEvent(QWheelEvent* event) {
+  if (QApplication::activePopupWidget()) {
+    event->accept();
+    return;
+  }
   if (wheel_trace_enabled()) {
     // source: what the platform says about the device (0 unknown, 1 mouse wheel, 2 touchpad).
     std::fprintf(stderr, "[wheel] pixel=(%d,%d) angle=(%d,%d) phase=%d inverted=%d device=%d mods=0x%x source=%d\n",

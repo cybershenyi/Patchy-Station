@@ -168,6 +168,7 @@
 #include <QPolygonF>
 #include <QPushButton>
 #include <QRawFont>
+#include <QTextBoundaryFinder>
 #include <QRect>
 #include <QRectF>
 #include <QRegion>
@@ -858,14 +859,14 @@ void trace_text_alignment(QTextEdit& editor, const char* stage, const QRect& ink
     int rows = 0;
     Trace() {
       clock.start();
-      const auto dir = QDir::homePath() + QStringLiteral("/Library/Logs/Patchy-Station-Text-Diagnostics");
+      const auto dir = QDir::homePath() + QStringLiteral("/Library/Logs/Patchy-Super-Text-Diagnostics");
       if (!QDir().mkpath(dir)) return;
       file.setFileName(dir + QStringLiteral("/alignment-%1-%2.log")
           .arg(QDateTime::currentDateTimeUtc().toString(QStringLiteral("yyyyMMdd-HHmmss-zzz")))
           .arg(QCoreApplication::applicationPid()));
       if (file.open(QIODevice::WriteOnly | QIODevice::NewOnly | QIODevice::Unbuffered)) {
         file.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner);
-        file.write("Patchy Station text alignment diagnostic v1; geometry only. Qt alignment flags; "
+        file.write("Patchy Super text alignment diagnostic v1; geometry only. Qt alignment flags; "
                    "ui_alignment: 0=left, 1=center, 2=right, 3=justify, -1=not sampled.\n");
       }
     }
@@ -6742,8 +6743,8 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
                 : file.isFile() ? format(file.size()) : QStringLiteral("—");
             const auto scratch = disk->latest.path.isEmpty() ? QStringLiteral("…") : QLocale().toString(disk->latest.used / 1e6, 'f', 1) + QStringLiteral(" MB");
             resources->setText(QObject::tr("File %1   Scratch %2   CPU %3%   RAM %4 MB")
-              .arg(size,scratch,QString::number(cpu,'f',1).rightJustified(6,QChar(0x2007)),
-                   (bytes ? QString::number(bytes / 1048576) : QStringLiteral("—")).rightJustified(5,QChar(0x2007))));
+              .arg(size,scratch,QString::number(cpu,'f',1),
+                   (bytes ? QString::number(bytes / 1048576) : QStringLiteral("—"))));
 
           });
   resources->details = [this,disk] {
@@ -11373,7 +11374,7 @@ namespace {
 // typed characters inherit the change.
 void mutate_text_editor_character_formats(QTextEdit& editor,
                                           const std::function<void(QTextCharFormat&)>& mutate,
-                                          bool update_typing_format = true, bool include_separators = false) {
+                                          bool update_typing_format = true, bool include_separators = false, bool check_coverage = false) {
   auto* document = editor.document();
   if (document == nullptr) {
     return;
@@ -11401,7 +11402,29 @@ void mutate_text_editor_character_formats(QTextEdit& editor,
       }
       auto format = fragment.charFormat();
       mutate(format);
-      ranges.push_back(FormatRange{from, to - from, std::move(format)});
+      if (check_coverage) {
+        const auto face = QRawFont::fromFont(format.font());
+        if (!face.isValid()) continue;
+        const auto text = fragment.text().mid(from - fragment.position(), to - from);
+        QTextBoundaryFinder finder(QTextBoundaryFinder::Grapheme, text);
+        int start = 0;
+        for (int limit = finder.toNextBoundary(); limit >= 0; limit = finder.toNextBoundary()) {
+          const auto chars = text.mid(start, limit-start).toUcs4();
+          const bool covered = std::all_of(chars.begin(), chars.end(), [&](auto ch) {
+            return face.supportsCharacter(static_cast<uint>(ch));
+          });
+          auto target = covered ? format : fragment.charFormat();
+          if (!covered && !target.hasProperty(QTextFormat::FontFamilies))
+            target.setFontFamilies(editor.document()->defaultFont().families());
+          if (!ranges.empty() && ranges.back().position+ranges.back().length == from+start && ranges.back().format == target)
+            ranges.back().length += limit-start;
+          else
+            ranges.push_back({from+start, limit-start, target});
+          start = limit;
+        }
+      } else {
+        ranges.push_back(FormatRange{from, to - from, std::move(format)});
+      }
     }
     const int separator = block.position() + block.length() - 1;
     const auto next = block.next();
@@ -12315,9 +12338,15 @@ void MainWindow::open_text_character_dialog() {
       button->setToolTip(titles[i]);
       button->setAccessibleName(titles[i]);
       connect(button,&QToolButton::clicked,this,[this,mode=modes[i]]{apply_text_alignment_to_active_editor(mode);});
-      align->addWidget(button);
+      align->addWidget(button, 0, Qt::AlignVCenter);
     }
-    align->addWidget(make_text_resizing_row(dialog), 1);
+    auto* sizing = make_text_resizing_row(dialog);
+    for (auto* control : sizing->findChildren<QPushButton*>()) {
+      control->setFixedHeight(24);
+      control->setAutoDefault(false);
+    }
+    sizing->setFixedHeight(24);
+    align->addWidget(sizing, 1, Qt::AlignVCenter);
     layout->addLayout(align, 8, 0, 1, 4);
     layout->addWidget(rows, 5, 0, 1, 4);
   }
@@ -18284,10 +18313,54 @@ void MainWindow::apply_text_family_to_format(QTextCharFormat& format, const QStr
 }
 
 void MainWindow::apply_text_family_to_editor(QTextEdit& editor, const QString& family) {
-  QTextCharFormat format;
-  format.setFontFamilies(render_text_families_for_display_family(family));
-  set_text_display_family(format, family);
-  merge_text_char_format(editor, format);
+  const auto styles = available_text_family_styles(family);
+  const auto rank = [](QString name, int fallback) {
+    name = name.toLower().remove(' ').remove('-').remove("italic").remove("oblique");
+    if (name == "thin") return 100;
+    if (name == "extralight" || name == "ultralight") return 200;
+    if (name == "light") return 300;
+    if (name == "regular" || name == "book") return 400;
+    if (name == "medium") return 500;
+    if (name == "semibold" || name == "demibold" || name == "semi" || name == "demi") return 600;
+    if (name == "bold") return 700;
+    if (name == "extrabold" || name == "ultrabold") return 800;
+    if (name == "heavy" || name == "black") return 900;
+    return fallback;
+  };
+  mutate_text_editor_character_formats(editor, [&](QTextCharFormat& format) {
+    auto font = format.font();
+    auto old = format.property(kTextStyleNameFormatProperty).toString();
+    if (old.isEmpty()) old = font.styleName();
+    const int wanted = rank(old, font.weight());
+    QString match;
+    int best = 10000;
+    for (const auto& style : styles) {
+      const auto flags = text_style_flags_for_style(family, style);
+      const auto weight = QFontDatabase::weight(text_style_query_family(family), style);
+      const int distance = std::abs(rank(style, weight > 0 ? weight : (flags.bold ? 700 : 400)) - wanted);
+      const int score = (flags.italic != font.italic() ? 3000 : 0) + 2 * distance +
+                        (style.compare(old, Qt::CaseInsensitive) != 0);
+      if (score < best) {
+        match = style;
+        best = score;
+      }
+    }
+    apply_text_family_to_format(format, family);
+    if (match.isEmpty()) return;
+    const auto flags = text_style_flags_for_style(family, match);
+    const auto face = render_text_font_for_display_family(family, std::max(1, font.pixelSize()),
+                                                         flags.bold, flags.italic, 3, match);
+    font.setFamilies(face.families());
+    font.setStyleName(face.styleName());
+    font.setWeight(face.weight());
+    font.setItalic(flags.italic);
+    format.setFont(font);
+    format.clearProperty(kTextFauxBoldFormatProperty);
+    if (text_style_is_flag_expressible(match) && match.compare("Normal", Qt::CaseInsensitive) != 0)
+      format.clearProperty(kTextStyleNameFormatProperty);
+    else
+      format.setProperty(kTextStyleNameFormatProperty, match);
+  }, true, false, true);
   auto editor_font = editor.font();
   editor_font.setFamilies(render_text_families_for_display_family(family));
   editor.setFont(editor_font);

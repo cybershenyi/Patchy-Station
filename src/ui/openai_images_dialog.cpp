@@ -236,7 +236,12 @@ class ReferenceList final : public QListWidget {
 
 // Refit after Qt has measured wrapped model status text and reference tiles.
 void fit_dealer_board(QDialog* board) {
-  if (board->property("dealerOpened").toBool()) return;
+  // After opening, use the same screen-bounded sizing as a seat change.
+  // Wait for the reference tray and receipt to publish their new size hints.
+  if (auto* refit = board->findChild<QTimer*>("dealerHeightRefit", Qt::FindDirectChildrenOnly)) {
+    refit->start(0);
+    return;
+  }
   const int width = std::max(board->width(),board->minimumWidth());
   const auto* layout = board->layout();
   const int height = layout->hasHeightForWidth() ? layout->totalHeightForWidth(width) : board->sizeHint().height();
@@ -2376,7 +2381,25 @@ void OpenAiImagesDialog::build_ui() {
   bindText([presetButton]{presetButton->setText(panel_text("Endpoint and model","接口与模型"));});
   auto* presetMenu=new QMenu(presetButton);
   presetButton->setMenu(presetMenu);
-  titleRow->addWidget(presetButton);
+  titleRow->insertWidget(0,presetButton);
+  auto* selectionHint = new QLabel(panel_text("Custom API: prefer a square selection","自定义接口建议使用 1:1 正方形选区"),editor);
+  selectionHint->setWordWrap(true);
+  selectionHint->setForegroundRole(QPalette::PlaceholderText);
+  selectionHint->hide();
+  config_layout->addWidget(selectionHint);
+  auto* confirmKey = new QPushButton(panel_text("Use entered key for this endpoint","确认将刚输入的密钥用于此地址"),editor);
+  confirmKey->hide();
+  config_layout->addWidget(confirmKey);
+  connect(confirmKey,&QPushButton::clicked,this,[this,confirmKey] {
+    const QUrl url(endpoint_edit_->text().trimmed(),QUrl::StrictMode);
+    if (!url.isValid() || url.scheme()!="https" || url.host().isEmpty() || !url.userInfo().isEmpty()) return;
+    const auto key=confirmKey->property("draft").toString();
+    confirmKey->setProperty("draft",QVariant());
+    confirmKey->hide();
+    key_edit_->setText(key);
+    key_edit_->setModified(true);
+    save_remembered_key();
+  });
   auto* portraitButton=new QToolButton(editor);
   portraitButton->setObjectName("accountPortraitPicker");
   portraitButton->setIconSize(QSize(32,32));
@@ -2397,6 +2420,16 @@ void OpenAiImagesDialog::build_ui() {
   endpoint_edit_->setPlaceholderText(QStringLiteral("https://…/v1"));
   service_model_ = new QLineEdit(config_page);
   service_model_->setObjectName("imageServiceModel");
+  const auto protectModel=[this](QLineEdit* field) {
+    connect(field,&QLineEdit::textEdited,this,[this,field](const QString& text) {
+      static const QRegularExpression secret("^(?:sk-|ark-|Bearer |(?=.*[A-Z])(?=.*[0-9])[a-zA-Z0-9]{32,}$)");
+      if (!text.isEmpty() && (text==key_edit_->text() || secret.match(text.trimmed()).hasMatch())) {
+        field->setText({});
+        show_status(panel_text("Enter a model ID, not a key","疑似密钥，请在密钥栏填写"),true);
+      }
+    });
+  };
+  protectModel(service_model_);
   service_form->addRow(tr("Base URL"), endpoint_edit_);
   auto* compatible_model_form = new QFormLayout;
   compatible_model_form->setRowWrapPolicy(QFormLayout::WrapAllRows);
@@ -2412,9 +2445,10 @@ void OpenAiImagesDialog::build_ui() {
   modelList->setFocusPolicy(Qt::NoFocus);
   modelList->setFrameShape(QFrame::NoFrame);
   modelRows->addWidget(modelList);
-  auto appendModel = [modelList](const QString& text) {
+  auto appendModel = [modelList,protectModel](const QString& text) {
     auto* row = new QListWidgetItem(modelList);
     auto* field = new QLineEdit(text,modelList);
+    protectModel(field);
     field->setPlaceholderText(panel_text("Add another model ID","添加另一个模型 ID"));
     row->setSizeHint(field->sizeHint());
     modelList->setItemWidget(row,field);
@@ -3958,8 +3992,17 @@ void OpenAiImagesDialog::build_ui() {
   // belongs to (Seth, 2026-11-06). QTabWidget's preferred size counts every page, so the
   // height comes from the minimum size, where hidden pages ask for nothing.
   fit_tabs_to_current_page();
-  connect(endpoint_edit_, &QLineEdit::textChanged, this, [this](const QString& url) {
+  connect(key_edit_, &QLineEdit::textEdited,this,[this,confirmKey] {
+    key_edit_->setProperty("entered",true);
+    confirmKey->setProperty("draft",QVariant());
+    confirmKey->hide();
+  });
+  connect(endpoint_edit_, &QLineEdit::textChanged, this, [this,confirmKey](const QString& url) {
     if (client_->provider() != openai::Provider::Compatible) return;
+    if (key_edit_->property("entered").toBool() && !key_edit_->text().isEmpty()) {
+      confirmKey->setProperty("draft",key_edit_->text());
+      confirmKey->show();
+    }
     key_edit_->clear();
     service_keys_[active_account_].clear();
     client_->set_api_key({});
@@ -3970,6 +4013,7 @@ void OpenAiImagesDialog::build_ui() {
     app_settings().remove(account_path(active_account_)+"keyEndpoint");
   });
   connect(service_model_, &QLineEdit::textEdited, this, [this](const QString& model) {
+    if (model!=service_model_->text()) return;
     app_settings().setValue(active_account_>=3 ? account_path(active_account_)+"model" : client_->provider()==openai::Provider::Seedream ? "imageServices/arkModel" : "imageServices/customModel", model.trimmed());
   });
   connect(provider_combo_, &QComboBox::currentIndexChanged, this, [=,this](int index) {
@@ -4007,7 +4051,11 @@ void OpenAiImagesDialog::build_ui() {
       }
     }
     if (!original) service_model_->setText(openai::image_model(endpoint_edit_->text(),service_model_->text()));
-    presetButton->setVisible(account_workbench_visible_ && !original);
+    presetButton->setVisible(account_workbench_visible_ && provider==openai::Provider::Compatible);
+    selectionHint->setVisible(!presetButton->isHidden());
+    confirmKey->hide();
+    confirmKey->setProperty("draft",QVariant());
+    key_edit_->setProperty("entered",false);
     client_->set_base_url(original ? openai_url_ : QUrl(endpoint_edit_->text()));
     if (original) {
       const auto setting = index==0 ? QString::fromLatin1(kModelKey) : account_path(index)+"model";
@@ -4245,7 +4293,7 @@ void OpenAiImagesDialog::build_ui() {
     if (const auto* choice = menu.exec(list->viewport()->mapToGlobal(pos))) {
       if (choice == remove) {
         QMessageBox confirm(QMessageBox::Warning,panel_text("Delete account","删除账户"),
-            panel_text("Delete “%1” from Patchy Station?","从 Patchy Station 删除账户「%1」？").arg(name),
+            panel_text("Delete “%1” from Patchy Super?","从 Patchy Super 删除账户「%1」？").arg(name),
             QMessageBox::Cancel,list);
         confirm.setTextFormat(Qt::PlainText);
         confirm.setInformativeText(panel_text(
@@ -4456,12 +4504,38 @@ void OpenAiImagesDialog::build_ui() {
   });
   connect(presetMenu,&QMenu::aboutToShow,this,[=,this] {
     presetMenu->clear();
+    if (client_->provider()!=openai::Provider::Compatible) return;
+    const auto endpoint=QUrl(endpoint_edit_->text().trimmed());
+    auto* modes=presetMenu->addMenu(panel_text("Protocol","接口协议"));
+    for (const auto& mode : QStringList{"auto","openai","tasks"}) {
+      auto* action=modes->addAction(mode=="auto" ? panel_text("Automatic","智能兼容") :
+          mode=="tasks" ? panel_text("Async tasks","异步任务") : QStringLiteral("OpenAI Images"));
+      action->setCheckable(true);
+      action->setChecked(openai::gateway_mode(endpoint)==mode);
+      connect(action,&QAction::triggered,this,[endpoint,mode]{openai::set_gateway_mode(endpoint,mode);});
+    }
+    auto* remove=presetMenu->addAction(panel_text("Remove current model","移除当前模型"));
+    connect(remove,&QAction::triggered,this,[this]{
+      if (busy()) return;
+      auto settings=app_settings();
+      const auto path=account_path(active_account_);
+      const auto id=service_model_->text().trimmed();
+      for (const auto* suffix: {"imageModelChoices","extraModels"}) {
+        auto ids=settings.value(path+suffix).toStringList();
+        ids.removeAll(id);
+        settings.setValue(path+suffix,ids);
+      }
+      service_model_->clear();
+      settings.setValue(active_account_>=3 ? path+"model" : QStringLiteral("imageServices/customModel"),QString());
+      refresh_key_state();
+    });
     const auto add=[&](const QString& label,const QString& base,const QString& model) {
       auto* item=presetMenu->addAction(label+" · "+model);
       item->setCheckable(true);
       item->setChecked(openai::image_base(endpoint_edit_->text())==base && service_model_->text()==model);
       item->setData(QStringList{base,model});
     };
+    add("HiAPI","https://api.hiapi.sh/v1","grok-imagine-image-2.0/image-to-image");
     add(panel_text("Doubao API","豆包 API"),openai::kArkBaseUrl,openai::kSeedreamModel);
     for (const auto& id:openai::ark_plan_models()) add(panel_text("Volcengine Agent Plan","火山引擎 Agent Plan"),openai::kArkPlan,id);
     if (client_->provider()!=openai::Provider::Compatible) return;
@@ -4485,7 +4559,6 @@ void OpenAiImagesDialog::build_ui() {
     auto settings=app_settings();
     const auto path=account_path(active_account_);
     if (openai::image_base(endpoint_edit_->text())!=base) {
-      key_edit_->clear();
       client_->set_api_key({});
       verified_accounts_.remove(active_account_);
       service_keys_.remove(active_account_);
@@ -4541,7 +4614,8 @@ void OpenAiImagesDialog::build_ui() {
     for (auto* field : QList<QWidget*>{accounts,resources,account_title,name_label,key_buttons,purposes,save})
       field->setVisible(on);
     portraitButton->setVisible(on);
-    presetButton->setVisible(on && client_->provider()!=openai::Provider::OpenAI);
+    presetButton->setVisible(on && client_->provider()==openai::Provider::Compatible);
+    selectionHint->setVisible(!presetButton->isHidden());
     legacy_selector->setVisible(!on);
     content->setAlignment(!on && docked_ ? Qt::AlignTop : Qt::Alignment{});
     content->setStretchFactor(mode_tabs_,on || !docked_ ? 1 : 0);
@@ -5588,10 +5662,8 @@ void OpenAiImagesDialog::generate_masked(bool remove, DispatchLane* lane) {
   request.edit_image = sent.image;
   // Reference-guided removal uses the same outlined input as Edit. Never combine a mask
   // and reference images in an OpenAI request.
-  const auto endpointHost = outgoing->base_url().host();
   const bool hiapiEdit = outgoing->provider() == openai::Provider::Compatible &&
-      (endpointHost == "api.hiapi.sh" || endpointHost == "api.hiapi.ai") &&
-      (request.model == "grok-imagine-image-2.0/image-to-image" || request.model == "grok-imagine/image-to-image");
+      openai::uses_tasks(outgoing->base_url()) && request.model.endsWith("/image-to-image");
   const bool reference_removal = remove && (hiapiEdit || (lane && reference_count() > 0));
   if (remove && !reference_removal) {
     request.edit_mask = sent.mask;
@@ -7158,8 +7230,9 @@ void OpenAiImagesDialog::dispatch_models() {
       scroll->style()->pixelMetric(QStyle::PM_ScrollBarExtent);
   const int minSourceWidth = std::max(sourceWidth, selectionHeader->sizeHint().width() +
       sample->contentsMargins().left() + sample->contentsMargins().right() + 2 * sampleFrame->frameWidth());
+  const auto seatGap = [=] { return seatCount->currentData().toInt() == 4 ? 4 : cardGap; };
   scroll->widthChanged = [=](int viewportWidth) {
-    const int width = std::clamp(viewportWidth - columns() * (defaultCardWidth + cardGap),
+    const int width = std::clamp(viewportWidth - columns() * (defaultCardWidth + seatGap()),
                                  minSourceWidth, std::max(360, minSourceWidth));
     if (sampleFrame->width() == width) return;
     sampleFrame->setFixedWidth(width);
@@ -7167,8 +7240,9 @@ void OpenAiImagesDialog::dispatch_models() {
     QTimer::singleShot(0, board, refreshPreview);
   };
   const auto fitWidth = [=] {
-    board->setMinimumWidth(std::min(availableWidth, minSourceWidth + columns() * (defaultCardWidth + cardGap) + frameWidth));
-    board->resize(std::min(availableWidth, minSourceWidth + columns() * (defaultCardWidth + cardGap) + frameWidth), board->height());
+    deck->setHorizontalSpacing(seatGap());
+    board->setMinimumWidth(std::min(availableWidth, minSourceWidth + columns() * (defaultCardWidth + seatGap()) + frameWidth));
+    board->resize(std::min(availableWidth, minSourceWidth + columns() * (defaultCardWidth + seatGap()) + frameWidth), board->height());
   };
   fitWidth();
   buttons->button(QDialogButtonBox::Ok)->setText(tr("Deal"));
@@ -7319,23 +7393,34 @@ void OpenAiImagesDialog::dispatch_models() {
   connect(promptFit, &QTimer::timeout, board, fitPrompt);
   connect(sharedPrompt->document()->documentLayout(), &QAbstractTextDocumentLayout::documentSizeChanged,
           board, [promptFit] { promptFit->start(0); });
-  const auto fitSeats = [=] {
-    fitWidth();
+  const auto fitHeight = [=] {
     if (board->isVisible()) scroll->widthChanged(scroll->stableDeckWidth());
     deck->activate();
     const int normal = std::max(composerHeight, referenceBox->minimumSizeHint().height());
     sharedPrompt->setMinimumHeight(normal);
     const int horizontalBar = deck->minimumSize().width() > scroll->stableDeckWidth()
         ? scroll->style()->pixelMetric(QStyle::PM_ScrollBarExtent, nullptr, scroll) : 0;
-    const int preferredDeck = std::max(deck->sizeHint().height(), deck->minimumSize().height()) + 4 + horizontalBar;
+    const int preferredDeck = std::max({deck->sizeHint().height(), deck->minimumSize().height(),
+                                        sample->totalHeightForWidth(sampleFrame->width())}) + 4 + horizontalBar;
     scroll->setFixedHeight(preferredDeck);
-    const int height = layout->minimumSize().height();
+    // Flush cached child sizes when the tray or a long prompt shrinks.
+    layout->invalidate();
+    layout->activate();
+    int height = layout->minimumSize().height();
+    if (auto* receipt = board->findChild<QLabel*>("dealerGroupReceipt"); receipt && !receipt->isHidden()) {
+      const int width = board->width() - layout->contentsMargins().left() - layout->contentsMargins().right();
+      height += std::max(0, receipt->heightForWidth(width) - receipt->minimumSizeHint().height());
+    }
     scroll->setFixedHeight(std::max(1, preferredDeck - std::max(0, height - availableHeight)));
     board->setProperty("dealerBaseHeight", std::min(availableHeight, height));
     board->setProperty("dealerPromptHeight", normal);
     fitPrompt();
     if (board->isVisible())
       board->move(std::clamp(board->x(), room.left(), std::max(room.left(), room.right()-board->width()+1)), board->y());
+  };
+  const auto fitSeats = [=] {
+    fitWidth();
+    fitHeight();
   };
   fitSeats();
   connect(seatCount, &QComboBox::currentIndexChanged, board, [=] {
@@ -7391,7 +7476,11 @@ void OpenAiImagesDialog::dispatch_models() {
     scroll->ensureWidgetVisible(requested.first(), 0, 0);
     ready();
   });
-  board->setProperty("dealerOpened", true);
+  auto* refit = new QTimer(board);
+  refit->setObjectName("dealerHeightRefit");
+  refit->setSingleShot(true);
+  connect(refit, &QTimer::timeout, board, fitHeight);
+  connect(&ThemeManager::instance(), &ThemeManager::color_scheme_changed, board, [refit] { refit->start(0); });
   const auto placement = settings.value("studio/popupPosition","remember").toString();
   QPoint pos = window_->frameGeometry().center() - QPoint(board->width()/2, board->height()/2);
   if (placement == QStringLiteral("center")) {

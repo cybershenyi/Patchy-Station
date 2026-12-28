@@ -69,6 +69,9 @@ inline constexpr char kQwenNative[] = "https://dashscope.aliyuncs.com/api/v1";
 inline QStringList ark_plan_models() {
   return {"doubao-seedream-5.5","doubao-seedream-5.0-pro","doubao-seedream-5.0-flash"};
 }
+QString gateway_mode(const QUrl& endpoint);
+void set_gateway_mode(const QUrl& endpoint, const QString& mode);
+bool uses_tasks(const QUrl& endpoint);
 inline QString image_base(QString url) {
   url=url.trimmed();
   while (url.endsWith('/')) url.chop(1);

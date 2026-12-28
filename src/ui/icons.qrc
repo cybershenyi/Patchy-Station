@@ -264,6 +264,7 @@
     <file alias="checkmark.svg">icons/checkmark.svg</file>
     <file alias="adjustment.svg">icons/adjustment.svg</file>
     <file alias="effects.svg">icons/effects.svg</file>
+    <file alias="component-instance.svg">icons/component-instance.svg</file>
     <file alias="component-master.svg">icons/component-master.svg</file>
     <file alias="smart-object.svg">icons/smart-object.svg</file>
     <file alias="smart-object-linked.svg">icons/smart-object-linked.svg</file>

@@ -1,5 +1,9 @@
 # Home Screen layout
 
+## Station desktop layout
+
+The desktop edition supersedes the responsive header rules below. Align the app icon and product block at the left. Keep both update controls beside the build information and retain the top-right shortcuts. Place New, Clipboard and Open above the delivery controls. The left rail selects recent or pinned locations. The right pane shows the active location. View settings expands filter, sort and thumbnail controls.
+
 Split from [ui-conventions-menus.md](ui-conventions-menus.md): the layout of the Home Screen (the start panel): its header block, the New, Clipboard and Open buttons beside or under it, the panel's minimum size, Tab, and how the Recent Files section uses the window's space. The list in that section stays in the parent: [Recent files](ui-conventions-menus.md#recent-files) for its rows, filter and history, [Recent file thumbnails](ui-conventions-menus.md#recent-file-thumbnails) for the List and Grid views and the pictures.
 
 ## Start panel layout

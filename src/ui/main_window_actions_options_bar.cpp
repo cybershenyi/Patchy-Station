@@ -177,6 +177,56 @@
 int qInitResources_icons();
 
 namespace patchy::ui {
+QJsonObject stationQuickControl(MainWindow& window,const QJsonObject& args) {
+  const auto op=args["action"].toString();
+  if(op=="import" && args["confirm"].toBool())return importQuickTraining(args["library"].toObject());
+  if(op=="start"){
+    auto* action=window.findChild<QAction*>("mediumBangAction");
+    if(!action||!action->isEnabled())return {{"error","unavailable"}};
+    action->trigger();
+    return {{"pending",true}};
+  }
+  auto* panel=dynamic_cast<MediumBangPanel*>(window.findChild<QDockWidget*>("mediumBangPanel"));
+  if(!panel||!panel->reviewing()||!panel->reviewIsCurrent())return {{"error","Open Quick edit first"}};
+  if(op=="state"){
+    QJsonArray fields;
+    for(int i=0;i<panel->suggestions->count();++i){
+      fields.append(QJsonObject{{"index",i},{"text",panel->review.labels.value(i)},{"align",panel->review.alignments.value(i)},{"written",panel->suggestions->item(i)->data(Qt::UserRole).toBool()}});
+    }
+    return {{"fields",fields},{"pending",panel->searching},{"recentFonts",QJsonArray::fromStringList(stored_recent_font_families())}};
+  }
+  if(op=="window"){
+    auto* dock=qobject_cast<QDockWidget*>(panel->window());
+    if(!dock||!dock->isFloating())return {{"error","Panel is docked"}};
+    const auto area=dock->screen()->availableGeometry();
+    dock->resize(dock->width(),std::clamp(args["height"].toInt(dock->height()),std::min(200,area.height()),area.height()));
+    dock->move(std::clamp(args["x"].toInt(dock->x()),area.left(),std::max(area.left(),area.right()-dock->width())),
+               std::clamp(args["y"].toInt(dock->y()),area.top(),std::max(area.top(),area.bottom()-dock->height())));
+    return {{"updated",true}};
+  }
+  const int i=args["index"].toInt(-1);
+  if(i<0||i>=panel->suggestions->count()||!panel->review.apply)return {{"error","Invalid field"}};
+  if(op=="select"){panel->suggestions->setCurrentRow(i);return {{"selected",i}};}
+  const auto align=args["align"].toString(panel->review.alignments.value(i,"left"));
+  const auto text=args["text"].toString();
+  const auto font=args["font"].toString();
+  if(text.trimmed().isEmpty()||text.size()>500||text.contains(QChar(10))||!QStringList{"left","center","right"}.contains(align))return {{"error","Invalid text or alignment"}};
+  if(!font.isEmpty()&&!QFontDatabase::families().contains(font))return {{"error","Missing font"}};
+  QJsonObject opts{{"batch",true},{"first",true},{"limited",panel->review.limited},{"defaultAlign",align},{"western",font},{"iosMixed",args["iosMixed"].toBool(args.contains("iosVariant"))},{"iosVariant",args["iosVariant"].toString("text")},{"timeText",text},{"overlay",panel->overlay->isChecked()},{"tint",panel->tint.name()}};
+  if(args.contains("hsb")){
+    const auto hsv=args["hsb"].toArray();
+    if(hsv.size()!=3)return {{"error","Invalid HSB"}};
+    const double h=hsv[0].toDouble(-1),s=hsv[1].toDouble(-1),b=hsv[2].toDouble(-1);
+    if(h<0||h>360||s<0||s>100||b<0||b>100)return {{"error","Invalid HSB"}};
+    opts["color"]=QColor::fromHsvF(h/360,s/100,b/100).name();
+  }
+  if(op=="preview")return {{"index",i},{"original",panel->review.labels.at(i)},{"settings",opts}};
+  if(op!="commit"||!args["confirm"].toBool()||args["original"].toString()!=panel->review.labels.at(i))return {{"error","Confirm the original field before writing"}};
+  const bool written=panel->review.apply(i,opts);
+  if(written){panel->markWritten(i);if(!font.isEmpty())record_recent_font_family(font);}
+  return {{"written",written}};
+}
+
 
 namespace {
 
@@ -1407,6 +1457,16 @@ void MainWindow::build_options_bar(ActionBuildContext& ctx) {
           options.style.westernFamily.clear();
           options.style.missingFont.clear();
         }
+      }
+      if (hint["iosMixed"].toBool()) {
+        const QString variant=hint["iosVariant"].toString("text");
+        if(variant!="text" && variant!="display")return false;
+        const QString sf=variant=="display"?"SF Pro Display":"SF Pro Text";
+        if (!QFontDatabase::hasFamily("PingFang SC") || !QFontDatabase::hasFamily(sf)) return false;
+        options.style.family="PingFang SC";
+        options.style.westernFamily=sf;
+        options.style.westernFace=options.style.face;
+        options.style.missingFont.clear();
       }
       const auto runs=bigbang_text_runs(local.lines.front(),options.style,live->image);
       if(runs.lines.empty())return false;

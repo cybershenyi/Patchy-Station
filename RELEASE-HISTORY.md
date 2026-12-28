@@ -1,6 +1,12 @@
-# Patchy Station Release History
+# Patchy Super Release History
 
-[Patchy Station releases](https://github.com/cybershenyi/Patchy-Station/releases)
+[Patchy Super releases](https://github.com/cybershenyi/Patchy-Super/releases)
+
+## 1.62.107 - December 28, 2026
+
+- Browse recent projects in a borderless masonry layout. Access today's folder and pinned files from the sidebar.
+- Improved four-seat Dealer layout, custom provider controls and character panel alignment.
+- Minor UI improvements.
 
 ## 1.62.106 - December 27, 2026
 
@@ -168,7 +174,7 @@ Select 4, 6 or 8 seats directly in AI Dealer. The reference and prompt fields ar
 
 #### 上游 Patchy 作者 Seth A. Robinson 的更新
 
-以下改进由上游作者开发，本次整合到 Patchy Station。
+以下改进由上游作者开发，本次整合到 Patchy Super。
 
 - 修复 Mac 导出可编辑 PDF 时，部分文字被转成轮廓的问题。符合条件的文字层可以保留为可搜索、可复制的文字。
 - 右键打开画笔面板后，可以用左键拖动面板。再次右键点击画布即可收起面板。
@@ -179,26 +185,26 @@ Select 4, 6 or 8 seats directly in AI Dealer. The reference and prompt fields ar
 - 绘制形状或调整线段端点时，吸附位置会显示对齐参考线。
 - 按住 Option / Alt 拖动复制图层后，一次撤销即可同时撤回复制与移动。
 
-#### Patchy Station 的欢迎页与字符面板
+#### Patchy Super 的欢迎页与字符面板
 
 - 欢迎页不再为没有文档的「一步」保留空栏。右侧滚动条按需显示，最近文件和常驻文件夹仍可独立滚动。调整了 Mac 版应用图标在程序坞中的显示大小。
 - 欢迎页点击「更新日志」直接打开独立窗口，向下滚动可查看往期更新。字符面板将左、中、右对齐与三种文字框尺寸模式合并到一行，两端对齐仍在段落面板。
 
 ---
 
-Patchy Station 居然已经更新到第 99 个版本了，花了好多心血，真不容易啊……
+Patchy Super 居然已经更新到第 99 个版本了，花了好多心血，真不容易啊……
 
 
 ## 1.57.99.008 - December 21, 2026
 
-#### Patchy Station · Mac 测试版
+#### Patchy Super · Mac 测试版
 
 - 修复柔边圆笔在蒙版上光标过大的问题。普通图层和蒙版按相同标准显示笔圈，保留笔圈外自然渐隐的过渡。
 - 同步调整悬停、拖动调笔径及落笔期间的显示，切换「超柔圆 · 连续」和「柔边圆 · PCS」时即时刷新笔圈。
 
 ## 1.57.99.007 - December 21, 2026
 
-#### Patchy Station · Mac 测试版
+#### Patchy Super · Mac 测试版
 
 - 优化高分屏上大号柔边画笔的跟手性。绘制时由系统合成器缩放可见画面、移动笔圈，松开后恢复常规画布。
 - 优化大号软笔刷在图层蒙版上连续涂抹时的计算和数据传输。
@@ -206,7 +212,7 @@ Patchy Station 居然已经更新到第 99 个版本了，花了好多心血，�
 
 ## 1.57.99.006 - December 21, 2026
 
-#### Patchy Station · Mac 测试版
+#### Patchy Super · Mac 测试版
 
 - 中键和抓手平移普通画布时，Mac 由系统合成器直接移动缓存画面，减少 HiDPI 下的整幅重绘。松开后刷新精确视图，复杂叠加状态保留原渲染路径。
 - 硬度 0% 的柔边圆笔改用高斯衰减。普通图层、蒙版、笔尖预览和 Metal 同步更新，减轻笔迹中部的实色带。
@@ -215,28 +221,28 @@ Patchy Station 居然已经更新到第 99 个版本了，花了好多心血，�
 
 ## 1.57.99.005 - December 21, 2026
 
-#### Patchy Station · Mac 测试版
+#### Patchy Super · Mac 测试版
 
 - 支持统一内存的 Mac 默认用 Metal 加速普通 8 位 RGB 和 RGBA 图层上的大号柔边圆笔，适用于正常模式、硬度 0%、流量 100% 的基础笔触。小范围笔触和复杂设置仍由 CPU 处理。
 - 同一笔复用图块，减少连续拖动时的重复传输。在不透明底图上叠加普通透明绘画层时，局部预览也可由 GPU 合成。
 
 ## 1.57.99.004 - December 21, 2026
 
-#### Patchy Station · Mac 测试版
+#### Patchy Super · Mac 测试版
 
 - 普通柔边圆笔在硬度 0%、流量 100% 时沿拖动轨迹连续绘制，同一笔在转弯和重叠处保持均匀。松开再画可以继续加深。
 - 平滑设为 0% 时，柔边圆笔直接跟随最新的鼠标位置。优化大笔刷在透明图层上的绘制和蒙版的 Metal 加速，保留喷枪和低流量的累积效果。
 
 ## 1.57.99.003 - December 21, 2026
 
-#### Patchy Station · Mac 测试版
+#### Patchy Super · Mac 测试版
 
 - 欢迎页右侧不再常驻空白竖框。内容超出窗口时，滚动或将指针移至右侧可显示滑块。最近文件和常驻文件夹仍可独立滚动。
 - 一键打码工具只显示小幽灵图标。悬停查看说明，右键打开设置。
 
 ## 1.57.99.2 - December 21, 2026
 
-#### Patchy Station · Mac 测试版
+#### Patchy Super · Mac 测试版
 
 - 画笔面板加入分组预设、搜索、笔尖方向控制和间距。调整柔边圆笔过渡，蒙版也可使用采样笔尖和动态笔刷。
 - 在支持的 Mac 上为画布平移增加 Metal 预览。欢迎页不再保留空的「一步」栏，快捷键菜单支持导入 .kys 中可匹配的命令。
@@ -245,7 +251,7 @@ Patchy Station 居然已经更新到第 99 个版本了，花了好多心血，�
 
 ## 1.57.99.1 - December 21, 2026
 
-#### Patchy Station · Mac 测试版
+#### Patchy Super · Mac 测试版
 
 - 「一步」新增右侧停靠，长文件名保留首尾。多页 PDF 标签可滚动，跨文档复制支持全选。
 - 导出预览居中，支持修改文件名和记住目录。PDF 页码可编辑，识字取名改为手动触发。
@@ -255,20 +261,20 @@ Patchy Station 居然已经更新到第 99 个版本了，花了好多心血，�
 
 ## 1.57.98 - December 21, 2026
 
-- Patchy Super 更名为 Patchy Station，改用浅阴影的黄色玻璃 P 图标。
+- Patchy Super 更名为 Patchy Super，改用浅阴影的黄色玻璃 P 图标。
 - 拖动面板标题空白处可移动整组，拖动单个标签可直接并入另一组。拖到面板下沿可上下拼接。
 - 右侧折叠栏可以分别调宽以显示名称。展开小面板时优先显示完整内容，标题层次更清晰。
 - 中文界面统一使用「一步」和「AI发牌手」。
 
 ## 1.57.98.003 - December 21, 2026
 
-#### Patchy Station · Mac 测试版
+#### Patchy Super · Mac 测试版
 
 - 重新构建，用于 StationBench 分层 PSD 和画布拖动对照测试。编辑功能与上一版一致。
 
 ## 1.57.98.002 - December 20, 2026
 
-#### Patchy Station · Mac 测试版
+#### Patchy Super · Mac 测试版
 
 - 通过拷贝新建图层后自动取消选区，撤销时恢复原选区。
 - 抓手平移复用已绘制的画面，支持高分屏下的小幅拖动。
@@ -276,9 +282,9 @@ Patchy Station 居然已经更新到第 99 个版本了，花了好多心血，�
 
 ## 1.57.98.001 - December 20, 2026
 
-#### Patchy Station · Mac 测试版
+#### Patchy Super · Mac 测试版
 
-- 应用更名为 Patchy Station，黄底玻璃 P 图标减轻投影。
+- 应用更名为 Patchy Super，黄底玻璃 P 图标减轻投影。
 - 拖动面板到右栏左边缘可单独成列，折叠后可拖动图标排序。
 - 在其他应用处于前台时，可拖动导出缩略图，保持当前窗口焦点。
 
@@ -333,7 +339,7 @@ Patchy Station 居然已经更新到第 99 个版本了，花了好多心血，�
 #### 组智能滤镜与 OneStep 底部视图
 
 - **整组加滤镜。** 在 8 位 RGB 文档里，给普通组直接加智能滤镜。按住 Option 或 Alt 拖动单个滤镜或整组滤镜，就能复制到组上。修改组内图层后，效果随之更新。
-- **嵌套智能对象。** 带有可重建智能滤镜的智能对象可以再次打包，保留内部滤镜。组滤镜请用 Patchy Station 重开 PSD 继续编辑。
+- **嵌套智能对象。** 带有可重建智能滤镜的智能对象可以再次打包，保留内部滤镜。组滤镜请用 Patchy Super 重开 PSD 继续编辑。
 - **OneStep 横排。** 右键缩略图，选择底部大图或小图单行。拖动分隔线调整高度，也能切回左侧单列或双列。
 - **两套可选主题。** 在「首选项 → 颜色和主题」里选择曜石金或月光紫。默认和跟随系统仍使用经典配色。
 
@@ -352,7 +358,7 @@ Patchy Station 居然已经更新到第 99 个版本了，花了好多心血，�
 - **曜石金与月光紫**　在「首选项 → 颜色和主题」中手动选择两套新配色。跟随系统时使用经典深色和浅色。
 - **OneStep 底部横排**　右键缩略图，选择「缩略图布局」中的底部大图或小图。横向滚动浏览文档，拖入图层即可跨文档复制。
 - **组智能滤镜**　8 位 RGB 文档中可直接给普通组添加智能滤镜。按住 Option 拖动单个滤镜或整组标题，即可把效果复制到组上。
-- **嵌套智能对象**　支持将带有可重建智能滤镜的智能对象再次包装。组滤镜请使用 Patchy Station 重开 PSD 继续编辑。
+- **嵌套智能对象**　支持将带有可重建智能滤镜的智能对象再次包装。组滤镜请使用 Patchy Super 重开 PSD 继续编辑。
 
 ## 1.55.94 - December 17, 2026
 
@@ -364,7 +370,7 @@ Patchy Station 居然已经更新到第 99 个版本了，花了好多心血，�
 
 - **直接画，滤镜跟着变。** 在 8 位 RGB 文档中，给普通位图图层添加高斯模糊、波纹等支持的滤镜，图层仍可用画笔编辑，无需转成智能对象。
 - **随时看底图。** 点击图层下方的小眼睛，单独开关某个滤镜，或隐藏整组效果。新画的笔触也在底图里。双击滤镜可重新调参数。
-- **保存后接着改。** 用 Patchy Station 重开 PSD，底图和滤镜仍可分开编辑。其他软件可能只读取底图，交付成品时建议另导出图片。
+- **保存后接着改。** 用 Patchy Super 重开 PSD，底图和滤镜仍可分开编辑。其他软件可能只读取底图，交付成品时建议另导出图片。
 
 #### 其他改进
 
@@ -383,7 +389,7 @@ Patchy Station 居然已经更新到第 99 个版本了，花了好多心血，�
 
 - **Keep painting with filters on.** In 8-bit RGB documents, apply supported filters such as Gaussian Blur and Ripple directly to a pixel layer. Your brush edits the source and the effects update as you paint. No Smart Object conversion is needed.
 - **Check the underlying pixels.** Click the eye beside a filter or the entire stack to hide its effects. Your latest strokes stay on the layer. Double-click a filter to adjust its settings.
-- **Keep editing after a save.** Reopen the PSD in Patchy Station to edit the source and filters separately. Other editors may only read the source layer. Export a flattened image to share the finished result.
+- **Keep editing after a save.** Reopen the PSD in Patchy Super to edit the source and filters separately. Other editors may only read the source layer. Export a flattened image to share the finished result.
 
 #### Other improvements
 
@@ -440,7 +446,7 @@ I used to switch back and forth and hunt for the same spot every time I wanted t
 
 - **文字直接拉透视**。选中单个文字层，按 ⌘T 或 Ctrl+T，再按住 ⌘ 或 Ctrl 拖动角点。改字后保留透视，再次变换可沿用原来的四角。多选四角重合的文字层，还能同步调整透视。
 - **自定义文字变换范围**。右键文字层，选择「调整文字变换范围」，拖动橙色虚线框并回车，文字不动。再拖新框的角点调整透视，可随时恢复默认范围。
-- **文字直接加智能滤镜**。8 位 RGB 文字层可叠加波纹、模糊等滤镜，无需转成智能对象。用 Patchy Station 重开 PSD 后仍可改字和调参数。
+- **文字直接加智能滤镜**。8 位 RGB 文字层可叠加波纹、模糊等滤镜，无需转成智能对象。用 Patchy Super 重开 PSD 后仍可改字和调参数。
 - **转回文字保留滤镜**。由单个文字层创建的智能对象转回图层时，支持的滤镜随文字保留，包括参数、顺序、开关和共享蒙版。
 - **复制滤镜与图层**。按住 Option 或 Alt 拖动单条滤镜或整组标题，可把效果复制到文字层。修复带滤镜的文字和父组无法复制的问题。
 - **浑厚 Plus**。在字符面板或文字菜单中选择「浑厚 Plus」，比「浑厚」更粗。常用行距最多显示两位小数。
@@ -457,7 +463,7 @@ I used to switch back and forth and hunt for the same spot every time I wanted t
 #### Editable type and Smart Filters
 
 - Adjust a single type layer’s perspective with Command/Ctrl + T, then hold Command/Ctrl and drag a corner. Right-click a type layer and choose Edit Type Transform Frame to position the orange frame without moving the text. Press Enter to use it for perspective edits. Select type layers with matching corners to adjust their perspective together.
-- Stack supported Smart Filters on 8-bit RGB text. Reopen the PSD in Patchy Station to change text and filter settings.
+- Stack supported Smart Filters on 8-bit RGB text. Reopen the PSD in Patchy Super to change text and filter settings.
 - Convert a single-type Smart Object back to layers with supported filters, order, settings, visibility and the shared mask intact.
 - Option/Alt-drag a filter or stack title onto type. Duplicate filtered text and its parent group independently.
 - Right-click a type layer and choose Edit Type Transform Frame to position the orange frame without moving the text. Press Enter to use it for perspective edits. Select type layers with matching corners to adjust their perspective together. Choose Strong Plus for heavier text edges. Common leading values now show up to two decimal places.
@@ -485,7 +491,7 @@ I used to switch back and forth and hunt for the same spot every time I wanted t
 #### Mac 测试版
 
 - **文字直接拉透视**。选中单个文字图层，按 ⌘T，再按住 ⌘ 拖动角点。确认后仍能改字，再按 ⌘T 可接着调整原来的四角。
-- **文字也能叠加智能滤镜**。在 8 位 RGB 文档中，直接给文字加波纹、方向抖动或模糊。改字后效果跟着更新，在 Patchy Station 中重开 PSD 还能调参数。
+- **文字也能叠加智能滤镜**。在 8 位 RGB 文档中，直接给文字加波纹、方向抖动或模糊。改字后效果跟着更新，在 Patchy Super 中重开 PSD 还能调参数。
 - **保留智能滤镜改尺寸**。调整图像大小或扩展画布时，支持的智能滤镜和蒙版一起保留，省去先栅格化的步骤。
 - 字符面板的常用行距值最多显示两位小数。
 - 打开文字颜色等拾色器时立即切换为吸管，移入另一张平铺画布时无需先点击。
@@ -493,7 +499,7 @@ I used to switch back and forth and hunt for the same spot every time I wanted t
 #### Mac test build
 
 - **Fit editable text to a tilted surface.** Select one type layer, press ⌘T and hold ⌘ while dragging corners. Change the wording later or reopen the same four corners with ⌘T.
-- **Stack Smart Filters on live text** in 8-bit RGB documents. Try Ripple, Directional Jitter or blur, edit the text, then reopen the PSD in Patchy Station to fine-tune the filters.
+- **Stack Smart Filters on live text** in 8-bit RGB documents. Try Ripple, Directional Jitter or blur, edit the text, then reopen the PSD in Patchy Super to fine-tune the filters.
 - Resize an image or extend the canvas while keeping supported Smart Filters and their masks editable.
 - Show common leading values with up to two decimal places.
 - Show the eyedropper when opening a color picker and hovering another tiled canvas before the first click.
@@ -540,7 +546,7 @@ I used to switch back and forth and hunt for the same spot every time I wanted t
 
 #### 正式版
 
-- 「波纹」与「方向抖动」支持智能对象，无需栅格化。波纹可调数量和大小，方向抖动可选择向下、水平或双向，并调整强度、块大小和随机种子。方向抖动参数由 Patchy Station 保存，建议在本应用中继续编辑。
+- 「波纹」与「方向抖动」支持智能对象，无需栅格化。波纹可调数量和大小，方向抖动可选择向下、水平或双向，并调整强度、块大小和随机种子。方向抖动参数由 Patchy Super 保存，建议在本应用中继续编辑。
 - 打开 JPG、JPEG、PNG 时，底层名称保留文件后缀。F10 保存 PSD 后再打开，快速导出会参考原图格式。成功拖出文件后自动收起导出卡片。
 - 图层右键菜单可直接快速导出 PNG，滤镜菜单底部新增高斯模糊、添加杂色和 USM 锐化快捷入口。
 - 欢迎页图标移到介绍左侧，图文整体居中。长曲名自动换行，面板空间不足时内部滚动。
@@ -548,7 +554,7 @@ I used to switch back and forth and hunt for the same spot every time I wanted t
 
 #### Release
 
-- Apply Ripple and Directional Jitter to Smart Objects without rasterizing. Choose the ripple amount and size, or shift bands downward, horizontally or both with adjustable strength, block size and seed. Reopen in Patchy Station to edit the custom jitter settings.
+- Apply Ripple and Directional Jitter to Smart Objects without rasterizing. Choose the ripple amount and size, or shift bands downward, horizontally or both with adjustable strength, block size and seed. Reopen in Patchy Super to edit the custom jitter settings.
 - JPG, JPEG and PNG imports retain the extension in the base layer name. Quick Export uses source format information after reopening a PSD saved with F10. Export cards close after successful drag-out.
 - Quick Export as PNG is on the top level of the layer context menu. Gaussian Blur, Add Noise and Unsharp Mask also appear at the bottom of the Filter menu.
 - The welcome icon sits beside the centered introduction. Long track titles wrap and dock panels scroll when space runs short.
