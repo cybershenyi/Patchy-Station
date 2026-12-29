@@ -649,15 +649,48 @@ private:
 class ToolFlyoutMenu final : public QMenu {
 public:
   using QMenu::QMenu;
+  std::function<void(QString)> edit_key;
   void set_group_key_action(QAction *action) { group_key_action_ = action; }
 
 protected:
+  QRect gear_rect(QAction* action) const {
+    if (!edit_key || !action || action->isSeparator() ||
+        action->property(kToolPaletteToolIdProperty).toString().isEmpty()) return {};
+    const QRect row = actionGeometry(action);
+    return QStyle::visualRect(layoutDirection(), row, QRect(row.right()-25, row.top(), 26, row.height()));
+  }
+  void mousePressEvent(QMouseEvent* e) override {
+    auto* action = actionAt(e->pos());
+    if (e->button() == Qt::LeftButton && gear_rect(action).contains(e->pos())) {
+      pressed_key_ = action;
+      e->accept();
+      return;
+    }
+    QMenu::mousePressEvent(e);
+  }
+  void mouseReleaseEvent(QMouseEvent* e) override {
+    auto* action = actionAt(e->pos());
+    if (e->button() == Qt::LeftButton && (pressed_key_ || gear_rect(action).contains(e->pos()))) {
+      const bool edit = action && pressed_key_ == action && gear_rect(action).contains(e->pos());
+      pressed_key_ = nullptr;
+      e->accept();
+      if (edit) {
+        const auto id = action->property(kToolPaletteToolIdProperty).toString();
+        edit_key(id);
+        close();
+      }
+      return;
+    }
+    QMenu::mouseReleaseEvent(e);
+  }
+  QPointer<QAction> pressed_key_;
+
   void initStyleOption(QStyleOptionMenuItem* option, const QAction* action) const override {
     QMenu::initStyleOption(option, action);
     if (action->isSeparator())
       return;
     const auto name = option->text.section(QLatin1Char('\t'), 0, 0);
-    option->text = painting_rows_ ? QString() : widest_key() + QStringLiteral("    ") + name;
+    option->text = painting_rows_ ? QString() : widest_key() + QStringLiteral("    ") + name + (edit_key ? QStringLiteral("      ") : QString());
   }
 
   void paintEvent(QPaintEvent* event) override {
@@ -679,9 +712,26 @@ protected:
         painter.drawText(QStyle::visualRect(layoutDirection(), row, logical),
                          Qt::AlignLeading | Qt::AlignVCenter, text);
       };
-      draw(column, key_text(action));
-      column.setLeft(column.left() + key_width + 10);
+      if (edit_key) column.adjust(0, 0, -26, 0);
+      QRect key = column;
+      key.setLeft(key.right() - key_width);
+      column.setRight(key.left() - 10);
       draw(column, option.text.section(QLatin1Char('\t'), 0, 0));
+      draw(key, key_text(action));
+      const QRect gear = gear_rect(action);
+      if (!gear.isEmpty()) {
+        painter.save();
+        painter.setRenderHint(QPainter::Antialiasing);
+        painter.translate(QRectF(gear).center());
+        painter.setPen(QPen(painter.pen().color(), 1.5));
+        painter.drawEllipse(QPointF(), 5, 5);
+        painter.drawEllipse(QPointF(), 2, 2);
+        for (int i=0; i<8; ++i) {
+          painter.drawLine(QPointF(0,5), QPointF(0,7));
+          painter.rotate(45);
+        }
+        painter.restore();
+      }
     }
   }
 
@@ -2118,6 +2168,9 @@ void MainWindow::build_tool_palette(ActionBuildContext& ctx) {
                                                 const char *cycle_id,
                                                 QKeySequence cycle_shortcut) {
     menu->set_group_key_action(default_action);
+    menu->edit_key = [this](const QString& id) {
+      QTimer::singleShot(0, this, [this,id] { show_preferences(PreferencesPage::Hotkeys, {}, id); });
+    };
     button->setProperty("toolFlyout", true);
     button->setToolButtonStyle(Qt::ToolButtonIconOnly);
     // Hold's popup mode; ToolFlyoutOpener sets the one the stored open mode asks for.
@@ -2875,6 +2928,16 @@ void MainWindow::build_tool_palette(ActionBuildContext& ctx) {
   register_hotkey(default_colors_action, "color.default", QKeySequence(Qt::Key_D), QStringLiteral("color"));
   register_hotkey(swap_colors_action, "color.swap", QKeySequence(Qt::Key_X), QStringLiteral("color"));
   tool_palette_footer_ = new ToolPaletteFooter(default_colors_action, swap_colors_action, quick_mask_action_, tool_palette);
+  const auto color_shortcut = [this](const QString& name, const QString& id) {
+    if (auto* button = tool_palette_footer_->findChild<QWidget*>(name)) {
+      button->setContextMenuPolicy(Qt::CustomContextMenu);
+      connect(button, &QWidget::customContextMenuRequested, this, [this,id] {
+        show_preferences(PreferencesPage::Hotkeys, {}, id);
+      }, Qt::QueuedConnection);
+    }
+  };
+  color_shortcut(QStringLiteral("colorDefaultButton"), QStringLiteral("color.default"));
+  color_shortcut(QStringLiteral("colorSwapButton"), QStringLiteral("color.swap"));
   quick_mask_options_ = load_quick_mask_options();
   // A double-click on the icon opens Quick Mask Options (GitHub issue 801 follow-up). Queued,
   // so the dialog's event loop starts after the button has finished with the click.

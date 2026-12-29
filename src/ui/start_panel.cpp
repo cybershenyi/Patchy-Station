@@ -51,6 +51,7 @@
 #include <QMenu>
 #include <QMessageBox>
 #include <QMimeData>
+#include <QDropEvent>
 #include <QScopeGuard>
 #include <QFileSystemModel>
 #include <QListView>
@@ -317,6 +318,7 @@ constexpr int kButtonRowSpacing = 10;
 constexpr int kButtonRowTopGap = 8;
 // The panel's margins (all four sides).
 constexpr int kPanelMargin = 38;
+constexpr int kSideMargin = 56;
 
 // A word-wrapped label whose preferred size is its text on ONE line. QLabel's own hint for
 // wrapped text is a narrower box of several lines, so a layout never offered the tagline the
@@ -542,7 +544,7 @@ StartPanel::StartPanel(QWidget* parent) : QWidget(parent) {
   setFocusPolicy(Qt::ClickFocus);
 
   auto* outer = new QVBoxLayout(this);
-  outer->setContentsMargins(kPanelMargin, kPanelMargin, kPanelMargin, kPanelMargin);
+  outer->setContentsMargins(kSideMargin, kPanelMargin, kSideMargin, kPanelMargin);
   auto* content_layout = outer;
   // Keep the card and browser actions reachable at 100% scale in short windows.
   // The footer stays outside the scrolling content, as on the desktop panel.
@@ -963,7 +965,7 @@ StartPanel::StartPanel(QWidget* parent) : QWidget(parent) {
   retranslation_callbacks_.push_back([dropHint] {
     dropHint->setText(project_ledger::label("也可以将照片或 PSD 拖到此处", "Drop photos or PSD files here"));
   });
-  buttons_layout_->addSpacing(10);
+
   buttons_layout_->addWidget(dropHint, 1);
 #endif
   auto* shortcuts = new QPushButton(column);
@@ -1256,6 +1258,8 @@ StartPanel::StartPanel(QWidget* parent) : QWidget(parent) {
   recent_list_ = new RecentFileList(recent_section_, kMaxRecentEntries);
   recent_list_->setObjectName(QStringLiteral("startPanelRecentList"));
 #ifndef Q_OS_WASM
+  recent_list_->setDragDropMode(QAbstractItemView::DragOnly);
+  recent_list_->setDefaultDropAction(Qt::CopyAction);
   recent_zoom_ = thumbnail_slider(recent_list_, "studio/home/recent/zoom");
   auto* settingsButton = compact("视图设置", "View settings", "homeViewSettings");
   settingsButton->setCheckable(true);
@@ -1341,6 +1345,8 @@ StartPanel::StartPanel(QWidget* parent) : QWidget(parent) {
   content_layout->addLayout(browser, 1);
   auto* sidebar = new QWidget;
   sidebar->setObjectName("homeSidebar");
+  sidebar->setAcceptDrops(true);
+  sidebar->installEventFilter(this);
   sidebar->setFixedWidth(ui_text_length(155));
   auto* rail = new QVBoxLayout(sidebar);
   rail->setContentsMargins(0,0,7,0);
@@ -1412,13 +1418,7 @@ StartPanel::StartPanel(QWidget* parent) : QWidget(parent) {
       if (!path.isEmpty()) pin_folders({path});
     } else if (selected == file) {
       const auto path = QFileDialog::getOpenFileName(this, file->text());
-      if (path.isEmpty()) return;
-      auto paths = app_settings().value("studio/pinnedFolders").toStringList();
-      if (!paths.contains(path)) {
-        paths.append(path);
-        app_settings().setValue("studio/pinnedFolders", paths);
-        rebuild_folder_cards_();
-      }
+      if (!path.isEmpty()) pin_paths({path}, false);
     }
   });
   rebuild_folder_cards_ = [this, cards, library, folder_locations, pins, recent, todayButton, exports] {
@@ -2036,7 +2036,8 @@ int StartPanel::buttons_column_width() const {
 }
 
 bool StartPanel::buttons_fit_beside_header() const {
-  return false;
+  return desktop_header_ && width() - 2*kSideMargin >= kArtworkSize + kHeaderSpacing +
+         header_text_->sizeHint().width() + kButtonColumnGap + buttons_column_width();
 }
 
 void StartPanel::pin_recent_header_buttons() {
@@ -2057,12 +2058,15 @@ void StartPanel::update_buttons_placement() {
     // The translated shortcut button can be wider than its share at high UI scale.
     const int needed = desktop_header_->itemAt(0)->sizeHint().width() +
                        desktop_header_->itemAt(1)->sizeHint().width() + desktop_header_->spacing();
-    desktop_header_->setDirection(width() - 2*kPanelMargin < needed ? QBoxLayout::TopToBottom
+    desktop_header_->setDirection(width() - 2*kSideMargin < needed ? QBoxLayout::TopToBottom
                                                                    : QBoxLayout::LeftToRight);
   }
   pin_recent_header_buttons();
   const bool beside = buttons_fit_beside_header();
   buttons_beside_header_ = beside;
+  if (auto* hint = buttons_->findChild<QWidget*>("homeDropHint")) {
+    hint->setVisible(!beside);
+  }
   if ((beside ? header_row_->indexOf(buttons_) : column_layout_->indexOf(buttons_)) < 0) {
     header_row_->removeWidget(buttons_);
     column_layout_->removeWidget(buttons_);
@@ -2115,7 +2119,7 @@ int StartPanel::required_width() const {
   const int recent =
       std::max(recent_header_minimum_without_sort(),
                recent_sort_button_->isHidden() ? 0 : recent_sort_pair_->minimumSize().width());
-  return std::max({buttons, header, recent}) + 2 * kPanelMargin;
+  return std::max({buttons, header, recent}) + 2 * kSideMargin;
 }
 
 QSize StartPanel::minimumSizeHint() const {
@@ -2311,6 +2315,21 @@ void StartPanel::open_first_recent_match() {
 }
 
 bool StartPanel::eventFilter(QObject* watched, QEvent* event) {
+  if ((event->type() == QEvent::DragEnter || event->type() == QEvent::Drop) &&
+      watched->objectName() == QStringLiteral("homeSidebar")) {
+    auto* drop = static_cast<QDropEvent*>(event);
+    QStringList paths;
+    for (const auto& url : drop->mimeData()->urls()) {
+      if (url.isLocalFile()) paths.append(url.toLocalFile());
+    }
+    if (paths.isEmpty() || !drop->possibleActions().testFlag(Qt::CopyAction)) return false;
+    drop->setDropAction(Qt::CopyAction);
+    drop->accept();
+    // Finish the native drag before rebuilding a list that may be its source.
+    if (event->type() == QEvent::Drop)
+      QTimer::singleShot(0, this, [this, paths] { pin_paths(paths, false); });
+    return true;
+  }
   if (event->type() == QEvent::MouseButtonPress && watched->objectName() == QStringLiteral("startPanelTitle")) {
     setFocus(Qt::MouseFocusReason);
   }
@@ -2349,8 +2368,8 @@ void StartPanel::set_return_available(bool available) {
     return_button_->raise();
     QTimer::singleShot(0, this, &StartPanel::position_return_button);
   }
-  layout()->setContentsMargins(kPanelMargin, available ? std::max(kPanelMargin, return_button_->height() + 8) : kPanelMargin,
-                              kPanelMargin, kPanelMargin);
+  layout()->setContentsMargins(kSideMargin, available ? std::max(kPanelMargin, return_button_->height() + 8) : kPanelMargin,
+                              kSideMargin, kPanelMargin);
 }
 
 void StartPanel::set_clipboard_available(bool available) {
@@ -2384,18 +2403,22 @@ void StartPanel::paintEvent(QPaintEvent* event) {
 }
 
 void StartPanel::pin_folders(const QStringList& folders) {
+  pin_paths(folders, true);
+}
+
+void StartPanel::pin_paths(const QStringList& entries, bool open_folder) {
   auto paths = app_settings().value("studio/pinnedFolders").toStringList();
   bool changed = false;
-  for (const auto& folder : folders) {
-    const QFileInfo info(folder);
+  for (const auto& entry : entries) {
+    const QFileInfo info(entry);
     const auto path = info.canonicalFilePath();
-    if (!info.isDir() || path.isEmpty() || paths.contains(path)) continue;
+    if (path.isEmpty() || paths.contains(path) || (!info.isDir() && (open_folder || !info.isFile()))) continue;
     paths << path;
     changed = true;
   }
   if (changed) {
     app_settings().setValue("studio/pinnedFolders", paths);
-    setProperty("homeLocation", paths.last());
+    if (open_folder) setProperty("homeLocation", paths.last());
     if (rebuild_folder_cards_) rebuild_folder_cards_();
   }
 
@@ -2575,7 +2598,7 @@ void StartPanel::place_recent_sort_controls() {
   const bool shown = !recent_sort_button_->isHidden();
   // The section's width: the panel's, up to the section's cap. Computed, not read from the
   // section's geometry, so the choice never depends on a layout pass that has not run yet.
-  const int available = std::min(width() - 2 * kPanelMargin, recent_section_->maximumWidth());
+  const int available = std::min(width() - 2 * kSideMargin, recent_section_->maximumWidth());
   const int needed =
       recent_header_minimum_without_sort() + recent_header_->spacing() + recent_sort_pair_->minimumSize().width();
   const bool beside = !shown || available >= needed;

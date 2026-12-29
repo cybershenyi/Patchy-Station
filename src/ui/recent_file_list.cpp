@@ -259,9 +259,10 @@ void RecentFileList::apply_view_layout() {
 
 void RecentFileList::startDrag(Qt::DropActions) {
   const auto* entry = currentItem();
-  if (!entry || !entry->isSelected() || entry->data(kRecentDirectoryRole).toBool()) return;
+  if (!entry || !entry->isSelected()) return;
   const auto path = entry->data(kRecentPathRole).toString();
-  if (path.isEmpty() || !QFileInfo(path).isFile()) return;
+  const QFileInfo info(path);
+  if (path.isEmpty() || (!info.isFile() && !info.isDir())) return;
   auto* data = new QMimeData;
   data->setUrls({QUrl::fromLocalFile(path)});
   auto* drag = new QDrag(this);

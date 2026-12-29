@@ -972,6 +972,9 @@ bool CanvasWidget::channel_view_refuses_tool(CanvasTool tool) const noexcept {
 }
 
 void CanvasWidget::mousePressEvent(QMouseEvent* event) {
+  drag_frame_pending_ = false;
+  drag_frame_clock_.invalidate();
+  drag_fps_ = 0;
   end_layer_nudge_hold();
   if (processing_render_wait_active_) {
     // A blocking processing wait is live (undo snapshot or accurate-patch
@@ -2481,6 +2484,7 @@ void CanvasWidget::sync_stroke_input_compression() {
 }
 
 void CanvasWidget::mouseMoveEvent(QMouseEvent* event) {
+  drag_frame_pending_ = event && event->buttons() != Qt::NoButton;
   if (processing_render_wait_active_) {
     // Re-entrant input during a processing wait (see mousePressEvent): a
     // move delivered mid-commit would keep driving the drag and shift
@@ -3602,6 +3606,8 @@ void CanvasWidget::leaveEvent(QEvent* event) {
 }
 
 void CanvasWidget::mouseReleaseEvent(QMouseEvent* event) {
+  drag_frame_pending_ = false;
+  drag_frame_clock_.invalidate();
   if (processing_render_wait_active_) {
     // Never drop a release (the gesture that owns the press would stay
     // latched, e.g. painting_ mid-brush-stroke) and never re-post it (a

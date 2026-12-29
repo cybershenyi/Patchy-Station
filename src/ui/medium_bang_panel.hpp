@@ -1,4 +1,15 @@
 #pragma once
+#include "ui/theme_qss.hpp"
+#include <QToolButton>
+#include <QButtonGroup>
+#include <QStyle>
+#include <QMenu>
+#include <QSignalBlocker>
+#include "ui/app_settings.hpp"
+#include <QSpinBox>
+#include <QScreen>
+#include <QGuiApplication>
+#include <QAbstractItemView>
 #include "core/layer_metadata.hpp"
 #include "ui/image_document_io.hpp"
 #include "ui/script_engine.hpp"
@@ -25,6 +36,7 @@
 #include <QCheckBox>
 #include <QComboBox>
 #include <QTimeEdit>
+#include <QDateEdit>
 #include <QFontComboBox>
 #include <QDialogButtonBox>
 #include <QDialog>
@@ -98,6 +110,17 @@ public:
     return QDir(dir).filePath("pending");
   }
   FieldReview review;
+  QPointer<QDialog> quick;
+  QHash<int,QJsonObject> drafts;
+  std::function<void()> saveDraft;
+  void closeQuick() {
+    if(quick)quick->reject();
+    saveDraft={};
+  }
+  void clearQuick(){
+    closeQuick();
+    drafts.clear();
+  }
   QWidget *reviewBox=new QWidget;
   QListWidget *suggestions=new QListWidget;
   QCheckBox *overlay=new QCheckBox("整组颜色叠加 / Color overlay");
@@ -110,6 +133,7 @@ public:
   bool reviewIsCurrent() const {return current && current()==data.session;}
   bool reviewing()const{return !reviewBox->isHidden();}
   void leaveReview(){
+    clearQuick();
     searching=false;
     review={};
     reviewBox->hide();layers->show();tabs->show();
@@ -120,36 +144,40 @@ public:
     QTimer::singleShot(0,this,[this]{if(!isVisible()&&reviewing())leaveReview();});
   }
   void startReview(){
+    clearQuick();
     searching=true;review={};
     layers->hide();tabs->hide();reviewBox->show();
     suggestions->clear();generate->setEnabled(false);status->clear();
     scope->setText("正在分析整图… / Analyzing…");
-    summary->setText("识别文字 / Recognize text");
+    summary->setText("正在识别…");
     fitPage();
   }
   void showSuggestions(FieldReview incoming){
     if(!reviewing() || current()!=data.session)return;
     searching=false;
     review=std::move(incoming);
+    if(auto* f=findChild<QToolButton*>("bangFrames");f&&review.boxes)review.boxes(!f->isChecked());
     fitPage();
     device->setText(review.device);pageType->setText(review.page);
     if(review.labels.isEmpty()){
       scope->setText(review.limited?"选区内未发现文字，请调整选区后重试。":"未发现文字 / No text found");
       return;
     }
-    scope->setText(QString("%1  ·  %2 处建议\n%3  ·  %4").arg(review.limited?"仅选区":"全图")
-        .arg(review.labels.size()).arg(review.device.isEmpty()?"机型待确认":review.device,
-                                   review.page.isEmpty()?"页面待确认":review.page));
+    scope->setText(QString("识别结果   %1 行").arg(review.labels.size()));
+    summary->setText(review.limited?"选区":"全图");
+    summary->setToolTip(review.device+"  "+review.page);
     QSignalBlocker block(suggestions);
     for(const auto& label:review.labels){
       auto* row=new QListWidgetItem(QString("%1      %2").arg(suggestions->count()+1,2,10,QChar(48)).arg(label),suggestions);row->setTextAlignment(Qt::AlignLeft|Qt::AlignVCenter);row->setCheckState(Qt::Unchecked);
       row->setToolTip(label);
     }
-    generate->setText("生成文字图层 / Create layers");
+    generate->setText("写入图层");
   }
   void toggleSuggestion(int i){
     if(auto* row=suggestions->item(i)){
-      if(editTime(i))return;
+      if(!(QGuiApplication::keyboardModifiers() & (Qt::ShiftModifier|Qt::ControlModifier|Qt::MetaModifier))){
+        if(editTime(i))return;
+      }
       row->setCheckState(row->checkState()==Qt::Checked?Qt::Unchecked:Qt::Checked);
     }
   }
@@ -158,23 +186,140 @@ public:
     const auto original=review.labels.at(index);
     static const QRegularExpression clock(QStringLiteral(R"((?<![0-9])([01]?[0-9]|2[0-3])([:：])([0-5][0-9])(?:[:：]([0-5][0-9]))?(?![0-9]))"));
     const auto m=clock.match(original);
-    if(!m.hasMatch()&&!full)return false;
+    if(quick && saveDraft)saveDraft();
+    closeQuick();
+    const auto initial=review.preview?review.preview(index,{}):QJsonObject{};
+    if(initial.isEmpty()){status->setText("请重新识别或检查已有图层 / Check layers or rescan");return true;}
+    const auto draft=drafts.value(index);
     suggestions->setCurrentRow(index);
     const auto owner=data.session;
-    QDialog popup(this,Qt::Tool);
-    popup.setWindowTitle("原位快改 / Quick edit");
+    quick=new QDialog(this,Qt::Tool);
+    auto& popup=*quick;
+    popup.setAttribute(Qt::WA_DeleteOnClose);
+    popup.setModal(false);
+    popup.setWindowTitle("原位快改");
     popup.setObjectName("bangTimeEditor");
     auto* box=new QVBoxLayout(&popup);
+    box->setContentsMargins(14,12,14,12);
+    box->setSpacing(9);
+    set_themed_style(popup,"QDialog#bangTimeEditor QPushButton, QDialog#bangTimeEditor QToolButton {min-height:24px; padding:2px 7px; border-radius:5px; border:1px solid palette(mid);}"
+      "QDialog#bangTimeEditor QPushButton:hover,QDialog#bangTimeEditor QToolButton:hover {border-color:palette(highlight);}"
+      "QDialog#bangTimeEditor QToolButton:checked,QDialog#bangTimeEditor QPushButton#bangCommit:enabled {background:@accent; color:@text_on_accent;border-color:@accent;}"
+      "QDialog#bangTimeEditor QComboBox,QDialog#bangTimeEditor QSpinBox {min-height:26px;}");
     auto* time=new QTimeEdit(QTime(m.captured(1).toInt(),m.captured(3).toInt(),m.captured(4).toInt()),&popup);
     const auto format=QString(m.captured(1).size()==1?"H:mm":"HH:mm")+(m.captured(4).isEmpty()?"":":ss");
     time->setDisplayFormat(format);
-    auto* input=new QLineEdit(original,&popup);
-    if(m.hasMatch()&&!full){box->addWidget(time);input->hide();}
-    else {box->addWidget(input);time->hide();input->selectAll();}
+    auto* input=new QLineEdit(draft.value("timeText").toString(original),&popup);
+    input->setObjectName("bangDraft");
+    if(!draft.isEmpty()){
+      const auto changed=clock.match(input->text());
+      if(changed.hasMatch())time->setTime(QTime(changed.captured(1).toInt(),changed.captured(3).toInt(),changed.captured(4).toInt()));
+    }
+    static const QRegularExpression datePattern(QStringLiteral(R"((?<![0-9])([12][0-9]{3})([-./年])([0-9]{1,2})([-./月])([0-9]{1,2})(?![0-9]))"));
+    const QString base=input->text();
+    const auto dateMatch=datePattern.match(base);
+    const QDate parsed(dateMatch.captured(1).toInt(),dateMatch.captured(3).toInt(),dateMatch.captured(5).toInt());
+    auto* date=new QDateEdit(&popup);
+    date->setObjectName("bangDate");
+    date->setDateRange(QDate(1000,1,1),QDate(2999,12,31));
+    if(parsed.isValid())date->setDate(parsed);
+    const QString pattern=QString("yyyy")+dateMatch.captured(2)+(dateMatch.captured(3).size()==2?"MM":"M")
+        +dateMatch.captured(4)+(dateMatch.captured(5).size()==2?"dd":"d");
+    if(parsed.isValid())date->setDisplayFormat(pattern);
+    auto* whole=new QPushButton("整行 / Full line",&popup);
+    whole->setAutoDefault(false);
+    auto* fields=new QHBoxLayout;
+    fields->addWidget(time,1);fields->addWidget(date,1);fields->addWidget(whole);
+    box->addLayout(fields);
+    box->addWidget(input);
+    input->setMinimumHeight(32);
+    auto* origRow=new QHBoxLayout;
+    auto* caption=new QLabel(&popup);
+    caption->setTextFormat(Qt::PlainText);
+    caption->setToolTip(original);
+    caption->setText("原文   "+caption->fontMetrics().elidedText(original,Qt::ElideRight,224));
+    set_themed_style(*caption,"color:@text_secondary");
+    origRow->addWidget(caption,1);
+    auto* reset=new QPushButton("还原",&popup);
+    reset->setAutoDefault(false);
+    origRow->addWidget(reset);
+    box->addLayout(origRow);
+    const auto stamp=clock.match(base);
+    const bool clockOnly=!full && stamp.hasMatch() && m.hasMatch();
+    const bool dateOnly=!full && !clockOnly && parsed.isValid();
+    date->setVisible(dateOnly);time->setVisible(clockOnly);
+    whole->setVisible(dateOnly||clockOnly);
+    input->setVisible(!dateOnly&&!clockOnly);
+    input->selectAll();
+    auto syncText=[=]{
+      QString line=base;
+      if(!time->isHidden())
+        line.replace(stamp.capturedStart(),stamp.capturedLength(),time->time().toString(format).replace(":",stamp.captured(2)));
+      else if(!date->isHidden())
+        line.replace(dateMatch.capturedStart(),dateMatch.capturedLength(),date->date().toString(pattern));
+      else return;
+      input->setText(line);
+    };
+    connect(time,&QTimeEdit::timeChanged,&popup,syncText);
+    connect(date,&QDateEdit::dateChanged,&popup,syncText);
+    connect(whole,&QPushButton::clicked,&popup,[=]{
+      date->hide();time->hide();whole->hide();input->show();input->selectAll();input->setFocus();
+    });
+    auto *styleRow=new QHBoxLayout;
+    auto *swatch=new QPushButton(&popup);
+    swatch->setObjectName("bangInkColor");
+    swatch->setFixedSize(82,30);swatch->setAutoDefault(false);
+    auto paintColor=[swatch](QColor color){
+      swatch->setText(color.name());
+      swatch->setStyleSheet(QString("QPushButton {background:%1;color:%2;border:1px solid palette(mid);border-radius:4px;}").arg(color.name(),color.lightness()<128?"white":"black"));
+    };
+    paintColor(QColor(draft["color"].toString(initial["color"].toString())));
+
+    auto* px=new QSpinBox(&popup);
+    px->setRange(1,4096);px->setSuffix(" px");
+    const int savedSize=draft["pixelSize"].toInt();
+    px->setValue(savedSize>0?savedSize:initial["size"].toInt(16));
+    px->setFixedWidth(87);
+    box->addLayout(styleRow);
     auto* align=new QComboBox(&popup);
     align->addItem("左对齐","left");align->addItem("居中","center");align->addItem("右对齐","right");
-    align->setCurrentIndex(std::max(0,align->findData(review.alignments.value(index))));
-    box->addWidget(align);
+    align->setCurrentIndex(std::max(0,align->findData(draft["defaultAlign"].toString(review.alignments.value(index)))));
+    align->hide();
+    auto* weight=new QComboBox(&popup);
+    weight->setObjectName("bangWeight");
+    for(auto name:{"Thin","Extra Light","Light","Regular","Medium","Semibold","Bold","Heavy","Black"}){
+      int n=(weight->count()+1)*100;
+      weight->addItem(QString::number(n)+"   "+name,n);
+    }
+    weight->setCurrentIndex(std::clamp(qRound(draft["weight"].toDouble(initial["weight"].toInt(400))/100.)-1,0,8));
+    auto* autoFit=new QPushButton("自动匹配",&popup);
+    autoFit->setAutoDefault(false);
+    auto* weights=new QHBoxLayout;
+    weights->addWidget(new QLabel("字重",&popup));weights->addWidget(weight,1);weights->addWidget(autoFit);
+    box->addLayout(weights);
+    auto* alignment=new QHBoxLayout;
+    alignment->addWidget(new QLabel("对齐",&popup));
+    auto* group=new QButtonGroup(&popup);
+    for(int i=0;i<3;++i){
+      auto* icon=new QToolButton(&popup);
+      icon->setObjectName("bangAlignment"+QString::number(i));
+      icon->setCheckable(true);
+      icon->setToolTip(align->itemText(i));icon->setAccessibleName(icon->toolTip());
+      auto paint=[icon,i]{
+        QPixmap pm(40,40);pm.fill(Qt::transparent);QPainter pen(&pm);
+        pen.setPen(QPen(icon->palette().color(icon->isChecked()?QPalette::HighlightedText:QPalette::ButtonText),3));
+        for(int j=0;j<4;++j){
+          int width=j%2?18:30,start=5+i*(30-width)/2;
+          pen.drawLine(start,7+8*j,start+width,7+8*j);
+        }
+        pen.end();pm.setDevicePixelRatio(2);icon->setIcon(QIcon(pm));
+      };
+      group->addButton(icon,i);alignment->addWidget(icon);
+      icon->setChecked(i==align->currentIndex());paint();
+      connect(icon,&QToolButton::toggled,&popup,[=](bool on){paint();if(on)align->setCurrentIndex(i);});
+    }
+    alignment->addStretch();
+    box->addLayout(alignment);
     auto* iosMixed=new QCheckBox("iOS 混排",&popup);
     auto* sfText=new QRadioButton("苹方 + SF Pro Text",&popup);
     auto* sfDisplay=new QRadioButton("苹方 + SF Pro Display",&popup);
@@ -183,55 +328,158 @@ public:
     sfDisplay->setEnabled(pf && QFontDatabase::hasFamily("SF Pro Display"));
     (sfText->isEnabled()?sfText:sfDisplay)->setChecked(true);
     iosMixed->setEnabled(sfText->isEnabled()||sfDisplay->isEnabled());
-    iosMixed->setChecked(iosMixed->isEnabled() && review.system=="iOS" && !original.startsWith('+'));
-    box->addWidget(iosMixed);
-    box->addWidget(sfText);
-    box->addWidget(sfDisplay);
+    iosMixed->setChecked(iosMixed->isEnabled() && initial["mixed"].toBool());
+    alignment->addWidget(iosMixed);
+    sfText->hide();sfDisplay->hide();
+    auto* variant=new QComboBox(&popup);variant->addItems({"Text","Display"});
+    alignment->addWidget(variant);
     auto* useFont=new QCheckBox("指定字体 / Font",&popup);
     for(auto* radio:{sfText,sfDisplay})connect(radio,&QRadioButton::clicked,&popup,[iosMixed]{iosMixed->setChecked(true);});
     connect(useFont,&QCheckBox::toggled,&popup,[iosMixed](bool on){if(on)iosMixed->setChecked(false);});
     connect(iosMixed,&QCheckBox::toggled,&popup,[useFont](bool on){if(on)useFont->setChecked(false);});
     auto* font=new QFontComboBox(&popup);
+    const auto savedFamily=draft["western"].toString();
+    font->setCurrentFont(QFont(savedFamily.isEmpty()?initial["family"].toString():savedFamily));
+    font->setMinimumWidth(130);
+    font->setMinimumHeight(30);
+    font->setMaxVisibleItems(18);
+    font->view()->setMinimumHeight(std::min(320,screen()->availableGeometry().height()/3));
+    if(draft["iosVariant"]=="display")sfDisplay->setChecked(true);
+    if(!draft.isEmpty())iosMixed->setChecked(draft["iosMixed"].toBool());
+    if(!draft["western"].toString().isEmpty())useFont->setChecked(true);
     font->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Fixed);
     connect(font,&QFontComboBox::currentFontChanged,&popup,[useFont]{useFont->setChecked(true);});
-    box->addWidget(useFont);
+    useFont->hide();
+    variant->setEnabled(iosMixed->isEnabled());
+    variant->setCurrentIndex(sfDisplay->isChecked()?1:0);
+    connect(variant,&QComboBox::activated,&popup,[=](int i){(i?sfDisplay:sfText)->click();});
+    auto* recentButton=new QToolButton(&popup);
+    recentButton->setText("⋯");recentButton->setToolTip("最近使用的字体");
+    recentButton->setPopupMode(QToolButton::InstantPopup);
+    auto* fontsMenu=new QMenu(recentButton);recentButton->setMenu(fontsMenu);
     const auto recent=stored_recent_font_families();
-    if(!recent.isEmpty()){
-      auto* list=new QComboBox(&popup);list->addItem("最近使用");list->addItems(recent);
-      connect(list,&QComboBox::activated,&popup,[list,font,useFont](int i){
-        if(i>0){font->setCurrentFont(QFont(list->itemText(i)));useFont->setChecked(true);}
-      });
-      box->addWidget(list);
-    }
-    box->addWidget(font);
+    for(const auto& family:recent)fontsMenu->addAction(family,[=]{font->setCurrentFont(QFont(family));useFont->setChecked(true);});
+    styleRow->addWidget(font,1);if(!recent.isEmpty())styleRow->addWidget(recentButton);else recentButton->hide();
+    styleRow->addWidget(px);styleRow->addWidget(swatch);
+    auto* coverRow=new QHBoxLayout;
+    coverRow->addWidget(new QLabel("原字覆盖",&popup));
+    auto* originalBox=new QToolButton(&popup);originalBox->setText("原文范围");
+    auto* custom=new QToolButton(&popup);custom->setText("手动框选");
+    auto* covers=new QButtonGroup(&popup);
+    for(auto* item:{originalBox,custom}){item->setCheckable(true);covers->addButton(item);coverRow->addWidget(item);}
+    custom->setProperty("box",draft["cover"].toArray());
+    (draft["cover"].toArray().isEmpty()?originalBox:custom)->setChecked(true);
+    custom->setToolTip("在画布上拖出需要覆盖的矩形");
+    coverRow->addStretch();box->addLayout(coverRow);
+    auto* compare=new QPushButton("按住看原图",&popup);
+    compare->setToolTip("Hold for original");
+    compare->setAutoDefault(false);
+    auto* bottom=new QHBoxLayout;bottom->addWidget(compare);bottom->addStretch();
     auto* actions=new QDialogButtonBox(QDialogButtonBox::Cancel,&popup);
-    auto* write=actions->addButton("写入图层 / Apply",QDialogButtonBox::AcceptRole);
+    auto* write=actions->addButton("写入图层",QDialogButtonBox::AcceptRole);
+    write->setObjectName("bangCommit");
     write->setDefault(true);
-    connect(actions,&QDialogButtonBox::accepted,&popup,&QDialog::accept);
+    set_themed_style(*write,"QPushButton:enabled{background:@accent;color:@text_on_accent;border:1px solid @accent;border-radius:5px;padding:4px 12px;}QPushButton:hover{background:@accent_pressed_bg;}");
+    actions->button(QDialogButtonBox::Cancel)->setText("取消");
+    bottom->addWidget(actions);box->addLayout(bottom);
+    auto match=[=]{
+      font->setCurrentFont(QFont(initial["family"].toString()));
+      useFont->setChecked(false);
+      iosMixed->setChecked(iosMixed->isEnabled() && initial["mixed"].toBool());
+      px->setValue(initial["size"].toInt(16));px->setProperty("manual",false);
+      weight->setCurrentIndex(std::clamp(initial["weight"].toInt(400)/100-1,0,8));
+      paintColor(QColor(initial["color"].toString()));
+    };
+    px->setProperty("manual",draft["pixelSize"].toInt()>0);
+    connect(px,&QSpinBox::valueChanged,&popup,[px]{px->setProperty("manual",true);});
+    auto options=[=,this](){
+      auto text=input->text();
+      return QJsonObject{{"limited",review.limited},{"color",swatch->text()},{"pixelSize",px->property("manual").toBool()?px->value():0},
+        {"weight",weight->currentData().toInt()},{"cover",custom->isChecked()?custom->property("box").toJsonArray():QJsonArray{}},
+        {"western",useFont->isChecked()?font->currentFont().family():QString()},
+        {"iosMixed",iosMixed->isChecked()},{"iosVariant",sfDisplay->isChecked()?"display":"text"},
+        {"timeText",text},{"defaultAlign",align->currentData().toString()}};
+    };
+    auto active=[this,owner,index,original,dialog=&popup]{
+      return quick==dialog && reviewIsCurrent() && current()==owner && review.labels.value(index)==original;
+    };
+    auto preview=[=,this]{
+      if(!active() || !review.preview)return;
+      const auto values=options();
+      const bool empty=values["timeText"].toString().trimmed().isEmpty();
+      write->setEnabled(!empty);
+      review.preview(empty||compare->isDown()?-1:index,values);
+    };
+    saveDraft=[=,this]{
+      if(!active())return;
+      auto values=options();
+      if(values["timeText"].toString().trimmed().isEmpty())return;
+      drafts[index]=values;
+      if(auto* item=suggestions->item(index)){
+        item->setText(QString::number(index+1)+"    "+values["timeText"].toString());
+        item->setCheckState(Qt::Checked);
+      }
+    };
+    auto* timer=new QTimer(&popup);
+    timer->setSingleShot(true);
+    connect(timer,&QTimer::timeout,&popup,preview);
+    auto changed=[timer]{timer->start(32);};
+    connect(input,&QLineEdit::textChanged,&popup,changed);
+    if(auto* inlineEdit=findChild<QLineEdit*>("bangInline"))connect(input,&QLineEdit::textChanged,inlineEdit,&QLineEdit::setText);
+
+    connect(weight,&QComboBox::currentIndexChanged,&popup,changed);
+    connect(autoFit,&QPushButton::clicked,&popup,[=]{match();changed();});
+    connect(reset,&QPushButton::clicked,&popup,[=,this]{input->setText(original);match();originalBox->click();group->button(std::max(0,align->findData(review.alignments.value(index))))->click();changed();});
+    connect(originalBox,&QToolButton::clicked,&popup,[=,this]{if(review.pick)review.pick({});changed();});
+    connect(custom,&QToolButton::clicked,&popup,[=,this]{
+      if(review.pick)review.pick([guard=QPointer<QToolButton>(custom),changed](QJsonArray a){
+        if(guard){guard->setProperty("box",a);changed();}
+      });
+    });
+    connect(align,&QComboBox::currentIndexChanged,&popup,changed);
+    connect(px,&QSpinBox::valueChanged,&popup,changed);
+    connect(font,&QFontComboBox::currentFontChanged,&popup,changed);
+    connect(useFont,&QCheckBox::toggled,&popup,changed);
+    connect(iosMixed,&QCheckBox::toggled,&popup,changed);
+    connect(sfDisplay,&QRadioButton::toggled,&popup,changed);
+    connect(compare,&QPushButton::pressed,&popup,preview);
+    connect(compare,&QPushButton::released,&popup,preview);
+    connect(swatch,&QPushButton::clicked,&popup,[=,dialog=&popup]{
+      auto color=request_patchy_color(dialog,QColor(swatch->text()),"HSB");
+      if(color){paintColor(*color);preview();}
+    });
     connect(actions,&QDialogButtonBox::rejected,&popup,&QDialog::reject);
-    box->addWidget(actions);
-    popup.setMinimumWidth(300);
+    connect(actions,&QDialogButtonBox::accepted,&popup,[=,this,dialog=&popup]{
+      if(!active() || !review.apply)return;
+      saveDraft();
+      generate->click();
+      if(active() && !drafts.contains(index))dialog->accept();
+    });
+    connect(&popup,&QDialog::finished,this,[this,dialog=&popup,index](int result){
+      if(result==QDialog::Rejected && suggestions->currentRow()==index)
+        if(auto* inlineEdit=findChild<QLineEdit*>("bangInline"))
+          inlineEdit->setText(drafts.value(index)["timeText"].toString(review.labels.value(index)));
+      app_settings().setValue("studio/bangQuickPosition",dialog->pos());
+      if(quick!=dialog)return;
+      quick=nullptr;
+      saveDraft={};
+      if(review.pick)review.pick({});
+      if(review.preview)review.preview(-1,{});
+    });
+    popup.setMinimumWidth(358);
     popup.adjustSize();
-    const auto area=screen()->availableGeometry();
-    const auto pos=QCursor::pos()+QPoint(0,14);
-    popup.move(std::clamp(pos.x()-popup.width()/2,area.left(),std::max(area.left(),area.right()-popup.width())),
+    const auto pos=app_settings().value("studio/bangQuickPosition",QCursor::pos()+QPoint(18,14)).toPoint();
+    auto* display=QGuiApplication::screenAt(pos);
+    const auto area=(display?display:screen())->availableGeometry().adjusted(6,25,-6,-6);
+    popup.move(std::clamp(pos.x(),area.left(),std::max(area.left(),area.right()-popup.width())),
                std::clamp(pos.y(),area.top(),std::max(area.top(),area.bottom()-popup.height())));
-    if(popup.exec()!=QDialog::Accepted || current()!=owner || !review.apply || review.labels.value(index)!=original)return true;
-    auto text=input->text();
-    if(text.trimmed().isEmpty())return true;
-    if(m.hasMatch()&&!full)text.replace(m.capturedStart(),m.capturedLength(),time->time().toString(format).replace(":",m.captured(2)));
-    const auto family=useFont->isChecked()?font->currentFont().family():QString();
-    const QJsonObject options{{"batch",true},{"first",true},{"limited",review.limited},
-      {"overlay",overlay->isChecked()},{"tint",tint.name()},{"western",family},{"iosMixed",iosMixed->isChecked()},{"iosVariant",sfDisplay->isChecked()?"display":"text"},{"timeText",text},{"defaultAlign",align->currentData().toString()}};
-    const auto apply=review.apply;
-    if(apply(index,options)){
-      if(!family.isEmpty())record_recent_font_family(family);
-      markWritten(index);
-      status->setText("已写入图层 / Layer created");
-    }else status->setText("请检查已有文字图层或重新识别 / Check existing layers or rescan");
+    popup.show();
+    if(time->isVisible())time->setFocus();else if(date->isVisible())date->setFocus();else input->setFocus();
+    preview();
     return true;
   }
   void markWritten(int i){
+    drafts.remove(i);
     auto* row=suggestions->item(i);
     if(!row)return;
     row->setCheckState(Qt::Unchecked);
@@ -250,11 +498,11 @@ public:
     scroll->setFrameShape(QFrame::NoFrame);
     scroll->setWidget(root);
     setWidget(scroll);
-    root->setMinimumWidth(362);
+    root->setMinimumWidth(310);
     auto *layout = new QVBoxLayout(root);
     layout->setContentsMargins(8,6,8,6);
     layout->setSpacing(6);
-    layout->setAlignment(Qt::AlignTop);
+
     layout->setSizeConstraint(QLayout::SetMinimumSize);
     auto *head = new QHBoxLayout;
     layout->addLayout(head);
@@ -270,10 +518,30 @@ public:
     scanner=scan;
     auto rescan=[this]{
       leaveReview();refresh();
-      if(scanner && current()>=0)scanner->trigger();
+      if(scanner && current()>=0){
+        scanner->setProperty("stationFreshScan",true);
+        scanner->trigger();
+        if(scanner)scanner->setProperty("stationFreshScan",false);
+      }
     };
-    button(head, tr("Analyze again"),rescan);
-    button(head,"导入训练库",[this]{
+    auto* frames=new QToolButton(root);
+    frames->setCheckable(true);frames->setText("隐藏识别框");
+    head->insertWidget(0,frames);
+    connect(frames,&QToolButton::toggled,this,[this,frames](bool hide){
+      frames->setText(hide?"显示识别框":"隐藏识别框");
+      if(review.boxes)review.boxes(!hide);
+    });
+    frames->setObjectName("bangFrames");
+    auto* repeat=button(head, tr("Analyze again"),rescan);
+    repeat->setText("重新识别");
+    repeat->setIcon(style()->standardIcon(QStyle::SP_BrowserReload));
+    auto* advanced=new QToolButton(root);advanced->setText("⋯");advanced->setToolTip("更多选项");
+    head->addWidget(advanced);
+    auto* extra=new QWidget(root);
+    extra->hide();layout->addWidget(extra);
+    auto* detailBox=new QVBoxLayout(extra);detailBox->setContentsMargins(0,0,0,0);
+    connect(advanced,&QToolButton::clicked,this,[extra]{extra->setVisible(!extra->isVisible());});
+    button(detailBox,"导入训练库",[this]{
       const auto path=QFileDialog::getOpenFileName(this,"训练库",{},"JSON (*.json)");
       if(path.isEmpty())return;
       QFile file(path);
@@ -285,16 +553,62 @@ public:
     layout->addWidget(reviewBox,1);
     auto *box=new QVBoxLayout(reviewBox);
     scope->setTextFormat(Qt::PlainText);
-    scope->setWordWrap(true);box->addWidget(scope);
+    scope->setWordWrap(true);
+    box->setContentsMargins(3,2,3,2);
+    box->setSpacing(8);
     auto *bulk=new QHBoxLayout;
+    bulk->addWidget(scope,1);
     auto mark=[this](Qt::CheckState wanted){
       for(int i=0;i<suggestions->count();++i)suggestions->item(i)->setCheckState(wanted);
     };
-    button(bulk,"全选 / All",[mark]{mark(Qt::Checked);});
-    button(bulk,"清空 / None",[mark]{mark(Qt::Unchecked);});
+    button(bulk,"全选",[mark]{mark(Qt::Checked);});
+    button(bulk,"取消全选",[mark]{mark(Qt::Unchecked);});
     box->addLayout(bulk);
     suggestions->setObjectName("bangSuggestions");
+    suggestions->setSelectionMode(QAbstractItemView::ExtendedSelection);
+    connect(suggestions,&QListWidget::itemSelectionChanged,this,[this]{
+      if(suggestions->selectedItems().size()>1)
+        for(auto* item:suggestions->selectedItems())item->setCheckState(Qt::Checked);
+    });
+    suggestions->setFrameShape(QFrame::NoFrame);
+    set_themed_style(*suggestions,"QListWidget#bangSuggestions {background:@list_surface_bg; color:@text_primary;outline:0; border:1px solid @list_surface_border;border-radius:6px;}"
+      "QListWidget#bangSuggestions::item{padding:7px 5px;border-radius:5px;}"
+      "QListWidget#bangSuggestions::item:hover {background:@button_hover_bg;color:@text_primary;}"
+      "QListWidget#bangSuggestions::item:selected{background:@accent;color:@text_on_accent;}");
+    suggestions->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    suggestions->setTextElideMode(Qt::ElideRight);
     box->addWidget(suggestions,1);
+    auto* lineBar=new QHBoxLayout;
+    auto* label=new QLabel("双击文字进入原位快改");
+    lineBar->addWidget(label,1);
+    auto* resetLine=button(lineBar,"还原",[]{});
+    box->addLayout(lineBar);
+    auto* editor=new QLineEdit(reviewBox);resetLine->setEnabled(false);
+    editor->setObjectName("bangInline");editor->setMinimumHeight(34);
+    editor->setPlaceholderText("选择一行文字进行编辑");editor->setEnabled(false);
+    box->addWidget(editor);
+    connect(suggestions,&QListWidget::currentRowChanged,this,[=,this](int i){
+      editor->setEnabled(i>=0);resetLine->setEnabled(i>=0);
+      label->setText(i<0?"双击文字进入原位快改":QString("编辑第 %1 行").arg(i+1));
+      editor->setText(drafts.value(i)["timeText"].toString(review.labels.value(i)));
+    });
+    connect(editor,&QLineEdit::textEdited,this,[this](const QString& text){
+      const auto i=suggestions->currentRow();
+      if(i<0)return;
+      if(quick)quick->reject();
+      if(text.trimmed().isEmpty()){suggestions->item(i)->setCheckState(Qt::Unchecked);drafts.remove(i);return;}
+      drafts[i]["timeText"]=text;
+      suggestions->item(i)->setCheckState(Qt::Checked);
+      if(review.preview)review.preview(i,drafts[i]);
+    });
+    connect(resetLine,&QPushButton::clicked,this,[this,editor]{
+      const auto i=suggestions->currentRow();if(i<0)return;
+      if(quick)quick->reject();
+      drafts.remove(i);editor->setText(review.labels.value(i));
+      auto* item=suggestions->item(i);
+      item->setText(QString::number(i+1)+"    "+editor->text());item->setCheckState(Qt::Unchecked);
+      if(review.preview)review.preview(-1,{});
+    });
     connect(suggestions,&QListWidget::itemDoubleClicked,this,[this](QListWidgetItem* item){
       editTime(suggestions->row(item),true);
     });
@@ -307,33 +621,61 @@ public:
       auto c=request_patchy_color(this,tint,"HSB");
       if(c){tint=*c;swatch->setText(c->name());overlay->setChecked(true);}
     });
-    box->addLayout(colors);
+    detailBox->addLayout(colors);
     auto *western=new QComboBox;
     western->addItems({"自动匹配 / Auto","SF Pro Text","SF Pro Display"});
     western->setObjectName("bangWestern");
-    box->addWidget(western);
-    generate=button(box,"生成文字图层 / Create layers",[this,western]{
+    detailBox->addWidget(western);
+    auto* footer=new QHBoxLayout;
+    box->addLayout(footer);
+    auto* selected=new QLabel("已选 0 行");footer->addWidget(selected,1);
+    button(footer,"完成",[this]{leaveReview();refresh();});
+    generate=button(footer,"写入图层",[this,western]{
       if(searching||!review.apply||current()!=data.session)return;
-      int made=0,requested=0;
+      if(quick && saveDraft)saveDraft();
+      int made=0;
+      QList<QPair<int,QJsonObject>> pending;
       const auto apply=review.apply;
       for(int i=0;i<suggestions->count();++i){
         if(suggestions->item(i)->checkState()!=Qt::Checked)continue;
-        ++requested;
-        QJsonObject options{{"batch",true},{"first",made==0},{"limited",review.limited},
+
+        QJsonObject options{{"batch",true},{"first",pending.isEmpty()},{"limited",review.limited},
           {"overlay",overlay->isChecked()},{"tint",tint.name()},
           {"western",western->currentIndex()?western->currentText():QString()}};
-        if(apply(i,options)){++made;markWritten(i);}
+        const auto draft=drafts.value(i);
+        for(auto it=draft.begin();it!=draft.end();++it)options[it.key()]=it.value();
+        pending.append({i,options});
       }
-      status->setText(QString("已生成 %1 / %2 个图层").arg(made).arg(requested));
+      const auto requested=pending.size();
+      if(requested>1){
+        for(const auto& [i,options]:std::as_const(pending)){
+          auto check=options;check["preflight"]=true;
+          if(!apply(i,check)){
+            status->setText(QString("第 %1 项不可写，未写入本批，请重新识别").arg(i+1));
+            return;
+          }
+        }
+      }
+      for(const auto& [i,options]:std::as_const(pending)){
+        const auto draft=drafts.value(i);
+        if(apply(i,options)){
+          ++made;markWritten(i);
+          if(!draft["western"].toString().isEmpty())record_recent_font_family(draft["western"].toString());
+        }
+      }
+      if(made==requested && made && quick)quick->accept();
+      status->setText(QString(made==requested?"已写入 %1 / %2 个图层":"已写入 %1 / %2，请检查已有图层或重新识别").arg(made).arg(requested));
     });
     generate->setObjectName("bangGenerate");
-    button(box,"返回图层 / Back",[this]{leaveReview();refresh();});
-    connect(suggestions,&QListWidget::itemChanged,this,[this](QListWidgetItem* row){
+    generate->setStyleSheet("QPushButton:enabled{background:palette(highlight);color:palette(highlighted-text);padding:6px 14px;border-radius:5px;}"
+      "QPushButton:hover{border:1px solid palette(mid);}");
+    connect(suggestions->model(),&QAbstractItemModel::modelReset,this,[selected]{selected->setText("已选 0 行");});
+    connect(suggestions,&QListWidget::itemChanged,this,[this,selected](QListWidgetItem* row){
       if(review.highlight)review.highlight(suggestions->row(row),row->checkState()==Qt::Checked);
       int n=0;
       for(int i=0;i<suggestions->count();++i)n+=suggestions->item(i)->checkState()==Qt::Checked;
       generate->setEnabled(n>0);
-      generate->setText(QString("生成 %1 个文字图层 / Create layers").arg(n));
+      selected->setText(QString("已选 %1 行").arg(n));
     });
     reviewBox->hide();
     layers->setFixedHeight(40);
@@ -547,7 +889,8 @@ private:
     QTimer::singleShot(0,this,[this]{
       if (!isVisible()) return;
       if (reviewing()) {
-        suggestions->setFixedHeight(std::min(std::max(130,screen()->availableGeometry().height()-440),std::clamp(suggestions->count(),5,24)*std::max(26,suggestions->sizeHintForRow(0))+6));
+        suggestions->setMinimumHeight(76);
+        suggestions->setSizePolicy(QSizePolicy::Expanding,QSizePolicy::Expanding);
       } else {
       layers->setFixedHeight(std::clamp(layers->count(),1,5)*std::max(28,layers->sizeHintForRow(0))+6);
       auto* page=tabs->currentWidget();
@@ -563,8 +906,9 @@ private:
       if (!dock || !dock->isFloating() || dock->objectName()!="studio.bigBangDock") return;
       const auto area=dock->screen()->availableGeometry().adjusted(6,6,-6,-6);
       const int chrome=std::max(70,dock->height()-height());
-      const int w=std::min(area.width(),std::max({440,dock->width(),root->minimumSizeHint().width()+18}));
-      dock->resize(w,std::min(area.height()-32,root->layout()->totalMinimumSize().height()+chrome+20));
+      const int w=std::min(area.width(),std::max({360,dock->width(),root->minimumSizeHint().width()+18}));
+      const int wanted=reviewing()?std::max(500,310+std::min(14,int(suggestions->count()))*36):root->layout()->totalMinimumSize().height()+chrome+20;
+      dock->resize(w,std::min(area.height()-32,wanted));
       auto f=dock->frameGeometry();
       dock->move(std::clamp(f.x(),area.left(),std::max(area.left(),area.right()-f.width()+1)),
                  std::clamp(f.y(),area.top(),std::max(area.top(),area.bottom()-f.height()+1)));

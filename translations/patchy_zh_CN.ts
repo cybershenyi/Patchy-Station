@@ -8460,16 +8460,8 @@ Apply this artwork to this card only. Use it only if you have permission.</sourc
         <translation>已用内存（峰值）: %1</translation>
     </message>
     <message>
-        <source>Open source photo editing. Free forever, no subscriptions.</source>
-        <translation>开源照片编辑软件。永久免费，无需订阅。</translation>
-    </message>
-    <message>
         <source>Version %1 (built %2)</source>
         <translation>版本 %1（构建于 %2）</translation>
-    </message>
-    <message>
-        <source>GitHub: %1</source>
-        <translation>GitHub: %1</translation>
     </message>
     <message>
         <source>Settings file:</source>
@@ -9491,10 +9483,6 @@ Apply this artwork to this card only. Use it only if you have permission.</sourc
     <message>
         <source>This grayscale file has adjustment layers that act on its gray channel. Patchy shows them that way, but it saves RGB files: in a saved file those layers are applied to RGB and the tones will look different. Keep the original, or merge those layers before saving.</source>
         <translation>此灰度文件包含作用于灰色通道的调整图层。Patchy 会按这种方式显示它们，但保存的是 RGB 文件：在保存后的文件中，这些图层会应用于 RGB，色调会有所不同。请保留原始文件，或在保存前合并这些图层。</translation>
-    </message>
-    <message>
-        <source>Incredible people who donated suggestions, bug reports, and code: %1</source>
-        <translation>慷慨贡献建议、错误报告和代码的了不起的人们：%1</translation>
     </message>
     <message>
         <source>Automatic</source>
@@ -16635,11 +16623,6 @@ Apply this artwork to this card only. Use it only if you have permission.</sourc
     <message>
         <source>Save Pattern as Preset</source>
         <translation>将图案存储为预设</translation>
-    </message>
-    <message>
-        <source>Created by %1</source>
-        <extracomment>%1 is the creator&apos;s name, shown as a link to his GitHub profile.</extracomment>
-        <translation>由 %1 创作</translation>
     </message>
     <message>
         <source>Drop on Canvas</source>

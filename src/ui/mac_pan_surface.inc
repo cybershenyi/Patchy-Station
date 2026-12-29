@@ -11,9 +11,14 @@
 
 // The view owns only display layers. All events (including release outside
 // the canvas) stay with the existing Qt mouse grab.
-@interface PatchyPanSurfaceView : NSView
+@interface PatchyPanSurfaceView : NSView {
+@public
+  std::function<void()> sampleFrame;
+}
+- (void)displayTick:(id)sender;
 @end
 @implementation PatchyPanSurfaceView
+- (void)displayTick:(id)sender { (void)sender; if (sampleFrame) sampleFrame(); }
 - (NSView*)hitTest:(NSPoint)point { (void)point; return nil; }
 - (BOOL)isAccessibilityElement { return NO; }
 @end
@@ -43,7 +48,10 @@ struct PanSurface {
   QRect damage[3];
   qint64 expectedKey{};
   int last = -1;
+  id frameClock = nil;
   ~PanSurface() {
+    [frameClock invalidate];
+    if (view) view->sampleFrame = {};
     [view removeFromSuperview];
     for (auto buffer : buffers) if (buffer) CFRelease(buffer);
   }
@@ -264,7 +272,7 @@ bool present_brush_surface(QWidget& canvas, QRect clip, QRectF target, const QIm
   }
 }
 bool present_pan_surface(QWidget& canvas, QRect clip, QRectF target, const QImage& source,
-                         bool smooth, QColor background, QColor light, QColor dark) {
+                         bool smooth, QColor background, QColor light, QColor dark, std::function<void()> recordFrame) {
   if (source.isNull() || clip.isEmpty() || target.isEmpty() || !canvas.isVisible() ||
       source.sizeInBytes()>256LL*1024*1024 || qApp->platformName()!="cocoa" ||
       qgetenv("PATCHY_NATIVE_PAN")=="0" || qgetenv("PATCHY_METAL_PREVIEW")=="0") return false;
@@ -320,6 +328,24 @@ bool present_pan_surface(QWidget& canvas, QRect clip, QRectF target, const QImag
     s->place(target.topLeft());
     [root addSubview:s->view];
     [CATransaction commit];
+    // Sample the presented image once per display tick. Pointer events and
+    // ruler repaints are independent of the compositor's refresh cadence.
+    s->view->sampleFrame = [layer=s->image, last=s->image.position, recordFrame]() mutable {
+      CALayer* presented = layer.presentationLayer;
+      if (!presented || CGPointEqualToPoint(last, presented.position)) return;
+      last = presented.position;
+      recordFrame();
+    };
+    if (@available(macOS 14.0, *)) {
+      auto link = [s->view displayLinkWithTarget:s->view selector:@selector(displayTick:)];
+      [link addToRunLoop:NSRunLoop.mainRunLoop forMode:NSRunLoopCommonModes];
+      s->frameClock = link;
+    } else {
+      const auto rate = std::max<NSInteger>(60,root.window.screen.maximumFramesPerSecond);
+      auto timer = [NSTimer timerWithTimeInterval:1.0/rate target:s->view selector:@selector(displayTick:) userInfo:nil repeats:YES];
+      [NSRunLoop.mainRunLoop addTimer:timer forMode:NSRunLoopCommonModes];
+      s->frameClock = timer;
+    }
     canvas.setProperty(prop,QVariant::fromValue(s));
     if (qEnvironmentVariableIntValue("PATCHY_METAL_TRACE")==1)
       NSLog(@"Patchy Core Animation pan %dx%d",source.width(),source.height());

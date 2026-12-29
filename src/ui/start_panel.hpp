@@ -138,6 +138,7 @@ class StartPanel final : public QWidget {
   void paintEvent(QPaintEvent* event) override;
 
  private:
+  void pin_paths(const QStringList& entries, bool open_folder);
   // Rebuilds the visible rows from recent_paths_ through the current filter text.
   void rebuild_recent_rows();
   // Opens the topmost row that is a real file; the no-match placeholder is skipped.

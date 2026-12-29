@@ -354,7 +354,7 @@ public:
     title->setWordWrap(true);
     identity->addWidget(title);
 
-    auto* subtitle = new QLabel(QObject::tr("Open source photo editing. Free forever, no subscriptions."), this);
+    auto* subtitle = new QLabel(project_ledger::label("由 cybershenyi 独立维护的开源 PSD 图像编辑器，支持 macOS 和 Windows。","Open-source PSD editor for macOS and Windows, independently maintained by cybershenyi."), this);
     subtitle->setObjectName(QStringLiteral("splashSubtitle"));
     subtitle->setTextFormat(Qt::PlainText);
     subtitle->setWordWrap(true);
@@ -381,7 +381,8 @@ public:
     project->setTextFormat(Qt::RichText);
     project->setTextInteractionFlags(Qt::TextBrowserInteraction);
     project->setOpenExternalLinks(true);
-    set_themed_label_text(*project, QObject::tr("GitHub: %1").arg(
+    set_themed_label_text(*project, project_ledger::label("维护者 %1　·　项目 %2","Maintainer %1  ·  Project %2").arg(
+        link(QStringLiteral("https://github.com/cybershenyi"),QStringLiteral("cybershenyi")),
         link(QStringLiteral("https://github.com/cybershenyi/Patchy-Station"), QStringLiteral("Patchy Station"))));
     identity->addWidget(project);
     identity->addStretch();
@@ -401,7 +402,7 @@ public:
     // (GitHub issue 740).
     const QString creator_profile_url = QStringLiteral("https://github.com/SethRobinson");
     //: %1 is the creator's name, shown as a link to his GitHub profile.
-    set_themed_label_text(*credit, QObject::tr("Created by %1").arg(
+    set_themed_label_text(*credit, project_ledger::label("基于 %1 的开源项目 Patchy 改进，加入「AI 发牌手」「大爆炸」和「一步」。","Built on Patchy by %1, with AI Dealer, Big Bang and OneStep.").arg(
         link(creator_profile_url, QStringLiteral("Seth A. Robinson"))));
     credit->setTextInteractionFlags(Qt::TextBrowserInteraction);
     credit->setOpenExternalLinks(true);
@@ -421,7 +422,7 @@ public:
     contributors->setTextFormat(Qt::RichText);
     set_themed_label_text(
         *contributors,
-        QObject::tr("Incredible people who donated suggestions, bug reports, and code: %1")
+        project_ledger::label("感谢 Patchy 原项目的贡献者　%1","Thanks to the original Patchy contributors  %1")
             .arg(contributors_link_html(QStringLiteral("@splash_link_text"))));
     contributors->setTextInteractionFlags(Qt::TextBrowserInteraction);
     contributors->setOpenExternalLinks(true);

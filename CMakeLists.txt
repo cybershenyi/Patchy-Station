@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.26)
 
 project(
   PatchyStation
-  VERSION 1.62.107
+  VERSION 1.62.108
   DESCRIPTION "Patchy Station PSD image editor"
   LANGUAGES CXX
 )
@@ -3510,4 +3510,12 @@ foreach(pch_target patchy_ui patchy_translation_checks patchy_ui_visual_tests pa
 endforeach()
 if(TARGET patchy_core_tests)
   patchy_enable_core_pch(patchy_core_tests)
+endif()
+
+if(APPLE AND TARGET patchy)
+  set(station_vision "${PROJECT_SOURCE_DIR}/scripts/station-recognize.swift")
+  set_property(TARGET patchy APPEND PROPERTY LINK_DEPENDS "${station_vision}")
+  add_custom_command(TARGET patchy POST_BUILD
+    COMMAND xcrun swiftc -O "${station_vision}" -o "$<TARGET_FILE_DIR:patchy>/station-recognize"
+    VERBATIM)
 endif()

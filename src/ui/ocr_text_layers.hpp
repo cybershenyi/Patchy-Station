@@ -52,6 +52,7 @@ struct OcrLayerStyle {
   std::optional<QColor> paper;
   QString face;
   QString missingFont;  // Requested device font when a substitute was needed.
+  QString referenceText;
   bool fit_ink_bounds{false};
   bool contextual_alternates{false};
   std::optional<ocr::Alignment> alignment;

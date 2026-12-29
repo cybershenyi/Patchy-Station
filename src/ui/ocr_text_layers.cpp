@@ -479,7 +479,14 @@ SampledLineColors sampled_line_colors(const QImage& source, const QRectF& box) {
   }
   std::array<long long, 3> sum{0, 0, 0};
   long long count = 0;
+  // Exclude paper and antialiased fringe. A percentile keeps isolated flecks
+  // from deciding the ink color of a whole line.
+  auto core = samples.end() - std::max<std::ptrdiff_t>(1, (samples.end() - fifth) / 10);
+  std::nth_element(fifth, core, samples.end(),
+                   [](const Sample& a, const Sample& b) { return a.distance < b.distance; });
+  const int threshold = std::max(3 * 24 * 24, core->distance * 9 / 10);
   for (auto sample = fifth; sample != samples.end(); ++sample) {
+    if (sample->distance < threshold) continue;
     for (std::size_t channel = 0; channel < 3; ++channel) {
       sum[channel] += sample->rgb[channel];
     }
@@ -649,6 +656,10 @@ std::vector<RecognizedTextLayer> build_recognized_text_layers(const ocr::Result&
     text.leading = text.lines.size() > 1 ? block.line_pitch : 0.0;
 
     // The longest line speaks for the block's colour and slant.
+    const bool calibrate = style.fit_ink_bounds && !turned && !text.vertical &&
+                           text.lines.size()==1 && !style.referenceText.isEmpty();
+    const auto replacement=text.lines.front();
+    if(calibrate)text.lines.front()=style.referenceText;
     const auto longest = *std::max_element(members.begin(), members.end(), [&](std::size_t a, std::size_t b) {
       return result.lines[a].box.width * result.lines[a].box.height <
              result.lines[b].box.width * result.lines[b].box.height;
@@ -716,6 +727,7 @@ std::vector<RecognizedTextLayer> build_recognized_text_layers(const ocr::Result&
       // Match glyph height with point size. Tracking then adjusts the advance between glyphs.
       const int size = std::clamp(qRound(serialized.settings.size * target.height() / ink->height),
                                   kMinimumSize, kMaximumSize);
+      int fittedTracking=0;
       auto tryFit = [&](int candidateSize, int tracking) {
         auto trial = serialize(text, candidateSize, tracking);
         auto drawn = render_text_pixels_with_local_rect(trial.settings, text.color, 320, trial.paragraphs,
@@ -726,6 +738,7 @@ std::vector<RecognizedTextLayer> build_recognized_text_layers(const ocr::Result&
           return std::pair{std::abs(rect.height - target.height()), std::abs(rect.width - target.width())};
         };
         if (error(*bounds) < error(*ink)) {
+          fittedTracking=tracking;
           serialized = std::move(trial);
           rendered = std::move(drawn);
           ink = bounds;
@@ -740,11 +753,25 @@ std::vector<RecognizedTextLayer> build_recognized_text_layers(const ocr::Result&
                                              (serialized.settings.size * (clusters - 1))), -300, 500);
         if (tracking != 0) tryFit(serialized.settings.size, tracking);
       }
+      // Measure the original once. A longer replacement keeps its natural advance.
+      if(calibrate && replacement!=text.lines.front()){
+        text.lines.front()=replacement;
+        serialized=serialize(text,serialized.settings.size,fittedTracking);
+        rendered=render_text_pixels_with_local_rect(serialized.settings,text.color,320,serialized.paragraphs,
+                                                    serialized.runs,std::nullopt,1.0,turn);
+        ink=visible_alpha_local_bounds(rendered.pixels);
+        if(!ink)continue;
+      }
     }
     const double buffer_left = std::floor(rendered.local_rect.left());
     const double buffer_top = std::floor(rendered.local_rect.top());
     const QPointF ink_center(buffer_left + ink->x + ink->width / 2.0, buffer_top + ink->y + ink->height / 2.0);
-    const QPoint shift(static_cast<int>(std::lround(target.center().x() - ink_center.x())),
+    double dx=target.center().x()-ink_center.x();
+    if ((!style.match_style || calibrate) && style.alignment && !turned && !text.vertical) {
+      if (*style.alignment==ocr::Alignment::Start) dx=target.left()-buffer_left-ink->x;
+      if (*style.alignment==ocr::Alignment::End) dx=target.right()-buffer_left-ink->x-ink->width;
+    }
+    const QPoint shift(static_cast<int>(std::lround(dx)),
                        static_cast<int>(std::lround(target.center().y() - ink_center.y())));
 
     RecognizedTextLayer layer;

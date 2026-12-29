@@ -15822,25 +15822,8 @@ Apply this artwork to this card only. Use it only if you have permission.</sourc
         <translation>الذاكرة المستخدمة (الذروة): %1</translation>
     </message>
     <message>
-        <source>Open source photo editing. Free forever, no subscriptions.</source>
-        <translation>تحرير صور مفتوح المصدر. مجاني إلى الأبد، بلا اشتراكات.</translation>
-    </message>
-    <message>
         <source>Version %1 (built %2)</source>
         <translation>الإصدار %1 (تاريخ البناء %2)</translation>
-    </message>
-    <message>
-        <source>GitHub: %1</source>
-        <translation>GitHub: %1</translation>
-    </message>
-    <message>
-        <source>Created by %1</source>
-        <extracomment>%1 is the creator&apos;s name, shown as a link to his GitHub profile.</extracomment>
-        <translation>من إنشاء %1</translation>
-    </message>
-    <message>
-        <source>Incredible people who donated suggestions, bug reports, and code: %1</source>
-        <translation>أشخاص رائعون تبرعوا باقتراحات وتقارير أخطاء وتعليمات برمجية: %1</translation>
     </message>
     <message>
         <source>Settings and data folder:</source>

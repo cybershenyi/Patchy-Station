@@ -3180,16 +3180,8 @@ Apply this artwork to this card only. Use it only if you have permission.</sourc
         <translation>イエロー / ブルー</translation>
     </message>
     <message>
-        <source>Open source photo editing. Free forever, no subscriptions.</source>
-        <translation>オープンソースの写真編集。永久無料、サブスクリプション不要。</translation>
-    </message>
-    <message>
         <source>Version %1 (built %2)</source>
         <translation>バージョン %1（ビルド日: %2）</translation>
-    </message>
-    <message>
-        <source>GitHub: %1</source>
-        <translation>GitHub: %1</translation>
     </message>
     <message>
         <source>Settings file:</source>
@@ -9491,10 +9483,6 @@ Apply this artwork to this card only. Use it only if you have permission.</sourc
     <message>
         <source>This grayscale file has adjustment layers that act on its gray channel. Patchy shows them that way, but it saves RGB files: in a saved file those layers are applied to RGB and the tones will look different. Keep the original, or merge those layers before saving.</source>
         <translation>このグレースケールファイルには、グレーチャンネルに作用する調整レイヤーがあります。Patchy ではそのとおりに表示されますが、保存されるのは RGB ファイルです。保存したファイルではこれらのレイヤーが RGB に適用され、階調が変わります。元のファイルを残すか、保存前にこれらのレイヤーを結合してください。</translation>
-    </message>
-    <message>
-        <source>Incredible people who donated suggestions, bug reports, and code: %1</source>
-        <translation>提案、バグ報告、コードを寄せてくれた素晴らしい方々: %1</translation>
     </message>
     <message>
         <source>Automatic</source>
@@ -16635,11 +16623,6 @@ Apply this artwork to this card only. Use it only if you have permission.</sourc
     <message>
         <source>Save Pattern as Preset</source>
         <translation>パターンをプリセットとして保存</translation>
-    </message>
-    <message>
-        <source>Created by %1</source>
-        <extracomment>%1 is the creator&apos;s name, shown as a link to his GitHub profile.</extracomment>
-        <translation>作成: %1</translation>
     </message>
     <message>
         <source>Drop on Canvas</source>

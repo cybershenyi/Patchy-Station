@@ -1487,6 +1487,18 @@ void CanvasWidget::paintEvent(QPaintEvent* event) {
   if (!painter.isActive()) {
     return;
   }
+  const auto recordFrame = [this] {
+    const auto ns = drag_frame_clock_.isValid() ? drag_frame_clock_.nsecsElapsed() : 0;
+    if (!drag_frame_clock_.isValid() || ns - drag_last_ns_ >= 250000000) {
+      drag_frame_clock_.start();
+      drag_intervals_ = drag_fps_ = 0;
+      drag_last_ns_ = 0;
+    } else if (ns > drag_last_ns_) {
+      drag_last_ns_ = ns;
+      if (++drag_intervals_ >= 2) drag_fps_ = qRound(1e9 * drag_intervals_ / ns);
+    }
+  };
+  const bool pendingDrag = std::exchange(drag_frame_pending_, false);
   const auto exposed_rect = event != nullptr ? event->rect() : rect();
 #ifdef Q_OS_MACOS
   // Present just the stable composite. Retain the Qt path whenever a live
@@ -1535,18 +1547,22 @@ void CanvasWidget::paintEvent(QPaintEvent* event) {
       if (visible_area <= 24. * footprint * footprint && radius <= 2200 && present_brush_surface(*this, clip, target, display_source_for_zoom(render_cache_),
               uses_smooth_display_scaling(view_zoom(),false), backdrop_color(),
               checkerboard_light_square(), checkerboard_dark_square(), brush_hover_widget_position_, radius)) {
+        if (pendingDrag) recordFrame();
         draw_rulers(painter);
         return;
       }
     } else if (present_pan_surface(*this,clip,target,display_source_for_zoom(render_cache_),
                             uses_smooth_display_scaling(view_zoom(),false),backdrop_color(),
-                            checkerboard_light_square(),checkerboard_dark_square())) {
+                            checkerboard_light_square(),checkerboard_dark_square(),[this,recordFrame] {
+                              if (panning_) recordFrame();
+                            })) {
       draw_rulers(painter);
       return;
     }
   }
   discard_pan_surface(*this);
 #endif
+  if (pendingDrag) recordFrame();
   // While panning, the opaque checkerboard already fills the document
   // interior. Keep a one-point guard along fractional document edges.
   if (panning_ && document_ && view_axis_aligned() && !property("studioPaintHold").toBool() &&

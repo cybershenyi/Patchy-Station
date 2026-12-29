@@ -6504,7 +6504,18 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
   refreshTiming();
   auto* resources = new ResourceLabel(this);
   resources->setObjectName("studioProcessUsage");
-  resources->setToolTip(QStringLiteral("Patchy · CPU / RAM"));
+  resources->setToolTip(QStringLiteral("Patchy · CPU / FPS / RAM"));
+  auto updateFps = [this,resources] {
+    const auto usage = resources->property("usageTemplate").toString();
+    if (usage.isEmpty()) return;
+    const int fps = canvas_ ? canvas_->dragFps() : 0;
+    auto text = usage;
+    text.replace(QStringLiteral("{fps}"), fps ? QString::number(fps) : QStringLiteral("—"));
+    if (text != resources->text()) resources->setText(text);
+  };
+  auto* fpsTimer = new QTimer(resources);
+  connect(fpsTimer,&QTimer::timeout,resources,updateFps);
+  fpsTimer->start(200);
   auto *shortcuts = new QToolButton(this);
   shortcuts->setObjectName("statusHotkeys");
   shortcuts->setAutoRaise(true);
@@ -6692,7 +6703,7 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
   struct DiskSample { std::future<DiskUsage> pending; DiskUsage latest; int ticks{}; };
   auto disk = std::make_shared<DiskSample>();
   connect(sampler, &QTimer::timeout, resources,
-          [this, resources, disk, elapsed, process_seconds, previous = process_seconds()]() mutable {
+          [this, resources, disk, elapsed, process_seconds, updateFps, previous = process_seconds()]() mutable {
             const auto current = process_seconds();
             const auto ms = elapsed.restart();
             const double cpu = ms > 0 ? 100000.0 * (current - previous) / ms : 0;
@@ -6742,9 +6753,11 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
             const auto size = path.isEmpty() ? (has_active_document() ? QObject::tr("Unsaved") : QStringLiteral("—"))
                 : file.isFile() ? format(file.size()) : QStringLiteral("—");
             const auto scratch = disk->latest.path.isEmpty() ? QStringLiteral("…") : QLocale().toString(disk->latest.used / 1e6, 'f', 1) + QStringLiteral(" MB");
-            resources->setText(QObject::tr("File %1   Scratch %2   CPU %3%   RAM %4 MB")
+            resources->setProperty("usageTemplate", QObject::tr("File %1   Scratch %2   CPU %3%   RAM %4 MB")
+              .replace(QStringLiteral("%3%"),QStringLiteral("%3%   FPS {fps}"))
               .arg(size,scratch,QString::number(cpu,'f',1),
                    (bytes ? QString::number(bytes / 1048576) : QStringLiteral("—"))));
+            updateFps();
 
           });
   resources->details = [this,disk] {

@@ -8478,16 +8478,8 @@ Applica questa illustrazione solo a questa carta. Usala solo se hai l’autorizz
         <translation>Memoria usata (picco): %1</translation>
     </message>
     <message>
-        <source>Open source photo editing. Free forever, no subscriptions.</source>
-        <translation>Fotoritocco open source. Gratuito per sempre, senza abbonamenti.</translation>
-    </message>
-    <message>
         <source>Version %1 (built %2)</source>
         <translation>Versione %1 (compilata il %2)</translation>
-    </message>
-    <message>
-        <source>GitHub: %1</source>
-        <translation>GitHub: %1</translation>
     </message>
     <message>
         <source>Settings file:</source>
@@ -9521,10 +9513,6 @@ Applica questa illustrazione solo a questa carta. Usala solo se hai l’autorizz
     <message>
         <source>This grayscale file has adjustment layers that act on its gray channel. Patchy shows them that way, but it saves RGB files: in a saved file those layers are applied to RGB and the tones will look different. Keep the original, or merge those layers before saving.</source>
         <translation>Questo file in scala di grigio contiene livelli di regolazione che agiscono sul suo canale del grigio. Patchy li mostra così, ma salva file RGB: in un file salvato quei livelli vengono applicati a RGB e i toni appariranno diversi. Conserva l&apos;originale oppure unisci quei livelli prima di salvare.</translation>
-    </message>
-    <message>
-        <source>Incredible people who donated suggestions, bug reports, and code: %1</source>
-        <translation>Persone fantastiche che hanno donato suggerimenti, segnalazioni di bug e codice: %1</translation>
     </message>
     <message>
         <source>Automatic</source>
@@ -16690,11 +16678,6 @@ Applica questa illustrazione solo a questa carta. Usala solo se hai l’autorizz
     <message>
         <source>Save Pattern as Preset</source>
         <translation>Salva pattern come predefinito</translation>
-    </message>
-    <message>
-        <source>Created by %1</source>
-        <extracomment>%1 is the creator&apos;s name, shown as a link to his GitHub profile.</extracomment>
-        <translation>Creato da %1</translation>
     </message>
     <message>
         <source>Drop on Canvas</source>

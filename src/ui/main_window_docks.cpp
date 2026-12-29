@@ -3138,11 +3138,11 @@ void MainWindow::create_docks() {
   properties_panel->setObjectName(QStringLiteral("propertiesPanel"));
   auto* psOuter = new QVBoxLayout(properties_panel);
   psOuter->setAlignment(Qt::AlignTop);
-  psOuter->setContentsMargins(3,3,3,3);
+  psOuter->setContentsMargins(0,3,0,3);
   auto* psBody = new QWidget;
   psOuter->addWidget(psBody);
   auto* properties_layout = new QVBoxLayout(psBody);
-  properties_layout->setContentsMargins(6, 6, 6, 6);
+  properties_layout->setContentsMargins(3, 6, 3, 6);
   properties_layout->setSpacing(4);
   const auto add_properties_label = [properties_panel, properties_layout](const QString& object_name) {
     auto* label = new QLabel(properties_panel);
@@ -4117,6 +4117,11 @@ void MainWindow::create_docks() {
       spin->setFocusPolicy(Qt::StrongFocus);
       spin->setProperty("propertyWheelArmed",false);
     }
+  }
+  // Keep the right edge inside the viewport when the vertical bar appears.
+  for (auto* spin : properties_panel->findChildren<QAbstractSpinBox*>()) {
+    spin->setSizePolicy(QSizePolicy::Ignored, spin->sizePolicy().verticalPolicy());
+    spin->setMinimumWidth(66);
   }
   properties_scroll->setWidget(properties_panel);
   properties_panel->installEventFilter(this);  // its Show syncs the layer rows

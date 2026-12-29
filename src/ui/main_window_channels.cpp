@@ -1497,12 +1497,12 @@ void MainWindow::one_click_channel_cutout() {
   auto* bg_slider = make_slider(bgTitle, 30);
   auto* boldTitle = new QLabel(&dialog);
   auto* bold = make_slider(boldTitle, 0);
-  bold->setRange(0, 2);
+  bold->setRange(0, 20);
   bold->setPageStep(1);
   bold->setObjectName("channelCutoutBold");
   const auto updateBold = [&] {
     const bool zh = LocalizationManager::instance().current_language().startsWith("zh");
-    boldTitle->setText((zh ? QStringLiteral("加粗  %1 px") : QStringLiteral("Thicken  %1 px")).arg(bold->value()));
+    boldTitle->setText((zh ? QStringLiteral("加粗  %1 px") : QStringLiteral("Thicken  %1 px")).arg(bold->value()/10.,0,'f',1));
   };
   updateBold();
 
@@ -1657,7 +1657,7 @@ void MainWindow::one_click_channel_cutout() {
   // Spread the strongest neighbouring ink, never the white paper underneath it.
   const auto spread = [&](PixelBuffer& painted, std::vector<std::uint8_t>& alpha) {
     const int w = painted.width(), h = painted.height();
-    for (int pass = 0; pass < bold->value(); ++pass) {
+    for (int pass = 0; pass < bold->value(); pass+=10) {
       const auto before = alpha;
       const PixelBuffer ink = painted;
       for (int y = 0; y < h; ++y) {
@@ -1670,7 +1670,8 @@ void MainWindow::one_click_channel_cutout() {
             if (before[j] > before[best]) best = j;
           }
           if (best == i) continue;
-          alpha[i] = std::min(coverage[i], before[best]);
+          const int amount = std::min(10, bold->value()-pass);
+          alpha[i] = before[i]+((std::min(coverage[i], before[best])-before[i])*amount+5)/10;
           std::copy_n(ink.row(static_cast<int>(best / w)).data() + 4 * (best % w), 3, out);
         }
       }

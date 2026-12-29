@@ -15634,25 +15634,8 @@ Apply this artwork to this card only. Use it only if you have permission.</sourc
         <translation>זיכרון בשימוש (שיא): %1</translation>
     </message>
     <message>
-        <source>Open source photo editing. Free forever, no subscriptions.</source>
-        <translation>עריכת תמונות בקוד פתוח. חינם לתמיד, ללא מינויים.</translation>
-    </message>
-    <message>
         <source>Version %1 (built %2)</source>
         <translation>גרסה %1 (נבנתה ב-%2)</translation>
-    </message>
-    <message>
-        <source>GitHub: %1</source>
-        <translation>GitHub: %1</translation>
-    </message>
-    <message>
-        <source>Created by %1</source>
-        <extracomment>%1 is the creator&apos;s name, shown as a link to his GitHub profile.</extracomment>
-        <translation>נוצר על ידי %1</translation>
-    </message>
-    <message>
-        <source>Incredible people who donated suggestions, bug reports, and code: %1</source>
-        <translation>אנשים מדהימים שתרמו הצעות, דיווחי באגים וקוד: %1</translation>
     </message>
     <message>
         <source>Settings and data folder:</source>

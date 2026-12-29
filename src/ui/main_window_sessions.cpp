@@ -368,7 +368,7 @@ void MainWindow::add_document_session(Document document, QString title, QString 
   // tab signals blocked, and that must not activate a half-installed session.
   sessions_.add(std::move(session));
   if (!unattended_automation()) {
-    QTimer::singleShot(2500, canvas, [this, canvas] {
+    QTimer::singleShot(450, canvas, [this, canvas] {
       if (const auto* target = session_for_canvas(canvas)) {
         warm_big_bang_document(this, canvas, target->document, target->revision);
       }

@@ -8496,16 +8496,8 @@ Apply this artwork to this card only. Use it only if you have permission.</trans
         <translation>Пікове використання пам’яті: %1</translation>
     </message>
     <message>
-        <source>Open source photo editing. Free forever, no subscriptions.</source>
-        <translation>Фоторедактор із відкритим вихідним кодом. Завжди безплатний, без передплат.</translation>
-    </message>
-    <message>
         <source>Version %1 (built %2)</source>
         <translation>Версія %1 (зібрано %2)</translation>
-    </message>
-    <message>
-        <source>GitHub: %1</source>
-        <translation>GitHub: %1</translation>
     </message>
     <message>
         <source>Settings file:</source>
@@ -9551,10 +9543,6 @@ Apply this artwork to this card only. Use it only if you have permission.</trans
     <message>
         <source>This grayscale file has adjustment layers that act on its gray channel. Patchy shows them that way, but it saves RGB files: in a saved file those layers are applied to RGB and the tones will look different. Keep the original, or merge those layers before saving.</source>
         <translation>У цьому файлі у відтінках сірого коригувальні шари діють на канал сірого. Саме так Patchy їх відображає, але файли зберігає в режимі RGB. У збереженому файлі ці шари діятимуть на канали RGB, і тони виглядатимуть інакше. Збережіть оригінал або об’єднайте ці шари перед збереженням.</translation>
-    </message>
-    <message>
-        <source>Incredible people who donated suggestions, bug reports, and code: %1</source>
-        <translation>Дякуємо чудовим людям за пропозиції, звіти про помилки й код: %1</translation>
     </message>
     <message>
         <source>Automatic</source>
@@ -16745,11 +16733,6 @@ Apply this artwork to this card only. Use it only if you have permission.</trans
     <message>
         <source>Save Pattern as Preset</source>
         <translation>Зберегти візерунок як набір параметрів</translation>
-    </message>
-    <message>
-        <source>Created by %1</source>
-        <extracomment>%1 is the creator&apos;s name, shown as a link to his GitHub profile.</extracomment>
-        <translation>Автор — %1</translation>
     </message>
     <message>
         <source>Drop on Canvas</source>

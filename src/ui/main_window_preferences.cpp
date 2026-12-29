@@ -552,7 +552,7 @@ void build_after_loading_note(QVBoxLayout& layout, std::function<void()> build) 
 
 }  // namespace
 
-void MainWindow::show_preferences(PreferencesPage page, const QString& hotkey_search) {
+void MainWindow::show_preferences(PreferencesPage page, const QString& hotkey_search, const QString& hotkey_id) {
   PreferencesWaitCursor wait_cursor;
   QDialog dialog(this);
   dialog.setObjectName(QStringLiteral("patchyPreferencesDialog"));
@@ -2542,7 +2542,7 @@ void MainWindow::show_preferences(PreferencesPage page, const QString& hotkey_se
   std::function<void()> fit_minimum_width_to_pages;
   // Builds the panel once (about 400 ms): on the first switch to the page, or after the
   // dialog shows when it opens on Hotkeys, with the search it was opened for.
-  const auto build_hotkey_editor = [this, page, &hotkey_search, hotkeys_page, hotkeys_layout, &hotkey_editor,
+  const auto build_hotkey_editor = [this, page, &hotkey_search, &hotkey_id, hotkeys_page, hotkeys_layout, &hotkey_editor,
                                     &fit_minimum_width_to_pages] {
     if (hotkey_editor != nullptr) {
       return;
@@ -2558,7 +2558,8 @@ void MainWindow::show_preferences(PreferencesPage page, const QString& hotkey_se
     // after the "Loading..." note has gone.
     hotkey_editor->show();
     if (page == PreferencesPage::Hotkeys) {
-      hotkey_editor->set_search_text(hotkey_search);
+      if (hotkey_id.isEmpty()) hotkey_editor->set_search_text(hotkey_search);
+      else hotkey_editor->edit_command(hotkey_id);
     }
     if (fit_minimum_width_to_pages) {
       fit_minimum_width_to_pages();

@@ -70,3 +70,7 @@ Studio offers six workspace presets in Preferences and the Window menu. Backup a
 - AI Studio can save a selected result as a new PNG alongside its local reference file. Its idle preview rotates two portraits, starts with either portrait at random, and fills the available area. The preview switches artwork once a minute. Prompt library entries open in a third menu and append the complete phrase when selected.
 
 Pinned references reuse their display image while moving. Click the red pin or right-click the photo to lift the pin and send the sheet drifting away. Dragging the pin moves the reference.
+
+## 1.62.108.002 Beta 2 · Quick Edit and channel cutouts
+
+In Big Bang, edit a line directly or double-click for a red preview, font weight and alignment. Drag a custom rectangle on the canvas to change only the cover. Use the bottom action to write checked lines together. The channel cutout slider adjusts thickness in 0.1 pixel increments. Export cards show compact file details below the preview and offer Rename in the image context menu.

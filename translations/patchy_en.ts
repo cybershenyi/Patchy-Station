@@ -8476,15 +8476,7 @@ Apply this artwork to this card only. Use it only if you have permission.</sourc
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Open source photo editing. Free forever, no subscriptions.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Version %1 (built %2)</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>GitHub: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -9518,10 +9510,6 @@ Apply this artwork to this card only. Use it only if you have permission.</sourc
     </message>
     <message>
         <source>This grayscale file has adjustment layers that act on its gray channel. Patchy shows them that way, but it saves RGB files: in a saved file those layers are applied to RGB and the tones will look different. Keep the original, or merge those layers before saving.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Incredible people who donated suggestions, bug reports, and code: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -16687,11 +16675,6 @@ Apply this artwork to this card only. Use it only if you have permission.</sourc
     </message>
     <message>
         <source>Save Pattern as Preset</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Created by %1</source>
-        <extracomment>%1 is the creator&apos;s name, shown as a link to his GitHub profile.</extracomment>
         <translation type="unfinished"></translation>
     </message>
     <message>

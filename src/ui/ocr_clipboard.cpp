@@ -1,4 +1,5 @@
 #include <QInputDialog>
+#include "ui/ultimate_big_bang.hpp"
 #include "ui/app_settings.hpp"
 #include <QDockWidget>
 #include "ui/theme_qss.hpp"
@@ -719,6 +720,8 @@ public:
   void moveEvent(QMoveEvent* event) override {
     QDockWidget::moveEvent(event);
     if (isFloating() && words) words->finish_burst();
+    if (isFloating() && isVisible() && property("stationPlaced").toBool())
+      app_settings().setValue("studio/bangPanelPosition",pos());
   }
   void keyPressEvent(QKeyEvent* event) override {
     if(event->key()==Qt::Key_Escape){hide();event->accept();return;}
@@ -765,6 +768,7 @@ public:
   }
   void present(QWidget* owner, const QString& title, bool animate) {
     const bool opening = !isVisible();
+    const auto savedPos=app_settings().value("studio/bangPanelPosition");
     result_header->setChecked(true);
     bind(owner, title, true);
     const bool firstOpen = property("floatOnFirstOpen").toBool();
@@ -785,6 +789,14 @@ public:
       move(std::clamp(below.x() - size.width()/2, area.left(), std::max(area.left(), area.right()-size.width()+1)),
            std::clamp(below.y(), area.top(), std::max(area.top(), area.bottom()-size.height()+1)));
     } else if (opening) fit_for_open();
+    if ((firstOpen||opening) && isFloating() && savedPos.isValid()){
+      const auto point=savedPos.toPoint();
+      const auto* display=QGuiApplication::screenAt(point);
+      const auto usable=(display?display:screen())->availableGeometry().adjusted(6,25,-6,-6);
+      move(std::clamp(point.x(),usable.left(),std::max(usable.left(),usable.right()-width())),
+           std::clamp(point.y(),usable.top(),std::max(usable.top(),usable.bottom()-height())));
+    }
+    setProperty("stationPlaced",true);
     show();
     raise();
     if (isFloating()) activateWindow();
@@ -878,6 +890,9 @@ void start_big_bang_scan(QMainWindow* window, QWidget* owner, QImage image,
     return;
   }
 #endif
+#ifdef Q_OS_MACOS
+  const auto prefetch=background ? quick_recognizer(owner) : StationScan{};
+#endif
   auto promise = std::make_shared<QPromise<ScanOutput>>();
   auto* watcher = new QFutureWatcher<ScanOutput>(owner);
   watcher->setObjectName("bigBangScan");
@@ -906,6 +921,11 @@ void start_big_bang_scan(QMainWindow* window, QWidget* owner, QImage image,
       }
       if (!image.isNull()) {
 #ifdef Q_OS_MACOS
+        if(prefetch && qint64(image.width())*image.height()<=32000000 && !promise->isCanceled()){
+          QJsonArray hints;
+          QString ignored;
+          try { prefetch(image,&ignored,hints); } catch (...) { /* Copy still works independently. */ }
+        }
         output.lines = mac_ocr_lines(image, &output.error);
 #else
         ocr::Cancel cancel;

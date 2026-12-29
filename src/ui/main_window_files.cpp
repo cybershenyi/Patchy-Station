@@ -8082,8 +8082,11 @@ class QuickExportCard final : public QFrame {
     details_->setTextFormat(Qt::PlainText);
     details_->setAlignment(Qt::AlignCenter);
     auto detailFont = details_->font();
-    if (detailFont.pointSizeF() > 0) detailFont.setPointSizeF(std::max(8.0, detailFont.pointSizeF() - 1));
+    if (detailFont.pointSizeF() > 0) detailFont.setPointSizeF(std::max(8.0, detailFont.pointSizeF() - 2));
     details_->setFont(detailFont);
+    details_->setWordWrap(true);
+    details_->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);
+    name_->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);
     tools->addWidget(details_);
     auto* actions = new QGridLayout;
     actions->setSpacing(4);
@@ -8096,10 +8099,12 @@ class QuickExportCard final : public QFrame {
     folder->setText(LocalizationManager::instance().current_language().startsWith("zh")
                         ? QStringLiteral("在访达中显示") : QStringLiteral("Show in Finder"));
 #endif
-    auto* rename = new QPushButton(MainWindow::tr("Rename"), this);
-    rename->setObjectName("quickExportRename");
-    rename->setIcon(simple_icon(QStringLiteral("RN")));
-    for (auto* button : {viewButton, folder, rename}) {
+    image->setContextMenuPolicy(Qt::ActionsContextMenu);
+    image->addAction(MainWindow::tr("Rename"),this,[this]{rename_outputs();});
+    viewButton->setText(LocalizationManager::instance().current_language().startsWith("zh")?"放大":"View");
+    folder->setText(LocalizationManager::instance().current_language().startsWith("zh")?"文件夹":"Folder");
+    for(auto* button:{viewButton,folder}){
+      button->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Fixed);
       button->setCursor(Qt::PointingHandCursor);
       button->setMinimumHeight(28);
       set_themed_style(*button,QStringLiteral(
@@ -8109,12 +8114,9 @@ class QuickExportCard final : public QFrame {
     }
     viewButton->setIcon(simple_icon("studio-export-preview"));
     folder->setIcon(style()->standardIcon(QStyle::SP_DirOpenIcon));
-    const int rowWidth = viewButton->sizeHint().width() + folder->sizeHint().width() +
-                         rename->sizeHint().width() + 2 * actions->spacing() + 12;
-    const bool wrap = rowWidth > thumbnailBox.width();
     actions->addWidget(viewButton, 0, 0);
     actions->addWidget(folder, 0, 1);
-    actions->addWidget(rename, wrap ? 1 : 0, wrap ? 0 : 2, 1, wrap ? 2 : 1);
+
     connect(viewButton, &QPushButton::clicked, this, [this, window] {
       QTimer::singleShot(0, window, [window, saved = path_] { show_quick_export_preview(window, saved); });
     });
@@ -8127,7 +8129,7 @@ class QuickExportCard final : public QFrame {
 #endif
       QDesktopServices::openUrl(QUrl::fromLocalFile(QFileInfo(path_).absolutePath()));
     });
-    connect(rename, &QPushButton::clicked, this, [this] { rename_outputs(); });
+
     close_ = new QToolButton(this);
     close_->setObjectName("quickExportClose");
     QPixmap cross(40,40);
@@ -8395,7 +8397,7 @@ class QuickExportCard final : public QFrame {
     layout.setTextOption(wrap);
     layout.beginLayout();
     auto first = layout.createLine();
-    const int width = std::max(180, image_->width() - 22);
+    const int width = std::max(100, image_->width() - 22);
     first.setLineWidth(width);
     const int split = first.textLength();
     layout.endLayout();
@@ -8474,6 +8476,10 @@ class QuickExportCard final : public QFrame {
   void setHover(bool on) {
     if (!ready_ || dragging_ || pressed_ || retired_ || dissolving_ || renaming_) return;
     hovered_=on;
+    if(auto* shadow=qobject_cast<QGraphicsDropShadowEffect*>(image_->graphicsEffect())){
+      shadow->setBlurRadius(on?20:14);
+      shadow->setOffset(0,on?6:3);
+    }
     image_->setDragHint(on);
     arrangePhoto();
     controls_->setVisible(on);
@@ -8545,8 +8551,8 @@ class QuickExportCard final : public QFrame {
     constexpr int pad=14;
     const QSize base=thumb_.deviceIndependentSize().toSize().expandedTo({1,1});
     const QSize photo=base;
-    const int controlsWidth=std::max(controls_->minimumSizeHint().width(),photo.width()-12);
-    const int controlsHeight=controls_->sizeHint().height();
+    const int controlsWidth=std::max(128,photo.width());
+    const int controlsHeight=std::max(controls_->minimumSizeHint().height(),controls_->layout()->totalHeightForWidth(controlsWidth));
     const bool below=true;
     const QSize slot=photo;
     // Reserve the wider footer slot before hover so both elements share the

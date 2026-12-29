@@ -1766,7 +1766,7 @@ private:
   void page_setup();
   void print_document();
   // hotkey_search prefills the Hotkeys page's search field (used with PreferencesPage::Hotkeys).
-  void show_preferences(PreferencesPage page = PreferencesPage::Last, const QString& hotkey_search = QString());
+  void show_preferences(PreferencesPage page = PreferencesPage::Last, const QString& hotkey_search = QString(), const QString& hotkey_id = QString());
   // Re-applies the whole UI for a new color scheme, live. Connected to
   // ThemeManager::color_scheme_changed; see main_window_theme.cpp for the order
   // the steps have to run in.

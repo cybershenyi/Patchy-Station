@@ -8877,16 +8877,8 @@ Zastosuj tę ilustrację tylko do tej karty. Użyj jej tylko wtedy, gdy masz na 
         <translation>Używana pamięć (szczyt): %1</translation>
     </message>
     <message>
-        <source>Open source photo editing. Free forever, no subscriptions.</source>
-        <translation>Edycja zdjęć typu open source. Za darmo na zawsze, bez subskrypcji.</translation>
-    </message>
-    <message>
         <source>Version %1 (built %2)</source>
         <translation>Wersja %1 (zbudowana %2)</translation>
-    </message>
-    <message>
-        <source>GitHub: %1</source>
-        <translation>GitHub: %1</translation>
     </message>
     <message>
         <source>Settings file:</source>
@@ -9551,10 +9543,6 @@ Zastosuj tę ilustrację tylko do tej karty. Użyj jej tylko wtedy, gdy masz na 
     <message>
         <source>This grayscale file has adjustment layers that act on its gray channel. Patchy shows them that way, but it saves RGB files: in a saved file those layers are applied to RGB and the tones will look different. Keep the original, or merge those layers before saving.</source>
         <translation>Ten plik w skali szarości zawiera warstwy dopasowania, które działają na jego kanał szarości. Patchy tak je wyświetla, ale zapisuje pliki RGB: w zapisanym pliku te warstwy zostaną zastosowane do RGB, a tony będą wyglądać inaczej. Zachowaj oryginał albo scal te warstwy przed zapisaniem.</translation>
-    </message>
-    <message>
-        <source>Incredible people who donated suggestions, bug reports, and code: %1</source>
-        <translation>Wspaniali ludzie, którzy podarowali sugestie, zgłoszenia błędów i kod: %1</translation>
     </message>
     <message>
         <source>Automatic</source>
@@ -16745,11 +16733,6 @@ Zastosuj tę ilustrację tylko do tej karty. Użyj jej tylko wtedy, gdy masz na 
     <message>
         <source>Save Pattern as Preset</source>
         <translation>Zapisz wzorek jako ustawienie wstępne</translation>
-    </message>
-    <message>
-        <source>Created by %1</source>
-        <extracomment>%1 is the creator&apos;s name, shown as a link to his GitHub profile.</extracomment>
-        <translation>Autor: %1</translation>
     </message>
     <message>
         <source>Drop on Canvas</source>

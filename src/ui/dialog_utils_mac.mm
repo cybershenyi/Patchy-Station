@@ -231,6 +231,8 @@ bool patchy::ui::follow_export_display(QWidget* owner,std::function<bool(double)
 }
 @end
 
+static constexpr CGFloat kCopyMcpWidth = 78;
+
 // Keeping the buttons in one accessory gives them a stable order across fullscreen changes.
 @interface PatchyTitleControls : NSView {
 @public
@@ -242,7 +244,17 @@ bool patchy::ui::follow_export_display(QWidget* owner,std::function<bool(double)
 - (instancetype)initWithFrame:(NSRect)frame {
   self = [super initWithFrame:frame];
   if (self) {
-    auto* zoom=[[[NSPopUpButton alloc] initWithFrame:NSMakeRect(0,0,75,24) pullsDown:YES] autorelease];
+    auto* copy = [[[NSButton alloc] initWithFrame:NSMakeRect(0, 0, kCopyMcpWidth - 2, 24)] autorelease];
+    copy.identifier = @"patchy.title.mcp";
+    copy.title = @"MCP";
+    copy.bezelStyle = NSBezelStyleRounded;
+    copy.showsBorderOnlyWhileMouseInside = YES;
+    copy.imagePosition = NSImageLeft;
+    copy.font = [NSFont systemFontOfSize:12 weight:NSFontWeightMedium];
+    copy.target = self;
+    copy.action = @selector(copyForAI:);
+    [self addSubview:copy];
+    auto* zoom=[[[NSPopUpButton alloc] initWithFrame:NSMakeRect(kCopyMcpWidth,0,75,24) pullsDown:YES] autorelease];
     [zoom addItemWithTitle:@""]; zoom.identifier=@"patchy.title.zoom";
     for(int percent : {75,85,100,110,125,135,150,175,200,250,300}) {
       if(percent<patchy::ui::kMinGuiScalePercent || percent>patchy::ui::kMaxGuiScalePercent) continue;
@@ -253,7 +265,7 @@ bool patchy::ui::follow_export_display(QWidget* owner,std::function<bool(double)
     zoom.showsBorderOnlyWhileMouseInside = YES;
     zoom.font = [NSFont monospacedDigitSystemFontOfSize:12 weight:NSFontWeightMedium];
     zoom.target=self; zoom.action=@selector(changeScale:); [self addSubview:zoom];
-    auto* settings = [[[NSButton alloc] initWithFrame:NSMakeRect(77, 0, 34, 24)] autorelease];
+    auto* settings = [[[NSButton alloc] initWithFrame:NSMakeRect(kCopyMcpWidth + 77, 0, 34, 24)] autorelease];
     settings.identifier = @"patchy.title.settings";
     settings.bezelStyle = NSBezelStyleRounded;
     settings.showsBorderOnlyWhileMouseInside=YES;
@@ -262,7 +274,7 @@ bool patchy::ui::follow_export_display(QWidget* owner,std::function<bool(double)
     settings.target = self;
     settings.action = @selector(interfaceSettings:);
     [self addSubview:settings];
-    auto* themeButton = [[[NSButton alloc] initWithFrame:NSMakeRect(114, 0, 34, 24)] autorelease];
+    auto* themeButton = [[[NSButton alloc] initWithFrame:NSMakeRect(kCopyMcpWidth + 114, 0, 34, 24)] autorelease];
     themeButton.identifier = @"patchy.title.theme";
     themeButton.bezelStyle = NSBezelStyleRounded;
     themeButton.showsBorderOnlyWhileMouseInside=YES;
@@ -272,7 +284,7 @@ bool patchy::ui::follow_export_display(QWidget* owner,std::function<bool(double)
     themeButton.action = @selector(toggleTheme:);
     [self addSubview:themeButton];
 
-    auto* locale = [[[PatchyLocaleButton alloc] initWithFrame:NSMakeRect(151, 0, 88, 24)] autorelease];
+    auto* locale = [[[PatchyLocaleButton alloc] initWithFrame:NSMakeRect(kCopyMcpWidth + 151, 0, 88, 24)] autorelease];
     locale.target = locale;
     locale.action = @selector(toggleLocale:);
     locale.bezelStyle = NSBezelStyleRounded;
@@ -292,6 +304,21 @@ bool patchy::ui::follow_export_display(QWidget* owner,std::function<bool(double)
       [zoom synchronizeTitleAndSelectedItem];
     } else if ([button isKindOfClass:[PatchyLocaleButton class]]) {
       [(PatchyLocaleButton*)button refreshLanguage];
+    } else if ([button.identifier isEqualToString:@"patchy.title.mcp"]) {
+      auto* action = owner ? owner->findChild<QAction*>("stationCopyMCPAction") : nullptr;
+      button.enabled = action && action->isEnabled();
+      if (!action) continue;
+      button.toolTip = action->toolTip().toNSString();
+      [button setAccessibilityLabel:button.toolTip];
+      if (!button.image) {
+        CGImageRef bitmap = action->icon().pixmap(36, 36).toImage().toCGImage();
+        if (bitmap) {
+          NSImage* icon = [[[NSImage alloc] initWithCGImage:bitmap size:NSMakeSize(18, 18)] autorelease];
+          [icon setTemplate:YES];
+          button.image = icon;
+          CGImageRelease(bitmap);
+        }
+      }
     } else if ([button.identifier isEqualToString:@"patchy.title.settings"]) {
       button.toolTip = patchy::ui::LocalizationManager::instance().current_language().startsWith("zh")
                           ? @"界面设置 · 缩放和工具外观" : @"Interface settings";
@@ -302,6 +329,18 @@ bool patchy::ui::follow_export_display(QWidget* owner,std::function<bool(double)
       button.toolTip = chinese ? (dark ? @"切换到浅色主题" : @"切换到深色主题")
                                : (dark ? @"Switch to light theme" : @"Switch to dark theme");
       [button setAccessibilityLabel:button.toolTip];
+    }
+  }
+}
+- (void)copyForAI:(id)sender {
+  if (owner) {
+    if (auto* action = owner->findChild<QAction*>("stationCopyMCPAction")) {
+      NSButton* button = sender;
+      NSView* content = button.window.contentView;
+      const NSRect frame = [button convertRect:button.bounds toView:content];
+      if (NSWidth(content.bounds) > 0)
+        action->setProperty("titleAnchorX", NSMaxX(frame) / NSWidth(content.bounds));
+      QTimer::singleShot(0, action, &QAction::trigger);
     }
   }
 }
@@ -712,8 +751,9 @@ void install_title_language_button(QWidget* owner) {
         }
       }
       auto* accessory = [[[NSTitlebarAccessoryViewController alloc] init] autorelease];
-      auto* controls = [[[PatchyTitleControls alloc] initWithFrame:NSMakeRect(0, 0, 239, 24)] autorelease];
+      auto* controls = [[[PatchyTitleControls alloc] initWithFrame:NSMakeRect(0, 0, 239 + kCopyMcpWidth, 24)] autorelease];
       controls->owner = owner_;
+      [controls refresh];
       controls.hidden = welcomeVisible;
       accessory.view = controls;
       accessory.layoutAttribute = NSLayoutAttributeRight;

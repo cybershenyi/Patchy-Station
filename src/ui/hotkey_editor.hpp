@@ -44,6 +44,7 @@ public:
 
   void commit();
   // Fills the search field (Script Manager's "Assign Hotkey..." lands on the script's row).
+  void edit_command(const QString& id);
   void set_search_text(const QString& text);
 
   // What Export..., Import... and the "Shortcut set" combo run once the user has picked a

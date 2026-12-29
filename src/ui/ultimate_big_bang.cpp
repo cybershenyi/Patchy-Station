@@ -1,3 +1,9 @@
+#include <QProcess>
+#include <QTemporaryFile>
+#include <QProcessEnvironment>
+#include <mutex>
+#include <QCoreApplication>
+#include <QFileInfo>
 #include "ui/studio_text_segments.hpp"
 #include "ui/ultimate_big_bang.hpp"
 #include "ui/quick_training.hpp"
@@ -27,6 +33,94 @@
 #include <cmath>
 
 namespace patchy::ui {
+#ifdef Q_OS_MACOS
+// The local Vision helper also reports the visible ink in document pixels.
+static ocr::Result stationFields(const QImage& image, QString* error, QJsonArray& hints, QPoint offset = {}) {
+  const auto fallback = [&]{return mac_ocr_fields(image,error);};
+  QProcess helper;
+  const auto path=QCoreApplication::applicationDirPath()+"/station-recognize";
+  if(!QFileInfo(path).isExecutable())return fallback();
+  // The Mac helper runs outside Qt and cannot resolve the embedded resource.
+  // Share the same field definitions with it for the lifetime of this scan.
+  std::unique_ptr<QTemporaryFile> index(QTemporaryFile::createNativeFile(QStringLiteral(":/patchy/training/fields.json")));
+  if (index) {
+    auto env = QProcessEnvironment::systemEnvironment();
+    if (!env.contains("PCS_OCR_FIELDS")) {
+      env.insert("PCS_OCR_FIELDS",index->fileName());
+      helper.setProcessEnvironment(env);
+    }
+  }
+  helper.start(path,QStringList{});
+  if(!helper.waitForStarted() || !image.save(&helper,"PNG"))return fallback();
+  helper.closeWriteChannel();
+  if(!helper.waitForFinished(90000) || helper.exitCode()!=0)return fallback();
+  ocr::Result result;
+  for(const auto& value:QJsonDocument::fromJson(helper.readAllStandardOutput()).array()){
+    const auto item=value.toObject(),style=item["style"].toObject();
+    const auto ink=style["ink"].toArray(),rgb=style["rgb"].toArray();
+    const double w=image.width(),h=image.height();
+    QRectF box(w*item["x"].toDouble(),h*(item["y"].toDouble()-item["height"].toDouble()),
+               w*item["width"].toDouble(),h*item["height"].toDouble());
+    if(ink.size()==4)box=QRectF(ink[0].toDouble(),ink[1].toDouble(),ink[2].toDouble(),ink[3].toDouble());
+    box=box.intersected(QRectF(image.rect()));
+    ocr::Line line;
+    line.text=item["text"].toString().toStdString();
+    if(box.isEmpty() || line.text.empty())continue;
+    line.box={box.x(),box.y(),box.width(),box.height()};
+    line.quad=ocr::quad_from_box(line.box);
+    result.lines.push_back(line);
+    if(ink.size()!=4)continue;
+    QJsonObject hint{{"x",box.x()+offset.x()},{"y",box.y()+offset.y()},{"w",box.width()},{"h",box.height()},
+                     {"visionFont",style["font"]},{"weight",style["weight"]},{"visionSize",style["px"]}};
+    if(rgb.size()==3)hint["color"]=QColor(rgb[0].toInt(),rgb[1].toInt(),rgb[2].toInt()).name();
+    if(style["align"].isString())hint["defaultAlign"]=style["align"];
+    hints.append(hint);
+  }
+  return result.lines.empty()?fallback():result;
+}
+// Bind one cache to the canvas on the GUI thread. Workers only capture its data.
+StationScan quick_recognizer(QWidget* owner) {
+  const auto cached=owner->property("stationQuickCache");
+  if(cached.isValid())return cached.value<StationScan>();
+  struct Entry {
+    std::mutex lock;
+    QSize size;
+    QByteArray key;
+    ocr::Result result;
+    QJsonArray hints;
+  };
+  StationScan scan=[entry=std::make_shared<Entry>()](const QImage& src,QString* error,QJsonArray& hints){
+    QImage paper=src;
+    if(src.hasAlphaChannel()){
+      paper=QImage(src.size(),QImage::Format_RGB32);
+      if(paper.isNull())return stationFields(src,error,hints);
+      paper.fill(Qt::white); // color-literal-ok: OCR paper
+      QPainter painter(&paper);
+      painter.drawImage(0,0,src);
+    }
+    QCryptographicHash hash(QCryptographicHash::Sha256);
+    hash.addData(QByteArray::number(int(paper.format())));
+    hash.addData(QByteArrayView(reinterpret_cast<const char*>(paper.constBits()),paper.sizeInBytes()));
+    const auto key=hash.result();
+    std::lock_guard guard(entry->lock);
+    if(entry->size==paper.size() && entry->key==key){
+      hints=entry->hints;
+      return entry->result;
+    }
+    auto result=stationFields(paper,error,hints);
+    if(error->isEmpty() && !result.lines.empty()){
+      entry->size=paper.size();
+      entry->result=result;
+      entry->hints=hints;
+      entry->key=key;
+    }
+    return result;
+  };
+  owner->setProperty("stationQuickCache",QVariant::fromValue(scan));
+  return scan;
+}
+#endif
+
 namespace {
 QString layer_story(const Layer& l) {
   const auto i=l.metadata().find(kLayerMetadataText);
@@ -286,7 +380,11 @@ OcrLayerStyle match_bigbang_face(OcrLayerStyle style,const ocr::Line& line,const
   }
   QStringList preferred;
   if(numeric && (alias.startsWith("wc") || hint["app"].toString().contains(QStringLiteral("微信")))) {
-    for(const auto& family:installed)if(family.simplified()=="WeChat Medium")preferred<<family;
+    for (const auto& family : installed) {
+      const auto name = family.simplified();
+      if (name.startsWith("WeChat Sans",Qt::CaseInsensitive) || name.startsWith("WeChatSans",Qt::CaseInsensitive) ||
+          name.startsWith("WeChatNum",Qt::CaseInsensitive) || name=="WeChat Medium") preferred << family;
+    }
   }
   if (alipayAmount) {
     for (const QString& family : installed)
@@ -507,6 +605,10 @@ public:
   ocr::Result fields;
   QJsonArray hints;
   QRect avatarBox;
+  std::function<void(QJsonArray)> pick;
+  std::optional<QPoint> drag;
+  QRect cover;
+  bool boxesVisible=true;
   QSet<int> checked;
   std::function<void(int)> toggle;
   QString contextApp,contextSystem;
@@ -553,6 +655,21 @@ protected:
       painter.fillRect(QRectF(x-18,target.top(),21,target.height()),beam);
       painter.restore();
     }
+    if (!previewInk.isNull()) {
+      const auto start=canvas_->widget_position_f(QPointF(previewAt));
+      const auto end=canvas_->widget_position_f(QPointF(previewAt)+QPointF(previewInk.width(),previewInk.height()));
+      painter.save();
+      painter.setRenderHint(QPainter::SmoothPixmapTransform);
+      painter.drawImage(QRectF(start,end),previewInk);
+      painter.restore();
+    }
+    if(!cover.isEmpty()){
+      const auto pos=canvas_->widget_position_f(QPointF(cover.topLeft()));
+      const auto end=canvas_->widget_position_f(QPointF(cover.x()+cover.width(),cover.y()+cover.height()));
+      painter.save();painter.setPen(QPen(palette().highlight(),1.5,Qt::DashLine));
+      painter.drawRect(QRectF(pos,end).normalized());painter.restore();
+    }
+    if(!boxesVisible)return;
     if(!avatarBox.isEmpty()) {
       const QRectF r(canvas_->widget_position_f(avatarBox.topLeft()),canvas_->widget_position_f(avatarBox.bottomRight()));
       painter.drawEllipse(r);
@@ -563,8 +680,8 @@ protected:
         QRectF area(canvas_->widget_position_f({b.x,b.y}),canvas_->widget_position_f({b.x+b.width,b.y+b.height}));
         const bool on=checked.contains(int(&line-fields.lines.data()));
         painter.save();
-        painter.setPen(QPen(on?QColor("#52f3ce"):QColor("#bab0f0"),1.4));  // color-literal-ok: recognition marks drawn over the source image for comparison
-        if(on)painter.setBrush(QColor(54,233,190,55));  // color-literal-ok: recognition marks drawn over the source image for comparison
+        painter.setPen(QPen(on?QColor("#007aff"):QColor("#409cff"),1.4));  // color-literal-ok: recognition marks drawn over the source image for comparison
+        if(on)painter.setBrush(QColor(0,122,255,35));  // color-literal-ok: recognition marks drawn over the source image for comparison
         painter.drawRoundedRect(area.normalized().adjusted(-2,-2,2,2),4,4);
         painter.restore();
         continue;
@@ -596,6 +713,22 @@ protected:
   bool eventFilter(QObject* object,QEvent* event) override {
     if (object != canvas_) return false;
     if (event->type()==QEvent::Resize) setGeometry(canvas_->rect());
+    if(pick && (event->type()==QEvent::MouseButtonPress || event->type()==QEvent::MouseMove || event->type()==QEvent::MouseButtonRelease)){
+      const auto* mouse=static_cast<QMouseEvent*>(event);
+      auto point=canvas_->document_point_for_widget_position(mouse->position()).toPoint();
+      if(event->type()==QEvent::MouseButtonPress && mouse->button()==Qt::LeftButton)drag=point;
+      if(drag){
+        cover=QRect(*drag,point).normalized().intersected(pixels_.rect());
+        if(event->type()==QEvent::MouseButtonRelease){
+          drag.reset();
+          if(cover.width()>1 && cover.height()>1){
+            auto done=std::move(pick);pick={};
+            done({cover.x(),cover.y(),cover.width(),cover.height()});
+          }
+        }
+        update();return true;
+      }
+    }
     if(toggle && (event->type()==QEvent::MouseButtonPress || event->type()==QEvent::MouseButtonDblClick)){
       auto* mouse=static_cast<QMouseEvent*>(event);
       if(mouse->button()==Qt::LeftButton && press(mouse->position(),event->type()==QEvent::MouseButtonPress))return true;
@@ -644,6 +777,10 @@ public:
     if(r.device.isEmpty())r.device=r.system=="iOS"?"iPhone":r.system;
     for(const auto& line:fields.lines){r.labels<<QString::fromStdString(line.text);r.alignments<<fieldHint(line)["defaultAlign"].toString("left");}
     QPointer<FieldGuides> safe(this);
+    r.pick=[safe](std::function<void(QJsonArray)> callback){
+      if(safe){safe->pick=std::move(callback);safe->drag.reset();safe->cover={};safe->update();}
+    };
+    r.boxes=[safe](bool show){if(safe){safe->boxesVisible=show;safe->update();}};
     r.highlight=[safe](int index,bool on){
       if(!safe)return;
       if(on)safe->checked.insert(index);else safe->checked.remove(index);
@@ -660,6 +797,21 @@ public:
       }
       return safe->edit_(line,safe->pixels_,hint);
     };
+    r.preview=[safe,apply=r.apply,limited](int i,QJsonObject options) -> QJsonObject {
+      if(!safe)return {};
+      safe->previewInk={};
+      safe->update();
+      if(i<0)return {};
+      options["preview"]=true;
+      options["batch"]=true;
+      options["limited"]=limited;
+      if(!apply(i,options)||!safe)return {};
+      auto* canvas=safe->canvas_;
+      safe->previewInk=canvas->property("bangInk").value<QImage>();
+      safe->previewAt=canvas->property("bangAt").toPoint();
+      canvas->setProperty("bangInk",QVariant());
+      return canvas->property("bangStyle").toJsonObject();
+    };
     return r;
   }
   QJsonObject fieldHint(const ocr::Line& line) const {
@@ -672,7 +824,7 @@ public:
       const QRectF trained(f["x"].toDouble(),f["y"].toDouble(),f["w"].toDouble(),f["h"].toDouble());
       const auto match=trained.intersected(box);
       const double score=match.width()*match.height()/std::max(1.,std::max(trained.width()*trained.height(),box.width()*box.height()));
-      if (score>.35 && score>best) { hint=f;best=score; }
+      if (score>.35 && (score>best || (hint.contains("visionSize") && !f.contains("visionSize") && score>.80))) { hint=f;best=score; }
     }
     if (!hint.contains("defaultAlign") && amount_pattern().match(QString::fromStdString(line.text)).hasMatch()) {
       if (std::abs(box.center().x()-pixels_.width()*.5)<pixels_.width()*.07) hint["defaultAlign"]="center";
@@ -720,6 +872,8 @@ public:
     return hint;
   }
   CanvasWidget* canvas_;
+  QImage previewInk;
+  QPoint previewAt;
   QImage pixels_;
   RecognizedFieldEdit edit_;
   std::function<void(QRect)> avatar_;
@@ -778,15 +932,19 @@ void scan_editable_fields(CanvasWidget* canvas,QImage image,const QString& path,
   auto choice=resolve_ocr_choice({}, {}, &scan->error);
   if (!choice.engine) { status(scan->error); delete guides; return; }
 #endif
+#ifdef Q_OS_MACOS
+  const auto recognize=quick_recognizer(canvas);
+#endif
   status(message("Recognizing editable text…","正在识别可编辑文字…"));
   auto* worker=QThread::create([=] {
     try {
       scan->avatar=bigbang_avatar(image);
 #ifdef Q_OS_MACOS
-      scan->result=mac_ocr_fields(onPaper(image),&scan->error);
+      scan->result=recognize(image,&scan->error,scan->hints);
       if(!crop.isNull()){
+        scan->hints=QJsonArray{};
         scan->error.clear();
-        scan->subset=recognition_in_document(mac_ocr_fields(crop,&scan->error),region.topLeft());
+        scan->subset=recognition_in_document(stationFields(crop,&scan->error,scan->hints,region.topLeft()),region.topLeft());
       }
 #else
       ocr::Cancel cancel;

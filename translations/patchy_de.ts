@@ -8478,16 +8478,8 @@ Wenden Sie dieses Motiv nur auf diese Karte an. Verwenden Sie es nur, wenn Sie d
         <translation>Speichernutzung (Spitze): %1</translation>
     </message>
     <message>
-        <source>Open source photo editing. Free forever, no subscriptions.</source>
-        <translation>Open-Source-Bildbearbeitung. Für immer kostenlos, keine Abonnements.</translation>
-    </message>
-    <message>
         <source>Version %1 (built %2)</source>
         <translation>Version %1 (erstellt am %2)</translation>
-    </message>
-    <message>
-        <source>GitHub: %1</source>
-        <translation>GitHub: %1</translation>
     </message>
     <message>
         <source>Settings file:</source>
@@ -9521,10 +9513,6 @@ Wenden Sie dieses Motiv nur auf diese Karte an. Verwenden Sie es nur, wenn Sie d
     <message>
         <source>This grayscale file has adjustment layers that act on its gray channel. Patchy shows them that way, but it saves RGB files: in a saved file those layers are applied to RGB and the tones will look different. Keep the original, or merge those layers before saving.</source>
         <translation>Diese Graustufendatei enthält Einstellungsebenen, die auf ihren Graukanal wirken. Patchy zeigt sie so an, speichert aber RGB-Dateien: In einer gespeicherten Datei werden diese Ebenen auf RGB angewendet, und die Tonwerte sehen anders aus. Behalten Sie das Original, oder reduzieren Sie diese Ebenen vor dem Speichern.</translation>
-    </message>
-    <message>
-        <source>Incredible people who donated suggestions, bug reports, and code: %1</source>
-        <translation>Großartige Menschen, die Vorschläge, Fehlerberichte und Code beigesteuert haben: %1</translation>
     </message>
     <message>
         <source>Automatic</source>
@@ -16690,11 +16678,6 @@ Wenden Sie dieses Motiv nur auf diese Karte an. Verwenden Sie es nur, wenn Sie d
     <message>
         <source>Save Pattern as Preset</source>
         <translation>Muster als Vorgabe speichern</translation>
-    </message>
-    <message>
-        <source>Created by %1</source>
-        <extracomment>%1 is the creator&apos;s name, shown as a link to his GitHub profile.</extracomment>
-        <translation>Erstellt von %1</translation>
     </message>
     <message>
         <source>Drop on Canvas</source>

@@ -3,12 +3,17 @@
 #include "ui/ocr_text_layers.hpp"
 #include "core/document.hpp"
 #include <QImage>
+#include <QJsonArray>
 #include <QJsonObject>
 #include <QRegularExpression>
 #include <functional>
 
 namespace patchy::ui {
 class CanvasWidget;
+#ifdef Q_OS_MACOS
+using StationScan = std::function<ocr::Result(const QImage&, QString*, QJsonArray&)>;
+StationScan quick_recognizer(QWidget* owner);
+#endif
 enum class BigBangView { Edit, Overlay, Original };
 BigBangView bigbang_view(const Document&);
 void set_bigbang_view(Document&,BigBangView);
@@ -23,6 +28,9 @@ QJsonArray assistant_recognized_fields(CanvasWidget*);
 bool pick_assistant_field(CanvasWidget*, const QString& key);
 bool press_bigbang_field(CanvasWidget* canvas, QPointF position, bool edit = true);
 struct FieldReview {
+  std::function<QJsonObject(int,const QJsonObject&)> preview;
+  std::function<void(std::function<void(QJsonArray)>)> pick;
+  std::function<void(bool)> boxes;
   QStringList labels;
   QStringList alignments;
   QString device, page, system;

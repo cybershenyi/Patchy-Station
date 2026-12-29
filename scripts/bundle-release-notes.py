@@ -11,10 +11,15 @@ def releases(path):
     lines = path.read_text(encoding="utf-8").splitlines()
     for index, line in enumerate(lines):
         heading = re.fullmatch(r"#{2,3} (\d+(?:\.\d+)*) - (.+)", line)
+        beta = re.fullmatch(r"## (\d+(?:\.\d+)*)(?: Beta \d+)? · .+", line)
+        if beta:
+            date = lines[index + 1].removeprefix("<!-- ").removesuffix(" -->")
+            heading = re.fullmatch(r"## (\S+) - (.+)", f"## {beta[1]} - {date}")
+            index += 1
         if not heading:
             continue
         version, date = heading.groups()
-        body = []
+        body = [line] if beta else []
         for following in lines[index + 1:]:
             if re.match(r"^#{1,3} |^\[Older releases\]", following):
                 break

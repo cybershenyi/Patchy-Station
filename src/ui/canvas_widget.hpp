@@ -136,6 +136,7 @@ Q_SIGNALS:
   void idleCropExitRequested(CanvasTool previousTool);
 
 public:
+  int dragFps() const { return drag_fps_; }
   using LocalToneRange = patchy::ui::LocalToneRange;
 
   using SpongeMode = patchy::ui::SpongeMode;
@@ -5124,6 +5125,11 @@ private:
   // Shift+click joins it only with Alt held again, and a plain one only a plain stroke
   // (GitHub #662; stroke_end_is_alt_swapped).
   bool last_stroke_end_alt_swapped_{false};
+  QElapsedTimer drag_frame_clock_;
+  qint64 drag_last_ns_ = 0;
+  int drag_intervals_ = 0;
+  int drag_fps_ = 0;
+  bool drag_frame_pending_ = false;
   QElapsedTimer opacity_digit_timer_{};
   int opacity_pending_digit_{-1};
   bool opacity_digit_targets_flow_{false};

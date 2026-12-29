@@ -1656,6 +1656,18 @@ QString HotkeyEditorPanel::category_display_name(const QString& category_key) co
   return tr("Other");
 }
 
+void HotkeyEditorPanel::edit_command(const QString& id) {
+  QTimer::singleShot(0, this, [this, id] {
+    filter_combo_->setCurrentIndex(0);
+    setProperty("activeHotkeyCategory", QVariant{});
+    if (auto* row = find_row(id)) {
+      set_search_text(row->label);
+      filter_rows();
+      begin_capture(id, resolution_.effective.value(id).isEmpty() ? -1 : 0);
+    }
+  });
+}
+
 void HotkeyEditorPanel::set_search_text(const QString& text) {
   if (search_edit_ != nullptr) {
     search_edit_->setText(text);
