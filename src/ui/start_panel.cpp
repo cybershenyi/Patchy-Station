@@ -1567,7 +1567,7 @@ StartPanel::StartPanel(QWidget* parent) : QWidget(parent) {
       up->setToolTip(up->text());
       up->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
       up->setAutoRaise(true);
-      column->insertWidget(column->indexOf(list), up, 0, Qt::AlignLeft);
+      titleRow->insertWidget(1, up);
       const auto files = std::make_shared<QStringList>();
       const auto filter = [=] {
         fill_recent_file_list(*list, *files, search->text(),
@@ -1583,13 +1583,16 @@ StartPanel::StartPanel(QWidget* parent) : QWidget(parent) {
         zoom->setEnabled(grid);
       };
       const auto refresh = [=] {
-        while (*current != path && !QDir(*current).exists())
-          *current = QFileInfo(*current).absolutePath();
+        while (*current != path && !QDir(*current).exists()) {
+          const auto parentPath = QFileInfo(*current).absolutePath();
+          if (parentPath == *current) break;
+          *current = parentPath;
+        }
         const QDir dir(*current);
-        up->setVisible(*current != path);
+        up->setEnabled(!current->isEmpty() && !dir.isRoot());
         folder_locations->insert(path, *current);
         list->setProperty("currentFolderPath", *current);
-        name->setText(dir.dirName());
+        name->setText(dir.isRoot() ? QDir::toNativeSeparators(dir.absolutePath()) : dir.dirName());
         name->setToolTip(dir.absolutePath());
         for (const auto& watched : watcher->directories())
           if (watched != *current) watcher->removePath(watched);
@@ -1621,8 +1624,9 @@ StartPanel::StartPanel(QWidget* parent) : QWidget(parent) {
       connect(cache, &RecentThumbnailCache::thumbnail_changed, list,
               [list](const QString& p) { list->update_path(p); });
       connect(up, &QToolButton::clicked, card, [=] {
-        if (*current == path) return;
-        *current = QFileInfo(*current).absolutePath();
+        QDir parent(*current);
+        if (current->isEmpty() || !parent.cdUp()) return;
+        *current = parent.absolutePath();
         search->clear();
         refresh();
       });

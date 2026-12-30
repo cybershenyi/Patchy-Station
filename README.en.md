@@ -1,10 +1,10 @@
 # Patchy Station
 
-Version 1.62.108 for Mac and Windows updates Quick Edit and adds batch text layers and drag FPS. [Windows x64 download](https://github.com/cybershenyi/Patchy-Station/releases/tag/studio-v1.62.108)
+Version 1.62.109 for Mac and Windows adds selection history, card covers and recent text colors. [Windows x64 download](https://github.com/cybershenyi/Patchy-Station/releases/tag/studio-v1.62.109)
 
 <img src="packaging/branding/patchy-pro.png" alt="Patchy Station" width="112" align="right">
 
-[中文](README.md) · [Downloads](https://github.com/cybershenyi/Patchy-Station/releases) · [1.62.108 release notes](docs/releases/studio-v1.62.108-en.md)
+[中文](README.md) · [Downloads](https://github.com/cybershenyi/Patchy-Station/releases) · [1.62.109 release notes](docs/releases/studio-v1.62.109-en.md)
 
 **Patchy Station is an open-source PSD editor for macOS and Windows. I maintain it independently as a fork of Seth A. Robinson’s Patchy.**
 

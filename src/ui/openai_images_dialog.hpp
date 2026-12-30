@@ -160,6 +160,12 @@ class OpenAiImagesDialog final : public QDialog {
   bool docked_;
   std::function<void()> retranslate_panel_;
   bool key_storage_failed_{};
+  struct DealerHistory {
+    QSize size;
+    QList<SelectionSnapshot> masks;
+    int index = -1;
+  };
+  QHash<qint64, DealerHistory> dealer_history_;
   QSize selection_preview_bounds_;
   QImage selection_zoom_image_;
   void build_ui();

@@ -190,7 +190,11 @@ QString studio_result_file_stem(const QString& model, const QString& prompt) {
 
 void label_result_layer(Layer& layer) {
   const auto prefix = QString::fromStdString(layer.name()).section('-', 0, 0);
-  const auto brand = model_brand(prefix);
+  // Preserve the account name on the layer while sharing Seedream's result label.
+  const auto key = prefix.simplified().remove(QLatin1Char(' ')).toLower();
+  const bool ark_plan = key == QStringLiteral("火山plan") || key == QStringLiteral("火山引擎agentplan") ||
+                        key == QStringLiteral("volcengineagentplan");
+  const auto brand = model_brand(ark_plan ? QStringLiteral("seed") : prefix);
   if (!brand.id) return;
   const QString id = QString::fromLatin1(brand.id);
   const QColor color = id == "openai" ? QColor("#10A37F") : id == "seed" ? QColor("#f44350") :  // color-literal-ok: stored layer label colors for model identity

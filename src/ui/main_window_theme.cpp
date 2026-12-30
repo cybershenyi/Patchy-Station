@@ -1357,7 +1357,7 @@ QString photoshop_style_template() {
       color: @text_on_raised;
       border-bottom-color: @tab_selected_bg;
     }
-    QTabBar#documentTabBar::tab:selected { border: 1px solid #76aaca; }
+
     QTabBar#panelTabGroupTabBar::tab:selected {
       background: @tab_bg;
       color: @text_primary;
@@ -1589,7 +1589,7 @@ QString photoshop_style(double tool_palette_factor) {
           color: @text_primary; background: @panel_title_bg;
           border: none; border-bottom: 2px solid @accent;
         }
-        QTabBar#documentTabBar::tab:selected { background:@tab_selected_bg; }
+
         QToolBar#toolPalette QToolButton, QToolBar#Options QToolButton[studioFeatureButton="true"] {
           border-radius: 5px;
         }
@@ -1616,6 +1616,21 @@ QString photoshop_style(double tool_palette_factor) {
       sheet += QStringLiteral("\nQMainWindow { border: %1px solid @window_border; }\n")
                    .arg(frameless_window_edge_width());
     }
+    // Keep the same total border height on both tabs so switching never shifts the title.
+    const auto tab_base = theme().tab_selected_bg;
+    const auto tab_accent = theme().accent;
+    const auto tint = [](int base, int accent) { return (87 * base + 13 * accent + 50) / 100; };
+    const QColor tab_fill(tint(tab_base.red(), tab_accent.red()), tint(tab_base.green(), tab_accent.green()),
+                          tint(tab_base.blue(), tab_accent.blue()));
+    sheet += QStringLiteral(R"(
+      QTabBar#documentTabBar::tab { border: none; border-bottom: 2px solid transparent; }
+      QTabBar#documentTabBar::tab:selected:enabled {
+        background: %1; color: @text_primary; border-bottom: 2px solid @accent;
+      }
+      QTabBar#documentTabBar[documentTabsInactive="true"]::tab:selected:enabled {
+        background: @tab_bg; color: @text_secondary; border-bottom-color: transparent;
+      }
+    )").arg(tab_fill.name());
     cached = apply_theme_tokens(sheet) + theme_panel_background_stylesheet();
     cached_generation = generation;
     cached_factor = tool_palette_factor;

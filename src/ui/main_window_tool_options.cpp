@@ -2777,6 +2777,43 @@ void MainWindow::choose_text_color() {
       // Live like the Foreground Color window, but this window reads OK (GitHub issue 371).
       QDialogButtonBox::Ok, qobject_cast<QWidget*>(sender()));
   dialog->setProperty("patchy.colorTarget", QStringLiteral("text"));
+  if (has_active_document()) {
+    const auto owner=session().session_id;
+    const auto key=QByteArray("stationTextColors_")+QByteArray::number(qlonglong(owner));
+    auto* picker=dialog->findChild<PatchyColorPicker*>();
+    auto* strip=new QWidget(dialog);
+    auto* colors=new QHBoxLayout(strip);
+    colors->setContentsMargins(4,0,4,0);
+    colors->setSpacing(4);
+    auto recent=property(key.constData()).toStringList();
+    recent.removeAll(initial.name(QColor::HexArgb));
+    recent.prepend(initial.name(QColor::HexArgb));
+    for (const auto& hex:recent.mid(0,12)) {
+      const QColor value(hex);
+      auto* chip=new QToolButton(strip);
+      chip->setFixedSize(22,22);
+      chip->setToolTip(hex);
+      QPixmap swatch(16,16);
+      swatch.fill(value);
+      chip->setIcon(QIcon(swatch));
+      connect(chip,&QToolButton::clicked,picker,[picker,value]{picker->setCurrentColor(value);});
+      colors->addWidget(chip);
+    }
+    colors->addStretch();
+    dialog->layout()->addWidget(strip);
+    connect(dialog,&QDialog::finished,this,[this,owner,picker,key,recent](int) mutable {
+      if(!picker || !has_active_document() || session().session_id!=owner)return;
+      const auto hex=picker->currentColor().name(QColor::HexArgb);
+      recent.removeAll(hex);
+      recent.prepend(hex);
+      setProperty(key.constData(),recent.mid(0,12));
+    });
+    auto* monitor=new QTimer(dialog);
+    connect(monitor,&QTimer::timeout,dialog,[this,dialog,owner]{
+      if(!has_active_document() || session().session_id!=owner)dialog->close();
+    });
+    monitor->start(100);
+  }
   if (text_character_dialog_) {
     connect(dialog, &QDialog::finished, text_character_dialog_, qOverload<>(&QWidget::update), Qt::QueuedConnection);
   }

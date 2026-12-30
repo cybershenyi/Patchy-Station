@@ -18,6 +18,9 @@
 #include "ui/ultimate_big_bang.hpp"
 #include "ui/quick_training.hpp"
 #include "ui/font_family_filters.hpp"
+#include "ui/font_display_names.hpp"
+#include <QCompleter>
+#include <QStringListModel>
 #include "ui/color_panel.hpp"
 #include "ui/studio_paragraph_info.hpp"
 #include <QStandardPaths>
@@ -343,6 +346,32 @@ public:
     font->setMinimumWidth(130);
     font->setMinimumHeight(30);
     font->setMaxVisibleItems(18);
+    auto* fontSuggestions = new QStringListModel(font);
+    auto* search = new QCompleter(fontSuggestions,font);
+    search->setCompletionMode(QCompleter::UnfilteredPopupCompletion);
+    search->setMaxVisibleItems(18);
+    font->setCompleter(nullptr);
+    search->setWidget(font->lineEdit());
+    connect(font->lineEdit(),&QLineEdit::textEdited,font,[font,fontSuggestions,search](const QString& input){
+      const auto query=input.trimmed();
+      QStringList matches;
+      const auto aliases=font_app_search_families(query);
+      const auto brand=font_brand_search_family(query);
+      for(int i=0;i<font->count();++i){
+        const auto family=font->itemText(i);
+        if (family.contains(query,Qt::CaseInsensitive) ||
+            (!brand.isEmpty() && font_brand_family_matches(family,brand)) ||
+            std::any_of(aliases.cbegin(),aliases.cend(),[&](const auto& alias){return font_brand_family_matches(family,alias);}))
+          matches.append(family);
+      }
+      fontSuggestions->setStringList(matches);
+      if(matches.isEmpty()) search->popup()->hide();
+      else search->complete();
+    });
+    connect(search,qOverload<const QString&>(&QCompleter::activated),font,[font,useFont](const QString& family){
+      font->setCurrentFont(QFont(family));
+      useFont->setChecked(true);
+    });
     font->view()->setMinimumHeight(std::min(320,screen()->availableGeometry().height()/3));
     if(draft["iosVariant"]=="display")sfDisplay->setChecked(true);
     if(!draft.isEmpty())iosMixed->setChecked(draft["iosMixed"].toBool());

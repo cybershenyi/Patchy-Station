@@ -911,6 +911,22 @@ class DealerModelCard final : public QFrame {
   }
 
   void populateCardFaceMenu(QMenu& menu) {
+    const auto mode = [this,&menu](QString label,QString value) {
+      auto* option=menu.addAction(label);
+      connect(option,&QAction::triggered,this,[this,value]{
+        app_settings().remove(customKey());
+        app_settings().setValue(customKey()+"/mode", value);
+        refreshArtwork();
+      });
+    };
+    mode(panel_text("Follow API setup","跟随 API 配置"),"auto");
+    mode(panel_text("Provider icon","厂商图标"),"icon");
+    mode(panel_text("Character","角色卡"),"character");
+    if (property("juniorBrand").toString().contains("seed") || property("dealerArk").toBool()) {
+      mode(panel_text("Doubao","豆包·豆姐"),"seed");
+      mode("Seed","original-seed");
+    }
+    menu.addSeparator();
     const auto purpleFile = QStringLiteral("original-seed-C-revised.webp");
     if (model_artwork_directory().exists(purpleFile)) {
       const auto name = panel_text("Doubao · Purple & Doll", "豆包 · 紫发与玩偶");
@@ -1122,7 +1138,19 @@ class DealerModelCard final : public QFrame {
     cover_->setProperty("juniorAsset", QString());
     cover_->fitBack = !cover_->back.isNull();
     if (cover_->back.isNull()) {
-      const auto junior = property("juniorBrand").toString() + "-junior.webp";
+      const auto mode=app_settings().value(customKey()+"/mode","auto").toString();
+      const auto role=(mode=="seed" || mode=="original-seed") ? mode : property("juniorBrand").toString();
+      const auto junior = role + "-junior.webp";
+      if(mode=="icon" || (mode=="auto" && !property("dealerConfigured").toBool())) {
+        cover_->back=QPixmap(250,350);
+        cover_->back.fill(model_brand_accent(artworkId_,artworkId_).darker(180));
+        QPainter paint(&cover_->back);
+        paint.setRenderHint(QPainter::SmoothPixmapTransform);
+        paint.drawPixmap(QRect(76,112,98,98),property("dealerLogo").value<QPixmap>());
+        paint.setPen(Qt::white);
+        auto labelFont=font();labelFont.setPixelSize(17);labelFont.setBold(true);paint.setFont(labelFont);
+        paint.drawText(QRect(8,232,234,52),Qt::AlignCenter,paint.fontMetrics().elidedText(property("dealerLabel").toString(),Qt::ElideRight,226));
+      } else {
       cover_->back = load_model_artwork(junior);
       cover_->setProperty("juniorAsset", cover_->back.isNull() ? QString() : junior);
       if (cover_->back.isNull()) cover_->back = normalizeDealerBack(load_model_artwork(dealer_card::default_filename(artworkId_)));
@@ -1138,6 +1166,7 @@ class DealerModelCard final : public QFrame {
         painter.drawText(cover_->back.rect(), Qt::AlignCenter, artworkId_.toUpper());
       }
     }
+      }
     cover_->setVisible(!face_ || cover_->turning);
     cover_->raise();
     cover_->update();
@@ -6184,6 +6213,22 @@ void OpenAiImagesDialog::dispatch_models() {
   refreshSelection->setCursor(Qt::PointingHandCursor);
   selectionHeader->addWidget(refreshSelection, 0, Qt::AlignRight);
   sample->addLayout(selectionHeader);
+  auto* historyRow = new QWidget(sampleFrame);
+  auto* historyLayout = new QHBoxLayout(historyRow);
+  historyLayout->setContentsMargins(0,0,0,0);
+  auto* previousMask = new QToolButton(historyRow);
+  auto* nextMask = new QToolButton(historyRow);
+  previousMask->setArrowType(Qt::LeftArrow);
+  nextMask->setArrowType(Qt::RightArrow);
+  previousMask->setToolTip(panel_text("Previous selection","上一个选区"));
+  nextMask->setToolTip(panel_text("Next selection","下一个选区"));
+  auto* position = new QLabel(historyRow);
+  position->setAlignment(Qt::AlignCenter);
+  historyLayout->addWidget(previousMask);
+  historyLayout->addWidget(position,1);
+  historyLayout->addWidget(nextMask);
+  sample->addWidget(historyRow);
+  historyRow->setVisible(operation!=CreateTab);
   sampleFrame->setFixedWidth(sourceWidth);
   source->setFixedSize(sourceWidth - 18, 128);
   source->setObjectName("dealerRangePreview");
@@ -6851,6 +6896,10 @@ void OpenAiImagesDialog::dispatch_models() {
     });
 
     card->watchCardSurface();
+    card->setProperty("dealerConfigured",valid);
+    card->setProperty("dealerArk",url.host()=="ark.cn-beijing.volces.com");
+    card->setProperty("dealerLogo",model_portrait(portraitIdentity).pixmap(128,128));
+    card->setProperty("dealerLabel",providerName);
     card->setArtwork(artworkIdentity);
     highlight(check->isChecked());
     rows->push_back({index,model,check,count,countRow,setting,tiles,resetResults,status,cancel,card});
@@ -6983,11 +7032,46 @@ void OpenAiImagesDialog::dispatch_models() {
     board->setProperty("dealerSession", qlonglong(session));
     refreshPreview();
   });
+  auto syncMasks = [=,this](int step) {
+    if (operation==CreateTab || busy() || !window_->openai_can_place_selection()) return;
+    dealer_history_.removeIf([this](auto it){return !window_->openai_session_exists(it.key());});
+    const auto owner=window_->openai_target_session_id();
+    if (owner<0) {historyRow->setEnabled(false);position->clear();return;}
+    const auto size=window_->openai_canvas_size();
+    auto& h=dealer_history_[owner];
+    if (h.size!=size) {h=DealerHistory{};h.size=size;}
+    auto mask=window_->openai_selection_snapshot();
+    if (!mask.selection.isEmpty()) {
+      auto found=std::find_if(h.masks.cbegin(),h.masks.cend(),[&](const SelectionSnapshot& other){
+        return other.selection==mask.selection && other.mask_bounds==mask.mask_bounds && other.mask_alpha==mask.mask_alpha;
+      });
+      if (found==h.masks.cend()) {
+        if(h.masks.size()==12) h.masks.removeFirst();
+        h.masks.append(mask);
+        h.index=int(h.masks.size())-1;
+      } else h.index=int(found-h.masks.cbegin());
+    }
+    const int count=int(h.masks.size());
+    if (step && count) {
+      h.index=(h.index+step+count)%count;
+      window_->recall_openai_selection(owner,h.masks.at(h.index));
+      refreshSelection->click();
+    }
+    historyRow->setEnabled(count>1 || (count && mask.selection.isEmpty()));
+    position->setText(QStringLiteral("%1 / %2").arg(h.index+1).arg(count));
+  };
+  connect(previousMask,&QToolButton::clicked,board,[syncMasks]{syncMasks(-1);});
+  connect(nextMask,&QToolButton::clicked,board,[syncMasks]{syncMasks(1);});
+  syncMasks(0);
   auto* selectionTimer = new QTimer(board);
   connect(selectionTimer, &QTimer::timeout, board, [=,this] {
-    if (!board->isVisible() || operation == CreateTab || window_->openai_target_session_id() != boardSession()) return;
+    if (!board->isVisible() || operation == CreateTab || !window_->openai_can_place_selection()) return;
+    syncMasks(0);
+    const auto owner=window_->openai_target_session_id();
+    if(owner<0) return;
     auto next = window_->openai_selection_snapshot().selection;
-    if (next == *selection) return;
+    if (owner == boardSession() && next == *selection) return;
+    if(owner!=boardSession()){refreshSelection->click();return;}
     auto nextFrame = window_->dealer_canvas_frame();
     if (nextFrame.isNull()) return;  // Retry after the canvas finishes repainting.
     *selection = std::move(next);
@@ -7351,6 +7435,10 @@ void OpenAiImagesDialog::dispatch_models() {
     seats->removeIf([&](auto* seat){return !catalog->contains(seat->property("dealerSeatId").toString());});
     for (const auto& row : *rows) {
       const bool available = canSubmit(row.provider);
+      if(row.card->property("dealerConfigured").toBool()!=available){
+        row.card->setProperty("dealerConfigured",available);
+        row.card->refreshArtwork();
+      }
       const auto unavailable = row.provider < 0 ? panel_text("Display only","仅展示") : tr("Configure the service and API key first.");
       row.check->setEnabled(available);
       row.check->setToolTip(available ? QString{} : unavailable);

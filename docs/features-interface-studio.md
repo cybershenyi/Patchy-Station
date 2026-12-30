@@ -1,5 +1,7 @@
 # Local Studio edition
 
+AI Dealer keeps a separate selection history per document. Use the arrows to cycle through saved areas. Hold and drag to reorder cards. The cover menu supports automatic covers, provider icons, characters and custom images.
+
 The desktop home screen includes update controls beside the build number, delivery settings, today's archive, and a row-aligned grid. Open Delivery folder below Recent projects and drag files into another app to share a copy.
 
 The Actions dock records new pixel layers, text layers and their edits, grouping,
