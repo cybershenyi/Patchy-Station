@@ -81,6 +81,18 @@ inline QString image_base(QString url) {
     if (url==QString::fromLatin1(base)+"/services/aigc/multimodal-generation/generation") return QString::fromLatin1(base);
   return url;
 }
+inline bool qwen_catalog(const QString& url) {
+  const auto base = image_base(url);
+  return base.endsWith(".aliyuncs.com/api/v1") || base=="https://dashscope.aliyuncs.com/compatible-mode/v1";
+}
+inline constexpr char kQwenDefault[] = "qwen-image-3.5";
+inline QStringList qwen_models(const QString& url) {
+  if (!qwen_catalog(url)) return {};
+  QStringList ids{kQwenDefault, "qwen-image-3.0-pro"};
+  if (image_base(url)==kQwenPlan) ids << "qwen-image-2.0-pro" << "qwen-image-2.0";
+  else ids << "qwen-image-2.1-turbo";
+  return ids;
+}
 inline QString ark_base(const QString& url) {
   return image_base(url)==kArkPlan ? kArkPlan : kArkBaseUrl;
 }
@@ -306,7 +318,7 @@ struct MaskedEditImages {
 // The multipart/form-data body for POST /images/edits: text fields plus one "image[]" PNG
 // part per reference, or, for a masked edit, the edit image as "image[]" and its "mask"
 // (references are never sent with a mask).
-[[nodiscard]] QByteArray edits_multipart_body(const GenerateRequest& request, const QByteArray& boundary);
+[[nodiscard]] QByteArray edits_multipart_body(const GenerateRequest& request, const QByteArray& boundary, bool optimize = false);
 // Decodes `data[].b64_json` and `usage`. Empty images with *error set on a bad body.
 [[nodiscard]] GenerateResult parse_images_response(const QByteArray& body, QString* error);
 // A plain-language line for an API error (docs/openai-images.md#errors): a rejected key, an
@@ -465,6 +477,7 @@ class Client final {
   // POST /responses: a written description of `image` (Describe).
   void describe(const QImage& image, std::function<void(DescribeResult)> done, std::function<void(QString)> failed);
   void cancel();
+  [[nodiscard]] bool payment_uncertain() const { return payment_uncertain_; }
   [[nodiscard]] QDateTime submitted_at() const { return submitted_at_; }
   [[nodiscard]] int countdown_seconds() const;
   // The last request's path and body, for tests (the key is never kept here).
@@ -485,6 +498,7 @@ class Client final {
   void generate_series(QString path, QByteArray body, int remaining, GenerateResult collected,
                          std::function<void(GenerateResult)> done, std::function<void(QString)> failed);
   QDateTime submitted_at_;
+  bool payment_uncertain_{false};
   void schedule_submission(std::function<void()> send);
   void generate_now(const GenerateRequest& request, std::function<void(GenerateResult)> done, std::function<void(QString)> failed);
   void describe_now(const QImage& image, std::function<void(DescribeResult)> done, std::function<void(QString)> failed);

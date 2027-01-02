@@ -2,6 +2,25 @@
 
 [Patchy Station releases](https://github.com/cybershenyi/Patchy-Station/releases)
 
+## 1.62.110 · 大爆炸与 AI 发牌手优化
+<!-- January 2, 2027 -->
+
+- **大爆炸独立窗口**　支持自由移动，不再意外吸附到其他面板。
+- **蓝色流光动效**　大爆炸新增画布边缘流光与扩散波纹，突出「完成并退出」按钮。
+- **智能后台识别**　自动预识别手机截图，大尺寸照片按需识别，降低 CPU 占用。
+- **千问 Image 3.5**　内置并设为默认模型，统一 API 配置与发牌手的模型列表。
+- **在线模型获取**　优化多家服务商的模型读取，减少新模型遗漏。
+- **AI 发牌手**　优化大图上传，降低 OpenAI 任务重复提交及重复计费的风险。
+- **矩形选框**　修复拖至画布边缘时选区比例异常的问题。
+
+- **Floating Big Bang window** Move the window freely without docking it to other panels.
+- **Big Bang** Blue ripples highlight the canvas edges, and the Done and Exit button is easier to find.
+- **Background recognition** Pre-scan likely phone screenshots and process large photos on demand to reduce CPU use.
+- **Qwen Image 3.5** New Qwen configurations default to Image 3.5. API settings and AI Dealer now share the same model list.
+- **Model discovery** Improved model retrieval across providers helps surface newly released models.
+- **AI Dealer** Optimized large uploads and added safeguards against duplicate OpenAI submissions and charges.
+- **Rectangular marquee** Selections keep their proportions at canvas edges.
+
 ## 1.62.109 · Interface and workflow improvements
 <!-- December 31, 2026 -->
 

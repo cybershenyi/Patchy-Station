@@ -41536,6 +41536,10 @@ Diese Kopie wurde mit Homebrew installiert. Kopieren Sie zum Aktualisieren diese
 <context>
     <name>patchy::ui::OpenAiImagesDialog</name>
     <message>
+        <source>Upload exceeds 48 MiB. Reduce references. Request not sent.</source>
+        <translation>Der Upload überschreitet 48 MiB. Verwenden Sie weniger Referenzbilder. Anfrage nicht gesendet.</translation>
+    </message>
+    <message>
         <source>API key:</source>
         <translation>API-Schlüssel:</translation>
     </message>
@@ -41995,6 +41999,10 @@ Diese Kopie wurde mit Homebrew installiert. Kopieren Sie zum Aktualisieren diese
     <message>
         <source>Creating...</source>
         <translation>Wird erstellt...</translation>
+    </message>
+    <message>
+        <source>Invalid model list.</source>
+        <translation>Ungültige Modellliste.</translation>
     </message>
     <message>
         <source>OpenAI sent a reply Patchy could not read.</source>

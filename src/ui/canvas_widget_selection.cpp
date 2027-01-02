@@ -1485,6 +1485,13 @@ QRect CanvasWidget::marquee_selection_rect(QPoint anchor, QPoint current) const 
   // finished shape (marquee_shape_region / marquee_shape_mask clip it), so a
   // circle dragged past the edge stays a circle (GitHub issue 307).
   const bool clip_to_canvas = document_ != nullptr && tool_ != CanvasTool::EllipticalMarquee;
+  const bool square = marquee_style_ == MarqueeStyle::Normal ? selection_square_constrained_
+                     : marquee_style_ == MarqueeStyle::FixedRatio &&
+                           marquee_fixed_size_.width() == marquee_fixed_size_.height();
+  if (clip_to_canvas && square) {
+    anchor = edge_clamped_document_point(*document_, anchor);
+    current = edge_clamped_document_point(*document_, current);
+  }
   QRect rect;
   if (marquee_from_center_) {
     // Draw-from-center (Alt with no existing selection, or Alt pressed mid-drag):
@@ -1497,7 +1504,11 @@ QRect CanvasWidget::marquee_selection_rect(QPoint anchor, QPoint current) const 
       const auto delta = current - anchor;
       auto half_w = std::abs(delta.x());
       auto half_h = std::abs(delta.y());
-      if (marquee_style_ == MarqueeStyle::FixedRatio) {
+      if (clip_to_canvas && square) {
+        // The opposite edge also limits a centred square.
+        half_w = half_h = std::min({half_w, half_h, anchor.x(), anchor.y(),
+                                   document_->width() - anchor.x(), document_->height() - anchor.y()});
+      } else if (marquee_style_ == MarqueeStyle::FixedRatio) {
         const auto ratio = std::max(1.0, static_cast<double>(marquee_fixed_size_.width())) /
                            std::max(1.0, static_cast<double>(marquee_fixed_size_.height()));
         if (static_cast<double>(half_w) / std::max(1, half_h) > ratio) {
@@ -1530,12 +1541,11 @@ QRect CanvasWidget::marquee_selection_rect(QPoint anchor, QPoint current) const 
   } else if (selection_square_constrained_) {
     // 1:1 square (circle for the ellipse), sized to the smaller drag axis and
     // anchored at the canvas edge so a drag begun in the grey area starts there.
-    const auto square_anchor = clip_to_canvas ? edge_clamped_document_point(*document_, anchor) : anchor;
-    const auto delta = current - square_anchor;
+    const auto delta = current - anchor;
     const auto side = std::max(1, std::min(std::abs(delta.x()), std::abs(delta.y())));
     const auto signed_width = delta.x() < 0 ? -side : side;
     const auto signed_height = delta.y() < 0 ? -side : side;
-    rect = rect_from_anchor_and_size(square_anchor, signed_width, signed_height);
+    rect = rect_from_anchor_and_size(anchor, signed_width, signed_height);
   } else {
     rect = normalized_rect(anchor, current);
   }
@@ -1554,6 +1564,13 @@ QRect CanvasWidget::marquee_selection_rect(QPoint anchor, QPoint current) const 
     const QRect canvas(0, 0, document_->width(), document_->height());
     const auto clipped = rect.intersected(canvas);
     if (!clipped.isEmpty()) {
+      if (square && clipped.width() != clipped.height()) {
+        // Fixed ratio uses inclusive QRect endpoints. Keep the corner nearest
+        // the press fixed when rounding or clipping makes one axis shorter.
+        const auto side = std::min(clipped.width(), clipped.height());
+        return QRect(current.x() < anchor.x() ? clipped.right() - side + 1 : clipped.left(),
+                     current.y() < anchor.y() ? clipped.bottom() - side + 1 : clipped.top(), side, side);
+      }
       rect = clipped;
     } else if (!canvas.isEmpty()) {
       const auto edge = edge_clamped_document_point(*document_, rect.topLeft());

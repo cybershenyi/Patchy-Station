@@ -41687,6 +41687,10 @@ Ta kopia została zainstalowana przez Homebrew. Aby zaktualizować, skopiuj to p
 <context>
     <name>patchy::ui::OpenAiImagesDialog</name>
     <message>
+        <source>Upload exceeds 48 MiB. Reduce references. Request not sent.</source>
+        <translation>Rozmiar przekracza 48 MiB. Zmniejsz liczbę obrazów referencyjnych. Nie wysłano żądania.</translation>
+    </message>
+    <message>
         <source>API key:</source>
         <translation>Klucz API:</translation>
     </message>
@@ -42149,6 +42153,10 @@ Ta kopia została zainstalowana przez Homebrew. Aby zaktualizować, skopiuj to p
     <message>
         <source>Creating...</source>
         <translation>Tworzenie...</translation>
+    </message>
+    <message>
+        <source>Invalid model list.</source>
+        <translation>Nieprawidłowa lista modeli.</translation>
     </message>
     <message>
         <source>OpenAI sent a reply Patchy could not read.</source>

@@ -2036,6 +2036,8 @@ void OpenAiImagesDialog::add_account_check(int index) {
     auto choices=settings.value(path+"imageModelChoices").toStringList();
     if (original) choices.append(openai::image_model_choices());
     const auto url=settings.value(i==2 ? QStringLiteral("imageServices/customUrl") : path+"url").toString();
+    choices = openai::qwen_models(url) + choices;
+    choices.append(settings.value(path+"extraModels").toStringList());
     if (openai::image_base(url)==openai::kArkPlan) {
       choices=openai::ark_plan_models();
       current=openai::image_model(url,current);
@@ -2187,7 +2189,7 @@ void OpenAiImagesDialog::build_ui() {
   } dealerAccounts[] = {
       {"gemini", "Gemini · OpenRouter", "google/gemini-3.1-flash-image", "https://openrouter.ai/api/v1"},
       {"grok", "Grok Imagine", "grok-imagine-image-2.0", "https://api.x.ai/v1"},
-      {"qwen", "Qwen Image", "qwen-image-2.1-turbo", "https://dashscope.aliyuncs.com/compatible-mode/v1"},
+      {"qwen", "Qwen Image", openai::kQwenDefault, "https://dashscope.aliyuncs.com/compatible-mode/v1"},
       {"minimax", "MiniMax Image", "MiniMax-H3-Image", "https://api.minimax.io/v1"},
       {"hunyuan", "Tencent Hunyuan · OpenRouter", "tencent/hy-image-v3.5-preview", "https://openrouter.ai/api/v1"},
       {"flux", "FLUX.2 Pro · OpenRouter", "black-forest-labs/flux.2-pro", "https://openrouter.ai/api/v1"},
@@ -2591,7 +2593,7 @@ void OpenAiImagesDialog::build_ui() {
       }
       if(i==3){
         settings.setValue(prefix+"url","https://dashscope.aliyuncs.com/compatible-mode/v1");
-        settings.setValue(prefix+"model","qwen-image-2.1-turbo");
+        settings.setValue(prefix+"model",openai::kQwenDefault);
       }
       settings.setValue(prefix+"customGateway",i==2);
       settings.setValue(prefix+"provider",provider);
@@ -4185,6 +4187,43 @@ void OpenAiImagesDialog::build_ui() {
   save->hide();
   auto* actions = new QHBoxLayout;
   actions->addWidget(check_button_);
+  auto* readModels = new QPushButton(editor);
+  readModels->setObjectName("apiReadModels");
+  bindText([readModels] { readModels->setText(panel_text("Read models","读取模型列表")); });
+  actions->addWidget(readModels);
+  connect(readModels, &QPushButton::clicked, this, [this] {
+    if (busy()) return;
+    const auto base = openai::image_base(client_->provider()==openai::Provider::OpenAI
+        ? client_->base_url().toString() : endpoint_edit_->text());
+    if (base==openai::kQwenPlan || base==openai::kArkPlan) {
+      show_status(panel_text("Use the plan presets.","套餐接口请使用内置备选模型。"));
+      return;
+    }
+    if (base=="https://api.bfl.ai/v1") client_->set_base_url(QUrl(base));
+    else if (take_api_key(true).isEmpty()) return;
+    set_busy(true,panel_text("Reading models…","正在读取模型列表…"));
+    client_->list_models([this,account=active_account_](const QStringList& ids) {
+      set_busy(false);
+      if (ids.isEmpty()) {
+        show_status(panel_text("No image models returned. Existing choices kept.","未获取到图像模型，保留已配置的模型。"),true);
+        return;
+      }
+      app_settings().setValue(account_path(account)+"imageModelChoices",ids);
+      if (account==active_account_ && client_->provider()!=openai::Provider::OpenAI) {
+        auto* menu = new QMenu(service_model_);
+        menu->setAttribute(Qt::WA_DeleteOnClose);
+        for (const auto& id : ids) {
+          auto* action = menu->addAction(id);
+          connect(action,&QAction::triggered,this,[this,id,account] {
+            if (account==active_account_) service_model_->setText(id);
+          });
+        }
+        menu->popup(service_model_->mapToGlobal(service_model_->rect().bottomLeft()));
+      }
+      emit account_catalog_changed();
+      show_status(panel_text("Found %1 models. Access not verified.","发现 %1 个模型，尚未验证生图权限。").arg(ids.size()));
+    },[this](const QString& error) { set_busy(false); show_error(error,client_->last_error_help()); });
+  });
   actions->addWidget(key_state_,1);
   actions->addWidget(save);
   config_layout->addStretch();
@@ -4569,9 +4608,11 @@ void OpenAiImagesDialog::build_ui() {
     for (const auto& id:openai::ark_plan_models()) add(panel_text("Volcengine Agent Plan","火山引擎 Agent Plan"),openai::kArkPlan,id);
     if (client_->provider()!=openai::Provider::Compatible) return;
     presetMenu->addSeparator();
-    for (const auto* id:{"qwen-image-2.1-turbo","qwen-image-3.0-pro"}) add(panel_text("Qwen API","千问 API"),openai::kQwenNative,id);
-    add(panel_text("Alibaba Cloud Token Plan","阿里云百炼 Token Plan"),openai::kQwenPlan,"qwen-image-3.0-pro");
-    for (const auto* id:{"qwen-image-2.0-pro","qwen-image-2.0"}) add(panel_text("Alibaba Cloud Token Plan Team","阿里云百炼 Token Plan 团队版"),openai::kQwenPlan,id);
+    for (const auto& id : openai::qwen_models(openai::kQwenNative))
+      add(panel_text("Qwen API","千问 API"),openai::kQwenNative,id);
+    for (const auto& id : openai::qwen_models(openai::kQwenPlan))
+      add(id.startsWith("qwen-image-2.0") ? panel_text("Alibaba Cloud Token Plan Team","阿里云百炼 Token Plan 团队版")
+                                          : panel_text("Alibaba Cloud Token Plan","阿里云百炼 Token Plan"),openai::kQwenPlan,id);
     presetMenu->addSeparator();
     add(panel_text("MiniMax China API","MiniMax 国内 API"),"https://api.minimax.cn/v1","image-01");
     add(panel_text("MiniMax International API","MiniMax 国际 API"),"https://api.minimax.io/v1","image-01");
@@ -5152,13 +5193,13 @@ void OpenAiImagesDialog::save_settings() const {
   settings.setValue(QString::fromLatin1(kEdgeBlendKey), edge_slider_->value());
 }
 
-QString OpenAiImagesDialog::take_api_key() {
+QString OpenAiImagesDialog::take_api_key(bool listing) {
   const bool alternate = client_->provider() != openai::Provider::OpenAI;
   if (alternate) {
     const auto url = QUrl(endpoint_edit_->text().trimmed(), QUrl::StrictMode);
     const bool local = url.scheme()=="http" && (url.host()=="localhost" || url.host()=="127.0.0.1" || url.host()=="::1");
     if (!url.isValid() || url.host().isEmpty() || (!local && url.scheme()!="https") ||
-        !url.userInfo().isEmpty() || url.hasQuery() || url.hasFragment() || service_model_->text().trimmed().isEmpty()) {
+        !url.userInfo().isEmpty() || url.hasQuery() || url.hasFragment() || (!listing && service_model_->text().trimmed().isEmpty())) {
       mode_tabs_->setCurrentIndex(ConfigTab);
       show_status(tr("Enter a valid HTTPS base URL and model ID."), true);
       return {};
@@ -6651,6 +6692,10 @@ void OpenAiImagesDialog::dispatch_models() {
     const auto versionKey="imageServices/dealerVersion/"+cardId;
     QStringList choices=settings.value(account_path(index)+"imageModelChoices").toStringList();
     const auto route = openai::image_base(url.toString());
+    choices = openai::qwen_models(route) + choices;
+    choices.append(settings.value(account_path(index)+"extraModels").toStringList());
+    choices.removeAll(QString());
+    choices.removeDuplicates();
     if (route==openai::kArkPlan) choices=openai::ark_plan_models();
     if (route==openai::kArkBaseUrl)
       choices.removeIf([](const QString& id){return openai::ark_plan_models().contains(id);});
@@ -6924,6 +6969,8 @@ void OpenAiImagesDialog::dispatch_models() {
     };
     for (int index=0; index<accounts.size(); ++index) {
       include(index, accounts[index].model);
+      for (const auto& id : openai::qwen_models(accounts[index].endpoint.toString())) include(index,id);
+      for (const auto& id : settings.value(accounts[index].id+"imageModelChoices").toStringList()) include(index,id);
       if (index == 0) for (const auto* model : kModelIds) include(index, QString::fromLatin1(model));
       if (index >= 3) for (const auto& extra : settings.value(accounts[index].id+"extraModels").toStringList()) include(index, extra);
     }
@@ -7364,9 +7411,30 @@ void OpenAiImagesDialog::dispatch_models() {
     }
     composer->setPlainText(sharedPrompt->toPlainText());
     QList<QWidget*> recipients;
+    bool uncertain = false;
     for (const auto& r : *rows) {
       if ((only && r.card!=only) || r.card->isHidden() || (!only && !r.check->isChecked()) || !canSubmit(r.provider)) continue;
+      if (std::any_of(lanes_.begin(), lanes_.end(), [&](const auto& lane) {
+            return lane->previews == r.tiles && lane->client.payment_uncertain();
+          })) {
+        uncertain = true;
+      }
       recipients.append(r.card);
+    }
+    if (uncertain) {
+      if (only) {
+        QMessageBox::information(board, board->windowTitle(), panel_text(
+            "This edit may already be billed. Check usage before starting a new generation.",
+            "这次编辑可能已计费，已阻止快速重试。请先核对用量，再决定是否重新发牌。"));
+        return;
+      }
+      if (QMessageBox::warning(board, board->windowTitle(), panel_text(
+              "The previous OpenAI edit may already be billed. Submit a new paid request?",
+              "上次 OpenAI 请求可能已计费。确认重新付费发牌吗？"),
+              QMessageBox::Yes | QMessageBox::Cancel, QMessageBox::Cancel) != QMessageBox::Yes) return;
+    }
+    for (const auto& r : *rows) {
+      if (!recipients.contains(r.card)) continue;
       std::erase_if(lanes_,[&](const auto& lane){return lane->previews==r.tiles;});
       r.resetResults();
     }
@@ -7751,6 +7819,7 @@ void OpenAiImagesDialog::set_busy(bool busy, const QString& message, const QStri
   service_model_->setEnabled(!busy);
   generate_button_->setProperty("busy", busy);
   check_button_->setEnabled(!busy);
+  if (auto* read=findChild<QPushButton*>("apiReadModels")) read->setEnabled(!busy);
   stop_button_->setEnabled(busy);
   stop_button_->setVisible(busy || mode_tabs_->currentIndex() != ConfigTab);
   if (busy) {

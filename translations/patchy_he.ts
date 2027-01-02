@@ -41536,6 +41536,14 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
 <context>
     <name>patchy::ui::OpenAiImagesDialog</name>
     <message>
+        <source>Upload exceeds 48 MiB. Reduce references. Request not sent.</source>
+        <translation>גודל ההעלאה עולה על 48 MiB. יש להפחית את מספר תמונות הייחוס. הבקשה לא נשלחה.</translation>
+    </message>
+    <message>
+        <source>Invalid model list.</source>
+        <translation>רשימת המודלים אינה תקינה.</translation>
+    </message>
+    <message>
         <source>OpenAI sent a reply Patchy could not read.</source>
         <translation>OpenAI שלחה תשובה ש-Patchy לא הצליח לקרוא.</translation>
     </message>

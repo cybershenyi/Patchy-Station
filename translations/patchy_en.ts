@@ -41440,6 +41440,10 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
 <context>
     <name>patchy::ui::OpenAiImagesDialog</name>
     <message>
+        <source>Upload exceeds 48 MiB. Reduce references. Request not sent.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>API key:</source>
         <translation type="unfinished"></translation>
     </message>
@@ -41898,6 +41902,10 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     </message>
     <message>
         <source>Creating...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Invalid model list.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

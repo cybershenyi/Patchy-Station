@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.26)
 
 project(
   PatchyStation
-  VERSION 1.62.109
+  VERSION 1.62.110
   DESCRIPTION "Patchy Station PSD image editor"
   LANGUAGES CXX
 )

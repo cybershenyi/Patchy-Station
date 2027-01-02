@@ -41683,6 +41683,10 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
 <context>
     <name>patchy::ui::OpenAiImagesDialog</name>
     <message>
+        <source>Upload exceeds 48 MiB. Reduce references. Request not sent.</source>
+        <translation>Розмір перевищує 48 MiB. Зменште кількість зображень-зразків. Запит не надіслано.</translation>
+    </message>
+    <message>
         <source>API key:</source>
         <translation>Ключ API:</translation>
     </message>
@@ -42145,6 +42149,10 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>Creating...</source>
         <translation>Створення...</translation>
+    </message>
+    <message>
+        <source>Invalid model list.</source>
+        <translation>Недійсний список моделей.</translation>
     </message>
     <message>
         <source>OpenAI sent a reply Patchy could not read.</source>

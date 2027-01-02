@@ -174,7 +174,7 @@ class OpenAiImagesDialog final : public QDialog {
   void save_settings() const;
   // The key in the field, remembered in (or cleared from) the system store as the
   // checkbox says. Empty with a status message when there is none.
-  [[nodiscard]] QString take_api_key();
+  [[nodiscard]] QString take_api_key(bool listing = false);
   void check_key();
   void generate();
   struct DispatchLane;

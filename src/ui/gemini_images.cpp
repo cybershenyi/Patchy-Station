@@ -663,20 +663,31 @@ void Client::post(std::uint64_t action, int copies, std::function<QByteArray()> 
 
 void Client::list_models(std::function<void(QStringList)> done, std::function<void(QString)> failed) {
   const auto action = begin();
-  auto batch = std::make_shared<Batch>();
-  batch->waiting = 1;
-  watch(action, manager_->get(make_request(QStringLiteral("/models?pageSize=1000"))), batch,
-        [this, done = std::move(done), failed = std::move(failed)](const std::shared_ptr<Batch>& arrived) {
-          active_ = false;
-          last_help_ = arrived->help;
-          auto error = arrived->error;
-          auto ids = arrived->bodies.empty() ? QStringList() : image_model_ids(arrived->bodies.front(), &error);
-          if (!error.isEmpty()) {
-            failed(error);
-            return;
-          }
-          done(std::move(ids));
-        });
+  const auto fetch = [this, action, done, failed](auto self, int page, QString token, QStringList ids) -> void {
+    auto batch = std::make_shared<Batch>();
+    batch->waiting = 1;
+    QString path = QStringLiteral("/models?pageSize=100");
+    if (!token.isEmpty()) path += "&pageToken=" + QString::fromLatin1(QUrl::toPercentEncoding(token));
+    watch(action, manager_->get(make_request(path)), batch, [=,this](const std::shared_ptr<Batch>& arrived) mutable {
+      last_help_ = arrived->help;
+      auto error = arrived->error;
+      if (error.isEmpty() && !arrived->bodies.empty()) {
+        const auto& raw = arrived->bodies.front();
+        ids.append(image_model_ids(raw,&error));
+        const auto next = QJsonDocument::fromJson(raw).object()["nextPageToken"].toString();
+        if (error.isEmpty() && !next.isEmpty()) {
+          if (page < 64 && next != token) { self(self,page+1,next,std::move(ids)); return; }
+          error = QStringLiteral("Invalid model pagination");
+        }
+      }
+      active_ = false;
+      if (!error.isEmpty()) { failed(error); return; }
+      ids.removeDuplicates();
+      done(std::move(ids));
+    });
+  };
+  fetch(fetch,1,{},{});
+
 }
 
 void Client::generate(const openai::GenerateRequest& request, std::function<void(openai::GenerateResult)> done,

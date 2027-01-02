@@ -15,6 +15,7 @@
 #include <QImageWriter>
 #include <QPainter>
 #include <QJsonArray>
+#include <QUrlQuery>
 #include <QJsonDocument>
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
@@ -1077,8 +1078,35 @@ QJsonObject generation_request_json(const GenerateRequest& request) {
   return body;
 }
 
-QByteArray edits_multipart_body(const GenerateRequest& request, const QByteArray& boundary) {
+QByteArray edits_multipart_body(const GenerateRequest& request, const QByteArray& boundary, bool optimize) {
   QByteArray body;
+  const auto append_image = [&](const QImage& image, const QByteArray& stem, bool allow_jpeg) {
+    auto bytes = png_bytes(image);
+    bool jpeg = false;
+    if (optimize && allow_jpeg && bytes.size() >= 1024 * 1024) {
+      const auto src = image.convertToFormat(QImage::Format_ARGB32);
+      bool opaque = !src.isNull();
+      for (int y = 0; opaque && y < src.height(); ++y) {
+        const auto* row = reinterpret_cast<const QRgb*>(src.constScanLine(y));
+        opaque = std::all_of(row, row + src.width(), [](QRgb pixel) { return qAlpha(pixel) == 255; });
+      }
+      if (opaque) {
+        // Copy only pixels. Do not upload source metadata.
+        const QImage clean(src.constBits(), src.width(), src.height(), src.bytesPerLine(), src.format());
+        QByteArray compressed;
+        QBuffer buffer(&compressed);
+        if (buffer.open(QIODevice::WriteOnly) && clean.save(&buffer, "JPEG", 95)
+            && !compressed.isEmpty() && compressed.size() < bytes.size()) {
+          bytes = std::move(compressed);
+          jpeg = true;
+        }
+      }
+    }
+    body += "--" + boundary + "\r\nContent-Disposition: form-data; name=\"image[]\"; filename=\"" + stem;
+    body += jpeg ? ".jpg\"\r\nContent-Type: image/jpeg\r\n\r\n" : ".png\"\r\nContent-Type: image/png\r\n\r\n";
+    body += bytes;
+    body += "\r\n";
+  };
   body += form_field(boundary, "model", request.model.toUtf8());
   body += form_field(boundary, "prompt", request.prompt.toUtf8());
   body += form_field(boundary, "n", QByteArray::number(std::clamp(request.count, 1, kMaxImagesPerRequest)));
@@ -1111,20 +1139,11 @@ QByteArray edits_multipart_body(const GenerateRequest& request, const QByteArray
     // "Prompt-driven image generation").
     Q_ASSERT(request.edit_markup.isNull() || request.edit_mask.isNull());
     Q_ASSERT(request.references.empty() || request.edit_mask.isNull());
-    body += "--" + boundary + "\r\n";
-    body += "Content-Disposition: form-data; name=\"image[]\"; filename=\"image.png\"\r\n";
-    body += "Content-Type: image/png\r\n\r\n";
-    body += png_bytes(request.edit_image);
-    body += "\r\n";
+    append_image(request.edit_image, "image", request.edit_mask.isNull());
     if (request.edit_mask.isNull()) {
       const auto extra = std::min<std::size_t>(request.references.size(), kMaxReferenceImages - 1);
       for (std::size_t index = 0; index < extra; ++index) {
-        body += "--" + boundary + "\r\n";
-        body += "Content-Disposition: form-data; name=\"image[]\"; filename=\"reference-" +
-                QByteArray::number(static_cast<qulonglong>(index + 1)) + ".png\"\r\n";
-        body += "Content-Type: image/png\r\n\r\n";
-        body += png_bytes(request.references[index]);
-        body += "\r\n";
+        append_image(request.references[index], "reference-" + QByteArray::number(static_cast<qulonglong>(index + 1)), true);
       }
     }
     // Expand sends neither: the frame alone, its new area transparent.
@@ -1143,12 +1162,7 @@ QByteArray edits_multipart_body(const GenerateRequest& request, const QByteArray
   // References: no "mask" part goes with them (an open decision in docs/legal-constraints.md).
   const auto count = std::min<std::size_t>(request.references.size(), kMaxReferenceImages);
   for (std::size_t index = 0; index < count; ++index) {
-    body += "--" + boundary + "\r\n";
-    body += "Content-Disposition: form-data; name=\"image[]\"; filename=\"reference-" +
-            QByteArray::number(static_cast<qulonglong>(index + 1)) + ".png\"\r\n";
-    body += "Content-Type: image/png\r\n\r\n";
-    body += png_bytes(request.references[index]);
-    body += "\r\n";
+    append_image(request.references[index], "reference-" + QByteArray::number(static_cast<qulonglong>(index + 1)), true);
   }
   body += "--" + boundary + "--\r\n";
   return body;
@@ -1278,25 +1292,37 @@ ErrorHelp api_error_help(const QByteArray& body, int http_status) {
 QStringList image_model_ids(const QByteArray& models_body, QString* error) {
   QStringList ids;
   const auto document = QJsonDocument::fromJson(models_body);
-  if(document.object()["models"].isArray()) {
-    for(const auto& entry:document.object()["models"].toArray()){
-      const auto name=entry.toObject()["name"].toString().section('/',-1);
-      if(name.contains("image") || name.contains("nano-banana"))ids.append(name);
+  const auto root = document.object();
+  const auto paths = root["paths"].toObject();
+  if (!paths.isEmpty()) {
+    for (auto it=paths.begin(); it!=paths.end(); ++it) {
+      const auto id=it.key().mid(4);
+      if (it.key().startsWith("/v1/flux-") && it.value().toObject()["post"].isObject() &&
+          !id.contains("video") && !id.contains('/') && !id.contains("finetuned") &&
+          !id.endsWith("-fill") && !id.endsWith("-expand")) ids.append(id);
     }
     return ids;
   }
-  if (!document.isObject() || !document.object().value(QStringLiteral("data")).isArray()) {
-    if (error != nullptr) {
-      *error = QCoreApplication::translate("patchy::ui::OpenAiImagesDialog", "OpenAI sent a reply Patchy could not read.");
-    }
+  const QJsonValue dash = root["output"].toObject()["models"];
+  const auto rows = dash.isArray() ? dash : root["data"].isArray() ? root["data"] :
+                    document.isArray() ? QJsonValue(document.array()) : root["models"];
+  if (!rows.isArray()) {
+    if (error) *error = QCoreApplication::translate("patchy::ui::OpenAiImagesDialog", "Invalid model list.");
     return ids;
   }
-  for (const auto& entry : document.object().value(QStringLiteral("data")).toArray()) {
-    const auto id = entry.toObject().value(QStringLiteral("id")).toString();
-    if (id.startsWith(QStringLiteral("gpt-image")) || id.startsWith(QStringLiteral("chatgpt-image"))) {
-      ids.push_back(id);
-    }
+  for (const auto& entry : rows.toArray()) {
+    const auto row = entry.toObject();
+    auto id = entry.toString(row["model"].toString(row["id"].toString(row["name"].toString()))).trimmed();
+    if (id.startsWith("models/")) id.remove(0,7);
+    if (id.isEmpty() || id.size()>255 || id.contains(QRegularExpression(R"(\s)"))) continue;
+    const auto lower = id.toLower();
+    const auto modalities = row["architecture"].toObject()["output_modalities"].toArray();
+    if (dash.isArray() ? lower.startsWith("qwen-image") :
+        (modalities.contains("image") || row["outputModalities"].toArray().contains("IMAGE") || lower.contains("image") || lower.contains("banana") ||
+         lower.contains("seedream") || lower.contains("flux") || lower.contains("imagen")) && !lower.contains("video"))
+      ids.append(id);
   }
+  ids.removeDuplicates();
   std::sort(ids.begin(), ids.end(), [](const QString& a, const QString& b) { return a > b; });
   return ids;
 }
@@ -1478,7 +1504,7 @@ QNetworkRequest Client::make_request(const QString& path) const {
   while (base_path.endsWith(QLatin1Char('/'))) {
     base_path.chop(1);
   }
-  if (base_path=="/compatible-mode/v1" && url.host()=="dashscope.aliyuncs.com" && path.startsWith("/services/aigc/"))
+  if (base_path=="/compatible-mode/v1" && url.host()=="dashscope.aliyuncs.com" && (path.startsWith("/services/aigc/") || path=="/models"))
     base_path="/api/v1";
   url.setPath(base_path + path);
   QNetworkRequest request(url);
@@ -1505,6 +1531,16 @@ void Client::watch(QNetworkReply* reply, std::function<void(const QByteArray&)> 
                      }
                      const auto status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
                      const auto body = reply->readAll();
+                     if (payment_uncertain_ && reply->operation() == QNetworkAccessManager::PostOperation && (status == 400 || status == 401 || status == 403 || status == 404 ||
+                                                status == 413 || status == 415 || status == 422 || status == 429))
+                       payment_uncertain_ = false;
+                     if (payment_uncertain_ && reply->operation() == QNetworkAccessManager::PostOperation && (status < 200 || status >= 300 || reply->error() != QNetworkReply::NoError)) {
+                       const bool zh = LocalizationManager::instance().current_language().startsWith("zh");
+                       const QString stage = status >= 200 && status < 300 ? (zh ? "读取返图" : "Reading result") : (zh ? "提交或等待响应" : "Submitting or awaiting response");
+                       failed(stage + (zh ? "失败，可能已计费，请核对用量 · " : " failed. Check usage before resubmitting. ") +
+                              (status ? QStringLiteral("HTTP %1 · ").arg(status) : QString()) + reply->errorString());
+                       return;
+                     }
                      if (status==400 && reply->property("arkPlanProbe").toBool()) {
                        const auto error=QJsonDocument::fromJson(body).object()["error"].toObject();
                        if (error["code"]=="MissingParameter" && error["message"].toString().contains("model")) {
@@ -1564,6 +1600,14 @@ void Client::post_prepared(const QString& path, const QByteArray& content_type, 
                      preparing_ = false;
                      auto network_request = make_request(path);
                      network_request.setHeader(QNetworkRequest::ContentTypeHeader, QString::fromLatin1(content_type));
+                     if (network_request.url().host() == "api.openai.com" && path == "/images/edits") {
+                       if (body->size() > 48 * 1024 * 1024) {
+                         failed(QCoreApplication::translate("patchy::ui::OpenAiImagesDialog", "Upload exceeds 48 MiB. Reduce references. Request not sent."));
+                         return;
+                       }
+                       network_request.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::ManualRedirectPolicy);
+                       payment_uncertain_ = true;
+                     }
                      if (!submitted_at_.isValid()) submitted_at_ = QDateTime::currentDateTimeUtc();
                      watch(manager_->post(network_request, *body), done, failed);
                    });
@@ -1586,28 +1630,56 @@ void Client::list_models(std::function<void(QStringList)> done, std::function<vo
     return;
   }
   last_path_ = openrouter_key_check ? QStringLiteral("/key") : QStringLiteral("/models");
-  auto* reply = manager_->get(make_request(last_path_));
-  watch(reply,
-        [done = std::move(done), failed, openrouter_key_check, custom=provider_==Provider::Compatible](const QByteArray& body) {
-          QString error;
-          QStringList ids;
-          if (!openrouter_key_check) ids = image_model_ids(body,&error);
-          else if (!QJsonDocument::fromJson(body).object().value(QStringLiteral("data")).isObject())
-            error = QCoreApplication::translate("patchy::ui::OpenAiImagesDialog", "OpenAI sent a reply Patchy could not read.");
-          if (custom && error.isEmpty()) {
-            for (const auto& item : QJsonDocument::fromJson(body).object()["data"].toArray()) {
-              const auto id=item.toObject()["id"].toString();
-              if (id.contains(QRegularExpression("image|flux|banana|seedream",QRegularExpression::CaseInsensitiveOption))
-                  && !id.contains("video") && !ids.contains(id)) ids.append(id);
-            }
-          }
-          if (!error.isEmpty()) {
-            failed(error);
-            return;
-          }
-          done(std::move(ids));
-        },
-        failed);
+  const auto base = QUrl(image_base(base_url_.toString()));
+  if (base.toString()=="https://api.bfl.ai/v1" && !openrouter_key_check) {
+    QNetworkRequest catalog(QUrl(QStringLiteral("https://api.bfl.ai/openapi.json")));
+    catalog.setTransferTimeout(kTransferTimeoutMs);
+    watch(manager_->get(catalog), [done,failed](const QByteArray& body) {
+      QString error;
+      auto ids=image_model_ids(body,&error);
+      if (error.isEmpty()) done(std::move(ids)); else failed(error);
+    },failed);
+    return;
+  }
+  const bool dash = !openrouter_key_check && qwen_catalog(base.toString());
+  const bool google = !openrouter_key_check && base.host()=="generativelanguage.googleapis.com";
+  const auto fetch = [this, done, failed, dash, google, openrouter_key_check]
+      (auto self, int page, QString token, QStringList ids) -> void {
+    auto request = make_request(last_path_);
+    auto url = request.url();
+    QUrlQuery query;
+    if (dash) {
+      query.addQueryItem("name","qwen-image");
+      query.addQueryItem("page_size","100");
+      query.addQueryItem("page_no",QString::number(page));
+    } else if (google) {
+      query.addQueryItem("pageSize","100");
+      if (!token.isEmpty()) query.addQueryItem("pageToken",token);
+    }
+    url.setQuery(query);
+    request.setUrl(url);
+    watch(manager_->get(request), [=](const QByteArray& body) mutable {
+      const auto root = QJsonDocument::fromJson(body).object();
+      QString error;
+      if (!openrouter_key_check) ids.append(image_model_ids(body,&error));
+      else if (!root["data"].isObject()) error = QStringLiteral("Invalid account response");
+      if (!error.isEmpty()) { failed(error); return; }
+      const auto output = root["output"].toObject();
+      const auto next = root["nextPageToken"].toString();
+      const auto size = output["page_size"].toInt(100);
+      if ((google && !next.isEmpty()) || (dash && size>0 && qint64(page)*size < output["total"].toInt())) {
+        if (page>=64 || (google && token==next) || (dash && output["page_no"].toInt(page)!=page)) {
+          failed(QStringLiteral("Invalid model pagination")); return;
+        }
+        self(self,page+1,next,std::move(ids));
+        return;
+      }
+      ids.removeDuplicates();
+      done(std::move(ids));
+    }, failed);
+  };
+  fetch(fetch,1,{},{});
+
 }
 
 int Client::countdown_seconds() const {
@@ -1617,6 +1689,7 @@ int Client::countdown_seconds() const {
 void Client::schedule_submission(std::function<void()> send) {
   cancel();
   submitted_at_ = {};
+  payment_uncertain_ = false;
   send();
 }
 
@@ -1735,7 +1808,7 @@ void Client::generate_now(const GenerateRequest& request, std::function<void(Gen
     return;
   }
   const bool ark=root==kArkPlan || root==kArkBaseUrl;
-  const bool nativeQwen=root==kQwenPlan || root==kQwenNative ||
+  const bool nativeQwen=root==kQwenPlan || root==kQwenNative || root.endsWith(".maas.aliyuncs.com/api/v1") ||
       (root=="https://dashscope.aliyuncs.com/compatible-mode/v1" && request.model.startsWith("qwen-image"));
   if (root==kArkBaseUrl && ark_plan_models().contains(image_model(root,request.model))) {
     failed(QStringLiteral("Doubao API · 请重新选择普通 API 模型，套餐模型需要 Agent Plan 接口。")); return;
@@ -1814,7 +1887,7 @@ void Client::generate_now(const GenerateRequest& request, std::function<void(Gen
   const auto boundary = "patchy-" + QUuid::createUuid().toByteArray(QUuid::Id128);
   post_prepared(json ? QStringLiteral("/images/generations") : QStringLiteral("/images/edits"),
                 json ? QByteArrayLiteral("application/json") : "multipart/form-data; boundary=" + boundary,
-                [request, boundary, json, qwen] {
+                [request, boundary, json, qwen, optimize = base_url_.host() == "api.openai.com" && request.model.startsWith("gpt-image")] {
                   if(qwen){
                     QJsonObject object{{"model",request.model},{"prompt",request.prompt},{"n",request.count},{"response_format","b64_json"}};
                     QJsonArray images;
@@ -1831,15 +1904,16 @@ void Client::generate_now(const GenerateRequest& request, std::function<void(Gen
                     return QJsonDocument(object).toJson(QJsonDocument::Compact);
                   }
                   return json ? QJsonDocument(generation_request_json(request)).toJson(QJsonDocument::Compact)
-                              : edits_multipart_body(request, boundary);
+                              : edits_multipart_body(request, boundary, optimize);
                 },
-        [done = std::move(done), failed](const QByteArray& body) {
+        [this, done = std::move(done), failed](const QByteArray& body) {
           QString error;
           auto result = parse_images_response(body, &error);
           if (result.images.empty()) {
             failed(error);
             return;
           }
+          payment_uncertain_ = false;
           done(std::move(result));
         },
         failed);

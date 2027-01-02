@@ -41843,6 +41843,10 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
         <translation>正在创建...</translation>
     </message>
     <message>
+        <source>Invalid model list.</source>
+        <translation>无法读取模型列表。</translation>
+    </message>
+    <message>
         <source>OpenAI sent a reply Patchy could not read.</source>
         <translation>OpenAI 返回了 Patchy 无法读取的回复。</translation>
     </message>
@@ -41905,6 +41909,10 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>Could not read %1: %2</source>
         <translation>无法读取 %1: %2</translation>
+    </message>
+    <message>
+        <source>Upload exceeds 48 MiB. Reduce references. Request not sent.</source>
+        <translation>上传内容超过 48 MiB，请减少参考图。请求未提交。</translation>
     </message>
     <message>
         <source>OpenAI did not answer in time.</source>

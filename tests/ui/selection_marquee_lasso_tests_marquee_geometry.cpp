@@ -172,6 +172,18 @@ void ui_marquee_shift_drag_constrains_to_square() {
   require_action(window, "editDeselectAction")->trigger();
   QApplication::processEvents();
 
+  // Drag beyond the left edge and continue down. Both dimensions stop at the edge.
+  const auto outside = canvas->widget_position_for_document_point(QPoint(-60, 200));
+  send_mouse(*canvas, QEvent::MouseButtonPress, start, Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
+  send_mouse(*canvas, QEvent::MouseMove, outside, Qt::NoButton, Qt::LeftButton, Qt::ShiftModifier);
+  send_mouse(*canvas, QEvent::MouseButtonRelease, outside, Qt::LeftButton, Qt::NoButton, Qt::ShiftModifier);
+  sel = canvas->selected_document_rect();
+  CHECK(sel.has_value());
+  CHECK(sel->left() == 0);
+  CHECK(sel->width() > 1 && sel->width() == sel->height());
+  require_action(window, "editDeselectAction")->trigger();
+  QApplication::processEvents();
+
   // Also constrains when Shift is pressed only after the drag starts.
   send_mouse(*canvas, QEvent::MouseButtonPress, start, Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
   send_mouse(*canvas, QEvent::MouseMove, wide_end, Qt::NoButton, Qt::LeftButton, Qt::ShiftModifier);

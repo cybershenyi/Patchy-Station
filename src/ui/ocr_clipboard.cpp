@@ -3,6 +3,8 @@
 #include "ui/app_settings.hpp"
 #include <QDockWidget>
 #include "ui/theme_qss.hpp"
+#include "ui/theme_palette.hpp"
+#include "ui/canvas_widget.hpp"
 #include <QGraphicsOpacityEffect>
 #include <QFutureWatcher>
 #include <QFocusEvent>
@@ -11,6 +13,8 @@
 #include <QThreadPool>
 #include "core/document.hpp"
 #include <QPainter>
+#include <QPainterPath>
+#include <QConicalGradient>
 #include <QShortcut>
 #include <QVariantAnimation>
 #include <QStyle>
@@ -570,8 +574,76 @@ private:
   FlowLayout* flow_;
 };
 
-class BigBangDock final : public QDockWidget {
+// A separate transparent rim keeps recognition visibility and document pixels independent.
+class BangModeRim final : public QWidget {
+  QTimer pulse;
+  QElapsedTimer clock;
+  CanvasWidget* canvas;
 public:
+  explicit BangModeRim(CanvasWidget* owner) : QWidget(owner), canvas(owner) {
+    setAttribute(Qt::WA_TransparentForMouseEvents);
+    setAttribute(Qt::WA_NoSystemBackground);
+    setFocusPolicy(Qt::NoFocus);
+    setGeometry(canvas->rect());
+    canvas->installEventFilter(this);
+    clock.start();
+    connect(&pulse, &QTimer::timeout, this, [this] {
+      const auto area = canvas->view_content_rect().toAlignedRect();
+      update(QRegion(area).subtracted(QRegion(area.adjusted(52, 52, -52, -52))));
+    });
+    show();
+  }
+  bool eventFilter(QObject* obj, QEvent* event) override {
+    if (obj == canvas && event->type() == QEvent::Resize) setGeometry(canvas->rect());
+    return false;
+  }
+  void showEvent(QShowEvent*) override { clock.restart(); pulse.start(33); }
+  void hideEvent(QHideEvent*) override { pulse.stop(); }
+  void paintEvent(QPaintEvent*) override {
+    QPainter painter(this);
+    painter.setRenderHint(QPainter::Antialiasing);
+    const QRectF area = canvas->view_content_rect();
+    if (area.width()<16 || area.height()<16) return;
+    painter.setClipRect(area);
+    const double t = clock.elapsed() / 1000.;
+    const double spread = std::sqrt(std::min(1., t / .6)) * std::min(1., std::min(area.width(), area.height()) / 160.);
+    QConicalGradient light(area.center(), -36.*t);
+    for (int i=0; i<=6; ++i)
+      light.setColorAt(i/6., i%2 ? QColor(70,79,255) : QColor(10,215,255));
+    const QPointF corners[]{area.topLeft(),area.topRight(),area.bottomRight(),area.bottomLeft()};
+    const auto stroke = [&](double distance, double width, double opacity) {
+      QPainterPath path;
+      for (int i=0;i<=384;++i) {
+        const int side=i/96%4;
+        const double u=(i%96)/96.;
+        const double phase=i*6.283185307179586/384.;
+        const double inset=distance*spread*(.78+.26*std::cos(phase*3.-t*1.9)+.15*std::sin(phase*5.+t));
+        const auto point=corners[side]*(1.-u)+corners[(side+1)%4]*u;
+        const auto delta=area.center()-point;
+        const auto pos=point+QPointF(delta.x()*2.*inset/area.width(),delta.y()*2.*inset/area.height());
+        if (i==0) path.moveTo(pos); else path.lineTo(pos);
+      }
+      path.closeSubpath();
+      painter.setOpacity(opacity);
+      painter.setPen(QPen(QBrush(light),width,Qt::SolidLine,Qt::RoundCap,Qt::RoundJoin));
+      painter.drawPath(path);
+    };
+    for (int i=12;i>=1;--i) stroke(0.,i*7.*spread+.1,.012+.15*std::exp(-i*.33));
+    stroke(24.,1.,.15);
+    stroke(14.,1.3,.24);
+    stroke(1.8,2.5,.92);
+  }
+};
+
+class BigBangDock final : public QDockWidget {
+  QPointer<BangModeRim> rim;
+  void syncRim() {
+    auto* canvas = isVisible() ? dynamic_cast<CanvasWidget*>(current.data()) : nullptr;
+    if (rim && rim->parentWidget() != canvas) delete rim.data();
+    if (canvas && !rim) rim = new BangModeRim(canvas);
+  }
+public:
+  ~BigBangDock() override { delete rim.data(); }
   void setVisible(bool visible) override {
     if (visible && property("floatOnFirstOpen").toBool()) return;
     QDockWidget::setVisible(visible);
@@ -579,6 +651,7 @@ public:
 
   explicit BigBangDock(QMainWindow* parent) : QDockWidget(QObject::tr("Big Bang"), parent) {
     setObjectName("studio.bigBangDock");
+    connect(this, &QDockWidget::visibilityChanged, this, [this] { syncRim(); });
     class FitArea final : public QScrollArea {
       void wheelEvent(QWheelEvent* event) override {
         if (!window()->inherits("QDockWidget")) QScrollArea::wheelEvent(event);
@@ -677,6 +750,7 @@ public:
   void bind(QWidget* owner, const QString& title, bool preparing = false) {
     if (current != owner || !owner) local->bind(owner);
     current = owner;
+    syncRim();
     document_title = title;
     show_result(false, preparing);
   }
@@ -745,7 +819,9 @@ public:
     if (auto* modes=findChild<QTabWidget*>("stationBangModes"); modes && modes->currentIndex()==1) return;
     panel->layout()->activate();
     const auto area = screen()->availableGeometry().adjusted(4, 4, -4, -4);
-    const int chrome = (titleBarWidget() ? titleBarWidget()->sizeHint().height() : 26)
+    const auto* done = findChild<QPushButton*>("bangDone");
+    const int chrome = (done ? std::max(done->minimumHeight(), done->sizeHint().height()) + 15 : 0)
+        + (titleBarWidget() ? titleBarWidget()->sizeHint().height() : 26)
         + (findChild<QTabWidget*>("stationBangModes") ? 40 : 0);
     const int available = std::max(1, area.height() - std::max(0, frameGeometry().height() - height()));
     const auto measure = [&](int width) {
@@ -772,10 +848,9 @@ public:
     result_header->setChecked(true);
     bind(owner, title, true);
     const bool firstOpen = property("floatOnFirstOpen").toBool();
-    if (firstOpen) {
-      setProperty("floatOnFirstOpen", false);
-      setFloating(true);
-    }
+    if (firstOpen) setProperty("floatOnFirstOpen", false);
+    // A saved workspace from an older version can restore a docked panel.
+    if (!isFloating()) setFloating(true);
     if (firstOpen && parentWidget()) {
       auto* button = parentWidget()->findChild<QToolButton*>("studioOcrClipboard");
       QWidget* anchor = button && button->isVisible() ? static_cast<QWidget*>(button) : parentWidget();
@@ -825,8 +900,9 @@ public:
 
 QDockWidget* create_big_bang_dock(QMainWindow* window) {
   auto* dock = new BigBangDock(window);
-  window->addDockWidget(Qt::RightDockWidgetArea, dock);
   dock->setProperty("floatOnFirstOpen",true);
+  dock->setAllowedAreas(Qt::NoDockWidgetArea);
+  dock->setFloating(true);
   const int available = window->screen()->availableGeometry().height();
   dock->resize(400, std::min(730, available-70));
   dock->hide();
@@ -944,7 +1020,17 @@ void start_big_bang_scan(QMainWindow* window, QWidget* owner, QImage image,
 }
 }  // namespace
 
+// Match PhotoCraft Station's phone portrait heuristic. Only automatic scans use it.
+static constexpr bool preload_phone_screenshot(qint64 w, qint64 h) {
+  return w >= 480 && w <= 1600 && h >= 0 && h <= 4000 &&
+         h * 4 >= w * 7 && h * 2 <= w * 5 && w * h <= 5000000;
+}
+static_assert(preload_phone_screenshot(1170, 2532) && preload_phone_screenshot(1440, 3200));
+static_assert(!preload_phone_screenshot(3024, 4032) && !preload_phone_screenshot(4000, 6000));
+static_assert(!preload_phone_screenshot(1200, 1600) && !preload_phone_screenshot(1600, 3500));
+
 void warm_big_bang_document(QMainWindow* window, QWidget* owner, const Document& document, qint64 revision) {
+  if (!preload_phone_screenshot(document.width(), document.height())) return;
   if (has_big_bang_scan(owner, revision) || owner->property("bigBangRecognizing").toBool()) return;
   owner->setProperty("bigBangRevision", revision);
   start_big_bang_scan(window, owner, {}, std::make_shared<const Document>(document), true);

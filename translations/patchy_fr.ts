@@ -41536,6 +41536,10 @@ Cette copie a été installée avec Homebrew. Pour mettre à jour, copiez cette 
 <context>
     <name>patchy::ui::OpenAiImagesDialog</name>
     <message>
+        <source>Upload exceeds 48 MiB. Reduce references. Request not sent.</source>
+        <translation>L’envoi dépasse 48 MiB. Réduisez le nombre d’images de référence. Requête non envoyée.</translation>
+    </message>
+    <message>
         <source>API key:</source>
         <translation>Clé d&apos;API :</translation>
     </message>
@@ -41995,6 +41999,10 @@ Cette copie a été installée avec Homebrew. Pour mettre à jour, copiez cette 
     <message>
         <source>Creating...</source>
         <translation>Création...</translation>
+    </message>
+    <message>
+        <source>Invalid model list.</source>
+        <translation>Liste de modèles non valide.</translation>
     </message>
     <message>
         <source>OpenAI sent a reply Patchy could not read.</source>

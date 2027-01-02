@@ -3033,6 +3033,10 @@ void MainWindow::open_image_generation_studio() {
     QSignalBlocker guard(model);
     model->clear();
     if (!account.model.isEmpty()) model->addItem(account.model);
+    for (const auto& id : openai::qwen_models(account.endpoint.toString()))
+      if (model->findText(id)<0) model->addItem(id);
+    for (const auto& id : app_settings().value(account.id+"imageModelChoices").toStringList())
+      if (model->findText(id)<0) model->addItem(id);
     for (const auto& extra : app_settings().value(account.id+"extraModels").toStringList())
       if (model->findText(extra)<0) model->addItem(extra);
     if (account.provider == openai::Provider::OpenAI) {
@@ -3128,8 +3132,13 @@ void MainWindow::open_image_generation_studio() {
       state->refreshing = false;
       updateRefresh();
       if (service->currentData().toString() != account.id) return;
+      if (discovered.isEmpty()) {
+        status->setText(l("未获取到图像模型，保留已配置的模型。","No image models returned. Existing choices kept."));
+        return;
+      }
       const auto current = model->currentText();
       QSignalBlocker guard(model);
+      app_settings().setValue(account.id+"imageModelChoices", discovered);
       for (const auto& id : discovered)
         if (model->findText(id) < 0) model->addItem(id);
       model->setEditText(current);

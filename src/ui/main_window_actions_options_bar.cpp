@@ -1796,7 +1796,33 @@ void MainWindow::build_options_bar(ActionBuildContext& ctx) {
       modes->addTab(new QWidget(modes),bangLabel("原位快改","Quick edit"));
       modes->setTabIcon(0,style()->standardIcon(QStyle::SP_FileDialogDetailedView));
       modes->setTabIcon(1,style()->standardIcon(QStyle::SP_FileDialogContentsView));
-      dock->setWidget(modes);
+      auto* body = new QWidget(dock);
+      auto* stack = new QVBoxLayout(body);
+      stack->setContentsMargins(0, 0, 0, 0);
+      stack->setSpacing(0);
+      stack->addWidget(modes, 1);
+      auto* bar = new QHBoxLayout;
+      bar->setContentsMargins(10, 6, 10, 9);
+      auto* hint = new QLabel(bangLabel("退出后可使用其他工具", "Exit to use other tools"));
+      hint->setWordWrap(true);
+      bar->addWidget(hint, 1);
+      auto* done = new QPushButton(bangLabel("✓  完成并退出", "✓  Done"), body);
+      done->setObjectName("bangDone");
+      done->setMinimumSize(108, 34);
+      done->setAutoDefault(false);
+      set_themed_style(*done, "QPushButton {background:@accent;color:@text_on_accent;font-weight:600;"
+        "border:1px solid @accent;border-radius:6px;padding:4px 10px;}"
+        "QPushButton:hover,QPushButton:focus {border-color:@text_on_accent;}"
+        "QPushButton:pressed {background:@accent_pressed_bg;}");
+      connect(done, &QPushButton::clicked, dock, [dock] {
+        if (auto* panel = dynamic_cast<MediumBangPanel*>(dock->findChild<QDockWidget*>("mediumBangPanel"));
+            panel && panel->reviewing()) panel->leaveReview();
+        dock->hide();
+      });
+      bar->addWidget(done);
+      stack->addLayout(bar);
+      dock->setWidget(body);
+      body->show();
       modes->show();
       modes->setCurrentIndex(app_settings().value("studio/bangMode",0).toInt()==1?1:0);
       connect(modes,&QTabWidget::currentChanged,dock,[medium](int i){

@@ -257,13 +257,13 @@ private:
     ghost_->show();
   }
   Landing landing(QDockWidget *moving, QPoint global) const {
-    if (!moving) return {};
+    if (!moving || moving->allowedAreas() == Qt::NoDockWidgetArea) return {};
     const QPoint local=window_->mapFromGlobal(global);
     if (local.x()>=window_->width()-36 && local.x()<=window_->width()+16 &&
         local.y()>=0 && local.y()<window_->height()) {
       QDockWidget* outer=nullptr;
       for (auto* d:panels_) {
-        if (d==moving || !onScreen(d) || window_->dockWidgetArea(d)!=Qt::RightDockWidgetArea) continue;
+        if (d==moving || d->allowedAreas()==Qt::NoDockWidgetArea || !onScreen(d) || window_->dockWidgetArea(d)!=Qt::RightDockWidgetArea) continue;
         if (!outer || d->geometry().right()>outer->geometry().right()) outer=d;
       }
       if (outer) return {outer,true,false,true};
@@ -271,7 +271,7 @@ private:
     // Floating targets may lie outside the main window. Ignore inactive tabs,
     // which Qt parks at negative coordinates behind the visible dock.
     for (bool floating:{true,false}) for (auto *d : panels_) {
-      if (d==moving || !d->isVisible() || d->visibleRegion().isEmpty() || collapsed(d)) continue;
+      if (d==moving || d->allowedAreas()==Qt::NoDockWidgetArea || !d->isVisible() || d->visibleRegion().isEmpty() || collapsed(d)) continue;
       const bool detached=groupHost(d)||d->isFloating();
       if (detached!=floating || (!detached && window_->dockWidgetArea(d)!=Qt::RightDockWidgetArea)) continue;
       const QRect r(d->mapToGlobal(QPoint()),d->size());
@@ -317,7 +317,7 @@ private:
     struct Row { QDockWidget* active; QList<QDockWidget*> tabs; int height; };
     QMap<int,QMap<int,Row>> columns;
     for (auto* d:panels_) {
-      if (d==moving || !onScreen(d) || window_->dockWidgetArea(d)!=Qt::RightDockWidgetArea) continue;
+      if (d==moving || d->allowedAreas()==Qt::NoDockWidgetArea || !onScreen(d) || window_->dockWidgetArea(d)!=Qt::RightDockWidgetArea) continue;
       auto tabs=window_->tabifiedDockWidgets(d);
       tabs.removeAll(moving);
       tabs.removeIf([](auto* t){return t->isFloating() || t->isHidden();});
@@ -631,6 +631,7 @@ private:
     if (!title || title->objectName()!="studioPanelTitle") return false;
     auto *d=qobject_cast<QDockWidget*>(title->parent());
     if (!d || collapsed(d)) return false;
+    if (d->allowedAreas()==Qt::NoDockWidgetArea && event->type()==QEvent::MouseButtonDblClick) return true;
     if (event->type()==QEvent::UngrabMouse || event->type()==QEvent::Hide) {
       if (heldPanel_==d) {heldPanel_.clear(); clearPreview();}
       return false;
@@ -649,6 +650,10 @@ private:
     if (event->type()==QEvent::MouseMove && mouse->buttons().testFlag(Qt::LeftButton)) {
       if ((pos-heldAt_).manhattanLength()>=QApplication::startDragDistance()) draggingPanel_=true;
       if (draggingPanel_) {
+        if (d->allowedAreas()==Qt::NoDockWidgetArea) {
+          d->move(d->pos() + (pos - heldOffset_ - d->mapToGlobal(QPoint())));
+          return true;
+        }
         follow(d,pos,heldOffset_);
         preview(d,pos);
       }
@@ -656,7 +661,7 @@ private:
     }
     if (event->type()==QEvent::MouseButtonRelease && mouse->button()==Qt::LeftButton) {
       heldPanel_.clear();
-      if (draggingPanel_ && (groupHost(d) || d->isFloating() || !d->rect().contains(d->mapFromGlobal(pos)))) placePanel(d,pos,heldOffset_,true);
+      if (draggingPanel_ && d->allowedAreas()!=Qt::NoDockWidgetArea && (groupHost(d) || d->isFloating() || !d->rect().contains(d->mapFromGlobal(pos)))) placePanel(d,pos,heldOffset_,true);
       clearPreview();
       return true;
     }
@@ -751,6 +756,7 @@ private:
     auto* detach = menu->addAction(QStringLiteral("浮动／停靠"));
     auto* close = menu->addAction(QStringLiteral("关闭面板"));
     options->setMenu(menu);
+    if (d->allowedAreas()==Qt::NoDockWidgetArea) options->hide();
     options->setPopupMode(QToolButton::InstantPopup);
     auto *fold = button(QStringLiteral("»"));
     options->setAccessibleName(QStringLiteral("面板菜单"));
@@ -1028,11 +1034,14 @@ private:
       for (auto *other : panels_)
         if (onScreen(other) && sameColumn(d, other) && other->y() < d->y() - 3)
           top = false;
-      fold->setVisible(top || collapsed(d));
+      fold->setVisible(d->allowedAreas()!=Qt::NoDockWidgetArea && (top || collapsed(d)));
     }
     if (card_ && card_->isVisible()) card_->position();
   }
-  void setCollapsed(QDockWidget *d, const QStringList &members) {
+  void setCollapsed(QDockWidget *d, QStringList members) {
+    // Old workspaces may still list Big Bang in an icon rail.
+    members.removeAll("studio.bigBangDock");
+    if (d->allowedAreas()==Qt::NoDockWidgetArea || members.isEmpty()) return;
     if (!d->widget()) {
       if (auto* prepare=d->findChild<QAction*>("prepareRailContent")) prepare->trigger();
       if (!d->widget()) return;

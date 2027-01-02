@@ -658,7 +658,6 @@ public:
     auto* footer=new QHBoxLayout;
     box->addLayout(footer);
     auto* selected=new QLabel("已选 0 行");footer->addWidget(selected,1);
-    button(footer,"完成",[this]{leaveReview();refresh();});
     generate=button(footer,"写入图层",[this,western]{
       if(searching||!review.apply||current()!=data.session)return;
       if(quick && saveDraft)saveDraft();

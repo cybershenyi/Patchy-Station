@@ -368,6 +368,31 @@ void ui_openai_request_bodies_send_references_without_a_mask() {
   CHECK(!upload.contains("camera-setting-canary"));
   CHECK(!upload.contains("tEXt") && !upload.contains("iTXt") && !upload.contains("eXIf"));
 
+  {
+    openai::GenerateRequest large;
+    large.model = QStringLiteral("gpt-image-2");
+    QImage photo(1536, 1024, QImage::Format_ARGB32);
+    unsigned seed = 42;
+    for (int y = 0; y < photo.height(); ++y) {
+      for (int x = 0; x < photo.width(); ++x) {
+        seed = seed * 1664525u + 1013904223u;
+        photo.setPixel(x, y, qRgb(x / 8, y / 8, seed >> 24));
+      }
+    }
+    photo.setText("Comment", "camera-setting-canary");
+    large.edit_image = photo;
+    const auto compact = openai::edits_multipart_body(large, "b", true);
+    CHECK(compact.contains("image/jpeg"));
+    CHECK(!compact.contains("camera-setting-canary"));
+    CHECK(compact.size() < openai::edits_multipart_body(large, "b").size());
+    large.edit_mask = QImage(photo.size(), QImage::Format_ARGB32);
+    large.edit_mask.fill(Qt::transparent);
+    CHECK(openai::edits_multipart_body(large, "b", true) == openai::edits_multipart_body(large, "b"));
+    large.edit_mask = {};
+    large.edit_image.setPixel(0, 0, 0);
+    CHECK(openai::edits_multipart_body(large, "b", true) == openai::edits_multipart_body(large, "b"));
+  }
+
   request.references = {tagged, half_transparent_image()};
   const QByteArray boundary = "patchy-test-boundary";
   const auto body = openai::edits_multipart_body(request, boundary);
@@ -428,6 +453,10 @@ void ui_openai_responses_keep_alpha_usage_and_errors() {
   CHECK(openai::api_error_message("", 500).contains(QStringLiteral("500")));
 
   QString models_error;
+  CHECK(openai::image_model_ids(R"({"output":{"models":[{"model":"qwen-image-3.5"},{"model":"qwen3.5"}]}})", &models_error)
+        == QStringList{"qwen-image-3.5"});
+  CHECK(openai::image_model_ids(R"({"data":[{"id":"doubao-seedream-new"},{"id":"doubao-seedream-new"}]})", &models_error)
+        == QStringList{"doubao-seedream-new"});
   const auto models = openai::image_model_ids(
       R"({"data": [{"id": "gpt-5"}, {"id": "gpt-image-2"}, {"id": "gpt-image-2.6-flare"}, {"id": "chatgpt-image-latest"}]})",
       &models_error);

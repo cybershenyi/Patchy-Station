@@ -41385,6 +41385,10 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
 <context>
     <name>patchy::ui::OpenAiImagesDialog</name>
     <message>
+        <source>Upload exceeds 48 MiB. Reduce references. Request not sent.</source>
+        <translation>アップロードが 48 MiB を超えています。参照画像を減らしてください。リクエストは送信されていません。</translation>
+    </message>
+    <message>
         <source>API key:</source>
         <translation>API キー:</translation>
     </message>
@@ -41841,6 +41845,10 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>Creating...</source>
         <translation>作成しています...</translation>
+    </message>
+    <message>
+        <source>Invalid model list.</source>
+        <translation>モデル一覧が無効です。</translation>
     </message>
     <message>
         <source>OpenAI sent a reply Patchy could not read.</source>
