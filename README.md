@@ -6,7 +6,7 @@
 
 </div>
 
-**[1.62.109 更新日志](docs/releases/studio-v1.62.109-zh-CN.md)** · 按文档回看选区，调整牌序和卡面，复用文字颜色。 [Windows x64 下载](https://github.com/cybershenyi/Patchy-Station/releases/tag/studio-v1.62.109)
+**[1.62.110 更新日志](docs/releases/studio-v1.62.110-zh-CN.md)** · 大爆炸支持独立浮窗和手机截图预识别，AI 发牌手新增千问 Image 3.5。 [Windows x64 下载](https://github.com/cybershenyi/Patchy-Station/releases/tag/studio-v1.62.110)
 
 **Patchy Station 是基于 Seth A. Robinson 的 Patchy 深度改进的开源 PSD 图像编辑器，由我独立维护，适用于 macOS 和 Windows。**
 
@@ -14,11 +14,13 @@
 
 <div align="center">
 
-[![正式版](https://img.shields.io/badge/release-v1.62.109-208442)](https://github.com/cybershenyi/Patchy-Station/releases/tag/studio-v1.62.109) [![平台](https://img.shields.io/badge/platform-macOS%20%C2%B7%20Windows-626d78)](#兼容性) [![许可证](https://img.shields.io/badge/license-MIT-1976b9)](LICENSE)
+[![正式版](https://img.shields.io/badge/release-v1.62.110-208442)](https://github.com/cybershenyi/Patchy-Station/releases/tag/studio-v1.62.110) [![平台](https://img.shields.io/badge/platform-macOS%20%C2%B7%20Windows-626d78)](#兼容性) [![许可证](https://img.shields.io/badge/license-MIT-1976b9)](LICENSE)
 
 [兼容性](#兼容性) · [亮点](#亮点) · [25 项特色功能](#25-项特色功能) · [常见问题](#常见问题) · [项目来源](#项目来源) · [English](README.en.md)
 
 </div>
+
+[![Patchy Station 工作区，使用 AI 图像工具为风景照添加飞碟](docs/images/studio-overview/station-ufo.png)](docs/images/studio-overview/station-ufo.png)
 
 ## 兼容性
 
